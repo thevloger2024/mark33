@@ -175,3 +175,27 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Results: implementation source and regression harness added; **build/test status remains NOT RUN**. W0.1 is not marked verified or release-ready.
 - Risks, known limitations and follow-up: C# compilation/runtime behavior must be validated on Windows x64. Any compiler/test failure must be fixed before merge. Initial PR #8 contains an earlier portion of this same slice; the follow-up diff must be reviewed carefully against main to ensure all later hardening changes are included.
 - Ownership check: PASS by path — all platform code changes are under `windows/**`; governance updates are under `docs/**`. Android root source, `shared/**`, Firebase, signing material and the tracked root Gradle cache were not modified.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0.1 process-exit hardening and Windows CI
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner ordered the entire W0 sequence to start immediately and proceed step by step.
+- Task and reason: Close additional W0.1 process-exit edge cases, add a Windows x64 GitHub Actions verification path, and keep the execution plan and audit trail aligned with the actual source branch.
+- Branch: `agent/chatgpt/w0-1-ipc-implementation`; follows the initial IPC foundation merged in PR #8. Follow-up implementation remains separate from main until reviewed.
+- Files created/modified:
+  - `.github/workflows/windows-w0.yml`
+  - `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`
+  - `windows/src/Mark33.Windows.App/Services/BoundedJsonBufferWriter.cs`
+  - `windows/tests/Mark33.Windows.Tests/Program.cs`
+  - `windows/core/src/service.rs`
+  - `windows/README.md`
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+  - `docs/AI_CHANGELOG.md` (this entry appended).
+- Additional hardening: give orderly stdout EOF a one-second child-exit grace window to avoid racing process exit notification; terminate a child that closes stdout but remains alive; exercise that path with a fake helper. C# serialization uses a fixed-size IBufferWriter with a 64 KiB final wire limit and bounded scratch memory. Test runner now contains 18 deterministic scenarios.
+- CI: add Windows x64 GitHub Actions job installing Rust 1.100.0 (rustfmt + Clippy) and .NET 10, then running the canonical PowerShell verification script.
+- Dependencies / Firebase / permissions changed: no application NuGet/Cargo dependencies, Firebase resources, app permissions, shared contract, login/auth files or secrets changed. The workflow uses the standard actions checkout, Rust toolchain setup and setup-dotnet actions only.
+- Commands and tests run: Source/file/diff inspection only. This runner has no `dotnet`, `cargo` or `pwsh`; Rust fmt/test/Clippy/build, .NET restore/build, all 18 regression scenarios and local PowerShell execution: **NOT RUN**. The new GitHub Actions Windows run is **PENDING** PR execution.
+- Results: source, regression coverage, docs and Windows CI workflow have been updated. No build or test is claimed to have passed; W0.1 remains **source implemented; Windows verification pending**.
+- Risks, known limitations and follow-up: review the follow-up diff, then use the Windows Actions run as the first compile/test evidence. Address every actual compiler/test error before marking W0.1 verified. The ASUS tray/exit smoke test remains a target-device gate.
+- Ownership check: PASS by path — app implementation changes only under `windows/**`; CI under `.github/workflows/**`; plan/changelog under `docs/**`. Android workspace, `shared/**`, Firebase, signing files and tracked root Gradle cache remain untouched.
