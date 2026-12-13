@@ -32,3 +32,16 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Ownership: ChatGPT authored repository governance, blueprint and Android handoff instructions. Android implementation remains exclusively assigned to Google AI Studio; Windows implementation remains assigned to ChatGPT. No source ownership overlap.
 - Follow-up: Google AI Studio should read AGENTS.md and docs/GOOGLE_AI_STUDIO_MASTER_PROMPT.md before creating Android code. ChatGPT will build Windows code only under windows/.
 - Changelog maintenance: the commit that updates this log is traceable in GitHub history; changelog-only commits are not recursively logged.
+
+
+## 2026-12-13 — ChatGPT — Android app renamed to Coconut
+- Date/time (Asia/Kolkata): 2026-12-13; afternoon IST.
+- Human request: owner selected "Coconut" as the Android app name.
+- Decision: project identity remains MARK 33; Android app/display name is Coconut; repository remains thevloger2024/mark33 (mark33). Windows companion branding remains MARK 33 unless the owner changes it separately.
+- Files changed: README.md; AGENTS.md; docs/MASTER_BLUEPRINT.md; docs/GOOGLE_AI_STUDIO_MASTER_PROMPT.md; docs/AI_CHANGELOG.md.
+- Reason: keep project, Android app and repository identities distinct and consistent.
+- Dependencies / Firebase / permissions: none changed.
+- Tests/checks: fetched the five pre-change documents from main; updated the four naming references; application build/tests NOT RUN (documentation-only change; Android source does not exist yet). Final document re-read verification pending.
+- Results: documentation updates committed to main; application build status unchanged.
+- Ownership: PASS — Android source was not edited; Google AI Studio remains Android implementation owner; ChatGPT remains Windows implementation owner.
+- Risks / follow-up: Google AI Studio must set Android label/app display name to Coconut while retaining MARK 33 as project/repository identifier. Android applicationId/package ID is not chosen by this rename and must be selected deliberately during Android skeleton setup.
