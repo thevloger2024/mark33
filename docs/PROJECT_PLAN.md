@@ -1,6 +1,6 @@
 # MARK 33 — Project Plan
 
-Status: **Windows implementation planning approved; first Windows foundation batch in progress on an isolated ChatGPT branch.** Android source is owned by Google AI Studio and must not be touched by ChatGPT.
+Status: **Windows W0 foundation source is committed to the isolated ChatGPT branch; compiler/test verification is pending because the current execution environment has no Rust/.NET/PowerShell toolchains.** Android source remains owned by Google AI Studio and must not be touched by ChatGPT.
 
 ## Phase 0 — Audit and foundation
 - Confirm repository ownership, branches, tools and Windows version.
@@ -8,8 +8,9 @@ Status: **Windows implementation planning approved; first Windows foundation bat
 - Inspect laptop BIOS/UEFI, network adapters and supported wake states.
 - Establish separate Android/Windows build pipelines and shared protocol versioning.
 - Windows implementation decision: WPF/.NET 10 LTS desktop/tray shell + Rust stable sidecar for core logic; JSON Lines over redirected child-process stdio for local IPC.
-- Exit: Windows shell and Rust core skeleton compile independently; Rust tests pass; no Android/shared ownership violation.
-
+- Current W0 files: WPF disconnected dashboard/tray shell; Rust core health/capabilities/diagnostics/shutdown; C# JSONL process client with request correlation/timeouts; Rust parser/dispatch/line-reader unit tests; PowerShell verification script.
+- Exit: Windows shell and Rust core skeleton compile independently; Rust tests pass; no Android/shared ownership violation. Build and unit-test status is currently NOT RUN, not passed.
+ 
 ## Phase 1 — Secure identity and setup
 - Android Keystore + Windows DPAPI/CNG protected key storage.
 - QR/short-lived pairing code; mutually verify both device identities.

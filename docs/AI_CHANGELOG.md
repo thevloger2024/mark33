@@ -52,3 +52,19 @@ Never claim tests passed unless they were executed. Add a correction entry rathe
 - Branch: agent/chatgpt/windows-foundation.
 - Ownership: PASS — docs planning only; Google AI Studio keeps Android ownership; ChatGPT keeps Windows ownership.
 - Follow-up: implement W0 under windows/** only, then run every available check and record exact NOT RUN results where toolchain is absent.
+
+
+## 2026-12-13 — ChatGPT — Windows W0 foundation source
+- Date/time (Asia/Kolkata): 2026-12-13; approximately 18:30 IST.
+- Human request: begin implementing the Windows companion at a high quality level; use Python or Rust for logic; keep app crash prevention as the highest priority.
+- Stack implemented: WPF/.NET 10 Windows desktop shell + Rust 1.100 sidecar; bounded JSON Lines over redirected child-process stdin/stdout; no internal local TCP listener.
+- Windows files created: windows/Mark33.Windows.sln; windows/core/Cargo.toml; windows/core/rust-toolchain.toml; windows/core/src/main.rs; windows/core/src/protocol.rs; windows/core/src/service.rs; windows/src/Mark33.Windows.App/Mark33.Windows.App.csproj; App.xaml; App.xaml.cs; app.manifest; MainWindow.xaml; MainWindow.xaml.cs; Services/CoreProtocolModels.cs; Services/CoreEngineClient.cs; windows/scripts/verify.ps1; windows/.gitignore; windows/THIRD_PARTY_NOTICES.md; windows/README.md.
+- Code delivered: native dashboard with truthful Disconnected state; minimize-to-tray/Open/Exit behavior; Rust sidecar health/capabilities/diagnostics/shutdown commands; typed command allowlist; bounded IPC line parsing and request IDs; C# child-process supervisor with request correlation, timeouts and bounded shutdown; 11 Rust unit tests.
+- Tests and checks: Windows toolchain availability check — rustc NOT FOUND, cargo NOT FOUND, dotnet NOT FOUND, pwsh NOT FOUND in the current Linux execution container. cargo fmt/test/clippy and dotnet restore/build therefore NOT RUN. GitHub source/tree validation PASSED for the expected Windows files, docs preservation, Rust command allowlist, bounded input checks, tray behavior and no Android source modifications. Manual real-Windows runtime/device tests NOT RUN.
+- Cargo.lock: NOT GENERATED because Cargo is unavailable; first successful Cargo run must generate and commit it before a reproducible release.
+- Firebase: no Firebase SDK, resource, config or secret added.
+- Feature scope: ADB, scrcpy execution, device pairing, networking, remote commands and phone control are NOT implemented in W0; all related dashboard actions remain disabled.
+- Branch: agent/chatgpt/windows-foundation.
+- Commits: 192ee2ec5d8f1f560a8a71009889f71691e14172 (W0 source); 43b27673e2d0f4fa2f20abdc4b251d0818ca1dea (IPC validation/shutdown hardening); 2f86381e6fd6c3dd59811829bfdd66d501ab153c (restore complete project tree after tree composition correction).
+- Risks / follow-up: compile on Windows using windows/scripts/verify.ps1, fix every build/test issue, generate Cargo.lock, and only then proceed to ADB discovery. The Rust core and WPF app are a source foundation, not yet a verified runnable installer.
+- Ownership: PASS — only windows/** and planning/changelog documents were modified; android/** and shared/** were not changed. Google AI Studio retains exclusive Android ownership.

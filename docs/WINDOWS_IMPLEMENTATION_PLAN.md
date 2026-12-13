@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio owns android/**)  
 **Repository:** thevloger2024/mark33  
-**Status:** Phase 0 plan approved; implementation begins in small, testable batches.
+**Status:** W0 source scaffold committed on agent/chatgpt/windows-foundation; compiler, Rust tests and Windows runtime verification are NOT RUN in this environment.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch. Microsoft lists .NET 10 LTS and .NET 11 STS as active in December 2026; LTS is selected for the stable companion.
@@ -24,7 +24,7 @@ WPF is the parent/supervisor and owns the user-facing lifetime. Rust core:
 No arbitrary shell command is accepted. Later ADB/scrcpy executables will be separate supervised child processes of the core and will have timeouts, bounded output, cancellation and restart backoff.
 
 ## 3. Phase plan
-### W0 — Repository and build foundation (current batch)
+### W0 — Repository and build foundation (source scaffold committed; verification pending)
 - Create Windows project directories and solution.
 - Create WPF shell with an honest Disconnected/Not Paired dashboard.
 - Add tray behavior: minimize hides to tray; tray Open restores; tray Exit stops child processes.
@@ -32,6 +32,7 @@ No arbitrary shell command is accepted. Later ADB/scrcpy executables will be sep
 - Add C# client for sidecar startup, JSONL request/response correlation, timeouts and clean shutdown.
 - Add Rust unit tests for parse/validation/dispatch and a PowerShell verification script.
 - No ADB, scrcpy, remote commands, pairing or Firebase is enabled in W0.
+- Current validation: GitHub file/tree checks pass. Rust formatting/tests/Clippy and Windows .NET Release build are NOT RUN because this execution environment has no Rust, .NET or PowerShell tools.
 - Exit: Rust formatting/tests/lints and Windows .NET Release build pass; process lifecycle manually tested on Windows.
 
 ### W1 — Core process and device capability discovery
@@ -70,11 +71,13 @@ No arbitrary shell command is accepted. Later ADB/scrcpy executables will be sep
 
 ## 4. W0 exact deliverables
 - windows/Mark33.Windows.sln
-- windows/core/Cargo.toml, Cargo.lock, src/main.rs, src/protocol.rs, src/service.rs
+- windows/core/Cargo.toml, rust-toolchain.toml, src/main.rs, src/protocol.rs, src/service.rs
 - windows/src/Mark33.Windows.App/Mark33.Windows.App.csproj
 - WPF App/MainWindow XAML and code-behind
 - CoreEngineClient.cs and typed IPC DTOs
 - windows/scripts/verify.ps1
-- Windows third-party notice placeholder and local .gitignore
+- Windows third-party notice, README and local .gitignore
+
+Cargo.lock has not yet been generated because Cargo is unavailable in the current environment. The first successful Cargo resolution/test run must generate and commit Cargo.lock before a reproducible package/release.
 
 The W0 dashboard must never claim a device is connected or a capability is ready unless a real test established it. With no phone paired, the correct state is Disconnected / Not Configured.

@@ -1,13 +1,13 @@
 # MARK 33 — Dependency and License Register
 
-This file records candidate tools. Nothing here means a binary has been downloaded or bundled yet.
+This file records candidate and currently referenced components. A referenced crate is not yet approved for redistribution until its exact resolved version/license has been recorded in Cargo.lock and the license audit.
 
 | Component | Purpose | Candidate license/source | Package owner | Status |
 |---|---|---|---|---|
 | Android SDK / Kotlin / Jetpack Compose | Native Android application | Official Google/Android tooling and component licenses | Google AI Studio | Candidate |
-| .NET 10 LTS / WPF | Windows UI, tray and Windows session integration | Microsoft .NET platform | ChatGPT | Candidate; use latest supported patch |
-| Rust stable toolchain | Windows core sidecar | Official Rust toolchain (MIT/Apache-2.0) | ChatGPT | Selected; pin stable at first code commit |
-| serde + serde_json | Typed JSON Lines IPC for Rust core | crates.io, MIT OR Apache-2.0; pin exact versions in Cargo.lock | ChatGPT | Candidate; validate license before shipping |
+| .NET 10 LTS / WPF | Windows UI, tray and Windows session integration | Microsoft .NET platform | ChatGPT | Selected; use latest supported patch |
+| Rust stable toolchain | Windows core sidecar | Official Rust toolchain (MIT/Apache-2.0) | ChatGPT | Pinned to 1.100.0 for W0 |
+| serde + serde_json | Typed JSON Lines IPC for Rust core | crates.io, MIT OR Apache-2.0; exact resolved versions pending Cargo.lock | ChatGPT | Referenced by W0; lock/license audit pending |
 | Android Platform Tools (ADB) | ADB USB/Wireless transport | Official Android SDK Platform Tools; verify current terms | Windows installer | License/provenance review required |
 | scrcpy | Screen mirror/control host | Official Genymobile project, Apache-2.0 | Windows installer | Bundle after release/license audit |
 | TLS / crypto library | Secure transport | Prefer platform APIs and maintained permissive open source | Both by platform | Select at implementation |
