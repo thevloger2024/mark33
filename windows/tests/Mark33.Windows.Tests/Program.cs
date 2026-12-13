@@ -27,6 +27,7 @@ internal static class Program
         await Run("oversized outbound request rejected before write", OversizedRequestAsync, failures);
         await Run("child exit before response fails startup", ChildExitProcessAsync, failures);
         await Run("stdout EOF with living child is terminated", StdoutEofProcessAsync, failures);
+        await Run("WPF launch/minimize/restore/tray/exit lifecycle", WpfLifecycleSmokeAsync, failures);
         await Run("malformed child JSON fails startup promptly", MalformedProcessAsync, failures);
         await Run("invalid child UTF-8 fails startup promptly", InvalidUtf8ProcessAsync, failures);
         await Run("oversized child frame fails startup promptly", OversizedProcessAsync, failures);
@@ -35,7 +36,7 @@ internal static class Program
         await Run("ignored shutdown is bounded and terminates child", ForcedShutdownAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 W0.1 tests: {18 - failures.Count}/18 passed.");
+        Console.WriteLine($"MARK 33 W0.1/W0 tests: {19 - failures.Count}/19 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
@@ -198,6 +199,64 @@ internal static class Program
         Assert(!result.Started, "A helper with a closed stdout pipe was accepted.");
         Assert(!client.IsRunning, "A helper that closed stdout stayed alive.");
         Assert(timer.Elapsed < TimeSpan.FromSeconds(5), "Stdout EOF recovery was not bounded.");
+    }
+
+
+    private static async Task WpfLifecycleSmokeAsync()
+    {
+        DirectoryInfo? windowsRoot = new(AppContext.BaseDirectory);
+        while (windowsRoot is not null
+            && !File.Exists(Path.Combine(windowsRoot.FullName, "Mark33.Windows.sln")))
+        {
+            windowsRoot = windowsRoot.Parent;
+        }
+
+        Assert(windowsRoot is not null, "Could not locate the MARK 33 Windows solution root.");
+
+        var appPath = Path.Combine(
+            windowsRoot!.FullName,
+            "src",
+            "Mark33.Windows.App",
+            "bin",
+            "Release",
+            "net10.0-windows",
+            "Mark33.Windows.Companion.exe");
+        Assert(File.Exists(appPath), $"The Release WPF executable was not found: {appPath}");
+
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = appPath,
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetDirectoryName(appPath)!
+        };
+        startInfo.ArgumentList.Add("--w0-smoke-test");
+
+        using var process = Process.Start(startInfo)
+            ?? throw new InvalidOperationException("Windows did not start the WPF smoke-test process.");
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            try
+            {
+                process.Kill(entireProcessTree: true);
+            }
+            catch (InvalidOperationException)
+            {
+                // The app may have exited between timeout and termination.
+            }
+
+            await process.WaitForExitAsync();
+            throw new TimeoutException("The WPF tray lifecycle smoke test exceeded 30 seconds.");
+        }
+
+        Assert(
+            process.ExitCode == 0,
+            $"The WPF tray lifecycle smoke test failed with exit code {process.ExitCode}.");
     }
 
     private static async Task MalformedProcessAsync()
