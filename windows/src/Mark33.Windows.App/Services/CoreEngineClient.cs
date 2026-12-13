@@ -395,7 +395,19 @@ internal sealed class CoreEngineClient : IAsyncDisposable
 
             if (!HasExited(process))
             {
-                throw new CoreProtocolException("The Rust core closed stdout before the process exited.");
+                // Process exit notification and pipe EOF are not guaranteed to be
+                // observed in the same scheduler turn. Allow a short orderly-exit window.
+                using var exitGracePeriod = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+                try
+                {
+                    await process.WaitForExitAsync(exitGracePeriod.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException exception)
+                {
+                    throw new CoreProtocolException(
+                        "The Rust core closed stdout but remained alive past the exit grace period.",
+                        exception);
+                }
             }
         }
         catch (Exception exception) when (
