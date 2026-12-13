@@ -78,6 +78,18 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Ownership check: PASS (zero Windows, shared contract, or governance plan files modified; root Gradle placement explicitly approved by owner for AI Studio compatibility; only `docs/AI_CHANGELOG.md` appended).
 
 
+## 2026-12-13 — ChatGPT (GPT-6) — Coconut APK release and Class Hub delivery audit
+- Date/time (Asia/Kolkata): 2026-12-13, evening IST.
+- Human requester / approval: Owner requested that the MARK 33 Coconut APK be directly downloadable from the Class Hub website to avoid USB/ADB installation friction.
+- Task and reason: Inspect both repositories and establish a safe, documented path for a signed Coconut APK to be distributed from Class Hub Firebase Hosting without replacing the Class Hub app or changing its production authentication/data systems.
+- Branch: agent/chatgpt/coconut-apk-release-plan; Draft PR #5 (https://github.com/thevloger2024/mark33/pull/5); head commit beb069a265f4ef96887279c8ea1221a19e28d4ad.
+- Files created/modified: README.md (corrected stale implementation status); docs/PROJECT_PLAN.md (recorded current Android foundation and release/distribution phases); docs/PLAN_TREE.md (added P9 distribution gate); docs/COCONUT_APK_RELEASE_PLAN.md (new cross-repository release plan); docs/AI_CHANGELOG.md (this entry).
+- Audit findings: Android Kotlin/Compose source, manifest, resources and three JVM test files are present under root app/. Current app identity is com.aistudio.coconut.m33kvt, versionCode 1 / versionName 0.1.0, minSdk 26 / targetSdk 36. The Gradle file points both build types to a custom root debug.keystore; that file is not tracked in the repository. No MARK 33 GitHub Actions runs or GitHub Releases were found. The existing Google AI Studio changelog reports a debug build and 12 local unit tests passed in its workspace, but Android Lint and POCO Android 15 device/UI tests remain NOT RUN.
+- Dependencies / Firebase / permissions: No dependencies, Android permissions, Firebase services or credentials changed.
+- Commands and tests run: Read-only GitHub repository inspection (repo metadata, root and Android source tree, Gradle config, manifest, tests, current docs, Actions run list, releases list and Class Hub Firebase workflow/config). Gradle build, unit tests, lint and device tests by ChatGPT: NOT RUN.
+- Results: Release readiness BLOCKED. No APK created, copied, uploaded or published.
+- Risks / follow-up: A stable owner-controlled release keystore and certificate fingerprint, clean GitHub CI evidence, lint/static checks and POCO M6 5G Android 15 QA are required before release. Class Hub delivery must use a separate /downloads/coconut.apk path on Firebase Hosting and must preserve its own /downloads/classhub.apk artifact.
+- Ownership check: PASS — no Android/Windows source, shared protocol, Firebase settings or production website code changed. Only documentation updated by ChatGPT.
 ## 2026-12-13 — ChatGPT — Windows W0 foundation source
 - Date/time (Asia/Kolkata): 2026-12-13; approximately 18:30 IST.
 - Human request: start the Windows companion; use Python or Rust for logic; plan first; prioritize high quality and crash resistance.
