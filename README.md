@@ -2,7 +2,8 @@
 
 Personal-use Android + Windows control ecosystem.
 
-- **Project / Android app name:** MARK 33
+- **Project name:** MARK 33
+- **Android app/display name:** Coconut
 - **GitHub repository:** `thevloger2024/mark33`
 - **Android implementation owner:** Google AI Studio — `/android/**`
 - **Windows implementation owner:** ChatGPT — `/windows/**`
@@ -19,6 +20,6 @@ Personal-use Android + Windows control ecosystem.
 
 ## Core rule
 
-The Android application and Windows companion are separate platform deliverables in one repository. Their code ownership must not overlap. Build local-first, secure, free/open-source where redistribution permits, and do not introduce a mandatory paid cloud dependency.
+The Android application (Coconut) and Windows companion (MARK 33) are separate platform deliverables in one repository. Their code ownership must not overlap. Build local-first, secure, free/open-source where redistribution permits, and do not introduce a mandatory paid cloud dependency.
 
 A zero-crash guarantee is impossible; the project instead requires defensive engineering, isolation, recovery, and strict release-blocking test gates.
