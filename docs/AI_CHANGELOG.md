@@ -403,3 +403,17 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Scope: W0 only. No ADB, scrcpy, phone discovery, pairing, network listener, remote control, Android/Coconut, shared protocol, Firebase, login/auth, signing material or dependencies changed.
 - Verification: source/static review only. C# / XAML compilation and WPF tests are **NOT RUN**. Latest owner-provided laptop output has `cargo fmt --all -- --check` **PASS**, but `cargo test --all-targets` stopped before Rust tests because `link.exe` was missing. Clippy, Rust Release, .NET build and 20 regression scenarios remain **NOT RUN**. Hosted Actions jobs have no runner step records.
 - Result: source proposal only; do not claim the sprint MVP is build-verified or packaged. The full three-hour target cannot include all blueprint features or bypass release gates.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 recoverable core startup action
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Owner request: continue building the Windows companion while deferring further build-tool installation instructions.
+- Baseline: main commit `a9ff1b20e4584ca758a2a2f37b92a243d54cfaf0`; ownership and quality requirements were reread from `AGENTS.md`, `docs/AI_OWNERSHIP.md`, `docs/MASTER_BLUEPRINT.md`, `docs/ARCHITECTURE.md`, `docs/SHARED_PROTOCOL.md` and `docs/QUALITY_GATES.md`. The existing W0 diagnostics/capabilities dashboard and 20 regression scenarios were reviewed.
+- Implementation on `agent/chatgpt/w0-core-retry`: added a **Retry core startup** action that appears when local core startup/health is not ready. Retry performs bounded stop/start of the local Rust helper, validates health, and refreshes diagnostics/capabilities. The WPF lifecycle smoke path now exercises local core restart recovery before minimize/restore/exit.
+- Files changed: `windows/src/Mark33.Windows.App/MainWindow.xaml`, `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`, `windows/README.md`, `docs/PROJECT_PLAN.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, and this append-only changelog entry.
+- CI observation: main run #40 (`49132135619`) failed; both jobs (`151137460947`, `151137461177`) have `steps: null` and `logs_url: null`. No hosted build/test command is evidenced by that run. The precise runner-dispatch cause remains unconfirmed.
+- Local verification evidence available before this batch: owner reported `cargo fmt --all -- --check` **PASS**; `cargo test --all-targets` stopped with error 101 because MSVC `link.exe` was missing, before Rust unit tests executed. Clippy, Rust Release, .NET restore/build, the 20 WPF/fake-core scenarios and ASUS smoke test remain **NOT RUN**. The current source change has not been compiled or run in this environment.
+- Result: implementation and test-path source updated; build, tests and runtime behavior remain **NOT RUN**. No EXE/installer or W0 completion is claimed.
+- Scope and safety: Windows UI only plus documentation. No Android/Coconut workspace, `shared/**`, Firebase, login/auth, signing material, secrets, dependencies, GitHub settings, ADB, scrcpy, pairing, network listener or device-control functionality changed.
+- Remaining risks / next gate: verify XAML/C# compilation and WPF restart smoke on Windows x64; run the full Rust/.NET gate and ASUS laptop lifecycle test before marking W0 verified or building an installer.
