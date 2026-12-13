@@ -1,14 +1,15 @@
 # MARK 33 — Master Blueprint
 
 **Project:** MARK 33  
-**Android app:** MARK 33  
+**Android app/display name:** Coconut  
+**Windows companion name:** MARK 33 Companion  
 **Repository:** thevloger2024/mark33  
 **Intent:** Private/personal Android + Windows control system  
 **Status:** Provisional blueprint; more ideas may be added later  
 **Target devices:** POCO M6 5G (Android 15) + ASUS ExpertBook P1 (Windows; exact build to audit)
 
 ## 1. Vision
-Create a secure, local-first, two-way Android–Windows control system. The Android app is generated/maintained by Google AI Studio; the Windows companion is implemented by ChatGPT. Both are distinct deliverables in one repository and communicate through a documented authenticated protocol.
+Create a secure, local-first, two-way Android–Windows control system. The Android app is named Coconut and is generated/maintained by Google AI Studio; the Windows companion is implemented by ChatGPT. Both are distinct deliverables in one repository and communicate through a documented authenticated protocol. MARK 33 remains the project and repository identity.
 
 ## 2. Owner's core requirements
 ### Secure pairing and setup
@@ -57,7 +58,7 @@ Create a secure, local-first, two-way Android–Windows control system. The Andr
 ## 3. Built-in tools / free software policy
 - Owner wants every redistributable tool included inside the appropriate MARK 33 installer/package even if the package is large.
 - ADB Platform Tools and official scrcpy components should be bundled in the Windows companion installer, after license/provenance review. The owner should not install them separately.
-- Android code and Android-specific libraries belong inside the APK; Windows executables belong in the Windows installer. One APK cannot execute Windows binaries.
+- Android code and Android-specific libraries belong inside the Coconut APK; Windows executables belong in the Windows companion installer. One APK cannot execute Windows binaries.
 - No mandatory paid API, subscription, paid SDK, or cloud relay. Prefer local USB/LAN operation and free/open-source libraries.
 - "Free to use" does not automatically mean redistribution is unrestricted. Check every license and include notices/source offers as required.
 - OS permissions, drivers, firmware support, ADB authorization and hardware capabilities cannot be packaged away or bypassed.
@@ -81,7 +82,7 @@ Camera, microphone, MediaProjection, brightness, accessibility and other sensiti
 Firebase is optional and not needed for local USB/LAN device control. It may be considered later for non-sensitive preferences, configuration backup or cloud notification/signalling only after the owner selects exact services. Never stream camera/audio/screen/media or high-frequency hardware telemetry through Firestore/Realtime Database. Never store pairing private keys or arbitrary remote commands in Firebase. Do not auto-create a project, enable billing, add Firebase Auth/Firestore/AI Logic, or commit Firebase config until the owner approves the exact service and purpose. See docs/FIREBASE_GUIDANCE.md.
 
 ## 7. Technical direction (provisional)
-- Android: native Kotlin + Jetpack Compose in /android; no web/PWA substitute.
+- Android: native Kotlin + Jetpack Compose in /android; app display name Coconut; no web/PWA substitute.
 - Windows: C#/.NET 10 LTS + WPF/tray + Generic Host in /windows, subject to target Windows capability audit. .NET 10 is selected as the LTS baseline; pin current security patches at implementation.
 - Local connection: mutually authenticated TLS or another reviewed encrypted channel; shared contract in /shared.
 - Screen engine: official scrcpy on Windows; Android MediaProjection as consent-gated fallback.
