@@ -64,6 +64,7 @@ public partial class MainWindow : Window
         CoreRetryButton.IsEnabled = false;
         CoreRetryButton.Visibility = Visibility.Collapsed;
         DiagnosticsButton.IsEnabled = false;
+        CoreVersionText.Text = "—";
         var coreReady = false;
 
         try
@@ -176,9 +177,10 @@ public partial class MainWindow : Window
             }
 
             if (!DiagnosticsDetailsText.Text.Contains("Connection: disconnected", StringComparison.OrdinalIgnoreCase)
-                || !DiagnosticsCapabilitiesText.Text.Contains("core.diagnostics", StringComparison.OrdinalIgnoreCase))
+                || !DiagnosticsCapabilitiesText.Text.Contains("core.diagnostics", StringComparison.OrdinalIgnoreCase)
+                || !DiagnosticsStatusText.Text.Contains("local core only", StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidOperationException("The WPF smoke test could not verify diagnostics after core restart.");
+                throw new InvalidOperationException("The WPF smoke test could not verify a fresh diagnostics snapshot after core restart.");
             }
 
             WindowState = WindowState.Minimized;
@@ -306,6 +308,8 @@ public partial class MainWindow : Window
             DiagnosticLog.RecordException(exception, "CoreDiagnostics");
             DiagnosticsStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
             DiagnosticsDetailsText.Text = "The local core diagnostics request failed. Phone status remains Not Paired.";
+            DeviceControlStatusText.Text = "Device control: status unavailable";
+            DiagnosticsCapabilitiesText.Text = "Core commands: unavailable";
         }
         finally
         {
