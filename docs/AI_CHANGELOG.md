@@ -111,3 +111,19 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Android/Windows source: none changed.
 - Tests: fetched the updated prompt and checked for the root app/ workspace paths, current ownership rules and absence of the obsolete "create project entirely under android/" instruction. Application build/tests NOT RUN (documentation-only).
 - Ownership: PASS — no Android source, Windows source or shared protocol code changed.
+
+
+## 2026-12-13 — ChatGPT — W0 full execution plan and baseline audit
+- Date/time (Asia/Kolkata): 2026-12-13 ~18:51 IST.
+- AI / agent: ChatGPT.
+- Human requester / approval: Owner requested “W0 start with full plan”; Windows implementation remains assigned to ChatGPT.
+- Task and reason: Inspect the actual current MARK 33 repository and establish a detailed, gated W0 execution plan before further Windows implementation. Treat the already-merged W0 scaffold as baseline, not as proof of a verified build.
+- Branch and commit / PR: `agent/chatgpt/w0-full-plan`; documentation commit follows this entry.
+- Files created/modified/deleted: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (appended section 6 only); `docs/AI_CHANGELOG.md` (this entry appended). No Windows source, Android source, shared protocol, Firebase or root workspace files changed in this planning batch.
+- Baseline inspected: `AGENTS.md`, `docs/AI_OWNERSHIP.md`, `docs/ARCHITECTURE.md`, `docs/QUALITY_GATES.md`, `docs/PROJECT_PLAN.md`, `docs/PLAN_TREE.md`, `docs/SHARED_PROTOCOL.md`, Windows Rust/C# project, IPC client, WPF window and verification script.
+- Findings: W0 source is already present on main. Rust tests exist. C# stdout currently uses `ReadLineAsync` before checking maximum response length, so allocation is not bounded at read time; malformed JSON responses are ignored and later time out. No dedicated .NET test project was visible in the inspected Windows tree. WPF tray behavior exists. Root `.gradle/` is tracked but outside ChatGPT ownership and will not be touched.
+- Dependencies / Firebase / permissions changed: none.
+- Commands and tests run: GitHub repository metadata, recursive tree, current branch files and commit history fetched and reviewed. Rust fmt/test/Clippy/build, .NET restore/build, PowerShell script and target-laptop smoke tests: NOT RUN in this planning batch.
+- Results: detailed W0 work packages W0-A through W0-H, exact file scope, sequencing, non-goals and release gates appended to the existing Windows implementation plan. This is a plan/audit commit only; W0 is not declared verified.
+- Risks, known limitations and follow-up: Windows toolchain/runtime checks still need execution on the owner's ASUS laptop. Next implementation batch should harden bounded IPC/process lifecycle and add automated verification without touching Android-owned paths.
+- Ownership check: PASS — documentation-only update under docs/**; no Android, shared contract or Windows source was changed.
