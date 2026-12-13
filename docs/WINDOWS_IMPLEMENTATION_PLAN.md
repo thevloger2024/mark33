@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status:** Windows W0 diagnostics/capabilities, local core retry and unexpected process-exit dashboard recovery are merged through PRs #19–#21 and #23 (PR #23 merge commit `a976761e6471195b66f12bcc6f3d8a97435a666d`). The main regression suite has 20 scenarios; the current draft branch proposes the 21st scenario for unexpected helper-exit notification and pending-request failure. Full W0 gates remain unverified: hosted Actions jobs have failed without runner steps/logs, and owner-reported Cargo tests stop before execution because MSVC `link.exe` is missing. Clippy, Rust Release, .NET Release build and ASUS target-laptop testing remain NOT RUN. `windows/core/Cargo.lock` is absent. No EXE/installer is verified or released.
+**Status:** Windows W0 diagnostics/capabilities, local core retry and unexpected process-exit recovery are merged through PRs #19–#21, #23 and #24. Main contains 21 regression scenarios. The current branch adds a safe copyable diagnostics summary and its 22nd regression scenario. Full W0 gates remain unverified: GitHub-hosted Actions jobs continue to fail before runner steps/logs, and owner-reported Cargo tests previously stopped before execution because MSVC `link.exe` was missing. Clippy, Rust Release, .NET Release build and ASUS target-laptop testing remain NOT RUN. `windows/core/Cargo.lock` is absent. No EXE/installer is verified or released.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -494,3 +494,39 @@ Source/static review only for this proposal. Windows XAML/C# Release build, Rust
 - The test subscribes to `CoreEngineClient.ProcessExited`, verifies exactly one event carrying the child exit code, verifies the pending IPC request fails promptly, and verifies the stopped process is no longer reported as running.
 - README and active W0 suite-count statements are updated to 21 scenarios. Historic changelog entries retain their original counts because those counts were accurate when recorded.
 - Verification for this increment is **NOT RUN**. Windows x64 .NET build and fake-core suite still require an executable Windows runner; previous hosted jobs had null steps/logs, while owner-local Cargo tests stopped before tests because `link.exe` was unavailable.
+
+
+## W0 follow-up — safe local diagnostics summary — 2026-12-13
+
+### Objective
+Give the owner a simple way to copy a bounded, shareable Windows-core support summary from the dashboard without exposing machine-specific paths, raw exception text, local log contents or device data.
+
+### Implementation
+- Added **Copy safe summary** beside the existing local diagnostics refresh action.
+- The action stays disabled until a fresh diagnostics response is received and is disabled again while refreshing or when the Rust core exits.
+- The report contains only the core status/version, the current disconnected/pairing/screen-engine snapshot, active child-process count, device-control state and at most 12 capability names.
+- Every dynamic field is length-bounded. Values containing control characters or path/email-style separators are replaced with a redaction marker; the report does not read or attach the local fault log.
+- Clipboard failures are caught, logged through the existing redacted logger and shown as a safe UI message.
+- Added regression coverage for path redaction, control-character/injected-line rejection and the total report-size bound.
+
+### Files
+- `windows/src/Mark33.Windows.App/Services/DiagnosticReportFormatter.cs`
+- `windows/src/Mark33.Windows.App/MainWindow.xaml`
+- `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`
+- `windows/tests/Mark33.Windows.Tests/Program.cs`
+- `windows/README.md`
+- `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+- `docs/AI_CHANGELOG.md`
+
+### Verification and release boundary
+- Source/static review only. The new formatter test is **NOT RUN**; the full 22-scenario suite, WPF/XAML/.NET Release build, Rust fmt/test/Clippy/Release build and ASUS laptop smoke test are **NOT RUN** in this environment.
+- Latest main Actions run #51 (`49137428480`) ended with both jobs failing before any runner steps were recorded (`runner_id=0`, empty runner name, no steps). This provides no source-compilation or test result; the runner/dispatch cause remains unconfirmed.
+- No dependency, shared protocol, Android/Coconut source, ADB/scrcpy, pairing, LAN listener, Firebase, auth, signing material or release configuration changed.
+- W0 remains **source implemented; verification pending**. Do not begin release-bound W1 device discovery or claim an EXE/installer until the required Windows x64 gates pass.
+
+
+### PR #25 initial hosted verification dispatch — 2026-12-13
+
+- PR #25 workflow run #52 (`49138129289`) ended in failure before either job ran a step. The Ubuntu source-check job (`151156544591`) and Windows x64 job (`151156544871`) both reported `runner_id=0`, an empty runner name and no step records.
+- No compiler, formatter, unit test, Clippy, WPF smoke test or packaging command is evidenced as having executed. The hosted runner/dispatch cause remains **UNCONFIRMED**; this is not evidence of a source-code build failure.
+- PR #25 remains Draft. The 22-scenario suite and all W0 Windows x64 quality gates remain **NOT RUN**.
