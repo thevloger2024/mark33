@@ -278,3 +278,15 @@ Next gates:
 2. Run `.\windows\scripts\verify.ps1` on Windows x64 with the pinned Rust 1.100.0 MSVC toolchain and .NET 10 SDK.
 3. Commit `windows/core/Cargo.lock` only after successful first Cargo resolution.
 4. Fix every actual compiler/test failure before calling W0.1 verified.
+
+
+### 7.9 Windows CI feedback and SDK selection correction
+
+The first Windows x64 GitHub Actions attempt successfully installed Rust 1.100.0 and .NET 10.0.405, but the hosted image also had .NET 11.0.100 preinstalled. Because the .NET SDK resolver was invoked from the repository root without a scoped global.json, dotnet --version selected 11.0.100 and the verification script correctly stopped before compiling. This was an SDK-selection/configuration failure; it was not a C# compiler or test failure.
+
+Correction applied:
+- Added windows/global.json with minimum SDK 10.0.100 and rollForward: latestFeature, keeping the selection scoped to the Windows subtree rather than changing root Android/Google AI Studio workspace behavior.
+- Updated windows/scripts/verify.ps1 to run the Rust release build first (so the Rust core is available for WPF content-copy), then enter windows/** before selecting the .NET SDK and running restore/build/tests.
+- The next CI attempt must prove that SDK 10 is selected and continue through Rust fmt/tests/Clippy/Release, .NET Release build and the 18 fake-core tests.
+
+**CI status:** first attempt failed at SDK selection; remediation committed to the implementation branch; rerun pending.
