@@ -460,6 +460,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Result: the 21-scenario PR branch remains **NOT RUN**. The hosted-runner/dispatch cause remains **UNCONFIRMED**; there is no evidence of a source-code build failure.
 - No source files changed in this checkpoint. PR #24 remains Draft; Android/Coconut and all excluded ownership areas remain untouched.
 
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 process-exit notification-handler failure regression
+- Date/time (Asia/Kolkata): 2026-12-13; late evening IST.
+- Reason: the core supervisor deliberately catches exceptions thrown by the `ProcessExited` UI/event subscriber so a notification failure cannot escape the child-process callback and crash the desktop app. Add an explicit regression scenario for that safety boundary.
+- Implementation: add scenario 22 using the fake helper's `exit-on-request` mode. The test registers a subscriber that signals observation and then throws; it verifies the pending IPC command still fails with IOException, the exit code is reported, and the helper is no longer running. Scenario 21 also waits briefly before asserting exactly one event callback, making the single-notification assertion less timing-sensitive.
+- Files changed: `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/README.md`, `docs/PROJECT_PLAN.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, and this append-only changelog.
+- Checks: read the existing `CoreEngineClient` process-exit event dispatch and exception containment; inspected current PR #24 branch files and docs before updating. Source-level review only. No .NET or Rust build/test command has run; all 22 PR-branch scenarios remain **NOT RUN**.
+- CI state: latest run #49 and its failed-jobs retry ended before recorded runner steps/logs. Runner/dispatch cause remains **UNCONFIRMED**; no compiler or source test failure is evidenced.
+- Scope: Windows test harness and docs only. No Android/Coconut workspace, `app/coconut.apk`, `shared/**`, Firebase/auth/login, signing material, dependencies, release settings or device-control code changed.
 ## 2026-12-13 — ChatGPT (GPT-6) — MARK 33 / Coconut upgrade plan refresh
 
 - Date/time (Asia/Kolkata): 2026-12-13; night IST.

@@ -40,6 +40,7 @@ internal static class Program
         await Run("blocked IPC write times out and terminates unresponsive helper", BlockedWriteAsync, failures);
 
         Console.WriteLine();
+        Console.WriteLine($"MARK 33 W0.1/W0 tests: {22 - failures.Count}/22 passed.");
         Console.WriteLine($"MARK 33 W0.1/W0 tests: {23 - failures.Count}/23 passed.");
         foreach (var failure in failures)
         {
@@ -221,6 +222,7 @@ internal static class Program
         Assert(
             message.Contains("exited with code 17", StringComparison.OrdinalIgnoreCase),
             $"The process-exit event did not include the child exit code: {message}");
+        await Task.Delay(TimeSpan.FromMilliseconds(100));
         Assert(
             Volatile.Read(ref notificationCount) == 1,
             "The process-exit event should be raised exactly once for one child exit.");
@@ -234,6 +236,9 @@ internal static class Program
         await using var client = CreateClient("exit-on-request");
         var notificationObserved = new TaskCompletionSource<string>(
             TaskCreationOptions.RunContinuationsAsynchronously);
+
+        client.ProcessExited += message =>
+        {
         var notificationCount = 0;
 
         client.ProcessExited += message =>
