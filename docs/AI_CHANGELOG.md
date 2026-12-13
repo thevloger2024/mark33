@@ -451,3 +451,11 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - CI evidence: latest PR #24 run #48 (`49136114059`) ended in failure. Both jobs (`151150137892`, `151150138093`) have no recorded steps and no job log URLs. Direct job-log retrieval returned Azure `BlobNotFound` (404). No Rust, .NET, PowerShell or WPF command is evidenced as having run; the runner/dispatch cause remains **UNCONFIRMED**.
 - Verification remains **NOT RUN**: Cargo tests/Clippy/Release, .NET Release build, the 21-scenario suite and ASUS smoke test. The owner requested no further toolchain installation, so no install command was run.
 - Scope: docs corrections and Windows test/source review only. Android/Coconut workspace, `app/coconut.apk`, `shared/**`, auth/Firebase, signing material, dependencies, release settings, device discovery/control and ADB/scrcpy remain untouched.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — PR #24 Actions run #49 rerun checkpoint
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- Run #49 (`49136936263`) on PR #24 first failed with both jobs showing `steps: null` and `logs_url: null`: Windows x64 job `151152752803` and Rust/.NET compile job `151152752925`.
+- A failed-jobs rerun was accepted by GitHub. The rerun jobs `151152867797` and `151152868026` were reported queued, then both ended failed with null steps and null log URLs. No source compile or test command is evidenced in either attempt.
+- Result: the 21-scenario PR branch remains **NOT RUN**. The hosted-runner/dispatch cause remains **UNCONFIRMED**; there is no evidence of a source-code build failure.
+- No source files changed in this checkpoint. PR #24 remains Draft; Android/Coconut and all excluded ownership areas remain untouched.
