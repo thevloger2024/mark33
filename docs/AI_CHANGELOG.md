@@ -417,3 +417,16 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Result: implementation and test-path source updated; build, tests and runtime behavior remain **NOT RUN**. No EXE/installer or W0 completion is claimed.
 - Scope and safety: Windows UI only plus documentation. No Android/Coconut workspace, `shared/**`, Firebase, login/auth, signing material, secrets, dependencies, GitHub settings, ADB, scrcpy, pairing, network listener or device-control functionality changed.
 - Remaining risks / next gate: verify XAML/C# compilation and WPF restart smoke on Windows x64; run the full Rust/.NET gate and ASUS laptop lifecycle test before marking W0 verified or building an installer.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 unexpected core-exit recovery
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Baseline: main commit `a0dc9bb6991ff9cad7334179fd9a116cfbdee22f`; PR #21's Core Retry action is merged. Ownership, architecture, shared protocol and quality gates were reread before implementation.
+- Gap addressed: if the Rust helper exited after the dashboard initially showed Core Ready, the UI could retain stale status and leave the Retry button hidden until a user manually refreshed diagnostics.
+- Implementation: the C# core client now publishes a process-exit event. The WPF dashboard marshals it to the UI dispatcher, clears stale version/diagnostics/capability state, reports Core engine stopped and exposes Retry. Expected helper exits during retry and application shutdown are suppressed. The WPF lifecycle smoke path now stops the helper while the window stays open, checks the exit UI, restarts through the Retry path, and then continues the tray lifecycle assertions.
+- Files changed: `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`, `windows/README.md`, `docs/PROJECT_PLAN.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, and this append-only changelog entry.
+- Latest CI observation: main run #43 (`49133133897`) failed; both jobs (`151140682788`, `151140683020`) have `steps: null` and `logs_url: null`. No build/test command is evidenced; the precise hosted runner failure remains unconfirmed.
+- Local verification: no new local command was run for this source increment. Previous owner evidence remains `cargo fmt --all -- --check` PASS and `cargo test --all-targets` blocked before tests by missing MSVC `link.exe`. Clippy, Rust Release, .NET restore/build, all 20 fake-core/WPF scenarios and ASUS smoke remain NOT RUN. Current changes are not compiled or runtime-verified.
+- Scope: Windows-only plus plan/changelog documentation. No Android/Coconut, `shared/**`, Firebase, login/auth, signing material, secrets, dependencies, GitHub settings, ADB, scrcpy, pairing, network listener or device-control code changed.
+- Next gate: run W0 verification on Windows x64; verify process-exit notification, Retry recovery, tray/exit cleanup and the full Rust/.NET gate. No EXE/installer or W0-complete claim.
