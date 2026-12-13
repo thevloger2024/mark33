@@ -643,3 +643,14 @@ All W1+ work is gated on W0 verification and coordinated protocol design. This p
 - PR run #68 (`49144523637`) and concurrent PR run #69 (`49144693566`) showed the same pre-runner failure pattern. PR #38 was closed as a duplicate of merged PR #40.
 - A runner-allocation/billing/policy issue is plausible but **not confirmed**. Inspect the run summary annotation and owner account Actions usage/spending controls using [GitHub Actions billing documentation](https://docs.github.com/en/actions/concepts/billing-and-usage); if no annotation or usage issue explains it, contact [GitHub Support](https://support.github.com/contact) under Actions. Do not infer that Rust/.NET source failed.
 - W0 remains **source correction merged; verification pending**. Keep W1 device discovery, installer and release claims gated on successful real builds/tests and ASUS smoke tests.
+
+
+## 11. Windows README scenario-count documentation correction — planned
+
+- Baseline: `main` commit `8233dfe2d2fe5b7934cd53dca4edb945ebc5586c`; isolated branch `agent/chatgpt/w0-readme-23-scenario-doc-fix`.
+- Static audit found `windows/README.md` contains two consecutive descriptions of the same W0.1 regression harness: one obsolete paragraph says 22 scenarios and the following paragraph correctly says 23.
+- Current `windows/tests/Mark33.Windows.Tests/Program.cs` has 23 registered `Run(...)` calls and prints the `23/23` summary. This is source inspection only, not test execution.
+- Planned files: `windows/README.md` (remove only the obsolete duplicate 22-scenario paragraph), this plan (record the scoped correction), and `docs/AI_CHANGELOG.md` (append work evidence).
+- No source/runtime code, Android/Coconut files or APK, shared protocol, auth/Firebase, signing, dependencies, Actions workflow/settings, production deployment or release artifact will change.
+- Verification: read-back of the exact paragraph and 23 registered scenarios; compilation/tests remain **NOT RUN** because hosted jobs have no runner steps/logs and no local Windows executor is attached to this task.
+- Rollback: revert this documentation-only PR; no application behavior or user data is affected.
