@@ -262,6 +262,17 @@ internal sealed class CoreEngineClient : IAsyncDisposable
         finally
         {
             _pending.TryRemove(requestId, out _);
+            if (!completion.Task.IsCompleted)
+            {
+                completion.TrySetCanceled();
+            }
+
+            // A concurrent helper-exit notification may have faulted a request that was
+            // still waiting for the write lock. Observe that fault before returning by timeout.
+            if (completion.Task.IsFaulted)
+            {
+                _ = completion.Task.Exception;
+            }
         }
     }
 
