@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status:** Windows W0 source (dashboard, Rust core, bounded IPC, diagnostics/recovery and 23 regression scenarios) is merged. W0 is **NOT verified**: main runs #57, #61 and #65 all failed before recorded runner steps/logs; no build/test command is evidenced in those runs. Owner-reported local Cargo tests previously stopped before test execution because MSVC link.exe was unavailable. Rust Clippy/Release, .NET Release build, 23 scenarios and ASUS laptop smoke tests remain NOT RUN. No phone pairing, ADB/scrcpy device orchestration, Windows remote-control session, EXE/installer or production release is complete.
+**Status:** Windows W0 source (dashboard, Rust core, bounded IPC, diagnostics/recovery and 23 regression scenarios) is merged. PR #40 merged the static correction to the process-exit regression test and test counter. W0 remains **NOT verified**: main runs #57, #65 and #71, plus PR runs #61, #68 and #69, failed before recorded runner steps/logs; run #71 jobs report `runner_id=0`, empty steps and no logs. No build/test command is evidenced. Rust Clippy/Release, .NET Release build, all 23 scenarios and ASUS laptop smoke tests remain NOT RUN. No phone pairing, ADB/scrcpy device orchestration, Windows remote-control session, EXE/installer or production release is complete.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -601,7 +601,7 @@ All W1+ work is gated on W0 verification and coordinated protocol design. This p
 - W0 remains **source implemented; verification pending**. The 23 regression scenarios are present in source but have not been run successfully.
 - The multi-device W1 plan is recorded above. Do not begin release-bound host transport/control implementation until W0 verification passes and the coordinated protocol proposal is approved.
 
-## 8. W0 PR #34 static-audit correction — scoped implementation plan
+## 8. W0 PR #34 static-audit correction — completed and merged
 
 - Base: `main` commit `2657157dfb49c25b11993e084ad4dc041cfce996`; implementation branch `agent/chatgpt/w0-pr34-test-fix`.
 - Static review of the merged `windows/tests/Mark33.Windows.Tests/Program.cs` found the new `ExitNotificationHandlerFailureAsync` test starts an unnecessary `ProcessExited` lambda and then declares the counter / subscribes a second handler inside that lambda. This leaves the event registration structurally malformed and prevents the intended regression test from being valid.
@@ -611,6 +611,7 @@ All W1+ work is gated on W0 verification and coordinated protocol design. This p
 - No production Windows runtime logic, Android/Coconut files, shared protocol, authentication, Firebase, signing material, dependencies, CI workflow/settings or deployments will change.
 - Verification target: inspect the resulting method and test registration/summary statically. .NET/Rust build and all 23 scenarios remain NOT RUN unless an actual runner provides step/log evidence. Main run #65 and its failed-job retry both returned runner ID 0, empty steps and no logs; W0 remains unverified.
 - Rollback: revert only the isolated test-harness correction commit; preserve the already-merged W0 implementation and the prior APK/Windows state.
+- **Execution result:** The correction is present on `main` through PR #40 (merge commit `b96aa1663cf88971cb72fa78f6dcf7ef898bca50`). Static read-back confirms 23 registrations, one correctly scoped `ProcessExited` subscriber and only the 23/23 summary. CI run #71 did not allocate runners, so this is a source correction, not a tested W0 pass.
 ## Latest Windows W0 verification checkpoint — main run #65 — 2026-12-13
 
 - Main push workflow run #65 (`49143968248`) failed in both Windows x64 and Rust/.NET compile jobs.
@@ -629,3 +630,12 @@ All W1+ work is gated on W0 verification and coordinated protocol design. This p
 - Verification: static read-back only. .NET/Rust builds, all 23 scenarios, PowerShell verification and ASUS smoke tests remain NOT RUN. Main run #65 and PR runs #68/#69 returned runner ID 0, empty steps and no logs; no source test output is available. Root cause remains unconfirmed.
 - Do not change Android/Coconut source, APK, shared protocol, Windows runtime code, authentication, Firebase, signing material, dependencies, Actions workflow/settings, Class Hub or production deployments.
 - Rollback: revert only this isolated test-harness patch; preserve the current main branch and known-good APK/Windows state.
+
+## Latest W0 verification checkpoint — PR #40 merged / main run #71 — 2026-12-13
+
+- PR #40 merged the W0 process-exit test-handler and `23/23` summary correction to `main` at merge commit `b96aa1663cf88971cb72fa78f6dcf7ef898bca50`.
+- Static read-back of `windows/tests/Mark33.Windows.Tests/Program.cs` confirms 23 registered scenarios, one `ProcessExited` subscription in the throwing-subscriber test, the counter declared before that subscription, and only the `23/23` summary line. This is not runtime test evidence.
+- Main push run #71 (`49144785198`) failed in both jobs: `151177790107` (Rust/.NET compile job) and `151177790564` (Windows x64 job). Both report `runner_id=0`, empty `steps` and `logs_url=null`; neither a runner nor a source command is evidenced.
+- PR run #68 (`49144523637`) and concurrent PR run #69 (`49144693566`) showed the same pre-runner failure pattern. PR #38 was closed as a duplicate of merged PR #40.
+- A runner-allocation/billing/policy issue is plausible but **not confirmed**. Inspect the run summary annotation and owner account Actions usage/spending limit; do not infer that Rust/.NET source failed.
+- W0 remains **source correction merged; verification pending**. Keep W1 device discovery, installer and release claims gated on successful real builds/tests and ASUS smoke tests.
