@@ -442,3 +442,12 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Rerun: GitHub accepted a failed-jobs rerun and briefly reported both jobs queued; the rerun attempt then failed again. Latest job IDs `151149970294` (Rust tests + Windows-targeted .NET compile) and `151149970630` (Windows x64 full gate) both ended with `steps: null` and `logs_url: null`.
 - Result: no Rust, .NET, fake-core, WPF or PowerShell command is evidenced as having executed. Hosted runner/dispatch cause remains **UNCONFIRMED**; do not attribute this to billing, repository settings or source compilation without logs.
 - Verification state: new exit-event test and the full 21-scenario suite remain **NOT RUN**. PR #24 remains Draft; no merge or release verification is implied.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — PR #24 source audit and W0 status correction
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- Audit: reviewed the complete PR #24 patch and current `CoreEngineClient` process-exit callback. The new fake-core mode returns exit code 17 after the startup health response; the test registers one event handler, awaits the in-flight request's IOException, checks the exit message and stopped state, then performs bounded cleanup. Source-level review only; this is not a compile or runtime test.
+- Documentation correction: `main` still has 20 regression scenarios because PR #24 is unmerged. Corrected `docs/PROJECT_PLAN.md` and the active W0 verification table in this plan to distinguish the 20-scenario main branch from the 21-scenario PR #24 branch.
+- CI evidence: latest PR #24 run #48 (`49136114059`) ended in failure. Both jobs (`151150137892`, `151150138093`) have no recorded steps and no job log URLs. Direct job-log retrieval returned Azure `BlobNotFound` (404). No Rust, .NET, PowerShell or WPF command is evidenced as having run; the runner/dispatch cause remains **UNCONFIRMED**.
+- Verification remains **NOT RUN**: Cargo tests/Clippy/Release, .NET Release build, the 21-scenario suite and ASUS smoke test. The owner requested no further toolchain installation, so no install command was run.
+- Scope: docs corrections and Windows test/source review only. Android/Coconut workspace, `app/coconut.apk`, `shared/**`, auth/Firebase, signing material, dependencies, release settings, device discovery/control and ADB/scrcpy remain untouched.
