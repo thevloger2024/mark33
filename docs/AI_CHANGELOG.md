@@ -546,3 +546,9 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - MARK 1, 3, 4, 16, 31 and 32 policy branches also received root PROJECT_SAFETY_RULES.md plus contributor instructions and project plan/changelog references appropriate to each repo. These are review branches, not yet merged.
 - Verification: read-back of MARK 33 documents and GitHub metadata. No Android/Windows source, shared protocol v1, Firebase/Auth, signing files, APK, dependencies, CI settings or deployments changed. Gradle, unit/UI tests, Windows build/tests and physical-device tests: **NOT RUN**.
 - Remaining risks: review/merge policy PRs for all seven canonical MARK repos; Google AI Studio must execute MD0 audit first; Windows W0 hosted runner issue must be resolved before release-bound W1; protocol V2 remains proposal only.
+## 2026-12-13 — ChatGPT (GPT-6) — Windows W0 documentation reconciliation after PR #34
+
+- Read-back found multiple duplicate top-level W0 status lines and duplicate W0-D/W0-E/W0-F/W0-G rows introduced by overlapping documentation updates. Replaced the active status header and active W0 status snapshot with one current, deduplicated table; preserved dated historical checkpoint entries.
+- Latest verification evidence: main push run #65 (`49143968248`) failed in both jobs with `steps: null` and `logs_url: null`. No compiler/test command is evidenced. W0 remains verification pending.
+- Files changed: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` and this append-only `docs/AI_CHANGELOG.md` entry.
+- No Windows/Android source, tests, workflow YAML, GitHub Actions settings, shared protocol, Firebase/Auth, signing material, dependencies or deployment changed. No tests/builds/device checks were run in this documentation-only batch.
