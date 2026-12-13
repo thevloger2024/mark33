@@ -21,10 +21,14 @@ public partial class MainWindow : Window
     private bool _shutdownComplete;
     private bool _isSmokeTest;
     private bool _smokeTestPassed;
+    private bool _coreRestartInProgress;
+    private readonly TaskCompletionSource<bool> _coreExitObserved = new(
+        TaskCreationOptions.RunContinuationsAsynchronously);
 
     public MainWindow()
     {
         InitializeComponent();
+        _core.ProcessExited += OnCoreProcessExited;
         Loaded += OnLoaded;
         StateChanged += OnWindowStateChanged;
         Closing += OnWindowClosing;
@@ -54,6 +58,42 @@ public partial class MainWindow : Window
         await StartCoreAsync(restart: true);
     }
 
+    private void OnCoreProcessExited(string exitMessage)
+    {
+        if (_coreRestartInProgress || _shutdownInProgress || _shutdownComplete || _exitRequested)
+        {
+            return;
+        }
+
+        try
+        {
+            _ = Dispatcher.BeginInvoke(() =>
+            {
+                if (_coreRestartInProgress || _shutdownInProgress || _shutdownComplete || _exitRequested
+                    || _core.IsRunning)
+                {
+                    return;
+                }
+
+                DiagnosticLog.RecordException(new IOException(exitMessage), "CoreProcessExit");
+                CoreVersionText.Text = "—";
+                SetCoreStatus("Core engine stopped", exitMessage, "#E07A7A");
+                DiagnosticsButton.IsEnabled = false;
+                DiagnosticsStatusText.Text = "The local Rust core stopped. Retry core startup to recover.";
+                DiagnosticsDetailsText.Text = "No current local diagnostics are available. Phone status remains Not Paired.";
+                DeviceControlStatusText.Text = "Device control: status unavailable";
+                DiagnosticsCapabilitiesText.Text = "Core commands: unavailable";
+                CoreRetryButton.Visibility = Visibility.Visible;
+                CoreRetryButton.IsEnabled = true;
+                _coreExitObserved.TrySetResult(true);
+            });
+        }
+        catch (InvalidOperationException)
+        {
+            // The WPF dispatcher may already be shutting down.
+        }
+    }
+
     private async Task StartCoreAsync(bool restart)
     {
         if (_shutdownInProgress || _shutdownComplete)
@@ -61,6 +101,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        _coreRestartInProgress = restart;
         CoreRetryButton.IsEnabled = false;
         CoreRetryButton.Visibility = Visibility.Collapsed;
         DiagnosticsButton.IsEnabled = false;
@@ -130,6 +171,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            _coreRestartInProgress = false;
             CoreRetryButton.Visibility = coreReady ? Visibility.Collapsed : Visibility.Visible;
             CoreRetryButton.IsEnabled = !coreReady && !_shutdownInProgress && !_shutdownComplete;
         }
@@ -166,12 +208,21 @@ public partial class MainWindow : Window
                 throw new InvalidOperationException("The WPF smoke test could not verify the core capability report.");
             }
 
-            // Exercise the same bounded stop/start path used by the dashboard Retry button.
+            // Simulate the core stopping while the desktop app remains open.
+            await _core.StopAsync(TimeSpan.FromSeconds(2));
+            await _coreExitObserved.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            if (_core.IsRunning
+                || CoreRetryButton.Visibility != Visibility.Visible
+                || !CoreRetryButton.IsEnabled)
+            {
+                throw new InvalidOperationException("The WPF smoke test could not verify core-exit recovery UI.");
+            }
+
+            // Recover through the same local retry path exposed by the dashboard button.
             await StartCoreAsync(restart: true);
-            if (!_core.IsRunning || !string.Equals(
-                    CoreStatusText.Text,
-                    "Core engine ready",
-                    StringComparison.Ordinal))
+            if (!_core.IsRunning
+                || !string.Equals(CoreStatusText.Text, "Core engine ready", StringComparison.Ordinal)
+                || CoreRetryButton.Visibility != Visibility.Collapsed)
             {
                 throw new InvalidOperationException("The WPF smoke test could not verify local core restart recovery.");
             }
@@ -448,6 +499,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            _core.ProcessExited -= OnCoreProcessExited;
             DisposeTrayResources();
             _shutdownComplete = true;
             if (_isSmokeTest)
