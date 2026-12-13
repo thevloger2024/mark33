@@ -354,3 +354,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Tests/builds: NOT RUN. Rust fmt/tests/Clippy/Release, .NET restore/build, the 20 fake-core/WPF scenarios and ASUS tray smoke test remain NOT RUN.
 - Remaining risk / next gate: custom directory must pass the explicit write test and Rustup must complete successfully before version checks and the W0 verification script can run.
 - Ownership and safety: documentation only; no application source, Android/Coconut source, shared protocol, Firebase, authentication/login, signing material, dependencies or GitHub settings changed.
+## 2026-12-13 — ChatGPT (GPT-6) — Rust 1.100.0 installed and .NET 10 prerequisite identified
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner supplied the full PowerShell transcript for custom-home Rustup installation and the next verification attempt.
+- Rust installation result: Rustup 1.29.3 installed successfully using the dedicated custom homes under %LOCALAPPDATA%\MARK33\Rust. The custom Cargo bin was added to user PATH. Get-Command rustup, cargo, rustc found all three executables.
+- Pinned toolchain verification: rustc +1.100.0 --version returned rustc 1.100.0 (0ef1bc386 2026-11-09) and cargo +1.100.0 --version returned cargo 1.100.0 (3acc79c0c 2026-11-05). These direct invocations succeeded even though rustup's installation summary had printed a transient '(timeout reading rustc version)' note.
+- Verification script result: the owner reran .\windows\scripts\verify.ps1; it passed the initial Cargo/Rust command-discovery check, then stopped at line 27 with '.NET 10 SDK is required'. The script validates both tool prerequisites before starting the Rust checks, so cargo fmt, Rust tests, Clippy and Release build did not yet run.
+- Diagnosis: Rustup installation and the project-pinned Rust/Cargo commands are now verified; the next missing prerequisite is the .NET 10 SDK. Installing only a runtime is insufficient.
+- Documentation changed in this batch: docs/WINDOWS_IMPLEMENTATION_PLAN.md and this append-only docs/AI_CHANGELOG.md entry.
+- Application tests/builds: NOT RUN. .NET restore/build, the 20 fake-core/WPF scenarios and ASUS tray lifecycle smoke test remain NOT RUN.
+- Next gate: install Microsoft .NET SDK 10.0.x; reopen PowerShell; confirm dotnet --list-sdks; from windows/, confirm dotnet --version selects 10.x under windows/global.json; then rerun the complete verification script.
+- Ownership and safety: documentation-only; no Windows/Android application source, shared protocol, Firebase, authentication/login, signing material, dependencies or GitHub settings changed.
