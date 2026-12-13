@@ -166,3 +166,32 @@ The owner requested a same-evening three-hour sprint. The achievable scope withi
 - Main push Actions run #51 (`49137428480`) completed with failure in both jobs. Both job records returned `steps: null` and `logs_url: null`; no compile, test or PowerShell command is evidenced as having executed.
 - W0 remains **verification pending**. The PR merge confirms source integration only; it does not confirm that the 22 scenarios or the Windows application build pass.
 - Android/Coconut, `shared/**`, Firebase, signing material and release/distribution configuration were not changed by the Windows PR #24 merge.
+
+## Multi-device product expansion — owner request 2026-12-13
+
+New product direction: in addition to Android Controller → Windows Target, Coconut must support Android Controller → Android Target (phones and tablets). The same Coconut install may act as Controller, Target/Host, or both where the OS/device supports it. Share semantic tool IDs, not assumed implementation parity. Windows host stays in MARK 33 Companion; Android host tools execute on the target Android device.
+
+### New implementation track
+- MD0: read-only audit of existing nine phases and exact code/test evidence. See docs/NINE_PHASE_IMPLEMENTATION_AUDIT.md.
+- MD1: role model, target device identity, semantic capability catalogue and truthful readiness states.
+- MD2: Android Target/Host lifecycle, visible notification and per-target permission/consent registry.
+- MD3: LAN NSD/mDNS discovery, QR/fingerprint verification, authenticated Android-to-Android session and revoke/forget.
+- MD4: optional Wi-Fi Direct; Wi-Fi Aware only when hardware/API supports; BLE only as discovery/low-bandwidth adapter.
+- MD5: consented Android screen sharing and separately enabled gesture/HID input.
+- MD6: implement the shared tool catalogue through per-platform adapters: telemetry, torch, camera/audio, files/SAF, app allowlisting, clipboard and diagnostics.
+- MD7: Android-to-Windows Companion pairing and target transport, ADB/scrcpy, input, file and hardware adapters; this requires ChatGPT-owned Windows implementation.
+- MD8: physical phone/tablet/laptop E2E matrix, permissions/revoke, network loss, security/soak, licence, package and release hardening.
+
+Detailed workflow, role/state model, target adapter matrix, OS restrictions and acceptance criteria are in docs/MULTI_DEVICE_ARCHITECTURE_PLAN.md. Android implementation task prompt is docs/GOOGLE_AI_STUDIO_MULTI_DEVICE_UPGRADE_PROMPT.md.
+
+### Lock-screen and hardware boundary
+- Phone-to-tablet wake/display-on is best-effort and OS/OEM dependent. A screen being awake does not imply it is unlocked.
+- Never bypass Android PIN, pattern, password, biometric or Windows sign-in/UAC. The target owner authenticates through OS-provided UI.
+- Accessibility gestures require the target user to explicitly enable the service. MediaProjection needs fresh consent each new session on Android 14+. Camera/mic/SAF are individually granted on the target.
+- Show Unsupported/Permission Required/Consent Required rather than pretending a device has a missing sensor, flash, radio or control interface.
+
+### Implementation boundary
+- The next Android batch is MD0 audit first, then MD1 model/tests. Do not ask Google AI Studio to generate all modes/tools at once.
+- The next Windows work remains W0 verification and then W1 target host transport/ADB/scrcpy; current Windows W0 dashboard does not yet pair to a phone.
+- Do not change shared protocol v1 unilaterally. The V2 multi-target additions in docs/SHARED_PROTOCOL.md are a proposal only until coordinated review and compatibility tests.
+- This is an additive roadmap update. Existing U0–U3 Coconut release milestones and P0–P9 release gates remain in force.
