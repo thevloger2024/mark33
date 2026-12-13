@@ -127,3 +127,19 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Results: detailed W0 work packages W0-A through W0-H, exact file scope, sequencing, non-goals and release gates appended to the existing Windows implementation plan. This is a plan/audit commit only; W0 is not declared verified.
 - Risks, known limitations and follow-up: Windows toolchain/runtime checks still need execution on the owner's ASUS laptop. Next implementation batch should harden bounded IPC/process lifecycle and add automated verification without touching Android-owned paths.
 - Ownership check: PASS — documentation-only update under docs/**; no Android, shared contract or Windows source was changed.
+
+
+## 2026-12-13 — ChatGPT — W0.1 bounded IPC execution plan
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT.
+- Human requester / approval: Owner asked to start “W0 1” with a powerful plan. Interpreted as W0.1, the first independently reviewable Windows foundation execution slice.
+- Task and reason: Convert the W0 master roadmap into a precise first implementation plan focused on the WPF↔Rust IPC boundary and supervised child-process lifecycle, based on a fresh inspection of current source.
+- Branch and commit / PR: `agent/chatgpt/w0-full-plan`; documentation commit recorded by GitHub after this entry. Existing PR #6 remains the review vehicle; it is not merged.
+- Files created/modified: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (appended section 7 only); `docs/AI_CHANGELOG.md` (this entry appended). No Windows source or Android-owned file changed in this planning batch.
+- Baseline inspected: `AGENTS.md`, `docs/MASTER_BLUEPRINT.md`, `docs/AI_OWNERSHIP.md`, `docs/ARCHITECTURE.md`, `docs/SHARED_PROTOCOL.md`, `docs/QUALITY_GATES.md`, `windows/README.md`, current WPF project, `CoreEngineClient.cs`, C# protocol models, Rust protocol/service/main, solution and verify script.
+- Findings: C# currently checks stdout line length only after `ReadLineAsync()` has materialized the line; malformed JSON output is ignored; outgoing request JSON is not capped to the Rust 64 KiB limit before write; there is no dedicated .NET test project in the inspected solution. Rust already implements a 64 KiB input limit and focused unit tests.
+- Dependencies / Firebase / permissions changed: none.
+- Commands and tests run: GitHub repository/document/source inspection only. Rust fmt/test/Clippy/build, .NET restore/build/test, PowerShell verification and ASUS/POCO device tests: NOT RUN.
+- Results: appended a detailed W0.1 plan with exact file scope, bounded UTF-8 JSONL design, failure handling, lifecycle sequencing, fake-helper test matrix, acceptance criteria, explicit exclusions and rollback boundaries. This is documentation/planning only; no code is claimed implemented or verified.
+- Risks, known limitations and follow-up: Windows x64 toolchain execution is still required. Next batch should implement W0.1-A/B first, then add and run the fake-helper tests before proceeding to broader lifecycle changes.
+- Ownership check: PASS — only the documentation maintainer's `docs/**` files changed; no Android workspace, `shared/**`, Firebase or tracked Gradle cache paths were modified.
