@@ -558,3 +558,17 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Branch/source commit: `agent/chatgpt/w0-pr34-test-fix`; source correction commit `912fb265d701f31041bafee9250afdf467b7efb2` (plan commit `bea0bb3efd9fd97b7b2b8f2af748111d43ad66bd`).
 - Scope: Windows test harness and its plan/changelog only. No Android/Coconut files or APK, shared protocol, runtime behavior, authentication/login, Firebase, signing material, dependencies, workflow YAML/settings, Class Hub files or deployments changed. No installer or release artifact produced.
 - Remaining risks: source correction still requires Windows/.NET execution; W0 remains verification-pending until every required check and ASUS target-device gate has evidence. W1 device discovery remains gated on W0 verification.
+## 2026-12-13 — ChatGPT (GPT-6) — Windows W0 documentation reconciliation after PR #34
+
+- Read-back found multiple duplicate top-level W0 status lines and duplicate W0-D/W0-E/W0-F/W0-G rows introduced by overlapping documentation updates. Replaced the active status header and active W0 status snapshot with one current, deduplicated table; preserved dated historical checkpoint entries.
+- Latest verification evidence: main push run #65 (`49143968248`) failed in both jobs with `steps: null` and `logs_url: null`. No compiler/test command is evidenced. W0 remains verification pending.
+- Files changed: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` and this append-only `docs/AI_CHANGELOG.md` entry.
+- No Windows/Android source, tests, workflow YAML, GitHub Actions settings, shared protocol, Firebase/Auth, signing material, dependencies or deployment changed. No tests/builds/device checks were run in this documentation-only batch.
+## 2026-12-13 — ChatGPT (GPT-6) — Final cross-MARK policy and MARK 33 verification sync
+
+- Cross-project policy merges verified: MARK 1 PR #52, MARK 3 PR #8, MARK 4 PR #3, MARK 16 PR #1, MARK 31 PR #2 and MARK 32 PR #91 all merged successfully. MARK 33 multi-device/safety plan PR #33 and W0 documentation cleanup PR #36 are also merged.
+- All seven identified canonical MARK repositories now contain PROJECT_SAFETY_RULES.md. Contributor instructions and the correct plan/log references were added according to each repository's existing documentation structure.
+- MARK 33 current W0 Actions status updated to main run #65 (`49143968248`); both jobs had null steps and logs, so no source compile/test command is evidenced. W0 remains verification pending.
+- Documentation cleanup: removed the stale first baseline block from docs/PROJECT_PLAN.md, retained one current baseline and appended the latest run #65 checkpoint. README status now includes run #65 and the planning-only Android-to-Android scope.
+- Files changed in this final sync: README.md, docs/PROJECT_PLAN.md, and this append-only docs/AI_CHANGELOG.md.
+- No application source, Android manifest/permissions, Windows source, shared protocol v1 messages, Firebase/Auth, signing material, dependencies, GitHub Actions settings or production deployments changed. Tests/build/device QA: NOT RUN.
