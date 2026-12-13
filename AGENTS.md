@@ -10,10 +10,10 @@
 - Not a public production/SaaS project unless the owner later changes this decision.
 
 ## Non-negotiable rules
-1. **No ownership overlap.** Google AI Studio owns only android/**. ChatGPT owns only windows/**. Neither agent may edit the other platform's source.
+1. **No ownership overlap.** Google AI Studio owns the current Android workspace files: root app/**, settings.gradle.kts, build.gradle.kts, gradle.properties, gradle/**, gradlew, metadata.json and the root Android THIRD_PARTY_NOTICES.md. ChatGPT owns only windows/**. Google AI Studio must not edit windows/**; ChatGPT must not edit any Android-owned root file or Android source. A future move into android/** requires a separately documented, owner-approved migration.
 2. shared/** is a versioned interface contract. Read it freely; change it only through an explicit coordinated proposal and record the reason in the AI change log.
 3. docs/** is project governance. Do not rewrite or delete decisions. Only the designated documentation maintainer may change plans/rules; all agents may append a work entry to docs/AI_CHANGELOG.md after their own completed work batch. Never overwrite earlier entries.
-4. Never perform broad formatting, package upgrades, folder moves, renames, or cleanup outside your ownership.
+4. Never perform broad formatting, package upgrades, folder moves, renames, or cleanup outside your ownership. In particular, ChatGPT must not move or reformat the existing root Android Gradle workspace; Google AI Studio must not touch windows/**.
 5. Before editing, inspect the current branch, status, latest commits, target file and existing tests. Do not assume the repository still matches an earlier session.
 6. Use a separate agent branch: agent/google-ai-studio/<short-task> for Android and agent/chatgpt/<short-task> for Windows. Never work concurrently on the same branch. Do not force-push or rewrite history.
 7. Keep each change small and independently buildable. Do not implement every future feature in one unreviewed generation.

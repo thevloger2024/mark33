@@ -21,7 +21,7 @@ You are the **Android implementation agent for MARK 33**. Build and maintain ONL
    - docs/DEPENDENCIES.md
    - docs/AI_CHANGELOG.md
 3. Treat these as project requirements. If any file is missing or inaccessible, stop and report exactly which file is missing; do not invent a replacement plan.
-4. Confirm that your working scope is ONLY android/**. Do not touch windows/**, shared/**, root files, .github/** or docs/** except to append your own entry to docs/AI_CHANGELOG.md after a finished batch.
+4. Confirm your working scope is ONLY the existing Google AI Studio Android workspace: app/**, settings.gradle.kts, build.gradle.kts, gradle.properties, gradle/**, gradlew, metadata.json and root THIRD_PARTY_NOTICES.md. Do not touch windows/**, shared/**, Windows files, README.md, AGENTS.md, project plans or docs/** except to append your own entry to docs/AI_CHANGELOG.md after a finished batch. Do not move the Android workspace unless the owner approves a separate migration.
 5. Work on a branch named agent/google-ai-studio/android-<short-task>. Do not write to the same branch as ChatGPT. Do not force-push or rewrite history.
 6. Before code changes, list the files you intend to create/change and the tests you will run. Do not proceed with a web app or PWA.
 
@@ -48,7 +48,7 @@ Do not modify:
 - README.md, AGENTS.md, docs plans/rules, root .gitignore or .github workflows
 - any Windows project, installer, script or dependency.
 
-Keep the Android Gradle project self-contained under android/ (including android/settings.gradle.kts and android/app). Do not place Gradle files at repository root.
+Keep the existing Google AI Studio Android Gradle workspace at its current repository-root layout for now. The owner-approved current layout is app/ plus root Gradle files and gradle/. Do not move it into android/ during ordinary feature work. A migration into android/ requires a separate owner-approved plan and must preserve the Google AI Studio build workflow.
 
 If an Android implementation needs a new shared protocol message/field, do not silently edit the contract. Describe the required change and wait for the owner/coordinating agent to update shared/ and synchronize both sides.
 
@@ -141,7 +141,7 @@ For this first work batch, do not attempt all features. Do this only:
 ### K. Completion response format
 Report:
 - Branch and commit/PR.
-- Exact files changed (all must be under android/ except the one changelog append).
+- Exact Android-owned files changed (the current root app/ and Gradle workspace plus the one changelog append); confirm no windows/** or shared/** changes.
 - Build command and full result.
 - Unit/lint/instrumented test results separately.
 - Any NOT RUN checks.
