@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status:** W0/W0.1 source and 19 regression scenarios are merged to `main` through PR #9. A separate Windows-only follow-up branch proposes deadline-aware outbound IPC writes, termination of the helper after an incomplete frame, and a 20th regression scenario for an unresponsive helper. This follow-up is not yet merged or tested. The latest known CI blocker remains GitHub-hosted runner allocation (`runner_id=0`, zero steps); no successful complete W0 build/test run or ASUS target-laptop verification is recorded. `windows/core/Cargo.lock` is absent. No EXE/installer is verified or released.
+**Status:** W0/W0.1 source and 19 regression scenarios are merged through PR #9. The deadline-aware outbound IPC write fix and blocked-writer regression scenario were merged through PR #12 on 2026-12-13 15:04:31 UTC (20:34:31 IST), merge commit `6649774643bac893147d50bcdda83a85cc72d7cb`; `main` now contains 20 regression scenarios. The fix and all W0 gates remain unverified: main Actions run #30 and its retry both failed without usable step records/logs; local Rust/.NET/PowerShell tools are unavailable here. ASUS target-laptop testing remains NOT RUN. `windows/core/Cargo.lock` is absent. No EXE/installer is verified or released.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -303,13 +303,13 @@ This status separates code presence from runtime verification. A source file or 
 | W0-A — toolchain and reproducibility | Rust 1.100.0 pin, Windows-scoped .NET 10 `global.json`, fail-fast PowerShell verification and Windows/Linux CI jobs are present. | `windows/core/Cargo.lock` is absent. First Cargo dependency resolution and all locked checks remain NOT RUN. |
 | W0-B — Rust IPC framing | 64 KiB bounded JSONL reader, UTF-8 handling, LF/CRLF/EOF handling and request validation are implemented. | Rust formatting, tests, Clippy and Release build have not passed in an available run after the formatting correction. |
 | W0-C — Rust core behavior | Allowlisted health/capabilities/diagnostics/shutdown, EOF exit and stderr error reporting are implemented. | Rust unit tests and actual helper startup/health/shutdown smoke checks remain NOT RUN. |
-| W0-D — WPF process supervisor | Bounded request/response frames, request correlation, cancellation, child-exit handling, stderr drain and process-tree shutdown are implemented. | .NET Release build and the 20 regression scenarios in the follow-up branch remain NOT RUN. |
+| W0-D — WPF process supervisor | Bounded request/response frames, request correlation, cancellation, child-exit handling, stderr drain, process-tree shutdown and deadline-aware outbound writes are implemented on `main`. | .NET Release build and all 20 fake-core/WPF regression scenarios remain NOT RUN. |
 | W0-E — desktop lifecycle and tray | Global exception hooks, startup/shutdown handling, minimize/close-to-tray and deterministic tray/menu disposal are implemented. | Automated WPF launch/minimize/restore/tray/exit smoke test and ASUS target-laptop smoke test remain NOT RUN. |
 | W0-F — diagnostics and truthful UI | Bounded redacted local fault log is implemented; dashboard reports Phone Not Paired / Not Configured without a trusted session. | Verify WPF build and inspect real UI behavior on the ASUS laptop. |
-| W0-G — automated verification | Single fail-fast PowerShell gate, 20-scenario regression runner and GitHub Actions workflow are present. | Latest audited runs #24 and #25 and the retry of #25 failed before runner allocation (`runner_id=0`, zero steps). No Cargo/.NET/PowerShell command ran in those attempts. |
+| W0-G — automated verification | Single fail-fast PowerShell gate, 20-scenario regression runner and GitHub Actions workflow are present. | Main run #30 and retry attempt 2 both failed; latest Ubuntu/Windows jobs have no step records and log downloads returned 404. No successful full verification is recorded. |
 | W0-H — audit trail | Windows README, implementation plan and append-only AI changelog are maintained. | Continue recording actual CI/test outcomes and residual risks. |
 
-**Overall W0 state:** source implementation is merged; **verification blocked/pending** because hosted runners are not being assigned and this execution environment has no local build toolchains. No installer, EXE release or phone-control functionality is claimed by W0.
+**Overall W0 state:** all current W0 source changes, including deadline-aware outbound IPC writes, are merged to `main`; **verification remains pending** because the latest hosted workflow attempts did not produce usable step records/logs and this execution environment has no local build toolchains. The exact hosted-runner/dispatch cause is unconfirmed. No installer, EXE release or phone-control functionality is claimed by W0.
 
 ### 7.10 Windows CI result — Rust formatting gate
 
@@ -381,3 +381,13 @@ Next gates:
 **Verification:** source/diff inspection only. This environment does not provide `cargo`, `rustc`, `dotnet` or `pwsh`; the new test and all existing W0 tests are **NOT RUN** here. GitHub hosted-runner allocation remains blocked, so do not call the new code or 20-scenario suite verified until a real Windows x64 run passes. ASUS target-laptop testing remains NOT RUN.
 
 **Safety:** no Android/Coconut source, `shared/**`, Firebase, login/auth, signing material, package dependencies or GitHub settings changed.
+
+### 7.13 Post-merge checkpoint — PR #12 outbound IPC write deadline fix
+
+- PR #12 (`fix(windows): enforce deadlines for blocked IPC writes`) merged to `main` on 2026-12-13 at 15:04:31 UTC (20:34:31 IST). Merge commit: `6649774643bac893147d50bcdda83a85cc72d7cb`.
+- The merged change passes the linked request/deadline token through outbound JSON, newline and flush writes. If an in-flight frame is cancelled or the pipe fails, the helper process tree is terminated before releasing the serialized write path, preventing a partial JSONL frame from being reused. A fake-core regression scenario was added for a helper that stops reading stdin. The main-branch source now contains 20 scenarios.
+- Main push run #30 (`49125366153`) failed. Its two jobs were the Ubuntu source-check and Windows x64 verification jobs. A rerun of failed jobs was accepted by GitHub, but attempt 2 also failed. Latest job IDs: Ubuntu `151117305877`; Windows `151117306197`. The job response contains no step records (`steps: null`), and log downloads returned 404; therefore no Cargo/.NET/PowerShell/WPF test pass can be inferred from this run.
+- The cause of the hosted workflow failure remains unconfirmed. The available GitHub connection cannot inspect account billing/Actions settings or the hidden dispatch annotations. Do not claim that billing, payment, source compilation or a code defect is the cause without evidence.
+- Local toolchains (`cargo`, `rustc`, `dotnet`, `pwsh`) are unavailable in this execution environment. Rust formatting/tests/Clippy/Release, .NET restore/build, the 20-scenario suite, PowerShell verification and ASUS target-laptop smoke test remain **NOT RUN** here.
+- **Release gate:** W0 remains unverified. Do not create or publish a Windows installer/EXE or treat W1 ADB work as release-bound until the complete CI verification and ASUS laptop checks pass.
+- Scope: no Android/Coconut source, `shared/**`, Firebase, login/auth, signing material, package dependencies or GitHub settings changed in this post-merge documentation correction.
