@@ -57,7 +57,7 @@ internal static class Program
 
     private static async Task MultipleFramesAsync()
     {
-        await using var reader = new BoundedJsonLineReader(
+        var reader = new BoundedJsonLineReader(
             new ChunkedReadStream(Encoding.UTF8.GetBytes("one\ntwo\n"), 2));
         Assert(await reader.ReadLineAsync() == "one", "First line mismatch.");
         Assert(await reader.ReadLineAsync() == "two", "Second line mismatch.");
@@ -82,7 +82,8 @@ internal static class Program
 
     private static async Task InvalidUtf8Async()
     {
-        await using var reader = new BoundedJsonLineReader(new MemoryStream([0xC3, 0x28, 0x0A]));
+        using var stream = new MemoryStream([0xC3, 0x28, 0x0A]);
+        var reader = new BoundedJsonLineReader(stream);
         await AssertThrowsAsync<CoreProtocolException>(
             async () => await reader.ReadLineAsync(),
             "Invalid UTF-8 should fail.");
