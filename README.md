@@ -8,7 +8,7 @@ Personal-use Android + Windows control ecosystem.
 - **Android implementation owner:** Google AI Studio — `/android/**`
 - **Windows implementation owner:** ChatGPT — `/windows/**`
 - **Shared contracts:** `/shared/**`; changes require coordination.
-- **Project status:** Planning and repository governance initialized; application code not yet implemented.
+- **Project status:** Windows W0 foundation is on draft PR #2; compilation and runtime verification are still pending. Android Coconut source is not yet implemented.
 
 ## Start here
 

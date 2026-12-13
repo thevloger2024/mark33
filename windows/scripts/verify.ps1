@@ -1,8 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 $WindowsRoot = Split-Path -Parent $PSScriptRoot
-$RepositoryRoot = Split-Path -Parent $WindowsRoot
-$RustManifest = Join-Path $WindowsRoot "core\Cargo.toml"
+$RustRoot = Join-Path $WindowsRoot "core"
 $WpfProject = Join-Path $WindowsRoot "src\Mark33.Windows.App\Mark33.Windows.App.csproj"
 
 function Invoke-Checked {
@@ -27,10 +26,24 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw ".NET 10 SDK is required. Install the official .NET 10 LTS SDK before building MARK 33."
 }
 
-Invoke-Checked -Command "cargo" -Arguments @("fmt", "--manifest-path", $RustManifest, "--all", "--", "--check")
-Invoke-Checked -Command "cargo" -Arguments @("test", "--manifest-path", $RustManifest, "--all-targets")
-Invoke-Checked -Command "cargo" -Arguments @("clippy", "--manifest-path", $RustManifest, "--all-targets", "--all-features", "--", "-D", "warnings")
-Invoke-Checked -Command "cargo" -Arguments @("build", "--manifest-path", $RustManifest, "--release")
+# Run Cargo from the crate directory so rustup honours windows/core/rust-toolchain.toml.
+Push-Location $RustRoot
+try {
+    Invoke-Checked -Command "cargo" -Arguments @("fmt", "--all", "--", "--check")
+
+    # First test run resolves dependencies and creates Cargo.lock if it is not present.
+    Invoke-Checked -Command "cargo" -Arguments @("test", "--all-targets")
+
+    if (-not (Test-Path (Join-Path $RustRoot "Cargo.lock"))) {
+        throw "Cargo.lock was not generated. Do not continue to package without a dependency lock file."
+    }
+
+    Invoke-Checked -Command "cargo" -Arguments @("clippy", "--locked", "--all-targets", "--all-features", "--", "-D", "warnings")
+    Invoke-Checked -Command "cargo" -Arguments @("build", "--locked", "--release")
+}
+finally {
+    Pop-Location
+}
 
 Invoke-Checked -Command "dotnet" -Arguments @("restore", $WpfProject)
 Invoke-Checked -Command "dotnet" -Arguments @("build", $WpfProject, "--configuration", "Release", "--no-restore")

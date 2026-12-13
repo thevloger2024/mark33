@@ -68,3 +68,13 @@ Never claim tests passed unless they were executed. Add a correction entry rathe
 - Commits: 192ee2ec5d8f1f560a8a71009889f71691e14172 (W0 source); 43b27673e2d0f4fa2f20abdc4b251d0818ca1dea (IPC validation/shutdown hardening); 2f86381e6fd6c3dd59811829bfdd66d501ab153c (restore complete project tree after tree composition correction).
 - Risks / follow-up: compile on Windows using windows/scripts/verify.ps1, fix every build/test issue, generate Cargo.lock, and only then proceed to ADB discovery. The Rust core and WPF app are a source foundation, not yet a verified runnable installer.
 - Ownership: PASS — only windows/** and planning/changelog documents were modified; android/** and shared/** were not changed. Google AI Studio retains exclusive Android ownership.
+
+
+## 2026-12-13 — ChatGPT — W0 build-script and Rust safety hardening
+- Date/time (Asia/Kolkata): 2026-12-13; 18:35 IST.
+- Reason: ensure the pinned Rust toolchain is selected when the verification script runs from the repository root, require Cargo.lock before continuing, and forbid unsafe Rust in the core crate.
+- Files changed: windows/scripts/verify.ps1; windows/core/src/main.rs; README.md; docs/AI_CHANGELOG.md.
+- Changes: verify.ps1 now runs Cargo from windows/core so rustup reads rust-toolchain.toml, generates Cargo.lock on the initial test run, checks that the lock exists, and uses --locked for Clippy and Release build. Rust crate root now has forbid(unsafe_code). README accurately reports W0 as a draft/unverified foundation.
+- Tests: file-level static checks PASS; PowerShell execution NOT RUN (pwsh unavailable); Rust compile/tests NOT RUN (rustc/cargo unavailable); .NET build NOT RUN (dotnet unavailable).
+- Branch: agent/chatgpt/windows-foundation.
+- Ownership: PASS — Windows files plus root README and changelog only; android/** and shared/** untouched.
