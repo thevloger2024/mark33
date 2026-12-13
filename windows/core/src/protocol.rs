@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub const MAX_REQUEST_BYTES: usize = 64 * 1024;
 pub const MAX_REQUEST_ID_LENGTH: usize = 128;
@@ -41,11 +41,7 @@ impl CoreResponse {
         }
     }
 
-    pub fn failure(
-        request_id: Option<String>,
-        code: &'static str,
-        message: &'static str,
-    ) -> Self {
+    pub fn failure(request_id: Option<String>, code: &'static str, message: &'static str) -> Self {
         Self {
             request_id,
             ok: false,
@@ -64,17 +60,10 @@ pub fn parse_request(input: &str) -> Result<CoreRequest, CoreResponse> {
         ));
     }
 
-    let request: CoreRequest = serde_json::from_str(input).map_err(|_| {
-        CoreResponse::failure(
-            None,
-            "invalid_json",
-            "The request is not valid JSON.",
-        )
-    })?;
+    let request: CoreRequest = serde_json::from_str(input)
+        .map_err(|_| CoreResponse::failure(None, "invalid_json", "The request is not valid JSON."))?;
 
-    if request.request_id.trim().is_empty()
-        || request.request_id.len() > MAX_REQUEST_ID_LENGTH
-    {
+    if request.request_id.trim().is_empty() || request.request_id.len() > MAX_REQUEST_ID_LENGTH {
         return Err(CoreResponse::failure(
             None,
             "invalid_request_id",
@@ -175,10 +164,8 @@ mod tests {
 
     #[test]
     fn parses_valid_health_request() {
-        let parsed = parse_request(
-            r#"{"requestId":"abc-123","command":"health","payload":{}}"#,
-        )
-        .expect("valid request should parse");
+        let parsed = parse_request(r#"{"requestId":"abc-123","command":"health","payload":{}}"#)
+            .expect("valid request should parse");
 
         assert_eq!(parsed.request_id, "abc-123");
         assert_eq!(parsed.command, "health");
@@ -186,10 +173,9 @@ mod tests {
 
     #[test]
     fn rejects_unknown_request_fields() {
-        let error = parse_request(
-            r#"{"requestId":"abc-123","command":"health","unexpected":true}"#,
-        )
-        .expect_err("unknown fields must be rejected");
+        let error =
+            parse_request(r#"{"requestId":"abc-123","command":"health","unexpected":true}"#)
+                .expect_err("unknown fields must be rejected");
 
         assert_eq!(error.error.expect("error details").code, "invalid_json");
     }
