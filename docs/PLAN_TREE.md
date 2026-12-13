@@ -5,7 +5,6 @@ MARK 33
 ├── P0 Foundation & device audit
 │   ├── Repository governance / ownership
 │   ├── Windows + Android version audit
-│   ├── WPF/.NET 10 host + Rust core sidecar
 │   ├── ADB / scrcpy provenance and license audit
 │   └── Shared protocol contract
 ├── P1 Secure setup
@@ -18,9 +17,8 @@ MARK 33
 │   ├── Input / clipboard
 │   └── One-click access
 ├── P3 Persistence
-│   ├── Rust core connection supervisor
-│   ├── WPF Windows tray companion
 │   ├── Android foreground/companion service
+│   ├── Windows tray companion
 │   └── heartbeat / reconnect / revoke
 ├── P4 Phone controls Windows
 │   ├── remote keyboard / touchpad

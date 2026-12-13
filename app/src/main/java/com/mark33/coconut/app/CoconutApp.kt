@@ -1,0 +1,298 @@
+package com.mark33.coconut.app
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.mark33.coconut.R
+import com.mark33.coconut.app.ui.SettingsScreen
+import com.mark33.coconut.app.ui.theme.CoconutTheme
+import com.mark33.coconut.dashboard.DashboardScreen
+import com.mark33.coconut.diagnostics.DiagnosticsScreen
+import com.mark33.coconut.pairing.PairingScreen
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+
+@Serializable
+data object DashboardRoute
+
+@Serializable
+data object PairingRoute
+
+@Serializable
+data object DiagnosticsRoute
+
+@Serializable
+data object SettingsRoute
+
+private data class TopLevelDestination(
+    val route: Any,
+    val routeClass: kotlin.reflect.KClass<*>,
+    val labelRes: Int,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
+    val testTag: String
+)
+
+private val TOP_LEVEL_DESTINATIONS = listOf(
+    TopLevelDestination(
+        route = DashboardRoute,
+        routeClass = DashboardRoute::class,
+        labelRes = R.string.nav_dashboard,
+        selectedIcon = Icons.Filled.Dashboard,
+        unselectedIcon = Icons.Outlined.Dashboard,
+        testTag = "nav_dashboard"
+    ),
+    TopLevelDestination(
+        route = PairingRoute,
+        routeClass = PairingRoute::class,
+        labelRes = R.string.nav_pairing,
+        selectedIcon = Icons.Filled.QrCode2,
+        unselectedIcon = Icons.Outlined.QrCode2,
+        testTag = "nav_pairing"
+    ),
+    TopLevelDestination(
+        route = DiagnosticsRoute,
+        routeClass = DiagnosticsRoute::class,
+        labelRes = R.string.nav_diagnostics,
+        selectedIcon = Icons.Filled.Build,
+        unselectedIcon = Icons.Outlined.Build,
+        testTag = "nav_diagnostics"
+    ),
+    TopLevelDestination(
+        route = SettingsRoute,
+        routeClass = SettingsRoute::class,
+        labelRes = R.string.nav_settings,
+        selectedIcon = Icons.Filled.Settings,
+        unselectedIcon = Icons.Outlined.Settings,
+        testTag = "nav_settings"
+    )
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CoconutApp(viewModel: CoconutViewModel) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val preferences by viewModel.preferences.collectAsStateWithLifecycle()
+    val diagnosticEvents by viewModel.diagnosticEvents.collectAsStateWithLifecycle()
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(preferences.refreshInterval, lifecycleOwner) {
+        val intervalMs = preferences.refreshInterval.intervalMillis ?: return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(intervalMs)
+                viewModel.refreshTelemetry(logEvent = false)
+            }
+        }
+    }
+
+    CoconutTheme(themeMode = preferences.themeMode) {
+        val navController = rememberNavController()
+        val navBackStackEntry by navController.currentBackStackEntryAsState()
+        val currentDestination = navBackStackEntry?.destination
+        val snackbarHostState = remember { SnackbarHostState() }
+        val coroutineScope = rememberCoroutineScope()
+
+        fun navigateTopLevel(route: Any) {
+            navController.navigate(route) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+
+        fun showMessage(message: String) {
+            coroutineScope.launch {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(message)
+            }
+        }
+
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val useNavigationRail = maxWidth >= 600.dp
+
+            Scaffold(
+                contentWindowInsets = WindowInsets.safeDrawing,
+                topBar = {
+                    CenterAlignedTopAppBar(
+                        title = {
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                        },
+                        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.background,
+                            titleContentColor = MaterialTheme.colorScheme.onBackground
+                        )
+                    )
+                },
+                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                bottomBar = {
+                    if (!useNavigationRail) {
+                        NavigationBar(
+                            windowInsets = WindowInsets.navigationBars,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        ) {
+                            TOP_LEVEL_DESTINATIONS.forEach { dest ->
+                                val selected = currentDestination?.hasRoute(dest.routeClass) == true
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { navigateTopLevel(dest.route) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                            contentDescription = stringResource(dest.labelRes)
+                                        )
+                                    },
+                                    label = { Text(stringResource(dest.labelRes)) },
+                                    modifier = Modifier.testTag(dest.testTag)
+                                )
+                            }
+                        }
+                    }
+                }
+            ) { innerPadding ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    if (useNavigationRail) {
+                        NavigationRail(
+                            modifier = Modifier.fillMaxHeight(),
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        ) {
+                            TOP_LEVEL_DESTINATIONS.forEach { dest ->
+                                val selected = currentDestination?.hasRoute(dest.routeClass) == true
+                                NavigationRailItem(
+                                    selected = selected,
+                                    onClick = { navigateTopLevel(dest.route) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                            contentDescription = stringResource(dest.labelRes)
+                                        )
+                                    },
+                                    label = { Text(stringResource(dest.labelRes)) },
+                                    modifier = Modifier.testTag(dest.testTag)
+                                )
+                            }
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        NavHost(
+                            navController = navController,
+                            startDestination = DashboardRoute,
+                            modifier = Modifier
+                                .widthIn(max = 760.dp)
+                                .fillMaxSize()
+                        ) {
+                            composable<DashboardRoute> {
+                                DashboardScreen(
+                                    uiState = uiState,
+                                    onNavigateToPairing = { navigateTopLevel(PairingRoute) },
+                                    onRefreshTelemetry = {
+                                        viewModel.refreshTelemetry(logEvent = true)
+                                        showMessage("Hardware telemetry refreshed.")
+                                    }
+                                )
+                            }
+                            composable<PairingRoute> {
+                                PairingScreen(
+                                    uiState = uiState,
+                                    onGenerateIdentity = { viewModel.generateIdentity() },
+                                    onStartPairingOffer = { viewModel.startPairingOffer() },
+                                    onCancelPairingOffer = { viewModel.cancelPairingOffer() },
+                                    onRevokeIdentity = { viewModel.revokeIdentity() },
+                                    onShowMessage = ::showMessage
+                                )
+                            }
+                            composable<DiagnosticsRoute> {
+                                DiagnosticsScreen(
+                                    uiState = uiState,
+                                    events = diagnosticEvents,
+                                    onRunSelfCheck = {
+                                        viewModel.runDiagnosticsSelfCheck()
+                                        showMessage("Diagnostics self-check complete.")
+                                    },
+                                    onClearLogs = {
+                                        viewModel.clearDiagnosticsLog()
+                                        showMessage("Local diagnostic log cleared.")
+                                    }
+                                )
+                            }
+                            composable<SettingsRoute> {
+                                SettingsScreen(
+                                    uiState = uiState,
+                                    preferences = preferences,
+                                    onSelectTheme = { viewModel.setThemeMode(it) },
+                                    onSelectRefreshInterval = { viewModel.setRefreshInterval(it) },
+                                    onResetPreferences = { viewModel.resetPreferences() },
+                                    onShowMessage = ::showMessage
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

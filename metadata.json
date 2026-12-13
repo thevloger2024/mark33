@@ -1,0 +1,6 @@
+{
+  "name": "Coconut",
+  "description": "MARK 33 native Android companion app with Android Keystore device identity, pairing setup wizard, live local device telemetry, diagnostics, and switchable visual themes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

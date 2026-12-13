@@ -1,0 +1,207 @@
+package com.mark33.coconut
+
+import com.mark33.coconut.app.CoconutViewModel
+import com.mark33.coconut.core.CoconutPreferences
+import com.mark33.coconut.core.CoconutThemeMode
+import com.mark33.coconut.core.PreferencesRepository
+import com.mark33.coconut.core.TelemetryRefreshInterval
+import com.mark33.coconut.dashboard.DeviceTelemetrySnapshot
+import com.mark33.coconut.dashboard.TelemetryProvider
+import com.mark33.coconut.diagnostics.DiagnosticsRecorder
+import com.mark33.coconut.pairing.DeviceIdentityStore
+import com.mark33.coconut.pairing.DeviceIdentitySummary
+import com.mark33.coconut.pairing.PairingOffer
+import com.mark33.coconut.pairing.SetupStatus
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class CoconutViewModelPairingTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `pairing identity generation offer expiry and revoke transitions work deterministically`() = runTest(testDispatcher) {
+        val fakeStore = FakeDeviceIdentityStore()
+        val fakePrefs = FakePreferencesRepository()
+        val diagnostics = DiagnosticsRecorder(nowUtcProvider = { "2026-12-13T12:00:00Z" })
+        val vm = CoconutViewModel(
+            identityStore = fakeStore,
+            telemetryProvider = FakeTelemetryProvider(),
+            preferencesRepository = fakePrefs,
+            diagnostics = diagnostics,
+            defaultDispatcher = testDispatcher,
+            tickDelayMs = 1_000L,
+            nowUtcProvider = { "2026-12-13T12:00:00Z" }
+        )
+        advanceUntilIdle()
+
+        assertEquals(SetupStatus.NotPaired, vm.uiState.value.setupStatus)
+
+        vm.generateIdentity()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.setupStatus is SetupStatus.IdentityReadyAwaitingPeer)
+
+        vm.startPairingOffer(ttlSeconds = 2)
+        advanceTimeBy(100L)
+        val active = vm.uiState.value.setupStatus as? SetupStatus.PairingOfferActive
+        assertNotNull(active)
+        assertEquals(2, active!!.secondsRemaining)
+        assertNotNull(vm.uiState.value.activeQrMatrix)
+
+        advanceTimeBy(2_500L)
+        assertTrue(vm.uiState.value.setupStatus is SetupStatus.OfferExpired)
+        assertNull(vm.uiState.value.activeQrMatrix)
+
+        vm.revokeIdentity()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.setupStatus is SetupStatus.Revoked)
+        assertNull(fakeStore.storedIdentity)
+    }
+
+    @Test
+    fun `keystore failure maps cleanly to SetupStatus Error without crashing`() = runTest(testDispatcher) {
+        val failingStore = FakeDeviceIdentityStore(shouldFailGenerate = true)
+        val diagnostics = DiagnosticsRecorder(nowUtcProvider = { "2026-12-13T12:00:00Z" })
+        val vm = CoconutViewModel(
+            identityStore = failingStore,
+            telemetryProvider = FakeTelemetryProvider(),
+            preferencesRepository = FakePreferencesRepository(),
+            diagnostics = diagnostics,
+            defaultDispatcher = testDispatcher
+        )
+        advanceUntilIdle()
+
+        vm.generateIdentity()
+        advanceUntilIdle()
+
+        val status = vm.uiState.value.setupStatus as? SetupStatus.Error
+        assertNotNull(status)
+        assertEquals("KEYSTORE_GEN_FAILED", status!!.error.code)
+    }
+
+    @Test
+    fun `theme switching and preference reset update DataStore state`() = runTest(testDispatcher) {
+        val fakePrefs = FakePreferencesRepository()
+        val vm = CoconutViewModel(
+            identityStore = FakeDeviceIdentityStore(),
+            telemetryProvider = FakeTelemetryProvider(),
+            preferencesRepository = fakePrefs,
+            diagnostics = DiagnosticsRecorder(),
+            defaultDispatcher = testDispatcher
+        )
+        advanceUntilIdle()
+
+        vm.setThemeMode(CoconutThemeMode.MONOCHROME_CONSOLE)
+        vm.setRefreshInterval(TelemetryRefreshInterval.SECONDS_5)
+        advanceUntilIdle()
+
+        assertEquals(CoconutThemeMode.MONOCHROME_CONSOLE, fakePrefs.state.value.themeMode)
+        assertEquals(TelemetryRefreshInterval.SECONDS_5, fakePrefs.state.value.refreshInterval)
+
+        vm.resetPreferences()
+        advanceUntilIdle()
+
+        assertEquals(CoconutThemeMode.TACTILE_DARK, fakePrefs.state.value.themeMode)
+        assertEquals(TelemetryRefreshInterval.SECONDS_15, fakePrefs.state.value.refreshInterval)
+    }
+
+    private class FakeDeviceIdentityStore(
+        private val shouldFailGenerate: Boolean = false
+    ) : DeviceIdentityStore {
+        var storedIdentity: DeviceIdentitySummary? = null
+        private var offerCounter = 0
+
+        override suspend fun loadExistingIdentity(): DeviceIdentitySummary? = storedIdentity
+
+        override suspend fun generateOrLoadIdentity(): DeviceIdentitySummary {
+            if (shouldFailGenerate) {
+                throw IllegalStateException("Simulated Keystore unavailable")
+            }
+            return storedIdentity ?: DeviceIdentitySummary(
+                alias = DeviceIdentityStore.KEY_ALIAS,
+                deviceId = "coconut-test12345678",
+                algorithm = "EC P-256 (Fake)",
+                fingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11",
+                shortFingerprint = "AABB-CCDD-EEFF-0011",
+                createdAtUtc = "2026-12-13T12:00:00Z"
+            ).also { storedIdentity = it }
+        }
+
+        override suspend fun createPairingOffer(
+            identity: DeviceIdentitySummary,
+            ttlSeconds: Int
+        ): PairingOffer {
+            offerCounter += 1
+            return PairingOffer(
+                protocolVersion = 1,
+                deviceId = identity.deviceId,
+                verificationCode = String.format("%06d", 123450 + offerCounter),
+                nonce = "nonce-$offerCounter",
+                fingerprintSha256 = identity.fingerprintSha256,
+                issuedAtUtc = "2026-12-13T12:00:00Z",
+                expiresAtUtc = "2026-12-13T12:02:00Z",
+                ttlSeconds = ttlSeconds,
+                qrPayloadJson = """{"protocolVersion":1,"code":"123451","nonce":"nonce-$offerCounter"}"""
+            )
+        }
+
+        override suspend fun revokeIdentity(): Boolean {
+            val existed = storedIdentity != null
+            storedIdentity = null
+            return existed
+        }
+
+        override suspend fun isKeystoreAvailable(): Boolean = !shouldFailGenerate
+    }
+
+    private class FakeTelemetryProvider : TelemetryProvider {
+        override suspend fun readSnapshot(): DeviceTelemetrySnapshot = DeviceTelemetrySnapshot(
+            lastRefreshedUtc = "2026-12-13T12:00:00Z",
+            deviceModel = "Test POCO M6 5G",
+            androidVersionLabel = "Android 15 (API 35)"
+        )
+    }
+
+    private class FakePreferencesRepository : PreferencesRepository {
+        val state = MutableStateFlow(CoconutPreferences())
+        override val preferencesFlow: Flow<CoconutPreferences> = state
+
+        override suspend fun setThemeMode(mode: CoconutThemeMode) {
+            state.value = state.value.copy(themeMode = mode)
+        }
+
+        override suspend fun setRefreshInterval(interval: TelemetryRefreshInterval) {
+            state.value = state.value.copy(refreshInterval = interval)
+        }
+
+        override suspend fun resetToDefaults() {
+            state.value = CoconutPreferences()
+        }
+    }
+}
