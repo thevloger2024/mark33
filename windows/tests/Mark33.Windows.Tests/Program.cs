@@ -236,13 +236,20 @@ internal static class Program
         var notificationObserved = new TaskCompletionSource<string>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
-        var notificationCount = 0;
+        var throwingSubscriberCount = 0;
+        var laterSubscriberCount = 0;
 
+        // Register the failing subscriber first. It must not prevent the later
+        // observer from receiving the same process-exit notification.
+        client.ProcessExited += _ =>
+        {
+            Interlocked.Increment(ref throwingSubscriberCount);
+            throw new InvalidOperationException("Simulated notification subscriber failure.");
+        };
         client.ProcessExited += message =>
         {
-            Interlocked.Increment(ref notificationCount);
+            Interlocked.Increment(ref laterSubscriberCount);
             notificationObserved.TrySetResult(message);
-            throw new InvalidOperationException("Simulated notification subscriber failure.");
         };
 
         var start = await client.StartAsync();
@@ -254,7 +261,7 @@ internal static class Program
             TimeSpan.FromSeconds(3));
         await AssertThrowsAsync<IOException>(
             async () => { _ = await pendingRequest; },
-            "The pending command should still fail with IOException after the notification handler throws.");
+            "The pending command should still fail with IOException after a notification subscriber throws.");
 
         var message = await notificationObserved.Task.WaitAsync(TimeSpan.FromSeconds(3));
         Assert(
@@ -263,9 +270,12 @@ internal static class Program
 
         await Task.Delay(TimeSpan.FromMilliseconds(100));
         Assert(
-            Volatile.Read(ref notificationCount) == 1,
-            "The process-exit subscriber should be invoked exactly once.");
-        Assert(!client.IsRunning, "The helper remained running after the notification subscriber failed.");
+            Volatile.Read(ref throwingSubscriberCount) == 1,
+            "The throwing process-exit subscriber should be invoked exactly once.");
+        Assert(
+            Volatile.Read(ref laterSubscriberCount) == 1,
+            "A throwing subscriber must not prevent later process-exit subscribers from being notified.");
+        Assert(!client.IsRunning, "The helper remained running after a notification subscriber failed.");
         await client.StopAsync(TimeSpan.FromSeconds(1));
     }
 
