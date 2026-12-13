@@ -34,9 +34,10 @@ internal static class Program
         await Run("child stderr is drained under pressure", StderrFloodAsync, failures);
         await Run("request timeout does not poison next request", TimeoutRecoveryAsync, failures);
         await Run("ignored shutdown is bounded and terminates child", ForcedShutdownAsync, failures);
+        await Run("blocked IPC write times out and terminates unresponsive helper", BlockedWriteAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 W0.1/W0 tests: {19 - failures.Count}/19 passed.");
+        Console.WriteLine($"MARK 33 W0.1/W0 tests: {20 - failures.Count}/20 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
@@ -310,6 +311,30 @@ internal static class Program
             "The later response did not match its request.");
     }
 
+    private static async Task BlockedWriteAsync()
+    {
+        await using var client = CreateClient("stop-reading-after-health");
+        var start = await client.StartAsync();
+        Assert(start.Started, $"Core failed to start: {start.Message}");
+
+        var payload = new { value = new string('x', BoundedJsonLineReader.MaximumLineBytes - 512) };
+        var timer = Stopwatch.StartNew();
+        await AssertThrowsAsync<TimeoutException>(
+            async () => { _ = await client.SendCommandAsync(
+                "blocked-write",
+                payload,
+                TimeSpan.FromMilliseconds(250)); },
+            "A blocked IPC write should respect its operation deadline.");
+        timer.Stop();
+
+        Assert(
+            timer.Elapsed < TimeSpan.FromSeconds(4),
+            "A blocked IPC write exceeded its bounded timeout and cleanup window.");
+        Assert(
+            !client.IsRunning,
+            "The unresponsive helper survived cancellation of an incomplete IPC frame.");
+    }
+
     private static async Task ForcedShutdownAsync()
     {
         await using var client = CreateClient("ignore-shutdown");
@@ -439,6 +464,21 @@ internal static class Program
                     await output.WriteAsync(new byte[] { 0x0A });
                     await output.FlushAsync();
                     return 13;
+                }
+
+                if (command == "health" && mode == "stop-reading-after-health")
+                {
+                    var healthResponse = JsonSerializer.SerializeToUtf8Bytes(new
+                    {
+                        requestId,
+                        ok = true,
+                        data = new { command }
+                    });
+                    await output.WriteAsync(healthResponse);
+                    await output.WriteAsync(new byte[] { 0x0A });
+                    await output.FlushAsync();
+                    await Task.Delay(Timeout.InfiniteTimeSpan);
+                    return 16;
                 }
 
                 if (command == "health" && mode == "stderr-flood")
