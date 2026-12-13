@@ -1,0 +1,63 @@
+# MARK 33 — Project Safety Rules
+
+**Applies to:** Coconut Android, MARK 33 Windows Companion, shared contracts, CI, packaging and release work.
+**Effective:** 2026-12-13
+
+## 1. Absolute no-regression rule
+
+No planned change may knowingly break or weaken an existing feature, security boundary, user journey, build, CI job, deployment, package identity, user data or rollback path. A feature is not successful if an existing workflow regresses. Zero defects cannot be guaranteed; regression prevention, evidence and rollback are mandatory.
+
+Before every work batch:
+1. Read this file, AGENTS.md, the platform ownership rules, relevant plans, architecture, protocol and quality gates.
+2. Inspect latest main, current branch/status, target files, tests, workflow YAML, package/build/signing settings and latest CI evidence.
+3. Write the requirement/decision into the existing plan before source changes. List exact files, tests and rollback path.
+4. Make one small, additive, independently reviewable change on a dedicated branch.
+
+## 2. Protected ownership boundaries
+
+- Google AI Studio exclusively owns the existing repository-root Android workspace: app/**, root Gradle files, wrapper, Android metadata and Android notices.
+- ChatGPT exclusively owns Windows implementation source under windows/**.
+- shared/** is a coordinated, versioned interface. No unilateral schema or message changes; write a compatibility proposal and tests first.
+- docs/** is project governance. The designated documentation maintainer owns plans/rules; every agent appends its own factual work entry to docs/AI_CHANGELOG.md.
+- Do not move, rename, format or broadly refactor another agent workspace. Never mix MARK 32/Class Hub source into MARK 33.
+
+## 3. Production, login, data and deployment locks
+
+- Preserve the last known-good Android debug upgrade identity, Windows app state, package IDs, database contents, user settings and trust records.
+- Never change authentication, Firebase/OAuth, cloud services, permissions, firewall/network exposure, download URLs, signing configuration, CI settings, deployment provider or production workflow unless the owner explicitly approves that exact change.
+- No automatic production deployment, release publication, resource deletion, branch-protection change, GitHub Actions setting change or self-hosted runner addition without explicit approval.
+- Keep production and experimental/debug artifacts separate. Never publish a debug-signed APK or unverified Windows installer as production.
+- Destructive data/schema migration requires verified backup, migration test, validation, rollback and explicit owner approval. Prefer additive/backward-compatible changes.
+
+## 4. Multi-device privacy and security
+
+- Pair each endpoint using a unique identity, explicit human verification, encrypted/authenticated sessions, expiry, replay protection, capability scopes and Revoke/Forget controls.
+- Reject unknown commands. Never expose arbitrary shell, hidden camera/microphone capture, covert monitoring, credential collection or permission bypass.
+- A target device must locally enable sensitive capabilities such as Accessibility, screen capture, camera, microphone and folder access with clear disclosure. Pairing does not grant every permission.
+- Do not bypass Android Keyguard/PIN/pattern/biometric or Windows lock screen/UAC/secure desktop. The user must authenticate on the target through its supported OS flow.
+- Local USB/LAN/Wi-Fi Direct is the default. No Firebase/cloud relay, telemetry upload or media upload without a separate explicit owner-approved design.
+
+## 5. Quality gates before merge
+
+Android gates: clean Gradle build, all JVM tests, lint/static checks, dependency/license audit, instrumentation/UI tests and POCO target-device smoke tests.
+
+Windows gates: Rust format/tests/Clippy/Release, .NET Release build, all fake-core/WPF scenarios and ASUS laptop smoke tests.
+
+Cross-device gates: protocol compatibility, pairing/revoke, permissions, screen consent, lock-screen boundary, network loss, replay/unknown-command rejection, and real Android-to-Windows plus Android-to-Android tests.
+
+- Run affected regression tests and protected end-to-end journeys, not only new-feature tests.
+- On any failure, stop rollout, fix or revert. An unallocated runner is NOT RUN, not a code pass or a code failure.
+- Record PASS / FAIL / NOT RUN with exact environment and evidence. No claim of zero crashes, error-free or complete without evidence.
+
+## 6. Deployment and rollback
+
+- Do not publish Coconut to Class Hub until stable owner-controlled signing, clean CI, POCO device QA and release acceptance pass. Class Hub production remains Firebase Hosting only; its own auth/data/APK route must remain untouched.
+- Do not publish a Windows installer until all Windows gates pass and bundled tool licenses/provenance are verified.
+- Maintain previous known-good APK/installer and app data. Document rollback and debug-to-production signing migration before first production install.
+
+## 7. Mandatory documentation — every change, including tiny changes
+
+1. Update the correct existing plan/rules file for every new idea, requirement, decision, feature or workflow change before implementation.
+2. Append every completed work batch to docs/AI_CHANGELOG.md with date/time (Asia/Kolkata), AI/person, request, exact files, reason, branch/commit, commands, honest PASS/FAIL/NOT RUN results, deployment status and risks.
+3. Never erase, rewrite away or replace earlier changelog entries. A chat message alone is not project documentation.
+4. If a future contribution finds that no canonical change log exists, stop to create one in this repository before continuing implementation.
