@@ -552,3 +552,16 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Latest verification evidence: main push run #65 (`49143968248`) failed in both jobs with `steps: null` and `logs_url: null`. No compiler/test command is evidenced. W0 remains verification pending.
 - Files changed: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` and this append-only `docs/AI_CHANGELOG.md` entry.
 - No Windows/Android source, tests, workflow YAML, GitHub Actions settings, shared protocol, Firebase/Auth, signing material, dependencies or deployment changed. No tests/builds/device checks were run in this documentation-only batch.
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 PR #34 test-harness static correction
+
+- Request: continue MARK 33 implementation without changing existing workflows or app identity.
+- Baseline: latest `main` commit `b696de479c4c4d390fdb49fdb24612eb067da47a`; isolated branch `agent/chatgpt/w0-pr34-test-fix-latest`.
+- CI evidence: main Actions run #65 (`49143968248`) and failed-jobs retry attempt 2 both failed before runner allocation. Retry jobs `151175899159` and `151175899421` reported `runner_id=0`, empty `steps`, and no logs; log retrieval returned 404. No compiler or test command is evidenced.
+- Static finding: the merged `ExitNotificationHandlerFailureAsync` test had an unnecessary opening `ProcessExited` lambda with a second subscription nested inside it; its counter was scoped incorrectly. The runner also printed stale `22/22` followed by `23/23` even though 23 scenarios are registered.
+- Files changed: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (scoped plan added first), `windows/tests/Mark33.Windows.Tests/Program.cs` (one event subscription with the counter in the correct scope; removed the obsolete 22/22 output), and this append-only changelog.
+- Source read-back: 23 test registrations found; the affected method has exactly one `ProcessExited` subscription and declares its counter before that subscription; only the 23/23 result line remains. Static inspection only.
+- Tests/builds: .NET build and all 23 fake-core/WPF scenarios **NOT RUN**; Rust formatting/tests/Clippy/Release **NOT RUN**; PowerShell gate and ASUS laptop smoke tests **NOT RUN**. This execution environment has no `cargo`, `rustc`, `dotnet`, or `pwsh` executable.
+- Commits: plan `e39099f8117410a597ac21aeba50ba6d854f0fc1`; source `e79a2d0df71100a4cd258fbf3419b25ef1a14dbf` (branch `agent/chatgpt/w0-pr34-test-fix-latest`).
+- Scope: Windows test harness and its plan/changelog only. No Android/Coconut sources or APK, shared protocol, runtime behavior, login/authentication, Firebase, signing material, dependencies, workflow YAML/settings, Class Hub files or deployments changed. No installer/release artifact produced.
+- Remaining risks: correction still requires actual Windows/.NET execution; W0 remains verification-pending, and W1 discovery stays gated until all W0 and ASUS checks pass.
