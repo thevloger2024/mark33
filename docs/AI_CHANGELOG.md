@@ -315,3 +315,17 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Results: merge status verified; CI attempt 2 failed without step records/logs; documentation correction only, no application test pass.
 - Risks / next gate: diagnose the hosted-runner dispatch/availability issue through owner-visible GitHub Actions settings or an accessible Windows x64 runner. Once jobs execute, fix any real test/compiler findings, generate `windows/core/Cargo.lock` after successful Cargo resolution, and run the complete 20-scenario gate plus ASUS tray/exit smoke test. Do not release an EXE/installer or mark W0 complete before those gates pass.
 - Ownership and safety: PASS — documentation only; Android/Coconut root workspace, `windows/**`, `shared/**`, Firebase, login/auth, signing material and dependencies untouched.
+
+## 2026-12-13 — ChatGPT (GPT-6) — Owner laptop verification stopped at missing Cargo prerequisite
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner provided the exact PowerShell output from running `.\windows\scripts\verify.ps1` on the ASUS Windows machine.
+- Environment reported: `C:\Users\amanp\Downloads\mark33`.
+- Observed result: the verification script stopped at `windows/scripts/verify.ps1` line 23 with its prerequisite error: `Rust/Cargo is required. Install the pinned Rust 1.100.0 MSVC toolchain before building MARK 33.`
+- Diagnosis: the script's `Get-Command cargo` check could not discover Cargo in that PowerShell session. Rustup installation state and PATH entries have not yet been inspected. This is a missing/unavailable build-tool prerequisite, not evidence of a Rust/C# source compile failure.
+- Commands/tests: the owner executed the verification script, but it exited before `cargo fmt`; Rust tests, Clippy, Rust Release build, .NET restore/build, 20 fake-core/WPF scenarios and ASUS tray lifecycle checks are **NOT RUN** in this attempt.
+- Guidance: install or repair Rustup; put `%USERPROFILE%\.cargo\bin` on PATH; install the repo-pinned Rust 1.100.0 toolchain with rustfmt/clippy; verify the pinned `cargo` and `rustc` commands; then rerun the verification script. MSVC C++ build tools/Windows SDK may also be needed later if the linker is missing.
+- Repository files changed in this documentation batch: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` and this append-only `docs/AI_CHANGELOG.md` entry.
+- Result: owner-provided failure output recorded; no application source changed; no test pass claimed.
+- Remaining risk / next gate: confirm Rustup/PATH, install the pinned compiler, then continue from the first actual verification command reached. Keep W0 unverified until the full gate passes.
+- Ownership and safety: documentation only; no Android/Coconut source, `windows/**`, `shared/**`, Firebase, login/auth, signing material, dependencies or GitHub settings changed by this documentation batch.
