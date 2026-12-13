@@ -131,6 +131,10 @@ mod tests {
 
         assert!(read_bounded_line(&mut reader, &mut output).expect("bounded final line"));
         assert_eq!(output.len(), MAX_REQUEST_BYTES + 1);
+
+        let text = std::str::from_utf8(&output).expect("test data is UTF-8");
+        let response = parse_request(text).expect_err("oversized final line must be rejected");
+        assert_eq!(response.error.expect("error details").code, "request_too_large");
     }
 
     #[test]
