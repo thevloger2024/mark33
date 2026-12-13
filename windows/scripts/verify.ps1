@@ -27,25 +27,31 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw ".NET 10 SDK is required. Install the official .NET 10 LTS SDK before building MARK 33."
 }
 
-$RustVersion = (& rustc --version)
-if ($LASTEXITCODE -ne 0 -or $RustVersion -notmatch "^rustc 1\.100\.0 ") {
-    throw "MARK 33 requires pinned rustc 1.100.0. Detected: $RustVersion"
-}
-
 $DotnetVersion = (& dotnet --version)
 if ($LASTEXITCODE -ne 0 -or $DotnetVersion -notmatch "^10\.") {
     throw "MARK 33 requires the .NET 10 SDK. Detected: $DotnetVersion"
 }
 
-# Run Cargo from the crate directory so rustup honours windows/core/rust-toolchain.toml.
+# Run Rust from the crate directory so rustup honours windows/core/rust-toolchain.toml.
 Push-Location $RustRoot
 try {
+    $RustVersion = (& rustc --version)
+    if ($LASTEXITCODE -ne 0 -or $RustVersion -notmatch "^rustc 1\.100\.0 ") {
+        throw "MARK 33 requires pinned rustc 1.100.0. Detected: $RustVersion"
+    }
+
     Invoke-Checked -Command "cargo" -Arguments @("fmt", "--all", "--", "--check")
 
-    # The first successful dependency resolution creates Cargo.lock.
-    Invoke-Checked -Command "cargo" -Arguments @("test", "--all-targets")
+    # Create Cargo.lock only on first resolution; keep all later runs reproducible.
+    $CargoLock = Join-Path $RustRoot "Cargo.lock"
+    if (Test-Path $CargoLock) {
+        Invoke-Checked -Command "cargo" -Arguments @("test", "--locked", "--all-targets")
+    }
+    else {
+        Invoke-Checked -Command "cargo" -Arguments @("test", "--all-targets")
+    }
 
-    if (-not (Test-Path (Join-Path $RustRoot "Cargo.lock"))) {
+    if (-not (Test-Path $CargoLock)) {
         throw "Cargo.lock was not generated. Do not continue to package without a dependency lock file."
     }
 
@@ -57,7 +63,7 @@ finally {
 }
 
 Invoke-Checked -Command "dotnet" -Arguments @("restore", $Solution)
-Invoke-Checked -Command "dotnet" -Arguments @("build", $Solution, "--configuration", "Release", "--no-restore")
+Invoke-Checked -Command "dotnet" -Arguments @("build", $Solution, "--configuration", "Release", "-p:Platform=x64", "--no-restore")
 Invoke-Checked -Command "dotnet" -Arguments @("run", "--project", $TestsProject, "--configuration", "Release", "--no-build")
 
 Write-Host ""
