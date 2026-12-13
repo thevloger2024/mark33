@@ -41,6 +41,44 @@ public partial class MainWindow : Window
         _loadStarted = true;
         try
         {
+            await StartCoreAsync(restart: false);
+        }
+        finally
+        {
+            _loadCompleted.TrySetResult(true);
+        }
+    }
+
+    private async void OnCoreRetryClick(object sender, RoutedEventArgs e)
+    {
+        await StartCoreAsync(restart: true);
+    }
+
+    private async Task StartCoreAsync(bool restart)
+    {
+        if (_shutdownInProgress || _shutdownComplete)
+        {
+            return;
+        }
+
+        CoreRetryButton.IsEnabled = false;
+        CoreRetryButton.Visibility = Visibility.Collapsed;
+        DiagnosticsButton.IsEnabled = false;
+        var coreReady = false;
+
+        try
+        {
+            if (restart && _core.IsRunning)
+            {
+                // Retry only the local Rust helper. This does not discover or contact a phone.
+                await _core.StopAsync(TimeSpan.FromSeconds(2));
+            }
+
+            SetCoreStatus(
+                restart ? "Retrying core engine…" : "Checking core engine…",
+                "The Rust sidecar is checked independently from phone pairing.",
+                "#E7B566");
+
             var startResult = await _core.StartAsync();
             if (!startResult.Started)
             {
@@ -74,6 +112,7 @@ public partial class MainWindow : Window
                     "#58D6B0");
                 DiagnosticsButton.IsEnabled = true;
                 await RefreshDiagnosticsAsync();
+                coreReady = true;
             }
             else
             {
@@ -82,7 +121,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            DiagnosticLog.RecordException(exception, "CoreStartup");
+            DiagnosticLog.RecordException(exception, restart ? "CoreRetry" : "CoreStartup");
             SetCoreStatus(
                 "Core communication failed",
                 DiagnosticLog.GetUserFacingMessage(exception),
@@ -90,7 +129,8 @@ public partial class MainWindow : Window
         }
         finally
         {
-            _loadCompleted.TrySetResult(true);
+            CoreRetryButton.Visibility = coreReady ? Visibility.Collapsed : Visibility.Visible;
+            CoreRetryButton.IsEnabled = !coreReady && !_shutdownInProgress && !_shutdownComplete;
         }
     }
 
@@ -123,6 +163,22 @@ public partial class MainWindow : Window
                 || !DiagnosticsCapabilitiesText.Text.Contains("core.diagnostics", StringComparison.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException("The WPF smoke test could not verify the core capability report.");
+            }
+
+            // Exercise the same bounded stop/start path used by the dashboard Retry button.
+            await StartCoreAsync(restart: true);
+            if (!_core.IsRunning || !string.Equals(
+                    CoreStatusText.Text,
+                    "Core engine ready",
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("The WPF smoke test could not verify local core restart recovery.");
+            }
+
+            if (!DiagnosticsDetailsText.Text.Contains("Connection: disconnected", StringComparison.OrdinalIgnoreCase)
+                || !DiagnosticsCapabilitiesText.Text.Contains("core.diagnostics", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("The WPF smoke test could not verify diagnostics after core restart.");
             }
 
             WindowState = WindowState.Minimized;
