@@ -18,22 +18,14 @@
 
 ## 2. Source audit snapshot (2026-12-13; refreshed after Coconut 0.8.0-rc1)
 
-- Android Kotlin/Jetpack Compose source remains in the repository-root app/ workspace; no source migration is approved.
-- Current Gradle identity/configuration: applicationId = com.aistudio.coconut.m33kvt, versionCode = 2, versionName = 0.8.0-rc1, minSdk = 26, targetSdk = 36 and compileSdk = 36.
-- app/coconut.apk is a 23 MB experimental debug APK. Recorded artifact SHA-256: 610f582980df299b8383892b37cf203229978d40c6156394fe909c5ae13d59a0.
-- Recorded APK signer subject: CN=Android Debug. The older changelog contains a certificate-fingerprint string of only 33 hexadecimal characters; it is incomplete and must not be reported as a full SHA-256. Re-capture the complete fingerprint from apksigner before release.
-- The owner-reported latest local verification is :app:assembleDebug **PASS**, Android Lint **0 errors**, **46/46 JVM unit tests PASS**, and apksigner verify **PASS**. This documentation refresh did not rerun these commands.
-- app/build.gradle.kts currently assigns debugConfig to both debug and release build types. The release type is therefore not using an independently established owner-controlled production signing identity. The debug keystore must not be committed or exposed.
-- Instrumentation/Compose UI tests and physical POCO M6 5G / Android 15 device QA remain **NOT RUN**. The APK is for owner testing, not public distribution.
-- Keep the package/application ID stable and versionCode monotonically increasing. Debug signer continuity is required for in-place updates of debug test APKs; production signing requires a separate migration/backup decision.
 - Android Kotlin/Jetpack Compose source remains in the repository-root `app/` workspace; no source migration is approved.
 - Current Gradle identity/configuration: `applicationId = com.aistudio.coconut.m33kvt`, `versionCode = 2`, `versionName = 0.8.0-rc1`, `minSdk = 26`, `targetSdk = 36`, `compileSdk = 36`.
-- `app/coconut.apk` is a 23 MB experimental debug APK. Recorded SHA-256: `610f582980df299b8383892b37cf203229978d40c6156394fe909c5ae13d59a0`.
-- Recorded APK signer: `CN=Android Debug`; certificate SHA-256: `252b7d43ddce5900f819cf4a39dcdb6d4`.
-- The owner-reported latest local verification is `:app:assembleDebug` **PASS**, Android Lint **0 errors**, **46/46 JVM unit tests PASS**, and `apksigner verify` **PASS**. The documentation refresh did not rerun these commands; see the append-only AI changelog for recorded artifact/build evidence.
-- `app/build.gradle.kts` currently assigns `debugConfig` to both the `debug` and `release` build types. The release type is therefore not using an independently established owner-controlled production signing identity. The debug keystore is not to be committed or exposed.
+- `app/coconut.apk` is a 23 MB experimental debug APK. Recorded artifact SHA-256: `610f582980df299b8383892b37cf203229978d40c6156394fe909c5ae13d59a0`.
+- Recorded APK signer subject: `CN=Android Debug`. The historical changelog fingerprint text is only 33 hexadecimal characters and is incomplete; recapture the complete 64-character SHA-256 from `apksigner` before release.
+- Owner-reported local verification: `:app:assembleDebug` **PASS**, Android Lint **0 errors**, **46/46 JVM unit tests PASS**, and `apksigner verify` **PASS**. This documentation refresh did not rerun those commands.
+- `app/build.gradle.kts` currently assigns `debugConfig` to both the `debug` and `release` build types. The release type is therefore not using an independently established owner-controlled production signing identity. The debug keystore must not be committed or exposed.
 - Instrumentation/Compose UI tests and physical POCO M6 5G / Android 15 device QA remain **NOT RUN**. The APK is for owner testing, not public distribution.
-- The plan must keep the package/application ID stable and versionCode monotonically increasing. Debug signer continuity is required for in-place updates of debug test APKs; production signing requires a separate migration/backup decision.
+- Keep the package/application ID stable and `versionCode` monotonically increasing. Debug signer continuity is required for in-place updates of debug test APKs; production signing requires a separate migration/backup decision.
 
 ## 3. Release blockers — do not bypass
 
@@ -83,18 +75,13 @@ A prior AI Studio debug build/test report is useful history, but it does not rep
 
 ## 6. Current execution status
 
-**Not published.** No APK has been copied to Class Hub, no public download URL has been created, and no production deployment has been run. app/coconut.apk remains an experimental debug-signed 0.8.0-rc1 test artifact only.
-
-- Owner-reported current local checks: Gradle debug build **PASS**, Android Lint **0 errors**, **46/46 JVM tests PASS**, and APK signature verification **PASS**. This plan refresh did not rerun them.
-- Production signing: **BLOCKED** — the Gradle release build type currently reuses debugConfig; no separate owner-controlled production signing identity is configured.
-- Complete certificate fingerprint: **NOT RECORDED** — recapture the full 64-hex-character SHA-256 before release.
 **Not published.** No APK has been copied to Class Hub, no public download URL has been created, and no production deployment has been run. `app/coconut.apk` remains an experimental debug-signed 0.8.0-rc1 test artifact only.
 
 - Owner-reported current local checks: Gradle debug build **PASS**, Android Lint **0 errors**, **46/46 JVM tests PASS**, and APK signature verification **PASS**. This plan refresh did not rerun them.
 - Production signing: **BLOCKED** — the Gradle release build type currently reuses `debugConfig`; no separate owner-controlled production signing identity is configured.
+- Complete certificate fingerprint: **NOT RECORDED** — recapture the full 64-hex-character SHA-256 before release.
 - Automated clean Android CI evidence: **NOT ESTABLISHED** in this audit.
 - Instrumentation/UI and physical POCO M6 5G / Android 15 QA: **NOT RUN**.
 - Class Hub copy/deployment/public URL verification: **NOT RUN**.
 
 **Next action:** Google AI Studio should implement U0 signing separation and Android test/CI hardening in its Android-owned workspace, while preserving the current debug update identity. Then complete POCO device QA and the first debug-to-production migration decision. Do not modify Class Hub or publish the APK until every P8/P9 acceptance criterion is met.
-**Next action:** Google AI Studio should implement the U0 signing separation and Android test/CI hardening in its Android-owned workspace, while preserving the current debug update identity. Then complete POCO device QA and the first debug-to-production migration decision. Do not modify Class Hub or publish the APK until every P8/P9 acceptance criterion is met.
