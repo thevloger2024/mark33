@@ -4,6 +4,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mark33.Windows.App", "src\Mark33.Windows.App\Mark33.Windows.App.csproj", "{5A7A1AA8-8BA3-4A51-8854-0A2A60EBB6D6}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mark33.Windows.Tests", "tests\Mark33.Windows.Tests\Mark33.Windows.Tests.csproj", "{E8BB5D57-42DD-48A4-9A40-6D5F51F41D34}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -14,5 +16,9 @@ Global
 		{5A7A1AA8-8BA3-4A51-8854-0A2A60EBB6D6}.Debug|x64.Build.0 = Debug|x64
 		{5A7A1AA8-8BA3-4A51-8854-0A2A60EBB6D6}.Release|x64.ActiveCfg = Release|x64
 		{5A7A1AA8-8BA3-4A51-8854-0A2A60EBB6D6}.Release|x64.Build.0 = Release|x64
+		{E8BB5D57-42DD-48A4-9A40-6D5F51F41D34}.Debug|x64.ActiveCfg = Debug|x64
+		{E8BB5D57-42DD-48A4-9A40-6D5F51F41D34}.Debug|x64.Build.0 = Debug|x64
+		{E8BB5D57-42DD-48A4-9A40-6D5F51F41D34}.Release|x64.ActiveCfg = Release|x64
+		{E8BB5D57-42DD-48A4-9A40-6D5F51F41D34}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 EndGlobal
