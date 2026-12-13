@@ -1,19 +1,58 @@
 # MARK 33 — Project Plan
 
-Status: **Coconut Android foundation exists; release hardening remains open. Windows W0 diagnostics/capabilities, local core retry and unexpected process-exit dashboard recovery are merged through PRs #19–#21 and #23. The 21st exit-event regression test is proposed separately; W0 verification remains unpassed. No Windows EXE/installer is verified or released.**
+Status: **Coconut is at experimental Android `0.8.0-rc1` (versionCode 2); stabilization and production signing remain open. Windows W0 recovery plus PR #24's 22 regression scenarios are merged to `main`, but W0 verification remains pending because the latest main Actions run recorded no job steps/logs. No production APK or Windows installer is released.**
 
-## Current verified baseline — 2026-12-13
-- A native Kotlin + Jetpack Compose Android module exists at repository root under `app/**`.
-- Google AI Studio's entry in `docs/AI_CHANGELOG.md` reports a debug APK build and 12 local JVM unit tests passing in its workspace.
-- Android Lint, instrumentation/UI tests and physical POCO M6 5G / Android 15 device checks are still NOT RUN.
-- No stable owner-controlled Android release-signing setup or signed public APK is available.
-- Windows W0/W0.1 source is merged through PR #9; the deadline-aware outbound IPC write correction and blocked-writer regression case were merged through PR #12 (merge commit `6649774643bac893147d50bcdda83a85cc72d7cb`). `main` currently contains 20 regression scenarios; draft PR #24 adds the 21st unexpected-exit notification scenario on its separate branch. On the owner's ASUS Windows environment, `cargo fmt --all -- --check` has **PASS**ed. The subsequent `cargo test --all-targets` attempt exited 101 because the MSVC linker `link.exe` is unavailable; Rust dependency compilation stopped before unit tests executed. Clippy, Rust Release build, .NET restore/build, the main-branch 20-scenario suite, the PR #24 21-scenario suite and ASUS UI smoke tests remain **NOT RUN**. The owner asked to defer any further build-tool installation while safe W0 dashboard work continues.
-- PR #10 merged the CI documentation path-filter correction. It changed workflow trigger paths and Windows plan status text; it did not add Windows application source.
-- Latest audited Actions run: main run #30 (`49125366153`) failed in both Ubuntu and Windows jobs. Retrying the failed jobs produced attempt 2, which also failed; latest jobs `151117305877` and `151117306197` have no step records, and log downloads returned 404. No Cargo, .NET, PowerShell or WPF test command is evidenced in these attempts. The precise hosted-runner/dispatch cause remains unconfirmed; do not attribute it to billing or source compilation without evidence.
-- An earlier assigned Windows run reached `cargo fmt --all -- --check` and failed on formatting. The formatting corrections are merged, but no successful rerun has confirmed the full gate.
-- The repository `main` tree still has no committed `windows/core/Cargo.lock`. The owner's latest Cargo output reported 11 packages resolved/locked; confirm the local lockfile exists and review it before committing. The first successful dependency resolution must be committed before locked verification/release.
-- This execution environment has no `cargo`, `rustc`, `dotnet` or `pwsh`; local builds cannot be substituted here. The pinned verification script needs a working Windows x64 host or a GitHub-hosted runner.
-- No Windows installer/EXE or verified Coconut release package exists. See [Coconut APK Release Plan](COCONUT_APK_RELEASE_PLAN.md) before any APK publication.
+## Current verified baseline — 2026-12-13 (latest repository audit)
+
+- **Android source/config:** Native Kotlin + Jetpack Compose app remains in the existing repository-root workspace under `app/**`. Current committed values: application ID `com.aistudio.coconut.m33kvt`, `versionName = 0.8.0-rc1`, `versionCode = 2`, `minSdk = 26`, `targetSdk = 36`, `compileSdk = 36`.
+- **Experimental APK:** `app/coconut.apk` is a 23 MB debug-signed test artifact. Recorded SHA-256: `610f582980df299b8383892b37cf203229978d40c6156394fe909c5ae13d59a0`. Recorded certificate subject: `CN=Android Debug`; certificate SHA-256: `252b7d43ddce5900f819cf4a39dcdb6d4` (use the full fingerprint in the release record, never as a secret).
+- **Android verification evidence:** The owner-reported latest local check is `:app:assembleDebug` **PASS**, Android Lint **0 errors**, **46/46 JVM unit tests PASS**, and `apksigner verify` **PASS**. Earlier Google AI Studio repository evidence independently records the APK copy, build and debug certificate verification. These checks were not rerun by this documentation-only update.
+- **Android release blockers:** `app/build.gradle.kts` currently assigns `debugConfig` to both `debug` and `release`. No owner-controlled production release signing identity is established. Instrumentation/UI tests and physical POCO M6 5G / Android 15 checks remain **NOT RUN**. The current APK is only for owner testing.
+- **Windows source:** PR #24 merged on 2026-12-13 (merge commit `2e249bff68b6e926023e2dd4e735bfd512fea349`). The merged Windows regression harness contains **22 scenarios**; the 21st checks unexpected helper exit notification and the 22nd checks containment of a throwing notification subscriber.
+- **Latest Windows CI evidence:** main push run #51 (`49137428480`) failed in both jobs. Job records have `steps: null` and `logs_url: null`; there is no evidence that a compiler or test command executed. Do not infer a source compilation failure or attribute the runner/dispatch cause without logs.
+- **Owner-reported Windows tooling:** `cargo fmt --all -- --check` previously **PASS**ed. `cargo test --all-targets` stopped before Rust tests because MSVC `link.exe` was unavailable. Clippy, Rust Release build, .NET restore/Release build, all 22 Windows regression scenarios and ASUS UI smoke tests remain **NOT RUN**.
+- **Distribution:** No owner-signed production Coconut APK, Windows installer/EXE, or Class Hub Coconut download is verified or released. See [Coconut APK Release Plan](COCONUT_APK_RELEASE_PLAN.md).
+
+## Coconut upgrade track — baseline 0.8.0-rc1
+
+**Implementation owner:** Google AI Studio for Android source; ChatGPT maintains this plan and must not edit Android source. This sequence is a staged engineering plan, not a claim that later milestones already work.
+
+### U0 — Stabilize the current candidate (next test build: proposed 0.8.0-rc2)
+
+1. Preserve the package/application ID `com.aistudio.coconut.m33kvt`, app identity “Coconut”, minSdk 26 and current targetSdk 36 unless a compatibility review justifies a change.
+2. Keep the existing debug-test signing identity stable for debug APK upgrades. Do not commit the keystore or passwords. Record the certificate fingerprint with each test artifact.
+3. Separate debug and production release signing. The release build must stop using `debugConfig`; it must require an owner-controlled release key supplied outside Git (local ignored file or protected CI secrets) and fail closed when the key is unavailable. Do not generate, upload or expose signing material automatically.
+4. Run a clean Gradle build, all JVM tests, Android Lint and dependency/license checks. Keep the 46 passing JVM tests as the current reported baseline and add regression coverage for every fixed defect.
+5. Add/complete instrumentation or Compose UI smoke tests for first launch, navigation, permission denial/re-grant, rotation, background/foreground, service stop/restart, camera/microphone session cleanup, and diagnostics export.
+6. Install/update-test on the POCO M6 5G / Android 15. Verify both fresh install and update from the current debug-signed candidate; record the exact OS/HyperOS build and observed failures.
+
+**U0 exit:** clean build + all JVM tests + lint pass; no open critical/high crash or security issue; device smoke suite passes; debug and release signing are separated. Until then, keep artifacts labelled experimental.
+
+### U1 — Production release candidate (0.8.0 stable)
+
+1. Establish one owner-controlled production signing certificate and keep it unchanged for all production updates. Store key material only in the owner's secure location / CI secrets.
+2. Explicitly plan the first debug-to-release transition: because the current APK is debug-signed, a differently signed production APK cannot be installed as an in-place update over it. Back up/export any app data that must be retained and obtain owner approval before uninstall/reinstall.
+3. Run clean CI from a fresh checkout: Gradle release build, JVM tests, lint/static checks, APK signature verification, package/version inspection, dependency license inventory and artifact checksum generation.
+4. Run target-device QA on POCO M6 5G / Android 15, covering install, launch, update, permissions, background restrictions, reboot/recovery and all enabled hardware/capture flows.
+5. Publish release notes with versionName, monotonically increasing versionCode, application ID, signing certificate fingerprint, APK size and SHA-256.
+
+**U1 exit:** owner-signed APK + clean CI + device QA + no release-blocking defect. Only then can the Class Hub distribution plan proceed.
+
+### U2 — Phone/Windows integration upgrade (proposed 0.9.x)
+
+1. First pass the Windows W0 build/test gate; PR #24 being merged is source progress, not proof that its 22 tests pass.
+2. Coordinate against `docs/SHARED_PROTOCOL.md` before changing cross-platform message names, fields, protocol versions or security rules.
+3. Complete and test mutually authenticated pairing, trust revoke/forget, local USB/LAN connection state, truthful capability negotiation and bounded reconnect behavior.
+4. Integrate features only in small vertical slices: screen access/control through the approved ADB/scrcpy path; phone-to-PC allowlisted commands; safe local file transfer; then separately permission-gated camera/audio and fallback engines.
+5. Keep local control independent of Firebase/cloud. Any cloud service, Firebase SDK, new permission, paid API or data upload requires a separate explicit owner decision.
+
+**U2 exit:** both apps pass protocol compatibility tests and real POCO/ASUS end-to-end tests; unsupported capabilities remain clearly labelled.
+
+### U3 — 1.0 stable milestone
+
+- Complete the relevant P0–P8 gates in this plan, including security review, license/provenance audit, crash/restart/reconnect soak tests, signed packages and target-device acceptance.
+- No arbitrary remote shell, hidden capture, permission bypass or unreviewed destructive action.
+- Public APK hosting remains a separate P9 decision and uses only the already approved Class Hub Firebase Hosting boundary.
 
 ## Phase 0 — Audit and foundation
 - Confirm repository ownership, branches, tools and Windows version.
@@ -113,3 +152,11 @@ The owner requested a same-evening three-hour sprint. The achievable scope withi
 - Test source and Windows documentation are proposed on `agent/chatgpt/w0-core-exit-event-test`; not yet merged.
 - Verification is **NOT RUN** for this increment. Owner-reported Cargo tests still stop before test execution because MSVC `link.exe` is missing. Previous PR #23 Actions jobs had no runner step/log records, so they provide no compile/test result.
 - The latest Android workspace commit contains the experimental APK bundle; it is outside ChatGPT ownership and is intentionally untouched.
+
+
+## Latest merged W0 checkpoint — PR #24 — 2026-12-13
+
+- PR #24 was merged into `main` at merge commit `2e249bff68b6e926023e2dd4e735bfd512fea349`. The merged test harness now contains **22** scenarios: the unexpected process-exit notification case plus a case proving that a throwing `ProcessExited` subscriber is contained.
+- Main push Actions run #51 (`49137428480`) completed with failure in both jobs. Both job records returned `steps: null` and `logs_url: null`; no compile, test or PowerShell command is evidenced as having executed.
+- W0 remains **verification pending**. The PR merge confirms source integration only; it does not confirm that the 22 scenarios or the Windows application build pass.
+- Android/Coconut, `shared/**`, Firebase, signing material and release/distribution configuration were not changed by the Windows PR #24 merge.
