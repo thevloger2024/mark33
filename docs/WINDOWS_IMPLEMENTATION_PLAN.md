@@ -494,3 +494,14 @@ Source/static review only for this proposal. Windows XAML/C# Release build, Rust
 - The test subscribes to `CoreEngineClient.ProcessExited`, verifies exactly one event carrying the child exit code, verifies the pending IPC request fails promptly, and verifies the stopped process is no longer reported as running.
 - README and active W0 suite-count statements are updated to 21 scenarios. Historic changelog entries retain their original counts because those counts were accurate when recorded.
 - Verification for this increment is **NOT RUN**. Windows x64 .NET build and fake-core suite still require an executable Windows runner; previous hosted jobs had null steps/logs, while owner-local Cargo tests stopped before tests because `link.exe` was unavailable.
+
+
+## 7.22 W0 regression — notification subscriber exception containment
+
+- Added the 22nd deterministic fake-core scenario to `windows/tests/Mark33.Windows.Tests/Program.cs`.
+- The test deliberately registers a `CoreEngineClient.ProcessExited` subscriber that signals entry and then throws an `InvalidOperationException`, matching a failing UI notification/listener.
+- It verifies the pending IPC command still completes as the expected `IOException`, the event message retains the helper exit code, the test process survives the notification callback and the helper is no longer running.
+- Scenario 21 now allows a short callback-settling interval before asserting exactly one process-exit notification, avoiding an immediate count check racing a second callback.
+- `windows/README.md`, active Project Plan status and the W0 verification table now describe 22 proposed PR-branch scenarios while `main` remains at 20.
+- Source review confirms the existing `CoreEngineClient` dispatch wraps event invocation in a catch block after failing pending requests. No production supervisor behavior or shared protocol changed in this increment.
+- Verification is **NOT RUN**. The PR #24 Windows x64/.NET/Rust gates and the 22-scenario suite still require an actual runner execution; recent hosted attempts have no recorded steps/logs. ASUS target-laptop smoke remains NOT RUN.
