@@ -1,0 +1,18 @@
+# .NET / Visual Studio
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+*.log
+publish/
+
+# Rust build artifacts
+core/target/
+
+# Local signing / machine-specific secrets
+*.pfx
+*.p12
+*.snk
+*.key
+*.pem

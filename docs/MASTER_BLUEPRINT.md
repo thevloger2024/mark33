@@ -82,8 +82,8 @@ Camera, microphone, MediaProjection, brightness, accessibility and other sensiti
 Firebase is optional and not needed for local USB/LAN device control. It may be considered later for non-sensitive preferences, configuration backup or cloud notification/signalling only after the owner selects exact services. Never stream camera/audio/screen/media or high-frequency hardware telemetry through Firestore/Realtime Database. Never store pairing private keys or arbitrary remote commands in Firebase. Do not auto-create a project, enable billing, add Firebase Auth/Firestore/AI Logic, or commit Firebase config until the owner approves the exact service and purpose. See docs/FIREBASE_GUIDANCE.md.
 
 ## 7. Technical direction (provisional)
-- Android: native Kotlin + Jetpack Compose in /android; app display name Coconut; no web/PWA substitute.
-- Windows: C#/.NET 10 LTS + WPF/tray + Generic Host in /windows, subject to target Windows capability audit. .NET 10 is selected as the LTS baseline; pin current security patches at implementation.
+- Android: native Kotlin + Jetpack Compose; display name Coconut. Current AI Studio workspace uses root app/ and Gradle files by owner-approved workspace exception; do not move it without a separate migration plan. No web/PWA substitute.
+- Windows: C#/.NET 10 LTS + WPF/tray UI with a Rust 1.100.0 out-of-process core sidecar in /windows. Python is not a shipped runtime. Internal IPC uses bounded JSON Lines over redirected child stdio; the Rust process is isolated from the UI. Pin supported servicing/toolchain versions at implementation.
 - Local connection: mutually authenticated TLS or another reviewed encrypted channel; shared contract in /shared.
 - Screen engine: official scrcpy on Windows; Android MediaProjection as consent-gated fallback.
 - Storage: minimal local metadata and protected device keys; no mandatory cloud.

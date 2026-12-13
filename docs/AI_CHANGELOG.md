@@ -90,3 +90,36 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Results: Release readiness BLOCKED. No APK created, copied, uploaded or published.
 - Risks / follow-up: A stable owner-controlled release keystore and certificate fingerprint, clean GitHub CI evidence, lint/static checks and POCO M6 5G Android 15 QA are required before release. Class Hub delivery must use a separate /downloads/coconut.apk path on Firebase Hosting and must preserve its own /downloads/classhub.apk artifact.
 - Ownership check: PASS — no Android/Windows source, shared protocol, Firebase settings or production website code changed. Only documentation updated by ChatGPT.
+## 2026-12-13 — ChatGPT — Windows W0 foundation source
+- Date/time (Asia/Kolkata): 2026-12-13; approximately 18:30 IST.
+- Human request: start the Windows companion; use Python or Rust for logic; plan first; prioritize high quality and crash resistance.
+- Decision: C#/.NET 10 LTS + WPF for native Windows UI/tray; Rust 1.100.0 sidecar for core logic, state machines and process supervision. Python is not a shipped runtime. Internal IPC uses bounded JSON Lines over redirected child stdin/stdout; no local TCP listener for WPF-to-core IPC.
+- Windows files created: windows/Mark33.Windows.sln; windows/core/Cargo.toml; windows/core/rust-toolchain.toml; windows/core/src/main.rs; windows/core/src/protocol.rs; windows/core/src/service.rs; windows/src/Mark33.Windows.App/Mark33.Windows.App.csproj; App.xaml; App.xaml.cs; app.manifest; MainWindow.xaml; MainWindow.xaml.cs; Services/CoreProtocolModels.cs; Services/CoreEngineClient.cs; windows/scripts/verify.ps1; windows/.gitignore; windows/THIRD_PARTY_NOTICES.md; windows/README.md.
+- Code delivered: native dashboard with truthful Disconnected state; minimize-to-tray/Open/Exit behavior; Rust sidecar health/capabilities/diagnostics/shutdown; typed command allowlist; bounded IPC line parser and request IDs; C# child-process client with request correlation, timeouts, clean shutdown and stderr draining; initial Rust parser/dispatch/line-reader tests.
+- Documentation updated on this branch: README.md; docs/ARCHITECTURE.md; docs/MASTER_BLUEPRINT.md; docs/PROJECT_PLAN.md; docs/PLAN_TREE.md; docs/FILE_TREE.md; docs/DEPENDENCIES.md; docs/QUALITY_GATES.md; docs/WINDOWS_IMPLEMENTATION_PLAN.md.
+- Tests/checks: GitHub tree/file checks PASS. Current execution environment lacks rustc, cargo, dotnet and pwsh; cargo fmt/test/clippy, dotnet restore/build and PowerShell verification are therefore NOT RUN. ASUS laptop/runtime/device tests NOT RUN. Cargo.lock NOT GENERATED until Cargo can run on Windows.
+- Firebase: no SDK, configuration, resource or secret added.
+- Scope: W0 does not yet implement ADB discovery, scrcpy execution, pairing, LAN control, remote keyboard/mouse, media, file transfer or Wake-on-LAN. Buttons remain disabled until those phases are implemented and verified.
+- Branch: agent/chatgpt/windows-foundation-v2.
+- Commit history: Windows source commits from the first feature branch were re-applied to a branch based on the latest main, preserving the Google AI Studio Coconut files and its existing changelog entry.
+- Ownership: PASS — Windows source is only under windows/**; Google AI Studio Android source and shared protocol implementation are untouched. Root Android workspace files were preserved without edits.
+- Follow-up: run windows/scripts/verify.ps1 on the ASUS Windows laptop, fix all build/test failures, generate Cargo.lock, and only then begin W1 ADB discovery.
+
+
+## 2026-12-13 — ChatGPT — AI ownership clarification for Coconut root workspace
+- Human request: preserve Google AI Studio's Android work and ensure neither AI interferes with the other's files.
+- Observation: the Google AI Studio changelog records the current Coconut build in a repository-root Android Gradle workspace (app/, gradle/, settings.gradle.kts and related files), while the older AGENTS/prompt described android/** only.
+- Documentation action: clarified that Google AI Studio owns the existing root Android workspace and ChatGPT owns only windows/**; future migration into android/** requires a separate owner-approved plan.
+- Files changed: AGENTS.md; docs/AI_OWNERSHIP.md; docs/GOOGLE_AI_STUDIO_MASTER_PROMPT.md; docs/MASTER_BLUEPRINT.md; docs/AI_CHANGELOG.md.
+- Android and Windows source changes: none in this documentation clarification.
+- Tests: fetched all current documents from the branch and checked the ownership text updates; application builds/tests NOT RUN (documentation-only).
+- Ownership: PASS — no Android source, Windows source or shared contract code was changed.
+
+
+## 2026-12-13 — ChatGPT — Google AI Studio prompt follow-up
+- Reason: the initial Coconut foundation is already present at repository root, so the AI Studio prompt must not ask Google AI Studio to recreate a project under android/.
+- Documentation update: corrected the editable Android workspace scope and replaced the obsolete first-task instructions with incremental continuation instructions that preserve the existing Coconut app and its 12 passing JVM tests.
+- Files changed: docs/GOOGLE_AI_STUDIO_MASTER_PROMPT.md; docs/AI_CHANGELOG.md.
+- Android/Windows source: none changed.
+- Tests: fetched the updated prompt and checked for the root app/ workspace paths, current ownership rules and absence of the obsolete "create project entirely under android/" instruction. Application build/tests NOT RUN (documentation-only).
+- Ownership: PASS — no Android source, Windows source or shared protocol code changed.

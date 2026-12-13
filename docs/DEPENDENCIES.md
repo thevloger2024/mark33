@@ -1,19 +1,31 @@
 # MARK 33 — Dependency and License Register
 
-This file records candidate tools. Nothing here means a binary has been downloaded or bundled yet.
+This file records selected and candidate components. A referenced dependency is not yet approved for redistribution until its exact resolved version/license and notices are recorded.
 
-| Component | Purpose | Candidate license/source | Package owner | Status |
+| Component | Purpose | License/source | Owner | Status |
 |---|---|---|---|---|
-| Android SDK / Kotlin / Jetpack Compose | Native Android application | Official Google/Android tooling and component licenses | Google AI Studio | Candidate |
-| .NET 10 LTS / WPF | Windows companion | Microsoft .NET platform | ChatGPT | Candidate |
+| Android SDK / Kotlin / Jetpack Compose | Native Coconut app | Official Google/Android component licenses | Google AI Studio | In use; see root THIRD_PARTY_NOTICES.md |
+| .NET 10 LTS / WPF | Windows UI, tray and Windows session integration | Microsoft .NET platform | ChatGPT | Selected; latest supported patch at build time |
+| Rust stable 1.100.0 | Windows core sidecar | Official Rust toolchain (MIT OR Apache-2.0) | ChatGPT | Pinned for W0 |
+| serde | Rust typed IPC serialization | MIT OR Apache-2.0 | ChatGPT | Referenced; exact Cargo resolution pending |
+| serde_json | Rust JSON Lines IPC | MIT OR Apache-2.0 | ChatGPT | Referenced; exact Cargo resolution pending |
 | Android Platform Tools (ADB) | ADB USB/Wireless transport | Official Android SDK Platform Tools; verify current terms | Windows installer | License/provenance review required |
 | scrcpy | Screen mirror/control host | Official Genymobile project, Apache-2.0 | Windows installer | Bundle after release/license audit |
-| TLS / crypto library | Secure transport | Prefer platform APIs and maintained permissive open source | Both by platform | Select at implementation |
+| TLS / crypto library | Secure transport | Prefer platform APIs and maintained permissive open source | Both by platform | Select during secure pairing phase |
 | Firebase SDK (optional) | Only owner-approved cloud feature | Google Firebase SDK terms/pricing | Android only if approved | Not enabled |
 | Shizuku (optional) | Advanced Android API access | Official project/API license; service app may be separately required | Android | Not core; may violate self-contained UX |
 
-## Required record for every dependency
-Name, exact version, official source URL, platform/architecture, license SPDX identifier, redistribution permission, required notices/source offers, hash/signature, package location, update policy and removal plan.
+## Windows architecture selection
+- C#/.NET is responsible for WPF, Windows tray, user-session APIs and UI.
+- Rust core runs out-of-process to isolate protocol logic and future ADB/scrcpy orchestration from the WPF UI.
+- Initial internal IPC uses bounded JSON Lines over child stdin/stdout; it does not expose a TCP listener.
+- No Python runtime is required by the Windows companion. Python may be used for one-off development scripts only.
+
+## Cargo lock policy
+The current execution environment could not run Cargo, so Cargo.lock has not been generated yet. The first successful Cargo resolution/test run on Windows must generate and commit Cargo.lock. Release/packaging must use --locked.
+
+## Dependency record requirements
+Name, exact version, official source URL, platform/architecture, SPDX license, redistribution permission, required notices/source offers, hash/signature, package location, update policy and removal plan.
 
 ## Packaging rule
-Bundle only verified official release assets. Do not check in binaries until a provenance + license record exists. Include third-party notices in Android and Windows deliverables. If a dependency cannot legally be bundled, explain it and choose a compliant alternative before asking the owner to install anything manually.
+Bundle only verified official release assets. Do not check in binaries until provenance and license records exist. Include third-party notices in Android and Windows deliverables. "Free" does not automatically permit redistribution.
