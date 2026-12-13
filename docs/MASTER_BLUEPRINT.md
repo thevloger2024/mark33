@@ -112,3 +112,19 @@ Firebase is optional and not needed for local USB/LAN device control. It may be 
 
 ## 10. Success criteria
 A release candidate is acceptable only after the relevant tests in docs/QUALITY_GATES.md pass on emulator and target hardware. "No crash" is a strict engineering objective, not a mathematically guaranteed claim.
+
+## 11. Multi-device product expansion — Android ↔ Android and Android ↔ Windows
+
+Owner-approved product direction (2026-12-13): Coconut must support Android as both a controller and a target/host. Keep Android-to-Windows and Android-to-Android as separate, explicit connection workflows, but expose one semantic tool catalogue through platform-specific adapters.
+
+- Android Controller → Windows Target: Coconut controls an owner-paired Windows laptop through the separate MARK 33 Companion; Windows owns ADB/scrcpy and Windows OS integrations.
+- Android Controller → Android Target: Coconut on a phone controls another paired phone/tablet running Coconut Target/Host mode. The same app may expose both roles when supported.
+- A target reports hardware, OS, API, permissions, consent and adapter readiness. The controller displays only the capability intersection; identical menu/catalogue does not mean every platform/device supports every tool.
+- Android-to-Android discovery preference: trusted LAN NSD/mDNS, then optional Wi-Fi Direct; Wi-Fi Aware is optional hardware/API support; BLE may aid discovery or low-bandwidth signalling but is not the default screen-stream transport.
+- Every endpoint has its own identity, trust relationship, target ID, encrypted session, scoped capabilities, session expiry, replay protection and revoke/forget controls.
+- Accessibility gestures, screen capture, camera, microphone and SAF access require separate target-side user grants/consent. Never auto-enable permissions or use hidden capture.
+- Secure Android PIN/pattern/biometric and Windows sign-in/UAC/secure desktop cannot be bypassed. A target owner must authenticate through the OS-owned flow.
+- Wake/display-on is best-effort under OS/OEM background limits; no promise after power-off, force-stop, reboot restrictions or denied permission.
+- Full design, staged plan, acceptance matrix and official platform references: docs/MULTI_DEVICE_ARCHITECTURE_PLAN.md. The nine-phase source audit is docs/NINE_PHASE_IMPLEMENTATION_AUDIT.md. Google AI Studio task prompt: docs/GOOGLE_AI_STUDIO_MULTI_DEVICE_UPGRADE_PROMPT.md.
+
+Do not change shared protocol v1 or implement all Android workflows in one generation. The V2 multi-target contract in docs/SHARED_PROTOCOL.md is a proposal only until both platform owners coordinate implementation and tests.
