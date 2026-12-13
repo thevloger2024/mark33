@@ -1,7 +1,59 @@
 using System.Windows;
+using System.Windows.Threading;
+using Mark33.Windows.App.Services;
 
 namespace Mark33.Windows.App;
 
 public partial class App : Application
 {
+    private int _dispatcherErrorDialogVisible;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+
+        base.OnStartup(e);
+    }
+
+    private void OnDispatcherUnhandledException(
+        object sender,
+        DispatcherUnhandledExceptionEventArgs e)
+    {
+        DiagnosticLog.RecordException(e.Exception, "Dispatcher");
+        e.Handled = true;
+
+        if (Interlocked.Exchange(ref _dispatcherErrorDialogVisible, 1) == 0)
+        {
+            try
+            {
+                MessageBox.Show(
+                    "MARK 33 encountered an unexpected desktop error. The app will remain open when recovery is safe. A redacted fault record may be available under LocalAppData\\MARK33\\Logs.",
+                    "MARK 33 Companion",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+            finally
+            {
+                Volatile.Write(ref _dispatcherErrorDialogVisible, 0);
+            }
+        }
+    }
+
+    private static void OnDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
+    {
+        if (e.ExceptionObject is Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "AppDomain");
+        }
+    }
+
+    private static void OnUnobservedTaskException(
+        object? sender,
+        UnobservedTaskExceptionEventArgs e)
+    {
+        DiagnosticLog.RecordException(e.Exception, "UnobservedTask");
+        e.SetObserved();
+    }
 }
