@@ -93,7 +93,17 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 }
 
                 FailPending(new IOException(exitMessage));
-                ProcessExited?.Invoke(exitMessage);
+                try
+                {
+                    ProcessExited?.Invoke(exitMessage);
+                }
+                catch (Exception exception)
+                {
+                    // A UI notification failure must not escape the process-exit callback.
+                    Trace.TraceError(
+                        "MARK 33 core-exit notification handler failed: {0}",
+                        exception.GetType().Name);
+                }
             };
 
             try
