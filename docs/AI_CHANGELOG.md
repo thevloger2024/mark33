@@ -512,3 +512,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 
 - Follow-up read-back found two current-scope lines in docs/PROJECT_PLAN.md still referred to the old 20/21/22-scenario state and the pre-PR #24 dispatch run. Updated the Phase 0 Windows-source description and U2 prerequisite to the merged 23-scenario state (PRs #24/#25/#28) and latest main run #57.
 - Documentation-only correction; no application source, test source, shared protocol, Firebase, authentication, signing material, dependency or deployment changed. No tests/builds were run.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 hosted-runner allocation audit after PR #28
+- Date/time (Asia/Kolkata): 2026-12-13; late evening IST.
+- Baseline: PR #28 merged the process-exit notification subscriber containment test. The Windows fake-core/WPF harness on `main` now contains 23 scenarios.
+- Actions evidence: main push run #57 (`49140639935`) used active workflow `.github/workflows/windows-w0.yml`. Ubuntu job `151164511959` and Windows x64 job `151164511508` each report runner ID 0, blank runner name, empty steps and null logs; each completed in about three seconds. No source command is evidenced as having run.
+- Public status evidence: GitHub Status page `https://www.githubstatus.com/?date=now` reported All Systems Operational, Actions Operational and no incidents reported for 2026-12-13 at the time checked. This does not prove the absence of repository/account-specific runner restrictions; the exact cause remains **UNCONFIRMED**.
+- Files changed: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (active W0 status/table/checkpoint) and this append-only `docs/AI_CHANGELOG.md`.
+- Checks: verified the workflow is active and inspected the committed YAML, run metadata and job records. No Actions settings, source, workflow YAML, dependencies or toolchain were changed. No build/test command ran.
+- Current verification: Rust tests/Clippy/Release, .NET Release build, all 23 scenarios and ASUS smoke test remain **NOT RUN**. W0 is source implemented; verification pending.
+- Scope: documentation-only. Android/Coconut, `app/coconut.apk`, `shared/**`, Firebase/auth/login, signing material, dependencies, ADB/scrcpy, pairing and device-control code remain untouched.
+- Next step: confirm repository/account-specific hosted runner availability or contact GitHub Support with run #57 and job IDs above; then rerun the unchanged W0 workflow and require runner step/log evidence.
