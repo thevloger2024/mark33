@@ -93,16 +93,26 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 }
 
                 FailPending(new IOException(exitMessage));
-                try
+
+                // .NET multicast delegates stop at the first throwing subscriber.
+                // Isolate each observer so one UI/plugin callback cannot hide the exit
+                // notification from later recovery or diagnostics subscribers.
+                var subscribers = ProcessExited?.GetInvocationList();
+                if (subscribers is not null)
                 {
-                    ProcessExited?.Invoke(exitMessage);
-                }
-                catch (Exception exception)
-                {
-                    // A UI notification failure must not escape the process-exit callback.
-                    Trace.TraceError(
-                        "MARK 33 core-exit notification handler failed: {0}",
-                        exception.GetType().Name);
+                    foreach (var subscriber in subscribers)
+                    {
+                        try
+                        {
+                            ((Action<string>)subscriber)(exitMessage);
+                        }
+                        catch (Exception exception)
+                        {
+                            Trace.TraceError(
+                                "MARK 33 core-exit notification handler failed: {0}",
+                                exception.GetType().Name);
+                        }
+                    }
                 }
             };
 
