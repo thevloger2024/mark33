@@ -27,11 +27,6 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw ".NET 10 SDK is required. Install the official .NET 10 LTS SDK before building MARK 33."
 }
 
-$DotnetVersion = (& dotnet --version)
-if ($LASTEXITCODE -ne 0 -or $DotnetVersion -notmatch "^10\.") {
-    throw "MARK 33 requires the .NET 10 SDK. Detected: $DotnetVersion"
-}
-
 # Run Rust from the crate directory so rustup honours windows/core/rust-toolchain.toml.
 Push-Location $RustRoot
 try {
@@ -62,9 +57,24 @@ finally {
     Pop-Location
 }
 
-Invoke-Checked -Command "dotnet" -Arguments @("restore", $Solution)
-Invoke-Checked -Command "dotnet" -Arguments @("build", $Solution, "--configuration", "Release", "-p:Platform=x64", "--no-restore")
-Invoke-Checked -Command "dotnet" -Arguments @("run", "--project", $TestsProject, "--configuration", "Release", "--no-build")
+# Resolve the SDK from windows/global.json so preinstalled newer SDKs (for example
+# .NET 11 on hosted runners) cannot silently replace the .NET 10 toolchain.
+Push-Location $WindowsRoot
+try {
+    $DotnetVersion = (& dotnet --version)
+    if ($LASTEXITCODE -ne 0 -or $DotnetVersion -notmatch "^10\.") {
+        throw "MARK 33 requires the .NET 10 SDK. Detected: $DotnetVersion"
+    }
+
+    Invoke-Checked -Command "dotnet" -Arguments @("restore", $Solution)
+    Invoke-Checked -Command "dotnet" -Arguments @("build", $Solution, "--configuration", "Release", "-p:Platform=x64", "--no-restore")
+    Invoke-Checked -Command "dotnet" -Arguments @("run", "--project", $TestsProject, "--configuration", "Release", "--no-build")
+}
+finally {
+    Pop-Location
+}
+
+
 
 Write-Host ""
 Write-Host "MARK 33 W0.1 source, build and process-supervision checks completed successfully." -ForegroundColor Green
