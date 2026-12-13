@@ -451,3 +451,13 @@ Next gates:
 - Owner laptop evidence from 2026-12-13: `cargo fmt --all -- --check` **PASS**. `cargo test --all-targets` stopped with exit code 101 while compiling Rust dependencies because `link.exe` was not found. This is a missing MSVC linker prerequisite; the Rust unit tests did not execute. Clippy, Rust Release build, .NET restore/build, 20 WPF regression scenarios and ASUS UI testing are **NOT RUN**. The owner requested that further build-tool installation be paused for now.
 - Result: diagnostics UI source proposal only; build/runtime verification is **NOT RUN**. W0 remains source implemented, verification pending. No EXE/installer release is claimed.
 - Next gate: continue only W0-safe UI/diagnostic work while preserving the current protocol and truthful disconnected status. Before marking W0 verified or making W1/device-control work release-bound, all required Windows build/tests and ASUS smoke checks must pass.
+
+
+### 7.21 W0 capability visibility — source proposal
+
+- Sprint target: make the current desktop foundation more useful without moving into W1 while W0 verification is blocked.
+- The Diagnostics card now queries the existing allowlisted `diagnostics` and `capabilities` core commands in parallel, each with a 3-second timeout.
+- It displays the core's current device-control configuration and up to 12 bounded capability names. The UI never infers that an attached phone exists or that device control is operational.
+- The WPF lifecycle smoke path now asserts the expected `deviceControl: not_configured` state and the presence of `core.diagnostics` in the capability report.
+- No new Rust command, shared protocol field, external process, dependency, ADB, scrcpy, pairing, network listener or remote-control feature is introduced.
+- Verification remains **NOT RUN** for this increment because MSVC `link.exe` is absent on the owner laptop and hosted Actions jobs still fail before runner steps. XAML/C# compile and WPF smoke assertions are unverified.
