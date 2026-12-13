@@ -6,7 +6,7 @@ The goal is **no known reproducible crashes in the released build**, graceful de
 ## Engineering requirements
 1. Keep UI/main thread free from blocking I/O, process waits and network operations.
 2. Use structured concurrency and cancellation; every network/process operation has timeout and bounded retry.
-3. Isolate ADB, scrcpy and other tools as child processes. A helper crash must not crash the MARK 33 UI.
+3. Isolate ADB, scrcpy and the Rust core as child processes where appropriate. A helper crash must not crash the WPF UI.
 4. Add process supervision, health checks, controlled restart and backoff. Prevent restart loops.
 5. Handle lifecycle transitions, rotation, app background/foreground, service stop, Windows sleep/wake and network changes.
 6. Validate all incoming messages, command capabilities, file paths, sizes, timestamps and sequence numbers.
@@ -23,13 +23,15 @@ The goal is **no known reproducible crashes in the released build**, graceful de
 - Test on POCO M6 5G Android 15: USB, Wireless Debugging, ADB revoke, network loss, minimize, screen lock, battery saver, reboot, force-stop, camera/mic permission, MediaProjection consent and file transfer.
 - Verify no main-thread disk/network/process operation and no leaked service/camera/mic resource.
 
-## Windows gates
-- Restore, build Release and run all unit/integration tests.
-- Static analyzers, nullable warnings policy, dependency/license scan and packaging verification.
-- Unit tests for protocol, replay protection, allowlisted launch, file transfer validation, WoL packet, child-process failure and retry state machine.
-- Integration tests with fake ADB/scrcpy executables before real device tests.
+## Windows + Rust gates
+- Rust formatting: cargo fmt --all -- --check.
+- Rust unit tests: cargo test --locked.
+- Rust static checks: cargo clippy --all-targets --all-features -- -D warnings.
+- .NET restore/build for Release; treat nullable warnings and XAML errors as blockers.
+- WPF UI lifecycle/tray tests and core-process startup/exit/timeout/malformed-message tests.
+- Child process tests with fake ADB/scrcpy executables before real device tests.
 - Test target ASUS laptop: tray/minimize, sign-in startup, USB/Wi-Fi, sleep/wake capability, network loss, ADB authorization, scrcpy crash/restart, Windows lock/UAC boundary.
-- Verify child processes terminate on explicit shutdown and are not orphaned.
+- Verify core/helper processes terminate on explicit shutdown and are not orphaned.
 
 ## Cross-platform gates
 - Contract compatibility tests against shared protocol schemas and fixed test vectors.
