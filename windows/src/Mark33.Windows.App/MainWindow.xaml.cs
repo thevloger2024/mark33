@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     private bool _isSmokeTest;
     private bool _smokeTestPassed;
     private bool _coreRestartInProgress;
+    private DiagnosticSnapshot _lastDiagnostics = DiagnosticSnapshot.Unavailable;
     private readonly TaskCompletionSource<bool> _coreExitObserved = new(
         TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -79,6 +80,9 @@ public partial class MainWindow : Window
                 CoreVersionText.Text = "—";
                 SetCoreStatus("Core engine stopped", exitMessage, "#E07A7A");
                 DiagnosticsButton.IsEnabled = false;
+                DiagnosticsCopyButton.IsEnabled = false;
+                _lastDiagnostics = DiagnosticSnapshot.Unavailable with { CoreStatus = "Core engine stopped" };
+                DiagnosticsCopyStatusText.Text = "Refresh diagnostics after the core has restarted.";
                 DiagnosticsStatusText.Text = "The local Rust core stopped. Retry core startup to recover.";
                 DiagnosticsDetailsText.Text = "No current local diagnostics are available. Phone status remains Not Paired.";
                 DeviceControlStatusText.Text = "Device control: status unavailable";
@@ -105,6 +109,12 @@ public partial class MainWindow : Window
         CoreRetryButton.IsEnabled = false;
         CoreRetryButton.Visibility = Visibility.Collapsed;
         DiagnosticsButton.IsEnabled = false;
+        DiagnosticsCopyButton.IsEnabled = false;
+        DiagnosticsCopyStatusText.Text = "Available after a successful diagnostics refresh.";
+        _lastDiagnostics = DiagnosticSnapshot.Unavailable with
+        {
+            CoreStatus = restart ? "Retrying core engine" : "Checking core engine"
+        };
         CoreVersionText.Text = "—";
         var coreReady = false;
 
@@ -267,6 +277,20 @@ public partial class MainWindow : Window
         await RefreshDiagnosticsAsync();
     }
 
+    private void OnCopyDiagnosticsClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Clipboard.SetText(DiagnosticReportFormatter.Format(_lastDiagnostics, DateTimeOffset.Now));
+            DiagnosticsCopyStatusText.Text = "Safe support summary copied. It contains no machine paths or log contents.";
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "CopyDiagnostics");
+            DiagnosticsCopyStatusText.Text = "Clipboard is unavailable. Close other clipboard activity and try again.";
+        }
+    }
+
     private async Task RefreshDiagnosticsAsync()
     {
         if (!_core.IsRunning || _shutdownInProgress || _shutdownComplete)
@@ -274,10 +298,13 @@ public partial class MainWindow : Window
             DiagnosticsStatusText.Text = "The local core is not running.";
             DiagnosticsDetailsText.Text = "Start the companion core before requesting diagnostics.";
             DiagnosticsButton.IsEnabled = false;
+            DiagnosticsCopyButton.IsEnabled = false;
             return;
         }
 
         DiagnosticsButton.IsEnabled = false;
+        DiagnosticsCopyButton.IsEnabled = false;
+        DiagnosticsCopyStatusText.Text = "Preparing a safe support summary…";
         DiagnosticsStatusText.Text = "Reading local core diagnostics…";
         DiagnosticsDetailsText.Text = "Waiting for the Rust core response.";
 
@@ -303,6 +330,11 @@ public partial class MainWindow : Window
                 DiagnosticsDetailsText.Text = "No current diagnostics snapshot is available.";
                 DeviceControlStatusText.Text = "Device control: status unavailable";
                 DiagnosticsCapabilitiesText.Text = "Core commands: unavailable";
+                _lastDiagnostics = DiagnosticSnapshot.Unavailable with
+                {
+                    CoreStatus = CoreStatusText.Text,
+                    CoreVersion = CoreVersionText.Text
+                };
                 return;
             }
 
@@ -322,12 +354,13 @@ public partial class MainWindow : Window
                 $"Screen engine: {screenEngine}",
                 $"Active child processes: {activeChildren}");
 
+            var deviceControl = "unknown";
+            var supportedCommands = new List<string>();
             if (capabilitiesResponse.Ok && capabilitiesResponse.Data is JsonElement capabilityData)
             {
-                var deviceControl = ReadString(capabilityData, "deviceControl");
+                deviceControl = ReadString(capabilityData, "deviceControl");
                 DeviceControlStatusText.Text = $"Device control: {deviceControl}";
 
-                var supportedCommands = new List<string>();
                 if (capabilityData.TryGetProperty("capabilities", out var capabilityArray)
                     && capabilityArray.ValueKind == JsonValueKind.Array)
                 {
@@ -352,6 +385,17 @@ public partial class MainWindow : Window
                 DiagnosticsCapabilitiesText.Text = "Core commands: capability query failed";
             }
 
+            _lastDiagnostics = new DiagnosticSnapshot(
+                CoreStatusText.Text,
+                CoreVersionText.Text,
+                connection,
+                pairing,
+                screenEngine,
+                activeChildren,
+                deviceControl,
+                supportedCommands.ToArray());
+            DiagnosticsCopyButton.IsEnabled = true;
+            DiagnosticsCopyStatusText.Text = "Copy a shareable summary of this local snapshot.";
             DiagnosticsStatusText.Text = $"Updated {DateTime.Now:HH:mm:ss} · local core only";
         }
         catch (Exception exception)
@@ -361,6 +405,13 @@ public partial class MainWindow : Window
             DiagnosticsDetailsText.Text = "The local core diagnostics request failed. Phone status remains Not Paired.";
             DeviceControlStatusText.Text = "Device control: status unavailable";
             DiagnosticsCapabilitiesText.Text = "Core commands: unavailable";
+            _lastDiagnostics = DiagnosticSnapshot.Unavailable with
+            {
+                CoreStatus = CoreStatusText.Text,
+                CoreVersion = CoreVersionText.Text
+            };
+            DiagnosticsCopyButton.IsEnabled = false;
+            DiagnosticsCopyStatusText.Text = "No current snapshot is available to copy.";
         }
         finally
         {

@@ -271,13 +271,27 @@
                                 <TextBlock Text="⌁" FontSize="22" Foreground="{StaticResource AccentBrush}" />
                                 <TextBlock Text="Diagnostics" FontWeight="SemiBold" Margin="0,8,0,3" />
                                 <TextBlock Text="Live local Rust core status" FontSize="10" Foreground="{StaticResource MutedText}" />
-                                <Button x:Name="DiagnosticsButton"
-                                        Content="Refresh diagnostics"
-                                        IsEnabled="False"
-                                        Click="OnDiagnosticsClick"
-                                        Margin="0,12,0,0"
-                                        HorizontalAlignment="Left"
-                                        FontSize="10" />
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button x:Name="DiagnosticsButton"
+                                            Content="Refresh diagnostics"
+                                            IsEnabled="False"
+                                            Click="OnDiagnosticsClick"
+                                            HorizontalAlignment="Left"
+                                            FontSize="10" />
+                                    <Button x:Name="DiagnosticsCopyButton"
+                                            Content="Copy safe summary"
+                                            IsEnabled="False"
+                                            Click="OnCopyDiagnosticsClick"
+                                            Margin="8,0,0,0"
+                                            HorizontalAlignment="Left"
+                                            FontSize="10" />
+                                </StackPanel>
+                                <TextBlock x:Name="DiagnosticsCopyStatusText"
+                                           Text="A shareable summary excludes machine paths and private data."
+                                           FontSize="9"
+                                           Foreground="{StaticResource MutedText}"
+                                           Margin="0,8,0,0"
+                                           TextWrapping="Wrap" />
                                 <TextBlock x:Name="DiagnosticsStatusText"
                                            Text="Available after core startup."
                                            FontSize="10"
