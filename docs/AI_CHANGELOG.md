@@ -213,3 +213,17 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Results: first workflow attempt FAIL (SDK selection only); source compile/tests NOT RUN in that attempt. Remediation added; follow-up workflow result PENDING.
 - Risks, known limitations and follow-up: confirm dotnet --version resolves to 10.x when running under windows/, then allow Rust and .NET compilation and 18 fake-core scenarios to execute. Do not mark W0.1 verified until all gates pass.
 - Ownership check: PASS — changes limited to windows/** and docs, not root Android workspace or shared/**.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — Windows CI path-filter and cancellation correction
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner requested immediate step-by-step W0 implementation.
+- Task and reason: Prevent Windows verification from being skipped when W0 plan/changelog files change and document the first run cancellation accurately.
+- Observation: A Windows runner had started for PR #9, but a later branch update caused the concurrency group to cancel the older run. Because the workflow path filter watched only windows/** and its workflow file, the docs-only update did not itself guarantee a replacement run.
+- Files changed: .github/workflows/windows-w0.yml (pull_request and push path filters now include docs/WINDOWS_IMPLEMENTATION_PLAN.md and docs/AI_CHANGELOG.md); docs/AI_CHANGELOG.md (this entry appended).
+- Dependencies / Firebase / permissions changed: none.
+- Commands and tests run: Inspected GitHub Actions runs 49117534044 and 49117646372, confirmed cancellation due to concurrency after branch synchronization, and verified the updated workflow created a new pull_request run 49117712658 before this final changelog append.
+- Results: path filter correction committed to implementation and PR branches. A fresh run is queued/in progress; its compilation/test conclusion remains PENDING.
+- Risks, known limitations and follow-up: Continue to monitor the latest Windows run; do not merge PR #9 until the full workflow passes and the ASUS tray/exit smoke test has been completed.
+- Ownership check: PASS — only the Windows CI workflow and canonical documentation/changelog changed; Android workspace, shared protocol, Firebase and root Gradle cache untouched.
