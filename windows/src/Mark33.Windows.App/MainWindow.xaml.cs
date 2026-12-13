@@ -1,0 +1,601 @@
+using System.ComponentModel;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Mark33.Windows.App.Services;
+using WinForms = System.Windows.Forms;
+
+namespace Mark33.Windows.App;
+
+public partial class MainWindow : Window
+{
+    private readonly CoreEngineClient _core = new();
+    private readonly TaskCompletionSource<bool> _loadCompleted = new(
+        TaskCreationOptions.RunContinuationsAsynchronously);
+    private WinForms.NotifyIcon? _trayIcon;
+    private WinForms.ContextMenuStrip? _trayMenu;
+    private bool _loadStarted;
+    private bool _exitRequested;
+    private bool _shutdownInProgress;
+    private bool _shutdownComplete;
+    private bool _isSmokeTest;
+    private bool _smokeTestPassed;
+    private bool _coreRestartInProgress;
+    private DiagnosticSnapshot _lastDiagnostics = DiagnosticSnapshot.Unavailable;
+    private readonly TaskCompletionSource<bool> _coreExitObserved = new(
+        TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        _core.ProcessExited += OnCoreProcessExited;
+        Loaded += OnLoaded;
+        StateChanged += OnWindowStateChanged;
+        Closing += OnWindowClosing;
+        ConfigureTrayIcon();
+    }
+
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (_loadStarted)
+        {
+            return;
+        }
+
+        _loadStarted = true;
+        try
+        {
+            await StartCoreAsync(restart: false);
+        }
+        finally
+        {
+            _loadCompleted.TrySetResult(true);
+        }
+    }
+
+    private async void OnCoreRetryClick(object sender, RoutedEventArgs e)
+    {
+        await StartCoreAsync(restart: true);
+    }
+
+    private void OnCoreProcessExited(string exitMessage)
+    {
+        if (_coreRestartInProgress || _shutdownInProgress || _shutdownComplete || _exitRequested)
+        {
+            return;
+        }
+
+        try
+        {
+            _ = Dispatcher.InvokeAsync(() =>
+            {
+                if (_coreRestartInProgress || _shutdownInProgress || _shutdownComplete || _exitRequested
+                    || _core.IsRunning)
+                {
+                    return;
+                }
+
+                DiagnosticLog.RecordException(new IOException(exitMessage), "CoreProcessExit");
+                CoreVersionText.Text = "—";
+                SetCoreStatus("Core engine stopped", exitMessage, "#E07A7A");
+                DiagnosticsButton.IsEnabled = false;
+                DiagnosticsCopyButton.IsEnabled = false;
+                _lastDiagnostics = DiagnosticSnapshot.Unavailable with { CoreStatus = "Core engine stopped" };
+                DiagnosticsCopyStatusText.Text = "Refresh diagnostics after the core has restarted.";
+                DiagnosticsStatusText.Text = "The local Rust core stopped. Retry core startup to recover.";
+                DiagnosticsDetailsText.Text = "No current local diagnostics are available. Phone status remains Not Paired.";
+                DeviceControlStatusText.Text = "Device control: status unavailable";
+                DiagnosticsCapabilitiesText.Text = "Core commands: unavailable";
+                CoreRetryButton.Visibility = Visibility.Visible;
+                CoreRetryButton.IsEnabled = true;
+                _coreExitObserved.TrySetResult(true);
+            });
+        }
+        catch (InvalidOperationException)
+        {
+            // The WPF dispatcher may already be shutting down.
+        }
+    }
+
+    private async Task StartCoreAsync(bool restart)
+    {
+        if (_shutdownInProgress || _shutdownComplete)
+        {
+            return;
+        }
+
+        _coreRestartInProgress = restart;
+        CoreRetryButton.IsEnabled = false;
+        CoreRetryButton.Visibility = Visibility.Collapsed;
+        DiagnosticsButton.IsEnabled = false;
+        DiagnosticsCopyButton.IsEnabled = false;
+        DiagnosticsCopyStatusText.Text = "Available after a successful diagnostics refresh.";
+        _lastDiagnostics = DiagnosticSnapshot.Unavailable with
+        {
+            CoreStatus = restart ? "Retrying core engine" : "Checking core engine"
+        };
+        CoreVersionText.Text = "—";
+        var coreReady = false;
+
+        try
+        {
+            if (restart && _core.IsRunning)
+            {
+                // Retry only the local Rust helper. This does not discover or contact a phone.
+                await _core.StopAsync(TimeSpan.FromSeconds(2));
+            }
+
+            SetCoreStatus(
+                restart ? "Retrying core engine…" : "Checking core engine…",
+                "The Rust sidecar is checked independently from phone pairing.",
+                "#E7B566");
+
+            var startResult = await _core.StartAsync();
+            if (!startResult.Started)
+            {
+                SetCoreStatus("Core engine unavailable", startResult.Message, "#E7B566");
+                return;
+            }
+
+            var response = await _core.SendCommandAsync("health", new { }, TimeSpan.FromSeconds(4));
+            if (!response.Ok || response.Data is not JsonElement data)
+            {
+                SetCoreStatus(
+                    "Core engine needs attention",
+                    response.Error?.Message ?? "The core did not return a valid health response.",
+                    "#E7B566");
+                return;
+            }
+
+            var status = data.TryGetProperty("status", out var statusValue)
+                ? statusValue.GetString() ?? "unknown"
+                : "unknown";
+            var version = data.TryGetProperty("version", out var versionValue)
+                ? versionValue.GetString() ?? "—"
+                : "—";
+
+            CoreVersionText.Text = version;
+            if (string.Equals(status, "ready", StringComparison.OrdinalIgnoreCase))
+            {
+                SetCoreStatus(
+                    "Core engine ready",
+                    "Rust sidecar is healthy. Phone status remains Not Paired until a real trusted session exists.",
+                    "#58D6B0");
+                DiagnosticsButton.IsEnabled = true;
+                await RefreshDiagnosticsAsync();
+                coreReady = true;
+            }
+            else
+            {
+                SetCoreStatus("Core engine not ready", $"Reported core state: {status}", "#E7B566");
+            }
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, restart ? "CoreRetry" : "CoreStartup");
+            SetCoreStatus(
+                "Core communication failed",
+                DiagnosticLog.GetUserFacingMessage(exception),
+                "#E07A7A");
+        }
+        finally
+        {
+            _coreRestartInProgress = false;
+            CoreRetryButton.Visibility = coreReady ? Visibility.Collapsed : Visibility.Visible;
+            CoreRetryButton.IsEnabled = !coreReady && !_shutdownInProgress && !_shutdownComplete;
+        }
+    }
+
+    internal async Task RunW0LifecycleSmokeTestAsync()
+    {
+        _isSmokeTest = true;
+        try
+        {
+            await _loadCompleted.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            if (!_core.IsRunning || !string.Equals(
+                    CoreStatusText.Text,
+                    "Core engine ready",
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("The WPF smoke test could not verify a ready Rust core.");
+            }
+
+            if (!IsVisible)
+            {
+                throw new InvalidOperationException("The WPF main window was not visible after startup.");
+            }
+
+            if (!DiagnosticsDetailsText.Text.Contains("Connection: disconnected", StringComparison.OrdinalIgnoreCase)
+                || !DiagnosticsDetailsText.Text.Contains("Pairing: not_paired", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("The WPF smoke test could not verify the local core diagnostics snapshot.");
+            }
+
+            if (!DeviceControlStatusText.Text.Contains("not_configured", StringComparison.OrdinalIgnoreCase)
+                || !DiagnosticsCapabilitiesText.Text.Contains("core.diagnostics", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("The WPF smoke test could not verify the core capability report.");
+            }
+
+            // Simulate the core stopping while the desktop app remains open.
+            await _core.StopAsync(TimeSpan.FromSeconds(2));
+            await _coreExitObserved.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            if (_core.IsRunning
+                || CoreRetryButton.Visibility != Visibility.Visible
+                || !CoreRetryButton.IsEnabled)
+            {
+                throw new InvalidOperationException("The WPF smoke test could not verify core-exit recovery UI.");
+            }
+
+            // Recover through the same local retry path exposed by the dashboard button.
+            await StartCoreAsync(restart: true);
+            if (!_core.IsRunning
+                || !string.Equals(CoreStatusText.Text, "Core engine ready", StringComparison.Ordinal)
+                || CoreRetryButton.Visibility != Visibility.Collapsed)
+            {
+                throw new InvalidOperationException("The WPF smoke test could not verify local core restart recovery.");
+            }
+
+            if (!DiagnosticsDetailsText.Text.Contains("Connection: disconnected", StringComparison.OrdinalIgnoreCase)
+                || !DiagnosticsCapabilitiesText.Text.Contains("core.diagnostics", StringComparison.OrdinalIgnoreCase)
+                || !DiagnosticsStatusText.Text.Contains("local core only", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("The WPF smoke test could not verify a fresh diagnostics snapshot after core restart.");
+            }
+
+            WindowState = WindowState.Minimized;
+            await Task.Delay(250);
+            if (IsVisible || _trayIcon?.Visible != true)
+            {
+                throw new InvalidOperationException("Minimize did not hide the window and show the tray icon.");
+            }
+
+            RestoreFromTray();
+            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle).Task;
+            if (!IsVisible || _trayIcon?.Visible != false)
+            {
+                throw new InvalidOperationException("Tray restore did not show the window and hide the tray icon.");
+            }
+
+            _smokeTestPassed = true;
+        }
+        catch (Exception exception)
+        {
+            _smokeTestPassed = false;
+            DiagnosticLog.RecordException(exception, "WpfLifecycleSmokeTest");
+        }
+        finally
+        {
+            _exitRequested = true;
+            Close();
+        }
+    }
+
+    private async void OnDiagnosticsClick(object sender, RoutedEventArgs e)
+    {
+        await RefreshDiagnosticsAsync();
+    }
+
+    private void OnCopyDiagnosticsClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Clipboard.SetText(DiagnosticReportFormatter.Format(_lastDiagnostics, DateTimeOffset.Now));
+            DiagnosticsCopyStatusText.Text = "Safe support summary copied. It contains no machine paths or log contents.";
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "CopyDiagnostics");
+            DiagnosticsCopyStatusText.Text = "Clipboard is unavailable. Close other clipboard activity and try again.";
+        }
+    }
+
+    private async Task RefreshDiagnosticsAsync()
+    {
+        if (!_core.IsRunning || _shutdownInProgress || _shutdownComplete)
+        {
+            DiagnosticsStatusText.Text = "The local core is not running.";
+            DiagnosticsDetailsText.Text = "Start the companion core before requesting diagnostics.";
+            DiagnosticsButton.IsEnabled = false;
+            DiagnosticsCopyButton.IsEnabled = false;
+            return;
+        }
+
+        DiagnosticsButton.IsEnabled = false;
+        DiagnosticsCopyButton.IsEnabled = false;
+        DiagnosticsCopyStatusText.Text = "Preparing a safe support summary…";
+        DiagnosticsStatusText.Text = "Reading local core diagnostics…";
+        DiagnosticsDetailsText.Text = "Waiting for the Rust core response.";
+
+        try
+        {
+            var diagnosticsTask = _core.SendCommandAsync(
+                "diagnostics",
+                new { },
+                TimeSpan.FromSeconds(3));
+            var capabilitiesTask = _core.SendCommandAsync(
+                "capabilities",
+                new { },
+                TimeSpan.FromSeconds(3));
+
+            await Task.WhenAll(diagnosticsTask, capabilitiesTask);
+            var response = await diagnosticsTask;
+            var capabilitiesResponse = await capabilitiesTask;
+
+            if (!response.Ok || response.Data is not JsonElement data)
+            {
+                DiagnosticsStatusText.Text =
+                    response.Error?.Message ?? "The core did not return a diagnostics snapshot.";
+                DiagnosticsDetailsText.Text = "No current diagnostics snapshot is available.";
+                DeviceControlStatusText.Text = "Device control: status unavailable";
+                DiagnosticsCapabilitiesText.Text = "Core commands: unavailable";
+                _lastDiagnostics = DiagnosticSnapshot.Unavailable with
+                {
+                    CoreStatus = CoreStatusText.Text,
+                    CoreVersion = CoreVersionText.Text
+                };
+                return;
+            }
+
+            var connection = ReadString(data, "connection");
+            var pairing = ReadString(data, "pairing");
+            var screenEngine = ReadString(data, "screenEngine");
+            var activeChildren = data.TryGetProperty("activeChildProcesses", out var childCount)
+                && childCount.TryGetInt32(out var count)
+                && count >= 0
+                    ? count.ToString()
+                    : "unknown";
+
+            DiagnosticsDetailsText.Text = string.Join(
+                Environment.NewLine,
+                $"Connection: {connection}",
+                $"Pairing: {pairing}",
+                $"Screen engine: {screenEngine}",
+                $"Active child processes: {activeChildren}");
+
+            var deviceControl = "unknown";
+            var supportedCommands = new List<string>();
+            if (capabilitiesResponse.Ok && capabilitiesResponse.Data is JsonElement capabilityData)
+            {
+                deviceControl = ReadString(capabilityData, "deviceControl");
+                DeviceControlStatusText.Text = $"Device control: {deviceControl}";
+
+                if (capabilityData.TryGetProperty("capabilities", out var capabilityArray)
+                    && capabilityArray.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in capabilityArray.EnumerateArray())
+                    {
+                        if (item.ValueKind == JsonValueKind.String
+                            && item.GetString() is { Length: > 0 and <= 64 } capability
+                            && supportedCommands.Count < 12)
+                        {
+                            supportedCommands.Add(capability);
+                        }
+                    }
+                }
+
+                DiagnosticsCapabilitiesText.Text = supportedCommands.Count > 0
+                    ? $"Core commands: {string.Join(", ", supportedCommands)}"
+                    : "Core commands: none reported";
+            }
+            else
+            {
+                DeviceControlStatusText.Text = "Device control: capability status unavailable";
+                DiagnosticsCapabilitiesText.Text = "Core commands: capability query failed";
+            }
+
+            _lastDiagnostics = new DiagnosticSnapshot(
+                CoreStatusText.Text,
+                CoreVersionText.Text,
+                connection,
+                pairing,
+                screenEngine,
+                activeChildren,
+                deviceControl,
+                supportedCommands.ToArray());
+            DiagnosticsCopyButton.IsEnabled = true;
+            DiagnosticsCopyStatusText.Text = "Copy a shareable summary of this local snapshot.";
+            DiagnosticsStatusText.Text = $"Updated {DateTime.Now:HH:mm:ss} · local core only";
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "CoreDiagnostics");
+            DiagnosticsStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+            DiagnosticsDetailsText.Text = "The local core diagnostics request failed. Phone status remains Not Paired.";
+            DeviceControlStatusText.Text = "Device control: status unavailable";
+            DiagnosticsCapabilitiesText.Text = "Core commands: unavailable";
+            _lastDiagnostics = DiagnosticSnapshot.Unavailable with
+            {
+                CoreStatus = CoreStatusText.Text,
+                CoreVersion = CoreVersionText.Text
+            };
+            DiagnosticsCopyButton.IsEnabled = false;
+            DiagnosticsCopyStatusText.Text = "No current snapshot is available to copy.";
+        }
+        finally
+        {
+            DiagnosticsButton.IsEnabled =
+                _core.IsRunning && !_shutdownInProgress && !_shutdownComplete;
+        }
+    }
+
+    private static string ReadString(JsonElement data, string propertyName)
+    {
+        return data.TryGetProperty(propertyName, out var value)
+            && value.ValueKind == JsonValueKind.String
+                ? value.GetString() ?? "unknown"
+                : "unknown";
+    }
+
+    private void SetCoreStatus(string title, string detail, string color)
+    {
+        CoreStatusText.Text = title;
+        CoreStatusDetail.Text = detail;
+        CoreStatusDot.Fill = color switch
+        {
+            "#58D6B0" => new SolidColorBrush(Color.FromRgb(0x58, 0xD6, 0xB0)),
+            "#E07A7A" => new SolidColorBrush(Color.FromRgb(0xE0, 0x7A, 0x7A)),
+            _ => new SolidColorBrush(Color.FromRgb(0xE7, 0xB5, 0x66))
+        };
+    }
+
+    private void ConfigureTrayIcon()
+    {
+        _trayMenu = new WinForms.ContextMenuStrip();
+        var openItem = new WinForms.ToolStripMenuItem("Open MARK 33");
+        var exitItem = new WinForms.ToolStripMenuItem("Exit MARK 33");
+
+        openItem.Click += (_, _) => RestoreFromTray();
+        exitItem.Click += (_, _) =>
+        {
+            _exitRequested = true;
+            Close();
+        };
+
+        _trayMenu.Items.Add(openItem);
+        _trayMenu.Items.Add(new WinForms.ToolStripSeparator());
+        _trayMenu.Items.Add(exitItem);
+
+        _trayIcon = new WinForms.NotifyIcon
+        {
+            Icon = System.Drawing.SystemIcons.Application,
+            Text = "MARK 33 Companion",
+            ContextMenuStrip = _trayMenu,
+            Visible = false
+        };
+        _trayIcon.DoubleClick += OnTrayIconDoubleClick;
+    }
+
+    private void OnTrayIconDoubleClick(object? sender, EventArgs e)
+    {
+        RestoreFromTray();
+    }
+
+    private void OnWindowStateChanged(object? sender, EventArgs e)
+    {
+        if (WindowState != WindowState.Minimized || _shutdownComplete)
+        {
+            return;
+        }
+
+        Hide();
+        if (_trayIcon is not null)
+        {
+            _trayIcon.Visible = true;
+            _trayIcon.ShowBalloonTip(
+                1500,
+                "MARK 33 is still running",
+                "The companion has moved to the system tray.",
+                WinForms.ToolTipIcon.Info);
+        }
+    }
+
+    private void RestoreFromTray()
+    {
+        if (_shutdownComplete)
+        {
+            return;
+        }
+
+        Show();
+        WindowState = WindowState.Normal;
+        Activate();
+
+        if (_trayIcon is not null)
+        {
+            _trayIcon.Visible = false;
+        }
+    }
+
+    private async void OnWindowClosing(object? sender, CancelEventArgs e)
+    {
+        if (!_exitRequested)
+        {
+            e.Cancel = true;
+            Hide();
+            if (_trayIcon is not null)
+            {
+                _trayIcon.Visible = true;
+            }
+
+            return;
+        }
+
+        if (_shutdownComplete)
+        {
+            return;
+        }
+
+        e.Cancel = true;
+        if (_shutdownInProgress)
+        {
+            return;
+        }
+
+        _shutdownInProgress = true;
+        try
+        {
+            await _core.DisposeAsync();
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "WindowShutdown");
+            if (_isSmokeTest)
+            {
+                _smokeTestPassed = false;
+            }
+
+            // The window still exits after bounded helper cleanup has been attempted.
+        }
+        finally
+        {
+            _core.ProcessExited -= OnCoreProcessExited;
+            DisposeTrayResources();
+            _shutdownComplete = true;
+            if (_isSmokeTest)
+            {
+                Environment.ExitCode = _smokeTestPassed ? 0 : 1;
+            }
+
+            Application.Current.Shutdown();
+        }
+    }
+
+    private void DisposeTrayResources()
+    {
+        if (_trayIcon is not null)
+        {
+            try
+            {
+                _trayIcon.DoubleClick -= OnTrayIconDoubleClick;
+                _trayIcon.Visible = false;
+                _trayIcon.Dispose();
+            }
+            catch (Exception exception)
+            {
+                DiagnosticLog.RecordException(exception, "TrayDispose");
+            }
+            finally
+            {
+                _trayIcon = null;
+            }
+        }
+
+        if (_trayMenu is not null)
+        {
+            try
+            {
+                _trayMenu.Dispose();
+            }
+            catch (Exception exception)
+            {
+                DiagnosticLog.RecordException(exception, "TrayMenuDispose");
+            }
+            finally
+            {
+                _trayMenu = null;
+            }
+        }
+    }
+}
