@@ -223,7 +223,7 @@ W0.1 is accepted only when all applicable checks below pass:
 - Keep the dashboard in a truthful degraded/disconnected state when the helper is unavailable.
 - Do not merge W0.1 until all required Windows checks are green and the final diff has been reviewed.
 
-### 7.7 Current baseline risks confirmed by source inspection
+### 7.7 Baseline risks confirmed before W0.1 implementation
 
 - `CoreEngineClient` currently reads stdout with `ReadLineAsync()` and checks the length only after the entire line has been materialized.
 - Malformed JSON is currently ignored, leaving matching requests to fail later by timeout rather than reporting a protocol fault.
@@ -231,3 +231,47 @@ W0.1 is accepted only when all applicable checks below pass:
 - The process client does not yet expose an explicit child-exit event path that immediately fails outstanding requests.
 - The current solution contains only the WPF app project; a dedicated .NET test harness is not yet present in the inspected solution.
 - This planning pass did not run Rust, .NET, PowerShell or target-device tests. All such results remain **NOT RUN**.
+
+
+### 7.8 W0.1 implementation batch — source status
+
+**Status:** Source changes are present on the ChatGPT implementation branch. **Windows build and runtime verification are NOT RUN.** This is not a W0.1 verified/release claim.
+
+Implemented in the current source batch:
+- Added `BoundedJsonLineReader`: fixed 4 KiB stream-read buffer; strict UTF-8 decoding; 64 KiB line-content cap; LF/CRLF handling; EOF final-line support; buffered-byte preservation.
+- Added `BoundedJsonBufferWriter`: fixed serialization capacity with a small bounded serializer scratch allowance; rejects any final request exceeding 64 KiB before the request is written to the child pipe.
+- Hardened `CoreEngineClient`: serialized writes; unique request correlation; malformed/invalid/oversized response failure; child-exit notifications; bounded raw stderr draining; cancellation-safe shutdown cleanup; bounded process-tree termination; serialized start/stop lifecycle; faulty stdout helper termination.
+- Added a no-third-party-package Windows x64 regression runner with 17 scenarios. It launches its own apphost as a fake core helper and covers framing, UTF-8, 64 KiB request/response limits, concurrent startup/request correlation, child exit, malformed output, stderr pressure, timeout recovery, cancelled stop and forced shutdown.
+- Updated the solution and `windows/scripts/verify.ps1` to restore/build the complete .NET solution and execute the regression runner after Rust fmt/test/Clippy/Release checks. The script checks Rust 1.100.0 and .NET 10, and uses `--locked` after the first Cargo lockfile is generated.
+- Added app-wide dispatcher/domain/task exception reporting and bounded local fault records that contain only timestamp, source and exception type. Hardened tray/menu disposal and the asynchronous startup/shutdown event paths.
+- Corrected Rust JSONL framing to allow a maximum-size request with CRLF while still rejecting a payload above the 64 KiB contract.
+
+Files changed in this implementation batch:
+- `windows/src/Mark33.Windows.App/Services/BoundedJsonLineReader.cs`
+- `windows/src/Mark33.Windows.App/Services/BoundedJsonBufferWriter.cs`
+- `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`
+- `windows/src/Mark33.Windows.App/Services/DiagnosticLog.cs`
+- `windows/src/Mark33.Windows.App/Properties/AssemblyInfo.cs`
+- `windows/src/Mark33.Windows.App/App.xaml.cs`
+- `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`
+- `windows/core/src/service.rs`
+- `windows/tests/Mark33.Windows.Tests/Mark33.Windows.Tests.csproj`
+- `windows/tests/Mark33.Windows.Tests/Program.cs`
+- `windows/Mark33.Windows.sln`
+- `windows/scripts/verify.ps1`
+- `windows/README.md`
+- `docs/WINDOWS_IMPLEMENTATION_PLAN.md` and `docs/AI_CHANGELOG.md`
+
+Verification status:
+- Source and ownership review: in progress; no ownership violation is intended.
+- Rust formatting/tests/Clippy/release build: **NOT RUN** in this execution environment.
+- .NET restore/Release build and 17 fake-core scenarios: **NOT RUN** in this execution environment.
+- PowerShell script execution and ASUS laptop smoke test: **NOT RUN**.
+- POCO pairing/device tests: not in W0.1 scope and **NOT RUN**.
+- Dependency/package changes: none; the .NET regression runner uses no added NuGet packages.
+
+Next gates:
+1. Complete final source/diff review and merge the remaining follow-up only after the owner has a chance to review.
+2. Run `.\windows\scripts\verify.ps1` on Windows x64 with the pinned Rust 1.100.0 MSVC toolchain and .NET 10 SDK.
+3. Commit `windows/core/Cargo.lock` only after successful first Cargo resolution.
+4. Fix every actual compiler/test failure before calling W0.1 verified.
