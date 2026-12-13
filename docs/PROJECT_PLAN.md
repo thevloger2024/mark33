@@ -84,3 +84,13 @@ Status: **Coconut Android foundation exists; release hardening remains open. Win
 
 ## Work batching
 Every phase is split into small commits. Do not start a later phase if its prerequisite gate is failing. Feature scope can be expanded later only through a dated blueprint + plan update.
+
+
+## Windows delivery schedule — forecast, not a promise (2026-12-13)
+
+- **First usable USB phone-screen milestone:** forecast 2–3 full-time work weeks after W0 is verified; includes ADB discovery/authorization checks and authorized scrcpy view/close/recovery on the target POCO.
+- **Secure paired screen/control milestone:** forecast 4–6 full-time work weeks after W0 verification; requires coordinated Android Coconut pairing and shared-contract tests.
+- **Full Windows companion scope in the Master Blueprint:** forecast about 8–13 full-time work weeks (37–62 focused engineering days), including persistent reconnect, PC controls, file transfer, hardware dashboard, consent-gated camera/audio, fallback, packaging and ASUS/POCO release verification.
+- This is an estimate of focused engineering effort, not a guaranteed calendar delivery date. It excludes waiting for external approvals, Android-agent turnaround, runner access and owner hardware availability.
+- Current blocker: the owner's `cargo fmt --all -- --check` passed, but `cargo test --all-targets` exited 101 because MSVC `link.exe` was not found. Rust unit tests did not execute. The owner asked to pause further tool installation; safe W0 source work may continue, but W0 verification and release-bound W1 remain gated until the MSVC x64 build/test environment is available.
+- Do not meet the estimate by bypassing secure pairing, visible capture consent, licensing, regression tests or target-device release gates.
