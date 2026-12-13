@@ -22,6 +22,8 @@ internal static class Program
         await Run("oversized frame rejected before decode", OversizedFrameAsync, failures);
         await Run("maximum frame accepted", MaximumFrameAsync, failures);
         await Run("normal child start, correlation and shutdown", NormalProcessAsync, failures);
+        await Run("oversized outbound request rejected before write", OversizedRequestAsync, failures);
+        await Run("child exit before response fails startup", ChildExitProcessAsync, failures);
         await Run("malformed child JSON fails startup promptly", MalformedProcessAsync, failures);
         await Run("invalid child UTF-8 fails startup promptly", InvalidUtf8ProcessAsync, failures);
         await Run("oversized child frame fails startup promptly", OversizedProcessAsync, failures);
@@ -30,7 +32,7 @@ internal static class Program
         await Run("ignored shutdown is bounded and terminates child", ForcedShutdownAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 W0.1 tests: {13 - failures.Count}/13 passed.");
+        Console.WriteLine($"MARK 33 W0.1 tests: {15 - failures.Count}/15 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
@@ -129,6 +131,36 @@ internal static class Program
 
         await client.StopAsync(TimeSpan.FromSeconds(2));
         Assert(!client.IsRunning, "Core process remained running after graceful shutdown.");
+    }
+
+
+    private static async Task OversizedRequestAsync()
+    {
+        await using var client = CreateClient("normal");
+        var start = await client.StartAsync();
+        Assert(start.Started, start.Message);
+
+        var payload = new { value = new string('z', BoundedJsonLineReader.MaximumLineBytes + 1024) };
+        await AssertThrowsAsync<CoreProtocolException>(
+            async () => await client.SendCommandAsync(
+                "oversized-payload",
+                payload,
+                TimeSpan.FromSeconds(2)),
+            "Oversized request should fail before it is written to the child.");
+
+        var response = await client.SendCommandAsync("after-reject", new { }, TimeSpan.FromSeconds(2));
+        Assert(response.Ok, "A request after local size rejection did not succeed.");
+        Assert(response.Data!.Value.GetProperty("command").GetString() == "after-reject",
+            "The child received a partial oversized frame.");
+        await client.StopAsync(TimeSpan.FromSeconds(2));
+    }
+
+    private static async Task ChildExitProcessAsync()
+    {
+        await using var client = CreateClient("exit");
+        var result = await client.StartAsync();
+        Assert(!result.Started, "A child that exited before answering passed health.");
+        Assert(!client.IsRunning, "Exited child remained marked as running.");
     }
 
     private static async Task MalformedProcessAsync()
