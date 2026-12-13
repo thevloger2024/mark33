@@ -3,12 +3,16 @@ using System.Buffers;
 namespace Mark33.Windows.App.Services;
 
 /// <summary>
-/// A fixed-capacity IBufferWriter for JSON serialization. It never reallocates
-/// and throws as soon as the serializer requests bytes beyond the IPC budget.
+/// A fixed-capacity IBufferWriter for JSON serialization. A small fixed scratch
+/// allowance satisfies serializer size hints; WrittenMemory enforces the exact
+/// on-wire limit before the bytes can be written to the child process.
 /// </summary>
 internal sealed class BoundedJsonBufferWriter : IBufferWriter<byte>
 {
+    private const int SerializerScratchBytes = 4096;
+
     private readonly byte[] _buffer;
+    private readonly int _maximumCapacity;
     private int _written;
 
     internal BoundedJsonBufferWriter(int maximumCapacity)
@@ -18,10 +22,23 @@ internal sealed class BoundedJsonBufferWriter : IBufferWriter<byte>
             throw new ArgumentOutOfRangeException(nameof(maximumCapacity));
         }
 
-        _buffer = new byte[maximumCapacity];
+        _maximumCapacity = maximumCapacity;
+        _buffer = new byte[checked(maximumCapacity + SerializerScratchBytes)];
     }
 
-    internal ReadOnlyMemory<byte> WrittenMemory => _buffer.AsMemory(0, _written);
+    internal ReadOnlyMemory<byte> WrittenMemory
+    {
+        get
+        {
+            if (_written > _maximumCapacity)
+            {
+                throw new CoreProtocolException(
+                    $"The IPC request exceeded the {_maximumCapacity}-byte UTF-8 limit.");
+            }
+
+            return _buffer.AsMemory(0, _written);
+        }
+    }
 
     public void Advance(int count)
     {
@@ -56,7 +73,7 @@ internal sealed class BoundedJsonBufferWriter : IBufferWriter<byte>
         if (requested > _buffer.Length - _written)
         {
             throw new CoreProtocolException(
-                $"The IPC request exceeded the {_buffer.Length}-byte UTF-8 limit.");
+                "The IPC request exceeded the fixed serialization buffer.");
         }
     }
 }
