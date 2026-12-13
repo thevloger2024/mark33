@@ -610,3 +610,14 @@ All W1+ work is gated on W0 verification and coordinated protocol design. This p
 - Both job records returned `steps: null` and `logs_url: null`; no compiler, test or packaging command is evidenced. Root cause remains unconfirmed.
 - W0 remains **source implemented; verification pending**. The 23 regression scenarios are present in source but have not been run successfully.
 - The multi-device W1 plan is recorded above. Do not begin release-bound host transport/control implementation until W0 verification passes and the coordinated protocol proposal is approved.
+
+## 8. W0 PR #34 static-audit correction — scoped implementation plan
+
+- Base: `main` commit `2657157dfb49c25b11993e084ad4dc041cfce996`; implementation branch `agent/chatgpt/w0-pr34-test-fix`.
+- Static review of the merged `windows/tests/Mark33.Windows.Tests/Program.cs` found the new `ExitNotificationHandlerFailureAsync` test starts an unnecessary `ProcessExited` lambda and then declares the counter / subscribes a second handler inside that lambda. This leaves the event registration structurally malformed and prevents the intended regression test from being valid.
+- The test runner also still prints a stale `22/22` summary immediately before the correct `23/23` summary although 23 scenarios are registered.
+- Planned source correction: declare the notification counter before a single `ProcessExited` subscription, retain the existing throwing-handler assertions, and remove only the obsolete `22/22` summary line.
+- Exact files: `windows/tests/Mark33.Windows.Tests/Program.cs`, this plan, and `docs/AI_CHANGELOG.md` (append-only).
+- No production Windows runtime logic, Android/Coconut files, shared protocol, authentication, Firebase, signing material, dependencies, CI workflow/settings or deployments will change.
+- Verification target: inspect the resulting method and test registration/summary statically. .NET/Rust build and all 23 scenarios remain NOT RUN unless an actual runner provides step/log evidence. Main run #65 and its failed-job retry both returned runner ID 0, empty steps and no logs; W0 remains unverified.
+- Rollback: revert only the isolated test-harness correction commit; preserve the already-merged W0 implementation and the prior APK/Windows state.
