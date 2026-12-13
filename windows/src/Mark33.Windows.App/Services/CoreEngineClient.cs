@@ -200,9 +200,10 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                     process.Kill(entireProcessTree: true);
                     await process.WaitForExitAsync(CancellationToken.None);
                 }
-                catch (InvalidOperationException)
+                catch (Exception exception) when (
+                    exception is InvalidOperationException or System.ComponentModel.Win32Exception)
                 {
-                    // Process exited between the check and the kill.
+                    // Process exited between the check and the kill, or Windows denied termination.
                 }
             }
         }

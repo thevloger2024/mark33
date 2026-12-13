@@ -5,7 +5,7 @@ pub const MAX_REQUEST_BYTES: usize = 64 * 1024;
 pub const MAX_REQUEST_ID_LENGTH: usize = 128;
 
 #[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CoreRequest {
     pub request_id: String,
     pub command: String,
@@ -182,6 +182,16 @@ mod tests {
 
         assert_eq!(parsed.request_id, "abc-123");
         assert_eq!(parsed.command, "health");
+    }
+
+    #[test]
+    fn rejects_unknown_request_fields() {
+        let error = parse_request(
+            r#"{"requestId":"abc-123","command":"health","unexpected":true}"#,
+        )
+        .expect_err("unknown fields must be rejected");
+
+        assert_eq!(error.error.expect("error details").code, "invalid_json");
     }
 
     #[test]
