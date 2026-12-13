@@ -40,7 +40,6 @@ internal static class Program
         await Run("blocked IPC write times out and terminates unresponsive helper", BlockedWriteAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 W0.1/W0 tests: {22 - failures.Count}/22 passed.");
         Console.WriteLine($"MARK 33 W0.1/W0 tests: {23 - failures.Count}/23 passed.");
         foreach (var failure in failures)
         {
@@ -237,8 +236,6 @@ internal static class Program
         var notificationObserved = new TaskCompletionSource<string>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
-        client.ProcessExited += message =>
-        {
         var notificationCount = 0;
 
         client.ProcessExited += message =>
