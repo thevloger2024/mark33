@@ -7,7 +7,7 @@ Status: **Coconut Android foundation exists; release hardening remains open. Win
 - Google AI Studio's entry in `docs/AI_CHANGELOG.md` reports a debug APK build and 12 local JVM unit tests passing in its workspace.
 - Android Lint, instrumentation/UI tests and physical POCO M6 5G / Android 15 device checks are still NOT RUN.
 - No stable owner-controlled Android release-signing setup or signed public APK is available.
-- Windows W0/W0.1 source implementation is merged to `main` through PR #9. It includes bounded Rust/C# IPC, WPF tray lifecycle code and 19 regression scenarios.
+- Windows W0/W0.1 source implementation is merged to `main` through PR #9. It includes bounded Rust/C# IPC, WPF tray lifecycle code and 19 regression scenarios. A separate Windows-owned branch now proposes a bounded-write cancellation fix and a 20th regression scenario; this addition is not yet merged or tested.
 - PR #10 merged the CI documentation path-filter correction. It changed workflow trigger paths and Windows plan status text; it did not add Windows application source.
 - Latest audited Actions runs: PR-branch run #24 (`49122215806`) and main run #25 (`49122237482`). Both Ubuntu and Windows jobs failed before runner allocation with `runner_id=0`, an empty runner name and zero steps. Re-running the failed jobs from run #25 produced the same result. No test/build command executed in these attempts.
 - An earlier assigned Windows run reached `cargo fmt --all -- --check` and failed on formatting. The formatting corrections are merged, but no successful rerun has confirmed the full gate.
@@ -21,7 +21,7 @@ Status: **Coconut Android foundation exists; release hardening remains open. Win
 - Inspect ASUS laptop BIOS/UEFI, network adapters and supported wake states.
 - Establish separate Android/Windows build pipelines and protocol compatibility tests.
 - Windows stack: WPF/.NET 10 LTS UI/tray shell + Rust 1.100.0 sidecar for typed logic and process supervision; bounded JSON Lines over redirected child-process stdio for local IPC.
-- Current Windows W0 source: WPF dashboard/tray shell with global exception hooks and bounded diagnostics; Rust health/capabilities/diagnostics/shutdown core; C# bounded UTF-8 JSONL supervisor with request correlation and bounded shutdown; a self-hosted fake-core regression runner with 19 scenarios including a WPF tray lifecycle launch test; PowerShell verification and Windows/Linux CI workflows.
+- Current Windows W0 source: WPF dashboard/tray shell with global exception hooks and bounded diagnostics; Rust health/capabilities/diagnostics/shutdown core; C# bounded UTF-8 JSONL supervisor with request correlation and bounded shutdown; a fake-core regression runner with 20 scenarios including a WPF tray lifecycle launch test; PowerShell verification and Windows/Linux CI workflows.
 - Exit: Windows shell and Rust core compile independently; Rust unit tests/Clippy pass; WPF lifecycle smoke test passes; no Android/shared ownership violation. Current result: source and workflow are present, but CI runner allocation has failed before the latest jobs could execute; no successful build/test or Windows installer yet.
 
 ## Phase 1 — Secure identity and setup

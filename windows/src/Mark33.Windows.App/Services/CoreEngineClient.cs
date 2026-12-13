@@ -199,23 +199,50 @@ internal sealed class CoreEngineClient : IAsyncDisposable
             await _writeLock.WaitAsync(linkedSource.Token).ConfigureAwait(false);
             try
             {
-                // Once a write starts, finish the complete JSONL frame so cancellation
-                // cannot leave a truncated request on the shared pipe.
+                // A frame is written as one logical operation. If its deadline expires
+                // mid-frame, terminate the helper so it cannot parse a truncated request.
                 var input = process.StandardInput.BaseStream;
                 try
                 {
-                    await input.WriteAsync(requestBuffer.WrittenMemory, CancellationToken.None)
+                    await input.WriteAsync(requestBuffer.WrittenMemory, linkedSource.Token)
                         .ConfigureAwait(false);
-                    await input.WriteAsync(NewLine.AsMemory(), CancellationToken.None)
+                    await input.WriteAsync(NewLine.AsMemory(), linkedSource.Token)
                         .ConfigureAwait(false);
-                    await input.FlushAsync(CancellationToken.None).ConfigureAwait(false);
+                    await input.FlushAsync(linkedSource.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (linkedSource.IsCancellationRequested)
+                {
+                    // This request is already returning the cancellation below. Remove and
+                    // cancel its completion before process exit can fail every other pending call.
+                    _pending.TryRemove(requestId, out _);
+                    completion.TrySetCanceled(linkedSource.Token);
+
+                    var terminationFailure = await TerminateAfterIncompleteWriteAsync(process)
+                        .ConfigureAwait(false);
+                    var writeFailure = terminationFailure
+                        ?? new IOException(
+                            "The IPC write was cancelled; the Rust core was terminated to discard any partial frame.");
+                    FailPending(writeFailure);
+
+                    if (terminationFailure is not null)
+                    {
+                        throw terminationFailure;
+                    }
+
+                    throw;
                 }
                 catch (Exception exception) when (
                     exception is IOException or InvalidOperationException)
                 {
-                    var transportError = new IOException(
-                        "The Rust core input channel failed while writing a request.",
-                        exception);
+                    _pending.TryRemove(requestId, out _);
+                    completion.TrySetCanceled();
+
+                    var terminationFailure = await TerminateAfterIncompleteWriteAsync(process)
+                        .ConfigureAwait(false);
+                    var transportError = terminationFailure
+                        ?? new IOException(
+                            "The Rust core input channel failed while writing a request.",
+                            exception);
                     FailPending(transportError);
                     throw transportError;
                 }
@@ -225,19 +252,27 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 _writeLock.Release();
             }
 
-            try
-            {
-                return await completion.Task.WaitAsync(linkedSource.Token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (
-                timeoutSource.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
-            {
-                throw new TimeoutException($"The core command '{command}' timed out.");
-            }
+            return await completion.Task.WaitAsync(linkedSource.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (
+            timeoutSource.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"The core command '{command}' timed out.");
         }
         finally
         {
             _pending.TryRemove(requestId, out _);
+            if (!completion.Task.IsCompleted)
+            {
+                completion.TrySetCanceled();
+            }
+
+            // A concurrent helper-exit notification may have faulted a request that was
+            // still waiting for the write lock. Observe that fault before returning by timeout.
+            if (completion.Task.IsFaulted)
+            {
+                _ = completion.Task.Exception;
+            }
         }
     }
 
@@ -356,6 +391,46 @@ internal sealed class CoreEngineClient : IAsyncDisposable
         _process = null;
         _stdoutTask = null;
         _stderrTask = null;
+    }
+
+    private static async Task<IOException?> TerminateAfterIncompleteWriteAsync(Process process)
+    {
+        if (HasExited(process))
+        {
+            return null;
+        }
+
+        try
+        {
+            process.Kill(entireProcessTree: true);
+        }
+        catch (Exception exception) when (
+            exception is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            if (!HasExited(process))
+            {
+                return new IOException(
+                    "The Rust core could not be terminated after an incomplete IPC write.",
+                    exception);
+            }
+        }
+
+        if (!HasExited(process))
+        {
+            using var exitDeadline = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+            try
+            {
+                await process.WaitForExitAsync(exitDeadline.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException exception)
+            {
+                return new IOException(
+                    "The Rust core did not exit after an incomplete IPC write was cancelled.",
+                    exception);
+            }
+        }
+
+        return null;
     }
 
     private async Task PumpStandardOutputAsync(Process process)
