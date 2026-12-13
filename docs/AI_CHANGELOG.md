@@ -155,3 +155,23 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Results: proposed a detailed W0.1 plan with exact file scope, bounded UTF-8 JSONL design, failure handling, lifecycle sequencing, fake-helper test matrix, acceptance criteria, explicit exclusions and rollback boundaries. This is documentation/planning only; no code is claimed implemented or verified.
 - Risks, known limitations and follow-up: Windows x64 toolchain execution is still required. Next batch should implement W0.1-A/B first, then add and run the fake-helper tests before proceeding to broader lifecycle changes.
 - Ownership check: PASS — only documentation paths changed; no Android workspace, `shared/**`, Firebase or tracked Gradle cache paths were modified.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0.1 IPC, process supervision and W0 desktop safeguards
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner explicitly ordered implementation of the W0 work, step by step, starting immediately.
+- Task and reason: Implement the W0.1 bounded WPF↔Rust IPC slice and advance the W0 Windows reliability gates without changing Android-owned files or the cross-platform shared contract.
+- Branch and PR: `agent/chatgpt/w0-1-ipc-implementation`; PR #8 merged the initial IPC reader/supervisor/test-harness scaffold. Follow-up commits after that merge are being prepared separately for review; no follow-up PR is merged in this entry.
+- Files created/modified:
+  - IPC/process: `windows/src/Mark33.Windows.App/Services/BoundedJsonLineReader.cs`, `BoundedJsonBufferWriter.cs`, `CoreEngineClient.cs`.
+  - App/tray/diagnostics: `windows/src/Mark33.Windows.App/Services/DiagnosticLog.cs`, `Properties/AssemblyInfo.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`.
+  - Rust: `windows/core/src/service.rs`.
+  - Tests/build: `windows/tests/Mark33.Windows.Tests/Mark33.Windows.Tests.csproj`, `Program.cs`, `windows/Mark33.Windows.sln`, `windows/scripts/verify.ps1`, `windows/README.md`.
+  - Documentation: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (implementation status appended); `docs/AI_CHANGELOG.md` (this entry appended).
+- Implementation summary: bounded strict UTF-8 JSONL response reader; fixed-capacity outgoing JSON serialization with exact 64 KiB wire gate; prompt failure for malformed output and child exit; request ID correlation; serialized write/start/stop lifecycle; raw bounded stderr draining; cancelled shutdown still attempts process cleanup; faulty core termination; CRLF max-size correction in Rust; self-hosted fake-core regression runner with 17 scenarios; app-level exception hooks; capped local fault logging that omits messages, stack traces and payloads; explicit tray/menu disposal.
+- Dependencies / Firebase / permissions changed: none. No NuGet test framework/package added. No Firebase configuration/service, Android permission, network listener, shared contract, auth or login file changed.
+- Commands and tests run: Repository source/document review and GitHub file/diff verification only. This execution environment has no `dotnet`, `cargo` or `pwsh` executable, so Rust fmt/tests/Clippy/build, .NET restore/build, the 17 fake-core tests, PowerShell verification and ASUS laptop smoke tests are **NOT RUN**.
+- Results: implementation source and regression harness added; **build/test status remains NOT RUN**. W0.1 is not marked verified or release-ready.
+- Risks, known limitations and follow-up: C# compilation/runtime behavior must be validated on Windows x64. Any compiler/test failure must be fixed before merge. Initial PR #8 contains an earlier portion of this same slice; the follow-up diff must be reviewed carefully against main to ensure all later hardening changes are included.
+- Ownership check: PASS by path — all platform code changes are under `windows/**`; governance updates are under `docs/**`. Android root source, `shared/**`, Firebase, signing material and the tracked root Gradle cache were not modified.
