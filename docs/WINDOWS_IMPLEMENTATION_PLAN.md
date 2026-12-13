@@ -451,3 +451,24 @@ Next gates:
 - Owner laptop evidence from 2026-12-13: `cargo fmt --all -- --check` **PASS**. `cargo test --all-targets` stopped with exit code 101 while compiling Rust dependencies because `link.exe` was not found. This is a missing MSVC linker prerequisite; the Rust unit tests did not execute. Clippy, Rust Release build, .NET restore/build, 20 WPF regression scenarios and ASUS UI testing are **NOT RUN**. The owner requested that further build-tool installation be paused for now.
 - Result: diagnostics UI source proposal only; build/runtime verification is **NOT RUN**. W0 remains source implemented, verification pending. No EXE/installer release is claimed.
 - Next gate: continue only W0-safe UI/diagnostic work while preserving the current protocol and truthful disconnected status. Before marking W0 verified or making W1/device-control work release-bound, all required Windows build/tests and ASUS smoke checks must pass.
+
+
+### 7.20 Windows companion delivery forecast — planning estimate (2026-12-13)
+
+This is an engineering forecast, not a committed delivery date. It estimates focused implementation and verification work for the full Windows scope in `docs/MASTER_BLUEPRINT.md`; it excludes idle time waiting for access, owner approvals, external Android-agent changes or hardware availability.
+
+| Milestone | Scope | Estimated focused effort |
+|---|---|---:|
+| W0 closeout | Finish MSVC-backed Rust build, Clippy, Release, .NET build, 20 regression scenarios and ASUS tray/exit smoke test | 2–4 working days once a usable MSVC x64 linker/Windows SDK environment is available |
+| First usable phone-screen milestone | W1 ADB discovery/setup checks plus W2 authorized USB scrcpy launch, stream health, close/recovery and basic input verification | 7–12 working days after W0 gates pass |
+| Secure two-device foundation | W3 reviewed identity/pairing, Windows protected key storage, Android-side contract implementation and cross-platform compatibility tests | 6–10 working days; depends on coordinated Coconut implementation |
+| Persistent companion | W4 tray/session lifecycle, heartbeat, disconnect/reconnect/backoff and network-loss recovery | 4–6 working days |
+| Phone-to-PC controls | W5 allowlisted app launch, keyboard/pointer/media commands and verified wake capability reporting | 5–8 working days |
+| Data and optional capabilities | W6 safe file transfer, device metrics, and consent-gated camera/audio/media flows | 7–12 working days |
+| Hardening and delivery | W7 fallback/failure injection, dependency/license notices, self-contained packaging, signing arrangement, target-device soak and release checks | 6–10 working days |
+
+**Overall forecast:** approximately **37–62 focused engineering days (about 8–13 full-time work weeks)** for the full blueprint, assuming one main Windows implementation stream and reasonably prompt Android-side coordination. A narrower **USB phone-screen viewing milestone** is forecast at approximately **2–3 weeks after W0 is verified**. A secure paired phone-screen/control milestone is approximately **4–6 weeks**, subject to cross-platform pairing work.
+
+Current critical-path constraint: the owner's Rust formatting check passed, but `cargo test --all-targets` stopped during dependency compilation because the MSVC `link.exe` executable is not available. No Rust unit test executed. The owner asked to pause further build-tool installation; development can continue within W0, but the Windows build/test gate and any later release-bound phase remain blocked until an MSVC x64 runner/toolchain becomes available and the required gates pass.
+
+Forecast risks: Android agent turnaround, POCO/HyperOS ADB-input restrictions, Wireless Debugging behavior, scrcpy licensing/provenance, camera/audio permissions, supported WoL hardware, and any compiler/runtime defects found by real builds. Add contingency time when one of these produces rework; do not compress security, privacy or release gates to meet a date.
