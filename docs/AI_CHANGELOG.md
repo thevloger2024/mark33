@@ -517,6 +517,7 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 ## 2026-12-13 — ChatGPT (GPT-6) — W0 hosted-runner allocation audit after PR #28
 - Date/time (Asia/Kolkata): 2026-12-13; late evening IST.
 - Baseline: PR #28 merged the process-exit notification subscriber containment test. The Windows fake-core/WPF harness on `main` now contains 23 scenarios.
+- Actions evidence: main push run #57 (`49140639935`) used active workflow `.github/workflows/windows-w0.yml`. Ubuntu job `151164511959` and Windows x64 job `151164511508` each report runner_id 0, blank runner_name, empty steps and null logs; each completed in about three seconds. No source command is evidenced as having run.
 - Actions evidence: main push run #57 (`49140639935`) used active workflow `.github/workflows/windows-w0.yml`. Ubuntu job `151164511959` and Windows x64 job `151164511508` each report runner ID 0, blank runner name, empty steps and null logs; each completed in about three seconds. No source command is evidenced as having run.
 - Public status evidence: GitHub Status page `https://www.githubstatus.com/?date=now` reported All Systems Operational, Actions Operational and no incidents reported for 2026-12-13 at the time checked. This does not prove the absence of repository/account-specific runner restrictions; the exact cause remains **UNCONFIRMED**.
 - Files changed: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (active W0 status/table/checkpoint) and this append-only `docs/AI_CHANGELOG.md`.
