@@ -621,3 +621,19 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Dependencies / Firebase / permissions / authentication / signing / workflow settings: none changed. No Android/Coconut source or APK, shared protocol, production deployment, or release artifact changed.
 - Outcome: documentation correction only; main remains unchanged pending PR review. W0 remains verification-pending; W1 device discovery stays gated on a real W0 pass.
 - Ownership check: PASS — only ChatGPT-owned Windows documentation and the designated project plan/changelog were changed.
+
+
+## 2026-12-13 — approx. 23:57 IST — ChatGPT (GPT-6) — W0 process-exit subscriber isolation
+
+- Request: continue MARK 33 without disturbing Coconut or existing project workflows.
+- Baseline: main commit `d2b244921d48c6770f69bc0bec31f795739f0c5b`; isolated branch `agent/chatgpt/w0-isolate-process-exit-subscribers`.
+- Fresh CI evidence: after PR #42 merged as `d2b244921d48c6770f69bc0bec31f795739f0c5b`, main push run #74 (`49146780898`) failed in both jobs: `151184202281` and `151184202586`. Both started/ended within seconds, have `runner_id=0`, empty `steps` and no job logs. The run #73 PR attempt (`49146432918`) shows the same pattern. Check-run annotations are counted but the linked annotation endpoint is not exposed by the current GitHub connector; runner/dispatch root cause remains **UNCONFIRMED**.
+- Static source finding: `CoreEngineClient` invoked the entire `ProcessExited` multicast delegate inside one try/catch. A throwing early subscriber prevents later subscribers from receiving the event because standard multicast invocation stops at the first exception.
+- Plan recorded before implementation in `docs/WINDOWS_IMPLEMENTATION_PLAN.md` section 12.
+- Files changed: `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs` now snapshots the event invocation list and isolates each `Action<string>` subscriber in its own try/catch; `windows/tests/Mark33.Windows.Tests/Program.cs` extends the existing throwing-subscriber regression scenario with a second observer and asserts both are called exactly once; this changelog entry appended.
+- Static read-back: 23 `Run(...)` scenario registrations remain; test runner still reports `23/23`; updated test now registers the throwing subscriber first and the observing subscriber second. No additional test scenario was added.
+- Commands/environment: checked tool availability with `command -v rustc cargo dotnet pwsh`; all four are absent in this Linux agent container. Build/test commands were not run.
+- Results: static read-back **PASS**; Rust fmt/tests/Clippy/Release, .NET Release build, all 23 runtime scenarios, PowerShell verification and ASUS smoke test **NOT RUN**.
+- Scope: Windows-owned source/test plus plan/changelog only. No Android/Coconut source or APK, shared protocol, Firebase/Auth/login, signing, dependency versions, CI workflow/settings, deployment, installer or production release changed.
+- Risks/follow-up: the code change still requires a real .NET/Rust verification pass. W0 stays verification-pending; do not proceed to release-bound W1 until the full Windows gate and ASUS smoke pass.
+- Ownership check: PASS — implementation is confined to `windows/**`; plan/changelog updated under documentation ownership.
