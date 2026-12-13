@@ -391,3 +391,13 @@ Next gates:
 - Local toolchains (`cargo`, `rustc`, `dotnet`, `pwsh`) are unavailable in this execution environment. Rust formatting/tests/Clippy/Release, .NET restore/build, the 20-scenario suite, PowerShell verification and ASUS target-laptop smoke test remain **NOT RUN** here.
 - **Release gate:** W0 remains unverified. Do not create or publish a Windows installer/EXE or treat W1 ADB work as release-bound until the complete CI verification and ASUS laptop checks pass.
 - Scope: no Android/Coconut source, `shared/**`, Firebase, login/auth, signing material, package dependencies or GitHub settings changed in this post-merge documentation correction.
+
+### 7.14 Owner laptop verification attempt — Cargo unavailable in PowerShell
+
+- On 2026-12-13, the owner ran `.\windows\scripts\verify.ps1` from `C:\Users\amanp\Downloads\mark33` in Windows PowerShell.
+- The script stopped at its early prerequisite guard (line 23): `Rust/Cargo is required. Install the pinned Rust 1.100.0 MSVC toolchain before building MARK 33.`
+- This confirms that PowerShell could not discover the `cargo` command in that terminal session. It does **not** establish whether rustup is absent or merely missing from PATH; that must be checked separately.
+- No Rust formatter, Rust unit test, Clippy, Rust Release build, .NET restore/build, or W0 fake-core test ran in this attempt. The .NET prerequisite was not reached.
+- Next action: install/repair rustup on the ASUS Windows host, ensure `%USERPROFILE%\.cargo\bin` is in PATH, then install the exact project-pinned `1.100.0` toolchain with `rustfmt` and `clippy`. Verify `cargo +1.100.0 --version` and `rustc +1.100.0 --version` before rerunning the full verification script.
+- If Rust later reports a missing linker, install Visual Studio C++ desktop build tools / the MSVC x64 toolset and Windows SDK. Do not change the repository's pinned Rust version to work around a missing local prerequisite.
+- Result: **verification attempt stopped at prerequisite detection; application build/tests NOT RUN**. No source-code compilation failure is evidenced by this output.
