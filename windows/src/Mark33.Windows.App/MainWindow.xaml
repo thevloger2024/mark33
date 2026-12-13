@@ -236,6 +236,14 @@
                             <TextBlock Text="Core version" Foreground="{StaticResource MutedText}" FontSize="11" />
                             <TextBlock x:Name="CoreVersionText" Grid.Column="1" Text="—" FontSize="11" />
                         </Grid>
+                        <Button x:Name="CoreRetryButton"
+                                Content="Retry core startup"
+                                IsEnabled="False"
+                                Visibility="Collapsed"
+                                Click="OnCoreRetryClick"
+                                Margin="0,13,0,0"
+                                HorizontalAlignment="Left"
+                                FontSize="10" />
                     </StackPanel>
                 </Border>
 
