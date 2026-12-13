@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text.Json;
-using System.Text;
 
 namespace Mark33.Windows.App.Services;
 
@@ -190,11 +189,11 @@ internal sealed class CoreEngineClient : IAsyncDisposable
         try
         {
             var request = new CoreRequest(requestId, command, payload);
-            var requestBytes = JsonSerializer.SerializeToUtf8Bytes(request, JsonOptions);
-            if (requestBytes.Length > BoundedJsonLineReader.MaximumLineBytes)
+            var requestBuffer = new BoundedJsonBufferWriter(BoundedJsonLineReader.MaximumLineBytes);
+            using (var jsonWriter = new Utf8JsonWriter(requestBuffer))
             {
-                throw new CoreProtocolException(
-                    $"The IPC request exceeded the {BoundedJsonLineReader.MaximumLineBytes}-byte UTF-8 limit.");
+                JsonSerializer.Serialize(jsonWriter, request, JsonOptions);
+                jsonWriter.Flush();
             }
 
             await _writeLock.WaitAsync(linkedSource.Token).ConfigureAwait(false);
@@ -205,14 +204,14 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 var input = process.StandardInput.BaseStream;
                 try
                 {
-                    await input.WriteAsync(requestBytes.AsMemory(), CancellationToken.None)
+                    await input.WriteAsync(requestBuffer.WrittenMemory, CancellationToken.None)
                         .ConfigureAwait(false);
                     await input.WriteAsync(NewLine.AsMemory(), CancellationToken.None)
                         .ConfigureAwait(false);
                     await input.FlushAsync(CancellationToken.None).ConfigureAwait(false);
                 }
                 catch (Exception exception) when (
-                    exception is IOException or ObjectDisposedException or InvalidOperationException)
+                    exception is IOException or InvalidOperationException)
                 {
                     var transportError = new IOException(
                         "The Rust core input channel failed while writing a request.",
@@ -244,7 +243,8 @@ internal sealed class CoreEngineClient : IAsyncDisposable
 
     public async Task StopAsync(TimeSpan timeout, CancellationToken cancellationToken = default)
     {
-        await _lifecycleLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        // A cancelled caller may skip the shutdown request, but must not skip cleanup.
+        await _lifecycleLock.WaitAsync(CancellationToken.None).ConfigureAwait(false);
         try
         {
             await StopCoreAsync(timeout, cancellationToken).ConfigureAwait(false);
@@ -265,8 +265,11 @@ internal sealed class CoreEngineClient : IAsyncDisposable
 
         if (!HasExited(process))
         {
-            var shutdownTimeout = timeout < TimeSpan.FromSeconds(2)
-                ? timeout
+            var effectiveTimeout = timeout <= TimeSpan.Zero
+                ? TimeSpan.FromMilliseconds(1)
+                : timeout;
+            var shutdownTimeout = effectiveTimeout < TimeSpan.FromSeconds(2)
+                ? effectiveTimeout
                 : TimeSpan.FromSeconds(2);
 
             try
@@ -282,7 +285,8 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                     or InvalidOperationException
                     or TimeoutException
                     or OperationCanceledException
-                    or ObjectDisposedException)
+                   
+                    or ArgumentOutOfRangeException)
             {
                 // Cleanup continues even when shutdown acknowledgement is unavailable.
             }
@@ -292,13 +296,12 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 process.StandardInput.Close();
             }
             catch (Exception exception) when (
-                exception is IOException or ObjectDisposedException or InvalidOperationException)
+                exception is IOException or InvalidOperationException)
             {
                 // The child may already have exited or closed its input pipe.
             }
 
-            using var stopSource = new CancellationTokenSource(
-                timeout <= TimeSpan.Zero ? TimeSpan.FromMilliseconds(1) : timeout);
+            using var stopSource = new CancellationTokenSource(effectiveTimeout);
 
             try
             {
@@ -389,16 +392,53 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 }
                 // A response for a timed-out/cancelled request is a harmless late frame.
             }
+
+            if (!HasExited(process))
+            {
+                // Process exit notification and pipe EOF are not guaranteed to be
+                // observed in the same scheduler turn. Allow a short orderly-exit window.
+                using var exitGracePeriod = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+                try
+                {
+                    await process.WaitForExitAsync(exitGracePeriod.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException exception)
+                {
+                    throw new CoreProtocolException(
+                        "The Rust core closed stdout but remained alive past the exit grace period.",
+                        exception);
+                }
+            }
         }
         catch (Exception exception) when (
             exception is IOException
-                or ObjectDisposedException
+               
                 or InvalidOperationException
                 or OperationCanceledException)
         {
-            FailPending(exception is CoreProtocolException
+            var failure = exception is CoreProtocolException
                 ? exception
-                : new IOException("The Rust core output channel closed unexpectedly.", exception));
+                : new IOException("The Rust core output channel closed unexpectedly.", exception);
+
+            if (!HasExited(process))
+            {
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+                catch (Exception killException) when (
+                    killException is InvalidOperationException or System.ComponentModel.Win32Exception)
+                {
+                    if (!HasExited(process))
+                    {
+                        failure = new IOException(
+                            "The Rust core output failed and Windows could not terminate the helper process.",
+                            new AggregateException(exception, killException));
+                    }
+                }
+            }
+
+            FailPending(failure);
         }
         finally
         {
@@ -419,7 +459,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
             }
         }
         catch (Exception exception) when (
-            exception is IOException or ObjectDisposedException or InvalidOperationException)
+            exception is IOException or InvalidOperationException)
         {
             // The process is already shutting down.
         }
@@ -495,7 +535,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
         catch (Exception exception) when (
             exception is TimeoutException
                 or IOException
-                or ObjectDisposedException
+               
                 or InvalidOperationException
                 or OperationCanceledException)
         {

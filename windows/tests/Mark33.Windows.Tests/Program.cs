@@ -22,6 +22,12 @@ internal static class Program
         await Run("oversized frame rejected before decode", OversizedFrameAsync, failures);
         await Run("maximum frame accepted", MaximumFrameAsync, failures);
         await Run("normal child start, correlation and shutdown", NormalProcessAsync, failures);
+        await Run("concurrent starts reuse one supervised core", ConcurrentStartAsync, failures);
+        await Run("cancelled stop still cleans up child", CancelledStopAsync, failures);
+        await Run("oversized outbound request rejected before write", OversizedRequestAsync, failures);
+        await Run("child exit before response fails startup", ChildExitProcessAsync, failures);
+        await Run("stdout EOF with living child is terminated", StdoutEofProcessAsync, failures);
+        await Run("WPF launch/minimize/restore/tray/exit lifecycle", WpfLifecycleSmokeAsync, failures);
         await Run("malformed child JSON fails startup promptly", MalformedProcessAsync, failures);
         await Run("invalid child UTF-8 fails startup promptly", InvalidUtf8ProcessAsync, failures);
         await Run("oversized child frame fails startup promptly", OversizedProcessAsync, failures);
@@ -30,7 +36,7 @@ internal static class Program
         await Run("ignored shutdown is bounded and terminates child", ForcedShutdownAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 W0.1 tests: {13 - failures.Count}/13 passed.");
+        Console.WriteLine($"MARK 33 W0.1/W0 tests: {19 - failures.Count}/19 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
@@ -85,7 +91,7 @@ internal static class Program
         using var stream = new MemoryStream([0xC3, 0x28, 0x0A]);
         var reader = new BoundedJsonLineReader(stream);
         await AssertThrowsAsync<CoreProtocolException>(
-            async () => await reader.ReadLineAsync(),
+            async () => { _ = await reader.ReadLineAsync(); },
             "Invalid UTF-8 should fail.");
     }
 
@@ -95,7 +101,7 @@ internal static class Program
         Array.Fill(bytes, (byte)'x');
         var reader = new BoundedJsonLineReader(new ChunkedReadStream(bytes, 127));
         await AssertThrowsAsync<CoreProtocolException>(
-            async () => await reader.ReadLineAsync(),
+            async () => { _ = await reader.ReadLineAsync(); },
             "Oversized input should fail while it is being read.");
     }
 
@@ -129,6 +135,128 @@ internal static class Program
 
         await client.StopAsync(TimeSpan.FromSeconds(2));
         Assert(!client.IsRunning, "Core process remained running after graceful shutdown.");
+    }
+
+
+
+    private static async Task ConcurrentStartAsync()
+    {
+        await using var client = CreateClient("normal");
+        var starts = await Task.WhenAll(client.StartAsync(), client.StartAsync());
+        Assert(starts.All(result => result.Started), "Concurrent start did not return a healthy core.");
+        await client.StopAsync(TimeSpan.FromSeconds(2));
+    }
+
+    private static async Task CancelledStopAsync()
+    {
+        await using var client = CreateClient("normal");
+        var start = await client.StartAsync();
+        Assert(start.Started, start.Message);
+
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        await client.StopAsync(TimeSpan.FromSeconds(2), cancellation.Token);
+        Assert(!client.IsRunning, "A cancelled stop skipped child-process cleanup.");
+    }
+
+    private static async Task OversizedRequestAsync()
+    {
+        await using var client = CreateClient("normal");
+        var start = await client.StartAsync();
+        Assert(start.Started, start.Message);
+
+        var payload = new { value = new string('z', BoundedJsonLineReader.MaximumLineBytes + 1024) };
+        await AssertThrowsAsync<CoreProtocolException>(
+            async () => { _ = await client.SendCommandAsync(
+                "oversized-payload",
+                payload,
+                TimeSpan.FromSeconds(2)); },
+            "Oversized request should fail before it is written to the child.");
+
+        var response = await client.SendCommandAsync("after-reject", new { }, TimeSpan.FromSeconds(2));
+        Assert(response.Ok, "A request after local size rejection did not succeed.");
+        Assert(response.Data!.Value.GetProperty("command").GetString() == "after-reject",
+            "The child received a partial oversized frame.");
+        await client.StopAsync(TimeSpan.FromSeconds(2));
+    }
+
+    private static async Task ChildExitProcessAsync()
+    {
+        await using var client = CreateClient("exit");
+        var result = await client.StartAsync();
+        Assert(!result.Started, "A child that exited before answering passed health.");
+        Assert(!client.IsRunning, "Exited child remained marked as running.");
+    }
+
+
+    private static async Task StdoutEofProcessAsync()
+    {
+        await using var client = CreateClient("close-output");
+        var timer = Stopwatch.StartNew();
+        var result = await client.StartAsync();
+        timer.Stop();
+
+        Assert(!result.Started, "A helper with a closed stdout pipe was accepted.");
+        Assert(!client.IsRunning, "A helper that closed stdout stayed alive.");
+        Assert(timer.Elapsed < TimeSpan.FromSeconds(5), "Stdout EOF recovery was not bounded.");
+    }
+
+
+    private static async Task WpfLifecycleSmokeAsync()
+    {
+        DirectoryInfo? windowsRoot = new(AppContext.BaseDirectory);
+        while (windowsRoot is not null
+            && !File.Exists(Path.Combine(windowsRoot.FullName, "Mark33.Windows.sln")))
+        {
+            windowsRoot = windowsRoot.Parent;
+        }
+
+        Assert(windowsRoot is not null, "Could not locate the MARK 33 Windows solution root.");
+
+        var appPath = Path.Combine(
+            windowsRoot!.FullName,
+            "src",
+            "Mark33.Windows.App",
+            "bin",
+            "Release",
+            "net10.0-windows",
+            "Mark33.Windows.Companion.exe");
+        Assert(File.Exists(appPath), $"The Release WPF executable was not found: {appPath}");
+
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = appPath,
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetDirectoryName(appPath)!
+        };
+        startInfo.ArgumentList.Add("--w0-smoke-test");
+
+        using var process = Process.Start(startInfo)
+            ?? throw new InvalidOperationException("Windows did not start the WPF smoke-test process.");
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            try
+            {
+                process.Kill(entireProcessTree: true);
+            }
+            catch (InvalidOperationException)
+            {
+                // The app may have exited between timeout and termination.
+            }
+
+            await process.WaitForExitAsync();
+            throw new TimeoutException("The WPF tray lifecycle smoke test exceeded 30 seconds.");
+        }
+
+        Assert(
+            process.ExitCode == 0,
+            $"The WPF tray lifecycle smoke test failed with exit code {process.ExitCode}.");
     }
 
     private static async Task MalformedProcessAsync()
@@ -170,10 +298,10 @@ internal static class Program
         Assert(start.Started, start.Message);
 
         await AssertThrowsAsync<TimeoutException>(
-            async () => await client.SendCommandAsync(
+            async () => { _ = await client.SendCommandAsync(
                 "hang",
                 new { },
-                TimeSpan.FromMilliseconds(150)),
+                TimeSpan.FromMilliseconds(150)); },
             "Timed-out request should throw TimeoutException.");
 
         var response = await client.SendCommandAsync("after-timeout", new { }, TimeSpan.FromSeconds(2));
@@ -324,6 +452,13 @@ internal static class Program
                 if (command == "health" && mode == "exit")
                 {
                     return 14;
+                }
+
+                if (command == "health" && mode == "close-output")
+                {
+                    await output.DisposeAsync();
+                    await Task.Delay(Timeout.InfiniteTimeSpan);
+                    return 15;
                 }
 
                 if (command == "hang")

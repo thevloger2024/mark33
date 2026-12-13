@@ -1,24 +1,41 @@
 # MARK 33 Windows Companion
 
-This directory contains the Windows implementation. Android sources are owned by Google AI Studio and must remain under the separate android/ directory.
+This directory contains the Windows implementation. Android sources in the repository-root workspace are owned by Google AI Studio and must not be edited from this directory.
 
 ## Stack
 - WPF / C# / .NET 10 LTS for the UI and system tray.
-- Rust 1.100 stable sidecar for state, protocol validation and later device-tool supervision.
-- Internal WPF-to-Rust IPC uses bounded JSON Lines over the sidecar process stdin/stdout. It does not open a TCP listener.
+- Rust 1.100.0 MSVC sidecar for protocol validation and later device-tool supervision.
+- Internal WPF-to-Rust IPC uses bounded UTF-8 JSON Lines over redirected child-process stdin/stdout. It does not open a TCP listener.
 
-## Build on Windows
+## Build and verify on Windows x64
 
-Install the official .NET 10 LTS SDK and Rust 1.100 MSVC toolchain with the Visual Studio C++ Build Tools (MSVC linker).
+Install the pinned Rust 1.100.0 MSVC toolchain, Visual Studio C++ Build Tools (MSVC linker), and the official .NET 10 LTS SDK. The windows/global.json file scopes SDK selection to the .NET 10 feature band even when a newer .NET SDK is also installed.
 
-From PowerShell at the repository root:
+From PowerShell at the repository root, run:
 
     .\windows\scripts\verify.ps1
 
-The first build runs Rust tests, Clippy and Release compilation, then restores/builds the WPF companion. Cargo will create Cargo.lock on its first successful dependency resolution; commit that generated lock file to keep dependency resolution reproducible.
+The script performs Rust formatting, unit tests, Clippy with warnings denied, and a locked Release build; then restores and builds the full .NET solution and executes the W0.1 process/IPC regression harness.
 
-## Current status
-The foundation dashboard is intentionally disconnected. It starts the Rust core when its executable exists, checks the core health endpoint and minimizes to the Windows system tray. Phone pairing, ADB, scrcpy, network commands and device access are not implemented in this first batch.
+The first successful Cargo dependency resolution creates `windows/core/Cargo.lock`. Review and commit that lock file; later verification runs require it.
+
+## W0.1 IPC guarantees
+
+- Request and response JSONL frames are limited to 64 KiB in UTF-8 bytes.
+- Response framing uses a fixed 4 KiB stream-read buffer and rejects oversized frames before JSON parsing.
+- Invalid UTF-8, malformed JSON, empty response lines and unexpected output closure fail pending requests rather than silently waiting for timeout.
+- Requests are correlated by unique request IDs; late frames for cancelled requests cannot complete another request.
+- Standard output and standard error are continuously drained; stderr is consumed in bounded byte chunks and is not logged verbatim.
+- Shutdown attempts the explicit core command, closes stdin, waits to a deadline and then terminates the helper process tree if necessary.
+
+The automated test runner uses itself as a deterministic fake child process. It contains 19 scenarios covering framing, UTF-8, inbound/outbound size limits, concurrent start and request correlation, child exit, malformed helper output, stderr pressure, timeout recovery, cancelled stop, forced shutdown, and a real WPF launch/minimize/tray/restore/exit smoke test. It does not require a real phone or ADB. The scenarios are implemented but remain NOT RUN until the Windows verification script succeeds on Windows x64. The `.github/workflows/windows-w0.yml` workflow runs this same gate on a Windows x64 GitHub-hosted runner for Windows-source pull requests and pushes to `main`.
+
+Unhandled desktop/task exceptions are recorded locally under `%LOCALAPPDATA%\\MARK33\\Logs`. Fault records intentionally contain only a timestamp, internal source label and exception type; exception messages, stack traces, device data and request payloads are not written.
+
+## Current capability status
+
+The foundation dashboard is intentionally disconnected. It starts the Rust core when its executable exists and checks the core health endpoint. Phone pairing, ADB, scrcpy, network commands and device access are not implemented in this phase.
 
 ## Ownership
-ChatGPT owns windows/**. Do not place Android Kotlin/Gradle source here.
+
+ChatGPT owns `windows/**`. Do not place Android Kotlin/Gradle source here.

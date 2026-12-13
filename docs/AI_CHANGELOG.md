@@ -155,3 +155,122 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Results: proposed a detailed W0.1 plan with exact file scope, bounded UTF-8 JSONL design, failure handling, lifecycle sequencing, fake-helper test matrix, acceptance criteria, explicit exclusions and rollback boundaries. This is documentation/planning only; no code is claimed implemented or verified.
 - Risks, known limitations and follow-up: Windows x64 toolchain execution is still required. Next batch should implement W0.1-A/B first, then add and run the fake-helper tests before proceeding to broader lifecycle changes.
 - Ownership check: PASS — only documentation paths changed; no Android workspace, `shared/**`, Firebase or tracked Gradle cache paths were modified.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0.1 IPC, process supervision and W0 desktop safeguards
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner explicitly ordered implementation of the W0 work, step by step, starting immediately.
+- Task and reason: Implement the W0.1 bounded WPF↔Rust IPC slice and advance the W0 Windows reliability gates without changing Android-owned files or the cross-platform shared contract.
+- Branch and PR: `agent/chatgpt/w0-1-ipc-implementation`; PR #8 merged the initial IPC reader/supervisor/test-harness scaffold. Follow-up commits after that merge are being prepared separately for review; no follow-up PR is merged in this entry.
+- Files created/modified:
+  - IPC/process: `windows/src/Mark33.Windows.App/Services/BoundedJsonLineReader.cs`, `BoundedJsonBufferWriter.cs`, `CoreEngineClient.cs`.
+  - App/tray/diagnostics: `windows/src/Mark33.Windows.App/Services/DiagnosticLog.cs`, `Properties/AssemblyInfo.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`.
+  - Rust: `windows/core/src/service.rs`.
+  - Tests/build: `windows/tests/Mark33.Windows.Tests/Mark33.Windows.Tests.csproj`, `Program.cs`, `windows/Mark33.Windows.sln`, `windows/scripts/verify.ps1`, `windows/README.md`.
+  - Documentation: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (implementation status appended); `docs/AI_CHANGELOG.md` (this entry appended).
+- Implementation summary: bounded strict UTF-8 JSONL response reader; fixed-capacity outgoing JSON serialization with exact 64 KiB wire gate; prompt failure for malformed output and child exit; request ID correlation; serialized write/start/stop lifecycle; raw bounded stderr draining; cancelled shutdown still attempts process cleanup; faulty core termination; CRLF max-size correction in Rust; self-hosted fake-core regression runner with 17 scenarios; app-level exception hooks; capped local fault logging that omits messages, stack traces and payloads; explicit tray/menu disposal.
+- Dependencies / Firebase / permissions changed: none. No NuGet test framework/package added. No Firebase configuration/service, Android permission, network listener, shared contract, auth or login file changed.
+- Commands and tests run: Repository source/document review and GitHub file/diff verification only. This execution environment has no `dotnet`, `cargo` or `pwsh` executable, so Rust fmt/tests/Clippy/build, .NET restore/build, the 17 fake-core tests, PowerShell verification and ASUS laptop smoke tests are **NOT RUN**.
+- Results: implementation source and regression harness added; **build/test status remains NOT RUN**. W0.1 is not marked verified or release-ready.
+- Risks, known limitations and follow-up: C# compilation/runtime behavior must be validated on Windows x64. Any compiler/test failure must be fixed before merge. Initial PR #8 contains an earlier portion of this same slice; the follow-up diff must be reviewed carefully against main to ensure all later hardening changes are included.
+- Ownership check: PASS by path — all platform code changes are under `windows/**`; governance updates are under `docs/**`. Android root source, `shared/**`, Firebase, signing material and the tracked root Gradle cache were not modified.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0.1 process-exit hardening and Windows CI
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner ordered the entire W0 sequence to start immediately and proceed step by step.
+- Task and reason: Close additional W0.1 process-exit edge cases, add a Windows x64 GitHub Actions verification path, and keep the execution plan and audit trail aligned with the actual source branch.
+- Branch: `agent/chatgpt/w0-1-ipc-implementation`; follows the initial IPC foundation merged in PR #8. Follow-up implementation remains separate from main until reviewed.
+- Files created/modified:
+  - `.github/workflows/windows-w0.yml`
+  - `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`
+  - `windows/src/Mark33.Windows.App/Services/BoundedJsonBufferWriter.cs`
+  - `windows/tests/Mark33.Windows.Tests/Program.cs`
+  - `windows/core/src/service.rs`
+  - `windows/README.md`
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+  - `docs/AI_CHANGELOG.md` (this entry appended).
+- Additional hardening: give orderly stdout EOF a one-second child-exit grace window to avoid racing process exit notification; terminate a child that closes stdout but remains alive; exercise that path with a fake helper. C# serialization uses a fixed-size IBufferWriter with a 64 KiB final wire limit and bounded scratch memory. Test runner now contains 18 deterministic scenarios.
+- CI: add Windows x64 GitHub Actions job installing Rust 1.100.0 (rustfmt + Clippy) and .NET 10, then running the canonical PowerShell verification script.
+- Dependencies / Firebase / permissions changed: no application NuGet/Cargo dependencies, Firebase resources, app permissions, shared contract, login/auth files or secrets changed. The workflow uses the standard actions checkout, Rust toolchain setup and setup-dotnet actions only.
+- Commands and tests run: Source/file/diff inspection only. This runner has no `dotnet`, `cargo` or `pwsh`; Rust fmt/test/Clippy/build, .NET restore/build, all 18 regression scenarios and local PowerShell execution: **NOT RUN**. The new GitHub Actions Windows run is **PENDING** PR execution.
+- Results: source, regression coverage, docs and Windows CI workflow have been updated. No build or test is claimed to have passed; W0.1 remains **source implemented; Windows verification pending**.
+- Risks, known limitations and follow-up: review the follow-up diff, then use the Windows Actions run as the first compile/test evidence. Address every actual compiler/test error before marking W0.1 verified. The ASUS tray/exit smoke test remains a target-device gate.
+- Ownership check: PASS by path — app implementation changes only under `windows/**`; CI under `.github/workflows/**`; plan/changelog under `docs/**`. Android workspace, `shared/**`, Firebase, signing files and tracked root Gradle cache remain untouched.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — Windows CI SDK-selection correction
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner ordered W0 to continue immediately and fix issues step by step.
+- Task and reason: Respond to the first GitHub-hosted Windows verification result and correct .NET SDK selection without changing the root Google AI Studio workspace.
+- First CI result: Run 49117221032 / PR #9 successfully installed Rust 1.100.0 and .NET SDK 10.0.405, but the hosted runner had .NET SDK 11.0.100 as its default. The verification script correctly stopped because dotnet --version returned 11.0.100. No Rust or C# compile/test result was produced in that attempt.
+- Files created/modified: windows/global.json (new, scoped .NET 10 SDK resolution with latestFeature roll-forward); windows/scripts/verify.ps1 (runs Rust release build before WPF build, then resolves .NET SDK from the Windows subtree); windows/README.md (documents SDK selection); docs/WINDOWS_IMPLEMENTATION_PLAN.md (appends section 7.9); docs/AI_CHANGELOG.md (this entry appended).
+- Dependencies / Firebase / permissions changed: none. No application dependency, Android setting, shared contract, Firebase resource, login/auth file or secret changed.
+- Commands and tests run: Inspected GitHub Actions job 151090144113 decoded logs and confirmed the failure at windows/scripts/verify.ps1 line 32 because .NET 11.0.100 was selected despite .NET 10.0.405 being installed. The scoped SDK-resolution correction is committed; retry workflow has not yet completed.
+- Results: first workflow attempt FAIL (SDK selection only); source compile/tests NOT RUN in that attempt. Remediation added; follow-up workflow result PENDING.
+- Risks, known limitations and follow-up: confirm dotnet --version resolves to 10.x when running under windows/, then allow Rust and .NET compilation and 18 fake-core scenarios to execute. Do not mark W0.1 verified until all gates pass.
+- Ownership check: PASS — changes limited to windows/** and docs, not root Android workspace or shared/**.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — Windows CI path-filter and cancellation correction
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner requested immediate step-by-step W0 implementation.
+- Task and reason: Prevent Windows verification from being skipped when W0 plan/changelog files change and document the first run cancellation accurately.
+- Observation: A Windows runner had started for PR #9, but a later branch update caused the concurrency group to cancel the older run. Because the workflow path filter watched only windows/** and its workflow file, the docs-only update did not itself guarantee a replacement run.
+- Files changed: .github/workflows/windows-w0.yml (pull_request and push path filters now include docs/WINDOWS_IMPLEMENTATION_PLAN.md and docs/AI_CHANGELOG.md); docs/AI_CHANGELOG.md (this entry appended).
+- Dependencies / Firebase / permissions changed: none.
+- Commands and tests run: Inspected GitHub Actions runs 49117534044 and 49117646372, confirmed cancellation due to concurrency after branch synchronization, and verified the updated workflow created a new pull_request run 49117712658 before this final changelog append.
+- Results: path filter correction committed to implementation and PR branches. A fresh run is queued/in progress; its compilation/test conclusion remains PENDING.
+- Risks, known limitations and follow-up: Continue to monitor the latest Windows run; do not merge PR #9 until the full workflow passes and the ASUS tray/exit smoke test has been completed.
+- Ownership check: PASS — only the Windows CI workflow and canonical documentation/changelog changed; Android workspace, shared protocol, Firebase and root Gradle cache untouched.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0-E automated WPF tray lifecycle smoke test
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner ordered the W0 implementation to proceed immediately, step by step.
+- Task and reason: Add automated evidence for the WPF window/tray lifecycle to W0, beyond compile and Rust IPC tests.
+- Files created/modified: windows/src/Mark33.Windows.App/App.xaml (remove StartupUri so startup can select normal or smoke-test mode); App.xaml.cs (construct main window and recognize the test-only command-line switch); MainWindow.xaml.cs (wait for core health, minimize, verify tray visibility, restore, verify window visibility, explicitly exit and report a process exit code); windows/tests/Mark33.Windows.Tests/Program.cs (launch the actual Release WPF EXE and assert successful process exit); windows/README.md; docs/WINDOWS_IMPLEMENTATION_PLAN.md; docs/AI_CHANGELOG.md (this entry appended).
+- Regression coverage: fake-core tests plus one WPF lifecycle smoke scenario; total is now 19 scenarios. The WPF scenario uses the actual Windows desktop app and the bundled Rust core, not a mock window.
+- Dependencies / Firebase / permissions changed: none. No external package, Android source, shared protocol, Firebase, login/auth, UAC elevation or signing material changed.
+- Commands and tests run: GitHub file inspection and source updates only. Local dotnet/cargo/pwsh are unavailable here. The automated Windows workflow has not yet completed this WPF smoke-test revision; all 19 scenarios and Rust/.NET build gates remain NOT RUN / PENDING.
+- Results: WPF smoke-test mode and runner scenario are implemented in the branch; no pass result is claimed. ASUS hardware/desktop validation remains separate.
+- Risks, known limitations and follow-up: GitHub Actions Windows runner must execute the actual WPF GUI and notify icon lifecycle. If the hosted environment cannot expose the tray, keep that gate explicit and run it on the owner's ASUS laptop; do not weaken the test into a false pass.
+- Ownership check: PASS — all implementation files are under windows/** and documentation changes under docs/**. Android workspace, shared/**, Firebase and root Gradle cache untouched.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — Rust formatting gate correction from Windows CI
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner ordered W0 implementation to proceed immediately, one step at a time.
+- Task and reason: Fix the first actual gate failure after .NET SDK selection was corrected.
+- CI evidence: Windows run 49117826510 reached `cargo fmt --all -- --check` and failed on rustfmt style differences in `windows/core/src/protocol.rs` and `windows/core/src/service.rs`. The differences were import order, line wrapping and one extra blank line. Rust compilation, unit tests, Clippy, .NET and C# tests were not reached in that run.
+- Files changed: `windows/core/src/protocol.rs` and `windows/core/src/service.rs` (formatting-only); `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (section 7.10 appended); `docs/AI_CHANGELOG.md` (this entry appended).
+- Dependencies / Firebase / permissions changed: none.
+- Commands and tests run: Inspected Actions job 151092083788 logs for run 49117826510; applied the exact rustfmt 1.100.0 expected import order and layout to the two changed Rust core files. No local Cargo executable is available, so the corrected formatting has not yet been rerun locally.
+- Results: formatter corrections committed to PR #9; next Windows x64 CI run pending. This entry does not claim cargo fmt, Rust tests or any other gate passed.
+- Risks, known limitations and follow-up: next run must get past rustfmt and report actual Rust test/Clippy/Release and .NET/WPF test results. W0.1 remains verification pending.
+- Ownership check: PASS — only Windows-owned Rust source and docs changed; Android workspace, shared contract, Firebase, login/auth and root Gradle cache untouched.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 parallel CI and latest hosted-runner blocker
+- Date/time (Asia/Kolkata): 2026-12-13; afternoon IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner asked when the Windows app would be complete and instructed to work faster.
+- Task and reason: Add an independent Linux source-validation job while preserving the full Windows runtime gate; correct project status and report the actual CI blocker.
+- Files created/modified:
+  - `.github/workflows/windows-w0.yml`: added `linux-source-check` for Rust fmt/tests/Clippy/Release and a Windows-targeted .NET Release cross-build; retained `windows-x64` for real Windows runtime/WPF tests. Removed concurrency cancellation and pinned the Windows job to `windows-2022`.
+  - `docs/PROJECT_PLAN.md`: updated stale statement that Windows work had not started; recorded current source scope and exact verification blocker.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md`: appended section 7.11 and updated W0 status, 19-scenario count, and CI evidence.
+  - `docs/AI_CHANGELOG.md`: this entry appended.
+- Latest CI evidence: Run `49119238666` contains both Ubuntu job `151096488372` and Windows job `151096488611`; both failed before runner allocation with `runner_id=0`, empty runner name, and zero steps. GitHub supplied no job logs because the jobs never started. This latest run therefore executed no Rust/.NET/PowerShell commands and is not a source compiler failure or pass.
+- Earlier real execution evidence: Windows run `49117826510` was assigned a runner, installed Rust 1.100.0 and .NET 10, then reached `cargo fmt --all -- --check` and failed on formatting differences. The two Rust source files were updated to match the pinned formatter afterward, but a successful rerun has not yet confirmed them.
+- Dependencies / Firebase / permissions changed: no application dependencies, Firebase settings, Android permissions, shared protocol, login/auth or signing files changed. CI workflow only was modified.
+- Commands and tests run: GitHub Actions metadata/log inspection and source/document review. The Linux and Windows jobs in run `49119238666` did not obtain runners, so no tests ran in that attempt. This execution environment has no local `cargo`, `dotnet` or `pwsh` commands.
+- Results: W0 source and test code remain proposed in PR #9. W0 is **not verified**, and no EXE/installer or device-control feature is released. The immediate blocker is hosted-runner assignment/access; the connected GitHub tools cannot inspect or modify repository/owner Actions billing/enablement settings.
+- Next gates: restore hosted-runner availability or connect an accessible Windows x64 runner; pass Rust + cross-compile checks; pass all 19 fake-core/WPF scenarios on Windows; run ASUS target laptop smoke checks; only then advance W1 ADB/device discovery as a release-bound implementation.
+- Ownership check: PASS — code/workflow changes under `windows/**` and `.github/workflows/**`; governance updates under `docs/**`. Android Google AI Studio files, `shared/**`, Firebase, tracked root Gradle cache and Coconut signing files untouched.

@@ -1,6 +1,6 @@
 use std::io::{self, BufRead, BufReader, BufWriter, Write};
 
-use crate::protocol::{dispatch, parse_request, CoreResponse, MAX_REQUEST_BYTES};
+use crate::protocol::{CoreResponse, MAX_REQUEST_BYTES, dispatch, parse_request};
 
 pub fn run() -> io::Result<()> {
     let stdin = io::stdin();
@@ -20,17 +20,12 @@ pub fn run() -> io::Result<()> {
                 Err(error) => (error, false),
             },
             Err(_) => (
-                CoreResponse::failure(
-                    None,
-                    "invalid_utf8",
-                    "The request must be valid UTF-8.",
-                ),
+                CoreResponse::failure(None, "invalid_utf8", "The request must be valid UTF-8."),
                 false,
             ),
         };
 
-        serde_json::to_writer(&mut writer, &response)
-            .map_err(io::Error::other)?;
+        serde_json::to_writer(&mut writer, &response).map_err(io::Error::other)?;
         writer.write_all(b"\n")?;
         writer.flush()?;
 
@@ -59,7 +54,7 @@ fn read_bounded_line<R: BufRead>(reader: &mut R, output: &mut Vec<u8>) -> io::Re
 
         reader.consume(bytes_to_consume);
 
-        if output.len() + chunk.len() > MAX_REQUEST_BYTES + 1 {
+        if output.len() + chunk.len() > MAX_REQUEST_BYTES + 2 {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "IPC request exceeded the configured line limit",
@@ -111,13 +106,42 @@ mod tests {
     }
 
     #[test]
+    fn accepts_maximum_payload_with_crlf_delimiter() {
+        let mut input = vec![b'a'; MAX_REQUEST_BYTES];
+        input.extend_from_slice(b"\r\n");
+        let mut reader = BufReader::new(&input[..]);
+        let mut output = Vec::new();
+
+        assert!(read_bounded_line(&mut reader, &mut output).expect("maximum CRLF line"));
+        assert_eq!(output.len(), MAX_REQUEST_BYTES);
+        assert!(output.iter().all(|byte| *byte == b'a'));
+    }
+
+    #[test]
+    fn returns_final_oversized_unterminated_line_for_schema_rejection() {
+        let input = vec![b'a'; MAX_REQUEST_BYTES + 1];
+        let mut reader = BufReader::new(&input[..]);
+        let mut output = Vec::new();
+
+        assert!(read_bounded_line(&mut reader, &mut output).expect("bounded final line"));
+        assert_eq!(output.len(), MAX_REQUEST_BYTES + 1);
+
+        let text = std::str::from_utf8(&output).expect("test data is UTF-8");
+        let response = parse_request(text).expect_err("oversized final line must be rejected");
+        assert_eq!(
+            response.error.expect("error details").code,
+            "request_too_large"
+        );
+    }
+
+    #[test]
     fn rejects_line_that_exceeds_limit() {
         let input = vec![b'a'; MAX_REQUEST_BYTES + 3];
         let mut reader = BufReader::new(&input[..]);
         let mut output = Vec::new();
 
-        let error = read_bounded_line(&mut reader, &mut output)
-            .expect_err("oversized IPC line must fail");
+        let error =
+            read_bounded_line(&mut reader, &mut output).expect_err("oversized IPC line must fail");
 
         assert_eq!(error.kind(), io::ErrorKind::InvalidData);
     }

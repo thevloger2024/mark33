@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Mark33.Windows.App.Services;
 using WinForms = System.Windows.Forms;
 
@@ -10,10 +11,16 @@ namespace Mark33.Windows.App;
 public partial class MainWindow : Window
 {
     private readonly CoreEngineClient _core = new();
+    private readonly TaskCompletionSource<bool> _loadCompleted = new(
+        TaskCreationOptions.RunContinuationsAsynchronously);
     private WinForms.NotifyIcon? _trayIcon;
+    private WinForms.ContextMenuStrip? _trayMenu;
+    private bool _loadStarted;
     private bool _exitRequested;
     private bool _shutdownInProgress;
     private bool _shutdownComplete;
+    private bool _isSmokeTest;
+    private bool _smokeTestPassed;
 
     public MainWindow()
     {
@@ -26,16 +33,21 @@ public partial class MainWindow : Window
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        var startResult = await _core.StartAsync();
-
-        if (!startResult.Started)
+        if (_loadStarted)
         {
-            SetCoreStatus("Core engine unavailable", startResult.Message, "#E7B566");
             return;
         }
 
+        _loadStarted = true;
         try
         {
+            var startResult = await _core.StartAsync();
+            if (!startResult.Started)
+            {
+                SetCoreStatus("Core engine unavailable", startResult.Message, "#E7B566");
+                return;
+            }
+
             var response = await _core.SendCommandAsync("health", new { }, TimeSpan.FromSeconds(4));
             if (!response.Ok || response.Data is not JsonElement data)
             {
@@ -56,16 +68,74 @@ public partial class MainWindow : Window
             CoreVersionText.Text = version;
             if (string.Equals(status, "ready", StringComparison.OrdinalIgnoreCase))
             {
-                SetCoreStatus("Core engine ready", "Rust sidecar is running. No phone is paired yet.", "#58D6B0");
+                SetCoreStatus(
+                    "Core engine ready",
+                    "Rust sidecar is healthy. Phone status remains Not Paired until a real trusted session exists.",
+                    "#58D6B0");
             }
             else
             {
                 SetCoreStatus("Core engine not ready", $"Reported core state: {status}", "#E7B566");
             }
         }
-        catch (Exception exception) when (exception is TimeoutException or IOException or InvalidOperationException)
+        catch (Exception exception)
         {
-            SetCoreStatus("Core communication failed", exception.Message, "#E07A7A");
+            DiagnosticLog.RecordException(exception, "CoreStartup");
+            SetCoreStatus(
+                "Core communication failed",
+                DiagnosticLog.GetUserFacingMessage(exception),
+                "#E07A7A");
+        }
+        finally
+        {
+            _loadCompleted.TrySetResult(true);
+        }
+    }
+
+    internal async Task RunW0LifecycleSmokeTestAsync()
+    {
+        _isSmokeTest = true;
+        try
+        {
+            await _loadCompleted.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            if (!_core.IsRunning || !string.Equals(
+                    CoreStatusText.Text,
+                    "Core engine ready",
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("The WPF smoke test could not verify a ready Rust core.");
+            }
+
+            if (!IsVisible)
+            {
+                throw new InvalidOperationException("The WPF main window was not visible after startup.");
+            }
+
+            WindowState = WindowState.Minimized;
+            await Task.Delay(250);
+            if (IsVisible || _trayIcon?.Visible != true)
+            {
+                throw new InvalidOperationException("Minimize did not hide the window and show the tray icon.");
+            }
+
+            RestoreFromTray();
+            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle).Task;
+            if (!IsVisible || _trayIcon?.Visible != false)
+            {
+                throw new InvalidOperationException("Tray restore did not show the window and hide the tray icon.");
+            }
+
+            _smokeTestPassed = true;
+        }
+        catch (Exception exception)
+        {
+            _smokeTestPassed = false;
+            DiagnosticLog.RecordException(exception, "WpfLifecycleSmokeTest");
+        }
+        finally
+        {
+            _exitRequested = true;
+            Close();
         }
     }
 
@@ -83,7 +153,7 @@ public partial class MainWindow : Window
 
     private void ConfigureTrayIcon()
     {
-        var menu = new WinForms.ContextMenuStrip();
+        _trayMenu = new WinForms.ContextMenuStrip();
         var openItem = new WinForms.ToolStripMenuItem("Open MARK 33");
         var exitItem = new WinForms.ToolStripMenuItem("Exit MARK 33");
 
@@ -94,39 +164,51 @@ public partial class MainWindow : Window
             Close();
         };
 
-        menu.Items.Add(openItem);
-        menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add(exitItem);
+        _trayMenu.Items.Add(openItem);
+        _trayMenu.Items.Add(new WinForms.ToolStripSeparator());
+        _trayMenu.Items.Add(exitItem);
 
         _trayIcon = new WinForms.NotifyIcon
         {
             Icon = System.Drawing.SystemIcons.Application,
             Text = "MARK 33 Companion",
-            ContextMenuStrip = menu,
+            ContextMenuStrip = _trayMenu,
             Visible = false
         };
-        _trayIcon.DoubleClick += (_, _) => RestoreFromTray();
+        _trayIcon.DoubleClick += OnTrayIconDoubleClick;
+    }
+
+    private void OnTrayIconDoubleClick(object? sender, EventArgs e)
+    {
+        RestoreFromTray();
     }
 
     private void OnWindowStateChanged(object? sender, EventArgs e)
     {
-        if (WindowState == WindowState.Minimized)
+        if (WindowState != WindowState.Minimized || _shutdownComplete)
         {
-            Hide();
-            if (_trayIcon is not null)
-            {
-                _trayIcon.Visible = true;
-                _trayIcon.ShowBalloonTip(
-                    1500,
-                    "MARK 33 is still running",
-                    "The companion has moved to the system tray.",
-                    WinForms.ToolTipIcon.Info);
-            }
+            return;
+        }
+
+        Hide();
+        if (_trayIcon is not null)
+        {
+            _trayIcon.Visible = true;
+            _trayIcon.ShowBalloonTip(
+                1500,
+                "MARK 33 is still running",
+                "The companion has moved to the system tray.",
+                WinForms.ToolTipIcon.Info);
         }
     }
 
     private void RestoreFromTray()
     {
+        if (_shutdownComplete)
+        {
+            return;
+        }
+
         Show();
         WindowState = WindowState.Normal;
         Activate();
@@ -167,15 +249,63 @@ public partial class MainWindow : Window
         {
             await _core.DisposeAsync();
         }
-        catch (Exception exception) when (exception is IOException or InvalidOperationException or TimeoutException)
+        catch (Exception exception)
         {
-            // The UI must still be able to exit if the helper has already failed.
+            DiagnosticLog.RecordException(exception, "WindowShutdown");
+            if (_isSmokeTest)
+            {
+                _smokeTestPassed = false;
+            }
+
+            // The window still exits after bounded helper cleanup has been attempted.
         }
         finally
         {
-            _trayIcon?.Dispose();
+            DisposeTrayResources();
             _shutdownComplete = true;
+            if (_isSmokeTest)
+            {
+                Environment.ExitCode = _smokeTestPassed ? 0 : 1;
+            }
+
             Application.Current.Shutdown();
+        }
+    }
+
+    private void DisposeTrayResources()
+    {
+        if (_trayIcon is not null)
+        {
+            try
+            {
+                _trayIcon.DoubleClick -= OnTrayIconDoubleClick;
+                _trayIcon.Visible = false;
+                _trayIcon.Dispose();
+            }
+            catch (Exception exception)
+            {
+                DiagnosticLog.RecordException(exception, "TrayDispose");
+            }
+            finally
+            {
+                _trayIcon = null;
+            }
+        }
+
+        if (_trayMenu is not null)
+        {
+            try
+            {
+                _trayMenu.Dispose();
+            }
+            catch (Exception exception)
+            {
+                DiagnosticLog.RecordException(exception, "TrayMenuDispose");
+            }
+            finally
+            {
+                _trayMenu = null;
+            }
         }
     }
 }

@@ -1,0 +1,94 @@
+name: MARK 33 Windows W0 verification
+
+on:
+  pull_request:
+    paths:
+      - "windows/**"
+      - ".github/workflows/windows-w0.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "windows/**"
+      - ".github/workflows/windows-w0.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  linux-source-check:
+    name: Rust tests + Windows-targeted .NET compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout MARK 33
+        uses: actions/checkout@v6
+
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.0
+          components: rustfmt, clippy
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Verify Rust core
+        shell: bash
+        run: |
+          cd windows/core
+          rustc --version
+          cargo fmt --all -- --check
+          if [ -f Cargo.lock ]; then
+            cargo test --locked --all-targets
+          else
+            cargo test --all-targets
+          fi
+          test -f Cargo.lock
+          cargo clippy --locked --all-targets --all-features -- -D warnings
+          cargo build --locked --release
+
+      - name: Cross-compile Windows .NET solution
+        shell: bash
+        run: |
+          cd windows
+          dotnet --version
+          dotnet restore Mark33.Windows.sln
+          dotnet build Mark33.Windows.sln --configuration Release -p:Platform=x64 --no-restore
+
+  windows-x64:
+    name: Windows x64 · Rust + .NET + W0.1 fake-core tests
+    runs-on: windows-2022
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout MARK 33
+        uses: actions/checkout@v6
+
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.0
+          targets: x86_64-pc-windows-msvc
+          components: rustfmt, clippy
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Record toolchain versions
+        shell: pwsh
+        run: |
+          rustc --version
+          cargo --version
+          dotnet --info
+
+      - name: Run complete Windows verification gate
+        shell: pwsh
+        run: .\windows\scripts\verify.ps1

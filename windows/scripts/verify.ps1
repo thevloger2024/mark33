@@ -2,7 +2,8 @@ $ErrorActionPreference = "Stop"
 
 $WindowsRoot = Split-Path -Parent $PSScriptRoot
 $RustRoot = Join-Path $WindowsRoot "core"
-$WpfProject = Join-Path $WindowsRoot "src\Mark33.Windows.App\Mark33.Windows.App.csproj"
+$Solution = Join-Path $WindowsRoot "Mark33.Windows.sln"
+$TestsProject = Join-Path $WindowsRoot "tests\Mark33.Windows.Tests\Mark33.Windows.Tests.csproj"
 
 function Invoke-Checked {
     param(
@@ -19,22 +20,33 @@ function Invoke-Checked {
 }
 
 if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
-    throw "Rust/Cargo is required. Install the official stable Rust toolchain before building MARK 33."
+    throw "Rust/Cargo is required. Install the pinned Rust 1.100.0 MSVC toolchain before building MARK 33."
 }
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw ".NET 10 SDK is required. Install the official .NET 10 LTS SDK before building MARK 33."
 }
 
-# Run Cargo from the crate directory so rustup honours windows/core/rust-toolchain.toml.
+# Run Rust from the crate directory so rustup honours windows/core/rust-toolchain.toml.
 Push-Location $RustRoot
 try {
+    $RustVersion = (& rustc --version)
+    if ($LASTEXITCODE -ne 0 -or $RustVersion -notmatch "^rustc 1\.100\.0 ") {
+        throw "MARK 33 requires pinned rustc 1.100.0. Detected: $RustVersion"
+    }
+
     Invoke-Checked -Command "cargo" -Arguments @("fmt", "--all", "--", "--check")
 
-    # First test run resolves dependencies and creates Cargo.lock if it is not present.
-    Invoke-Checked -Command "cargo" -Arguments @("test", "--all-targets")
+    # Create Cargo.lock only on first resolution; keep all later runs reproducible.
+    $CargoLock = Join-Path $RustRoot "Cargo.lock"
+    if (Test-Path $CargoLock) {
+        Invoke-Checked -Command "cargo" -Arguments @("test", "--locked", "--all-targets")
+    }
+    else {
+        Invoke-Checked -Command "cargo" -Arguments @("test", "--all-targets")
+    }
 
-    if (-not (Test-Path (Join-Path $RustRoot "Cargo.lock"))) {
+    if (-not (Test-Path $CargoLock)) {
         throw "Cargo.lock was not generated. Do not continue to package without a dependency lock file."
     }
 
@@ -45,9 +57,25 @@ finally {
     Pop-Location
 }
 
-Invoke-Checked -Command "dotnet" -Arguments @("restore", $WpfProject)
-Invoke-Checked -Command "dotnet" -Arguments @("build", $WpfProject, "--configuration", "Release", "--no-restore")
+# Resolve the SDK from windows/global.json so preinstalled newer SDKs (for example
+# .NET 11 on hosted runners) cannot silently replace the .NET 10 toolchain.
+Push-Location $WindowsRoot
+try {
+    $DotnetVersion = (& dotnet --version)
+    if ($LASTEXITCODE -ne 0 -or $DotnetVersion -notmatch "^10\.") {
+        throw "MARK 33 requires the .NET 10 SDK. Detected: $DotnetVersion"
+    }
+
+    Invoke-Checked -Command "dotnet" -Arguments @("restore", $Solution)
+    Invoke-Checked -Command "dotnet" -Arguments @("build", $Solution, "--configuration", "Release", "-p:Platform=x64", "--no-restore")
+    Invoke-Checked -Command "dotnet" -Arguments @("run", "--project", $TestsProject, "--configuration", "Release", "--no-build")
+}
+finally {
+    Pop-Location
+}
+
+
 
 Write-Host ""
-Write-Host "MARK 33 Windows foundation checks completed successfully." -ForegroundColor Green
-Write-Host "Note: target-device, tray lifecycle, screen sharing and wake tests still require a Windows laptop."
+Write-Host "MARK 33 W0.1 source, build and process-supervision checks completed successfully." -ForegroundColor Green
+Write-Host "Phone pairing, ADB/scrcpy, tray lifecycle and target-device checks remain separate W0 gates."
