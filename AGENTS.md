@@ -1,6 +1,6 @@
 # MARK 33 — Instructions for Every AI Agent
 
-**Read this file before touching any repository file.** Then read docs/AI_OWNERSHIP.md, docs/MASTER_BLUEPRINT.md, docs/ARCHITECTURE.md, docs/SHARED_PROTOCOL.md, and docs/QUALITY_GATES.md. Android agents must additionally read docs/GOOGLE_AI_STUDIO_MASTER_PROMPT.md and docs/FIREBASE_GUIDANCE.md.
+**Read this file before touching any repository file.** Also read the root PROJECT_SAFETY_RULES.md; it is mandatory for every MARK 33 work batch. Then read docs/AI_OWNERSHIP.md, docs/MASTER_BLUEPRINT.md, docs/ARCHITECTURE.md, docs/SHARED_PROTOCOL.md, and docs/QUALITY_GATES.md. Android agents must additionally read docs/GOOGLE_AI_STUDIO_MASTER_PROMPT.md and docs/FIREBASE_GUIDANCE.md.
 
 ## Project identity
 - Project name: MARK 33.
