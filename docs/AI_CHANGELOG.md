@@ -459,3 +459,16 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - A failed-jobs rerun was accepted by GitHub. The rerun jobs `151152867797` and `151152868026` were reported queued, then both ended failed with null steps and null log URLs. No source compile or test command is evidenced in either attempt.
 - Result: the 21-scenario PR branch remains **NOT RUN**. The hosted-runner/dispatch cause remains **UNCONFIRMED**; there is no evidence of a source-code build failure.
 - No source files changed in this checkpoint. PR #24 remains Draft; Android/Coconut and all excluded ownership areas remain untouched.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 safe diagnostics summary
+
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- Task: make current local Windows-core diagnostics easier to share while keeping the disconnected W0 foundation truthful and minimizing accidental disclosure.
+- Implementation: added a **Copy safe summary** dashboard action, enabled only after a successful diagnostics refresh. The formatter includes only the core state/version, connection/pairing/screen-engine snapshot, active child-process count, device-control state and up to 12 capabilities. Dynamic fields are length-bounded; control characters and path/email-style separators cause the value to be redacted. The report does not include raw errors, log contents, machine names, user names, filesystem paths, phone data or secrets. Clipboard failures are handled without crashing the WPF UI.
+- Regression coverage: added the 22nd scenario to verify safe capability preservation, path redaction, control-character/injected-line rejection and the total report bound.
+- Files changed: `windows/src/Mark33.Windows.App/Services/DiagnosticReportFormatter.cs`, `windows/src/Mark33.Windows.App/MainWindow.xaml`, `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/README.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, and this append-only entry.
+- Verification: source/static review only. The new test and complete 22-scenario suite are **NOT RUN**. XAML/C# Release build, Rust fmt/tests/Clippy/Release, PowerShell verification and ASUS laptop testing are **NOT RUN** in this environment. Latest main Actions run #51 (`49137428480`) failed before runner steps were recorded for either job; no source test outcome can be inferred. Hosted runner/dispatch cause remains **UNCONFIRMED**.
+- Scope: no Android/Coconut file, `shared/**`, Firebase, login/auth, signing material, dependencies, GitHub settings, ADB, scrcpy, pairing, network listener or device-control feature changed. No EXE/installer is built or released.
+- Remaining risks: verify C# and XAML compilation, WPF clipboard behavior and all 22 regression scenarios on Windows x64. W0 is still **source implemented; verification pending**. W1 device discovery and release-bound device control remain gated on the full W0 and ASUS checks.
+- Ownership review: source changes are limited to ChatGPT-owned `windows/**`; documentation updates stay in the existing MARK 33 plan and append-only changelog. Android-owned and shared areas remain untouched.
