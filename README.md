@@ -4,11 +4,11 @@ Personal-use Android + Windows control ecosystem.
 
 - **Project name:** MARK 33
 - **Android app/display name:** Coconut
-- **GitHub repository:** `thevloger2024/mark33`
-- **Android implementation owner:** Google AI Studio — `/android/**`
-- **Windows implementation owner:** ChatGPT — `/windows/**`
-- **Shared contracts:** `/shared/**`; changes require coordination.
-- **Project status:** Planning and repository governance initialized; application code not yet implemented.
+- **GitHub repository:** thevloger2024/mark33
+- **Android implementation owner:** Google AI Studio — current Gradle module is /app/**; the planned /android/** layout has not been migrated.
+- **Windows implementation owner:** ChatGPT — /windows/**
+- **Shared contracts:** /shared/**; changes require coordination.
+- **Project status:** Initial native Kotlin + Jetpack Compose Android foundation exists under app/**. Google AI Studio's 2026-12-13 changelog reports a debug build and 12 local JVM unit tests passed in its workspace. Android Lint and physical POCO M6 5G / Android 15 device tests remain NOT RUN. No MARK 33 GitHub CI run, stable signed release APK or public release is currently recorded. Windows companion implementation remains a separate deliverable.
 
 ## Start here
 
@@ -16,7 +16,8 @@ Personal-use Android + Windows control ecosystem.
 2. Read [docs/AI_OWNERSHIP.md](docs/AI_OWNERSHIP.md) and [docs/MASTER_BLUEPRINT.md](docs/MASTER_BLUEPRINT.md).
 3. Use [docs/GOOGLE_AI_STUDIO_MASTER_PROMPT.md](docs/GOOGLE_AI_STUDIO_MASTER_PROMPT.md) for the Android work.
 4. Follow [docs/QUALITY_GATES.md](docs/QUALITY_GATES.md); never mark a build ready when checks were not run.
-5. Append every AI work batch to [docs/AI_CHANGELOG.md](docs/AI_CHANGELOG.md).
+5. Read [docs/COCONUT_APK_RELEASE_PLAN.md](docs/COCONUT_APK_RELEASE_PLAN.md) before preparing any public APK.
+6. Append every AI work batch to [docs/AI_CHANGELOG.md](docs/AI_CHANGELOG.md).
 
 ## Core rule
 
