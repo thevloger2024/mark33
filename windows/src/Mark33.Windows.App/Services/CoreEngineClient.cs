@@ -212,6 +212,11 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 }
                 catch (OperationCanceledException) when (linkedSource.IsCancellationRequested)
                 {
+                    // This request is already returning the cancellation below. Remove and
+                    // cancel its completion before process exit can fail every other pending call.
+                    _pending.TryRemove(requestId, out _);
+                    completion.TrySetCanceled(linkedSource.Token);
+
                     var terminationFailure = await TerminateAfterIncompleteWriteAsync(process)
                         .ConfigureAwait(false);
                     var writeFailure = terminationFailure
@@ -229,6 +234,9 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 catch (Exception exception) when (
                     exception is IOException or InvalidOperationException)
                 {
+                    _pending.TryRemove(requestId, out _);
+                    completion.TrySetCanceled();
+
                     var terminationFailure = await TerminateAfterIncompleteWriteAsync(process)
                         .ConfigureAwait(false);
                     var transportError = terminationFailure
