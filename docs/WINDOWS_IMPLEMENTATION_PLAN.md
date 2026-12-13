@@ -656,13 +656,13 @@ All W1+ work is gated on W0 verification and coordinated protocol design. This p
 - Rollback: revert this documentation-only PR; no application behavior or user data is affected.
 
 
-## 12. W0 process-exit subscriber isolation — planned
+## 12. W0 process-exit subscriber isolation — implementation prepared; verification pending
 
 - Baseline: main commit `d2b244921d48c6770f69bc0bec31f795739f0c5b`; isolated branch `agent/chatgpt/w0-isolate-process-exit-subscribers`.
 - Static finding in `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`: the `ProcessExited` multicast delegate is invoked inside one surrounding try/catch. If an earlier subscriber throws, .NET stops invoking the rest of that delegate list; the catch contains the exception but does not notify later subscribers.
-- Planned correction: snapshot the event delegate, invoke each `Action<string>` subscriber individually, and log/contain each subscriber exception without preventing later subscribers from running.
-- Regression coverage: extend the existing `ExitNotificationHandlerFailureAsync` scenario in `windows/tests/Mark33.Windows.Tests/Program.cs` so an intentionally throwing first subscriber is followed by a second observer; verify the second observer receives exactly one exit notification and the pending command still fails safely. Keep the total scenario count at 23.
+- Implemented on this isolated branch: snapshot the event delegate, invoke each `Action<string>` subscriber individually, and log/contain each subscriber exception without preventing later subscribers from running.
+- Regression coverage updated in the existing `ExitNotificationHandlerFailureAsync` scenario: an intentionally throwing first subscriber is followed by a second observer; the scenario asserts the later observer receives exactly one notification and the pending command fails safely. Total scenario count remains 23.
 - Exact files: `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, this plan and append-only `docs/AI_CHANGELOG.md`.
 - No Android/Coconut source or APK, shared protocol, Firebase/Auth/login, signing, dependency versions, workflow YAML/settings, deployment, production release or user data will change.
-- Verification target: static source/test read-back; actual .NET/Rust builds and all 23 scenarios remain **NOT RUN** until a runner or ASUS Windows host executes `windows/scripts/verify.ps1`.
+- Static verification: source and regression-test read-back **PASS**; diff scope is limited to the two planned Windows files plus this plan and changelog. Actual .NET/Rust builds and all 23 scenarios remain **NOT RUN** until a runner or ASUS Windows host executes `windows/scripts/verify.ps1`.
 - Rollback: revert only this isolated Windows event/test patch; retain the W0 source baseline and current Coconut APK.
