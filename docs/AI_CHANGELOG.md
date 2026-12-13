@@ -472,3 +472,12 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Scope: no Android/Coconut file, `shared/**`, Firebase, login/auth, signing material, dependencies, GitHub settings, ADB, scrcpy, pairing, network listener or device-control feature changed. No EXE/installer is built or released.
 - Remaining risks: verify C# and XAML compilation, WPF clipboard behavior and all 22 regression scenarios on Windows x64. W0 is still **source implemented; verification pending**. W1 device discovery and release-bound device control remain gated on the full W0 and ASUS checks.
 - Ownership review: source changes are limited to ChatGPT-owned `windows/**`; documentation updates stay in the existing MARK 33 plan and append-only changelog. Android-owned and shared areas remain untouched.
+
+
+## 2026-12-13 — PR #25 hosted verification dispatch checkpoint
+
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- PR #25 initial pull-request workflow run #52 (`49138129289`) failed before runner steps. Ubuntu job `151156544591` and Windows x64 job `151156544871` both returned `runner_id=0`, empty runner names and no step records.
+- No source compilation or test command is evidenced as having executed. The hosted runner/dispatch cause remains **UNCONFIRMED**.
+- PR #25 remains Draft; the safe-diagnostics formatter test, complete 22-scenario suite, Rust checks, .NET Release build, WPF smoke test and ASUS laptop checks remain **NOT RUN**.
+- No additional source or runtime configuration changed in this checkpoint.
