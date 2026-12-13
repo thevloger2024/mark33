@@ -21,15 +21,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,11 +63,15 @@ fun SettingsScreen(
     preferences: CoconutPreferences,
     onSelectTheme: (CoconutThemeMode) -> Unit,
     onSelectRefreshInterval: (TelemetryRefreshInterval) -> Unit,
+    onSaveReferenceTag: (String) -> Unit,
     onResetPreferences: () -> Unit,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showNoticesDialog by rememberSaveable { mutableStateOf(false) }
+    var tagDraft by rememberSaveable(preferences.companionReferenceTag) {
+        mutableStateOf(preferences.companionReferenceTag)
+    }
 
     if (showNoticesDialog) {
         ThirdPartyNoticesDialog(onDismiss = { showNoticesDialog = false })
@@ -165,6 +172,77 @@ fun SettingsScreen(
                             },
                             modifier = Modifier.testTag("settings_interval_${interval.name.lowercase()}")
                         )
+                    }
+                }
+            }
+        }
+
+        // Optional Companion Reference Tag
+        item(key = "companion_reference_tag") {
+            CoconutCard {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Label,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "Companion Reference Tag (Optional)",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Non-secret local label included in signed Protocol v1 screen request payloads to tag a host or test run. Never used as a credential or auth key.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = tagDraft,
+                    onValueChange = { tagDraft = it.take(64) },
+                    label = { Text("Host or session label (optional)") },
+                    placeholder = { Text("e.g., ASUS-ExpertBook-P1") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_reference_tag_input")
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            tagDraft = ""
+                            onSaveReferenceTag("")
+                            onShowMessage("Reference tag cleared.")
+                        },
+                        enabled = tagDraft.isNotEmpty() || preferences.companionReferenceTag.isNotEmpty(),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("settings_reference_tag_clear"),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Text("Clear")
+                    }
+                    Button(
+                        onClick = {
+                            onSaveReferenceTag(tagDraft)
+                            onShowMessage("Reference tag saved locally.")
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("settings_reference_tag_save"),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Text("Save Tag")
                     }
                 }
             }

@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import com.mark33.coconut.connection.AndroidDebuggingAuditProvider
 import com.mark33.coconut.core.CoconutPreferencesRepository
 import com.mark33.coconut.dashboard.AndroidDeviceTelemetryProvider
 import com.mark33.coconut.diagnostics.DiagnosticsRecorder
@@ -18,6 +19,10 @@ class MainActivity : ComponentActivity() {
         CoconutViewModel.Factory(
             identityStore = KeystoreIdentityManager(),
             telemetryProvider = AndroidDeviceTelemetryProvider(
+                context = applicationContext,
+                diagnostics = diagnosticsRecorder
+            ),
+            debuggingAuditProvider = AndroidDebuggingAuditProvider(
                 context = applicationContext,
                 diagnostics = diagnosticsRecorder
             ),

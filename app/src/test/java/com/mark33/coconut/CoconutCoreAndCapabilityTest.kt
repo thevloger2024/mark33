@@ -49,7 +49,7 @@ class CoconutCoreAndCapabilityTest {
         val telemetry = capabilities.first { it.domain == CapabilityDomain.TELEMETRY }
 
         assertEquals(ReadinessState.ACTION_REQUIRED, pairing.state)
-        assertEquals(ReadinessState.PLANNED, screenMirror.state)
+        assertEquals(ReadinessState.ACTION_REQUIRED, screenMirror.state)
         assertEquals(ReadinessState.NOT_CONFIGURED, remoteInput.state)
         assertEquals(ReadinessState.PLANNED, cameraAudio.state)
         assertEquals(ReadinessState.NOT_CONFIGURED, telemetry.state)

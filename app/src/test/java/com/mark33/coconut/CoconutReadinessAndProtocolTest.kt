@@ -89,7 +89,8 @@ class CoconutReadinessAndProtocolTest {
         assertTrue(MediaCaptureContract.plannedCaptureMessages.contains("RequestCameraSession"))
 
         val permissions = PermissionAuditRegistry.currentAudit()
-        assertEquals(ReadinessState.READY, permissions.first().state)
-        assertTrue(permissions.drop(1).all { it.state == ReadinessState.PLANNED })
+        assertEquals(ReadinessState.READY, permissions[0].state)
+        assertEquals(ReadinessState.READY, permissions[1].state)
+        assertTrue(permissions.drop(2).all { it.state == ReadinessState.PLANNED })
     }
 }

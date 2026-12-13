@@ -1,6 +1,8 @@
 package com.mark33.coconut
 
 import com.mark33.coconut.app.CoconutViewModel
+import com.mark33.coconut.connection.DebuggingAuditProvider
+import com.mark33.coconut.connection.DebuggingReadinessSnapshot
 import com.mark33.coconut.core.CoconutPreferences
 import com.mark33.coconut.core.CoconutThemeMode
 import com.mark33.coconut.core.PreferencesRepository
@@ -53,6 +55,7 @@ class CoconutViewModelPairingTest {
         val vm = CoconutViewModel(
             identityStore = fakeStore,
             telemetryProvider = FakeTelemetryProvider(),
+            debuggingAuditProvider = FakeDebuggingAuditProvider(),
             preferencesRepository = fakePrefs,
             diagnostics = diagnostics,
             defaultDispatcher = testDispatcher,
@@ -91,6 +94,7 @@ class CoconutViewModelPairingTest {
         val vm = CoconutViewModel(
             identityStore = failingStore,
             telemetryProvider = FakeTelemetryProvider(),
+            debuggingAuditProvider = FakeDebuggingAuditProvider(),
             preferencesRepository = FakePreferencesRepository(),
             diagnostics = diagnostics,
             defaultDispatcher = testDispatcher
@@ -106,11 +110,12 @@ class CoconutViewModelPairingTest {
     }
 
     @Test
-    fun `theme switching and preference reset update DataStore state`() = runTest(testDispatcher) {
+    fun `theme switching reference tag and preference reset update DataStore state`() = runTest(testDispatcher) {
         val fakePrefs = FakePreferencesRepository()
         val vm = CoconutViewModel(
             identityStore = FakeDeviceIdentityStore(),
             telemetryProvider = FakeTelemetryProvider(),
+            debuggingAuditProvider = FakeDebuggingAuditProvider(),
             preferencesRepository = fakePrefs,
             diagnostics = DiagnosticsRecorder(),
             defaultDispatcher = testDispatcher
@@ -119,16 +124,19 @@ class CoconutViewModelPairingTest {
 
         vm.setThemeMode(CoconutThemeMode.MONOCHROME_CONSOLE)
         vm.setRefreshInterval(TelemetryRefreshInterval.SECONDS_5)
+        vm.setCompanionReferenceTag("ASUS-ExpertBook-P1")
         advanceUntilIdle()
 
         assertEquals(CoconutThemeMode.MONOCHROME_CONSOLE, fakePrefs.state.value.themeMode)
         assertEquals(TelemetryRefreshInterval.SECONDS_5, fakePrefs.state.value.refreshInterval)
+        assertEquals("ASUS-ExpertBook-P1", fakePrefs.state.value.companionReferenceTag)
 
         vm.resetPreferences()
         advanceUntilIdle()
 
         assertEquals(CoconutThemeMode.TACTILE_DARK, fakePrefs.state.value.themeMode)
         assertEquals(TelemetryRefreshInterval.SECONDS_15, fakePrefs.state.value.refreshInterval)
+        assertEquals("", fakePrefs.state.value.companionReferenceTag)
     }
 
     private class FakeDeviceIdentityStore(
@@ -171,6 +179,11 @@ class CoconutViewModelPairingTest {
             )
         }
 
+        override suspend fun signPayload(canonicalPayload: ByteArray): ByteArray = byteArrayOf(1, 2, 3, 4)
+
+        override suspend fun verifySignature(canonicalPayload: ByteArray, signatureBytes: ByteArray): Boolean =
+            signatureBytes.contentEquals(byteArrayOf(1, 2, 3, 4))
+
         override suspend fun revokeIdentity(): Boolean {
             val existed = storedIdentity != null
             storedIdentity = null
@@ -188,6 +201,11 @@ class CoconutViewModelPairingTest {
         )
     }
 
+    private class FakeDebuggingAuditProvider : DebuggingAuditProvider {
+        override suspend fun inspectReadiness(): DebuggingReadinessSnapshot =
+            DebuggingReadinessSnapshot(sampledAtUtc = "2026-12-13T12:00:00Z")
+    }
+
     private class FakePreferencesRepository : PreferencesRepository {
         val state = MutableStateFlow(CoconutPreferences())
         override val preferencesFlow: Flow<CoconutPreferences> = state
@@ -198,6 +216,10 @@ class CoconutViewModelPairingTest {
 
         override suspend fun setRefreshInterval(interval: TelemetryRefreshInterval) {
             state.value = state.value.copy(refreshInterval = interval)
+        }
+
+        override suspend fun setCompanionReferenceTag(tag: String) {
+            state.value = state.value.copy(companionReferenceTag = tag.trim().take(64))
         }
 
         override suspend fun resetToDefaults() {

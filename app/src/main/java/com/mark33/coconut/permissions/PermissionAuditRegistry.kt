@@ -22,6 +22,12 @@ object PermissionAuditRegistry {
             rationale = "AndroidKeyStore, BatteryManager, StatFs, and MemoryInfo require zero dangerous permissions."
         ),
         PermissionAuditItem(
+            permissionName = "ACCESS_NETWORK_STATE (Install-time Normal)",
+            featureScope = "Phase 2 (Active · Wireless Debugging Check)",
+            state = ReadinessState.READY,
+            rationale = "Normal non-dangerous permission used strictly to detect active local Wi-Fi transport for Wireless Debugging readiness."
+        ),
+        PermissionAuditItem(
             permissionName = "POST_NOTIFICATIONS",
             featureScope = "Phase 3 (Persistent Companion Service)",
             state = ReadinessState.PLANNED,

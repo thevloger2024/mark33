@@ -11,7 +11,9 @@ import kotlinx.serialization.json.Json
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.MessageDigest
+import java.security.PrivateKey
 import java.security.SecureRandom
+import java.security.Signature
 import java.security.spec.ECGenParameterSpec
 import java.time.Instant
 import java.util.Base64
@@ -23,6 +25,8 @@ interface DeviceIdentityStore {
         identity: DeviceIdentitySummary,
         ttlSeconds: Int = DEFAULT_OFFER_TTL_SECONDS
     ): PairingOffer
+    suspend fun signPayload(canonicalPayload: ByteArray): ByteArray
+    suspend fun verifySignature(canonicalPayload: ByteArray, signatureBytes: ByteArray): Boolean
     suspend fun revokeIdentity(): Boolean
     suspend fun isKeystoreAvailable(): Boolean
 
@@ -122,6 +126,28 @@ class KeystoreIdentityManager(
         )
     }
 
+    override suspend fun signPayload(canonicalPayload: ByteArray): ByteArray = withContext(Dispatchers.IO) {
+        val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        val privateKey = ks.getKey(DeviceIdentityStore.KEY_ALIAS, null) as? PrivateKey
+            ?: throw IllegalStateException("AndroidKeyStore identity key not found. Generate an identity first.")
+        val signature = Signature.getInstance(ECDSA_SHA256_ALGORITHM)
+        signature.initSign(privateKey)
+        signature.update(canonicalPayload)
+        signature.sign()
+    }
+
+    override suspend fun verifySignature(
+        canonicalPayload: ByteArray,
+        signatureBytes: ByteArray
+    ): Boolean = withContext(Dispatchers.IO) {
+        val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        val cert = ks.getCertificate(DeviceIdentityStore.KEY_ALIAS) ?: return@withContext false
+        val signature = Signature.getInstance(ECDSA_SHA256_ALGORITHM)
+        signature.initVerify(cert.publicKey)
+        signature.update(canonicalPayload)
+        signature.verify(signatureBytes)
+    }
+
     override suspend fun revokeIdentity(): Boolean = withContext(Dispatchers.IO) {
         val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         if (ks.containsAlias(DeviceIdentityStore.KEY_ALIAS)) {
@@ -153,5 +179,6 @@ class KeystoreIdentityManager(
 
     companion object {
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
+        private const val ECDSA_SHA256_ALGORITHM = "SHA256withECDSA"
     }
 }

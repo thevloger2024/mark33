@@ -17,13 +17,15 @@ private val Context.coconutDataStore: DataStore<Preferences> by preferencesDataS
 
 data class CoconutPreferences(
     val themeMode: CoconutThemeMode = CoconutThemeMode.TACTILE_DARK,
-    val refreshInterval: TelemetryRefreshInterval = TelemetryRefreshInterval.SECONDS_15
+    val refreshInterval: TelemetryRefreshInterval = TelemetryRefreshInterval.SECONDS_15,
+    val companionReferenceTag: String = ""
 )
 
 interface PreferencesRepository {
     val preferencesFlow: Flow<CoconutPreferences>
     suspend fun setThemeMode(mode: CoconutThemeMode)
     suspend fun setRefreshInterval(interval: TelemetryRefreshInterval)
+    suspend fun setCompanionReferenceTag(tag: String)
     suspend fun resetToDefaults()
 }
 
@@ -34,6 +36,7 @@ class CoconutPreferencesRepository(
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val REFRESH_INTERVAL = stringPreferencesKey("telemetry_refresh_interval")
+        val COMPANION_REFERENCE_TAG = stringPreferencesKey("companion_reference_tag")
     }
 
     override val preferencesFlow: Flow<CoconutPreferences> = context.coconutDataStore.data
@@ -53,9 +56,12 @@ class CoconutPreferencesRepository(
             val interval = TelemetryRefreshInterval.entries.firstOrNull { it.name == intervalName }
                 ?: TelemetryRefreshInterval.SECONDS_15
 
+            val referenceTag = prefs[Keys.COMPANION_REFERENCE_TAG].orEmpty()
+
             CoconutPreferences(
                 themeMode = themeMode,
-                refreshInterval = interval
+                refreshInterval = interval,
+                companionReferenceTag = referenceTag
             )
         }
 
@@ -68,6 +74,17 @@ class CoconutPreferencesRepository(
     override suspend fun setRefreshInterval(interval: TelemetryRefreshInterval) {
         context.coconutDataStore.edit { prefs ->
             prefs[Keys.REFRESH_INTERVAL] = interval.name
+        }
+    }
+
+    override suspend fun setCompanionReferenceTag(tag: String) {
+        val sanitized = tag.trim().take(64)
+        context.coconutDataStore.edit { prefs ->
+            if (sanitized.isEmpty()) {
+                prefs.remove(Keys.COMPANION_REFERENCE_TAG)
+            } else {
+                prefs[Keys.COMPANION_REFERENCE_TAG] = sanitized
+            }
         }
     }
 

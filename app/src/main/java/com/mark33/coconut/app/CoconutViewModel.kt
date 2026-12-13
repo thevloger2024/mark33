@@ -4,6 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.mark33.coconut.connection.CompanionConnectionState
+import com.mark33.coconut.connection.DebuggingAuditProvider
+import com.mark33.coconut.connection.DebuggingReadinessSnapshot
+import com.mark33.coconut.connection.PreferredScreenTransport
+import com.mark33.coconut.connection.ProtocolV1EnvelopeSigner
+import com.mark33.coconut.connection.ScreenCommandAction
+import com.mark33.coconut.connection.ScreenSessionState
+import com.mark33.coconut.connection.ScreenSessionStateMachine
+import com.mark33.coconut.connection.SignedScreenRequest
 import com.mark33.coconut.core.CapabilityItem
 import com.mark33.coconut.core.CapabilityRegistry
 import com.mark33.coconut.core.CoconutPreferences
@@ -41,6 +49,10 @@ data class CoconutUiState(
     val setupStatus: SetupStatus = SetupStatus.NotPaired,
     val connectionState: CompanionConnectionState = CompanionConnectionState.Disconnected(),
     val telemetry: DeviceTelemetrySnapshot = DeviceTelemetrySnapshot(),
+    val debuggingReadiness: DebuggingReadinessSnapshot = DebuggingReadinessSnapshot(),
+    val preferredScreenTransport: PreferredScreenTransport = PreferredScreenTransport.USB_ADB,
+    val screenSessionState: ScreenSessionState = ScreenSessionState.Idle(),
+    val lastSignedScreenRequest: SignedScreenRequest? = null,
     val capabilities: List<CapabilityItem> = emptyList(),
     val readinessChecks: List<ReadinessCheckItem> = emptyList(),
     val permissionAudit: List<PermissionAuditItem> = PermissionAuditRegistry.currentAudit(),
@@ -54,8 +66,11 @@ data class CoconutUiState(
 class CoconutViewModel(
     private val identityStore: DeviceIdentityStore,
     private val telemetryProvider: TelemetryProvider,
+    private val debuggingAuditProvider: DebuggingAuditProvider,
     private val preferencesRepository: PreferencesRepository,
     private val diagnostics: DiagnosticsRecorder,
+    private val protocolSigner: ProtocolV1EnvelopeSigner = ProtocolV1EnvelopeSigner(identityStore),
+    private val screenStateMachine: ScreenSessionStateMachine = ScreenSessionStateMachine(),
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val tickDelayMs: Long = 1_000L,
     private val nowUtcProvider: () -> String = { TimeFormatting.nowUtcIso() }
@@ -121,6 +136,7 @@ class CoconutViewModel(
                 )
             }
             refreshTelemetry(logEvent = false)
+            refreshDebuggingReadiness(logEvent = false)
         }
     }
 
@@ -323,6 +339,8 @@ class CoconutViewModel(
                             checkedAtUtc = revokedAt
                         ),
                         activeQrMatrix = null,
+                        lastSignedScreenRequest = null,
+                        screenSessionState = screenStateMachine.resetToIdle(),
                         isBusy = false
                     )
                 }
@@ -349,6 +367,7 @@ class CoconutViewModel(
         viewModelScope.launch {
             val ksAvailable = identityStore.isKeystoreAvailable()
             val snapshot = telemetryProvider.readSnapshot()
+            val debugAudit = debuggingAuditProvider.inspectReadiness()
             val checkedAt = nowUtcProvider()
             diagnostics.record(
                 severity = DiagnosticSeverity.INFO,
@@ -359,6 +378,7 @@ class CoconutViewModel(
                 it.copy(
                     keystoreAvailable = ksAvailable,
                     telemetry = snapshot,
+                    debuggingReadiness = debugAudit,
                     connectionState = CompanionConnectionState.Disconnected(
                         checkedAtUtc = checkedAt
                     ),
@@ -366,6 +386,115 @@ class CoconutViewModel(
                 )
             }
         }
+    }
+
+    fun refreshDebuggingReadiness(logEvent: Boolean = true) {
+        viewModelScope.launch {
+            try {
+                val audit = debuggingAuditProvider.inspectReadiness()
+                updateDerivedState { it.copy(debuggingReadiness = audit) }
+                if (logEvent) {
+                    diagnostics.record(
+                        severity = DiagnosticSeverity.INFO,
+                        component = "screen.audit",
+                        message = "Refreshed USB and Wireless Debugging readiness flags."
+                    )
+                }
+            } catch (e: Exception) {
+                diagnostics.record(
+                    severity = DiagnosticSeverity.WARNING,
+                    component = "screen.audit",
+                    message = "Debugging readiness check failed: ${e.javaClass.simpleName}",
+                    repairHint = "Inspect Developer Options manually in Android Settings."
+                )
+            }
+        }
+    }
+
+    fun selectPreferredScreenTransport(transport: PreferredScreenTransport) {
+        updateDerivedState { it.copy(preferredScreenTransport = transport) }
+        diagnostics.record(
+            severity = DiagnosticSeverity.INFO,
+            component = "screen.transport",
+            message = "Selected preferred screen transport: ${transport.displayLabel}."
+        )
+    }
+
+    fun signScreenCommand(action: ScreenCommandAction) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            try {
+                val identity = identityStore.loadExistingIdentity()
+                    ?: throw IllegalStateException("No AndroidKeyStore identity found. Complete Pairing Step 1 first.")
+                val signed = protocolSigner.signScreenCommand(
+                    identity = identity,
+                    action = action,
+                    preferredTransport = _uiState.value.preferredScreenTransport,
+                    referenceTag = preferences.value.companionReferenceTag
+                )
+                val nextSessionState = screenStateMachine.recordSignedLocalDispatchBlocked(
+                    signedRequest = signed
+                )
+                diagnostics.record(
+                    severity = DiagnosticSeverity.INFO,
+                    component = "screen.protocol",
+                    message = "Signed Protocol v1 ${action.messageType} (seq=#${signed.envelope.sequence}, verified=${signed.verifiedLocally}). Not dispatched: Windows companion disconnected.",
+                    repairHint = "Connect Windows MARK 33 Companion in Phase 2–3 to dispatch signed requests."
+                )
+                updateDerivedState {
+                    it.copy(
+                        lastSignedScreenRequest = signed,
+                        screenSessionState = nextSessionState,
+                        isBusy = false
+                    )
+                }
+            } catch (e: Exception) {
+                val err = diagnostics.toMark33Error(
+                    code = "SCREEN_SIGN_FAILED",
+                    component = "screen.protocol",
+                    userMessage = "Could not sign ${action.displayLabel} request.",
+                    diagnosticDetail = e.message ?: e.javaClass.simpleName,
+                    retryable = true,
+                    requiredAction = "Generate an AndroidKeyStore identity in Pairing and retry."
+                )
+                val failureState = screenStateMachine.onScrcpyEngineFailure(err, isPreviewOnly = false)
+                updateDerivedState {
+                    it.copy(
+                        screenSessionState = failureState,
+                        isBusy = false
+                    )
+                }
+            }
+        }
+    }
+
+    fun inspectScrcpyFailoverStep() {
+        val previewError = diagnostics.toMark33Error(
+            code = "SCRCPY_HOST_UNAVAILABLE",
+            component = "screen.failover.preview",
+            userMessage = "Preview: Windows scrcpy host process unavailable or ADB disconnected.",
+            diagnosticDetail = "Diagnostic failover step requested by owner (no live stream).",
+            retryable = true,
+            requiredAction = "After ${screenStateMachine.maxScrcpyRetries} retries, Coconut prompts for Android 14+ MediaProjection fallback consent."
+        )
+        val nextState = screenStateMachine.onScrcpyEngineFailure(previewError, isPreviewOnly = true)
+        updateDerivedState { it.copy(screenSessionState = nextState) }
+    }
+
+    fun inspectDegradedRecoveryPreview() {
+        diagnostics.record(
+            severity = DiagnosticSeverity.WARNING,
+            component = "screen.failover.preview",
+            message = "Preview: MediaProjection consent not granted; degraded ADB recovery mode selected.",
+            repairHint = "Degraded ADB recovery provides diagnostics only and is not low-latency mirroring."
+        )
+        val nextState = screenStateMachine.onMediaProjectionConsentDenied(isPreviewOnly = true)
+        updateDerivedState { it.copy(screenSessionState = nextState) }
+    }
+
+    fun resetScreenFailoverState() {
+        val idle = screenStateMachine.resetToIdle()
+        updateDerivedState { it.copy(screenSessionState = idle) }
     }
 
     fun clearDiagnosticsLog() {
@@ -391,6 +520,21 @@ class CoconutViewModel(
     fun setRefreshInterval(interval: TelemetryRefreshInterval) {
         viewModelScope.launch {
             preferencesRepository.setRefreshInterval(interval)
+        }
+    }
+
+    fun setCompanionReferenceTag(tag: String) {
+        viewModelScope.launch {
+            preferencesRepository.setCompanionReferenceTag(tag)
+            diagnostics.record(
+                severity = DiagnosticSeverity.INFO,
+                component = "settings.reference",
+                message = if (tag.trim().isEmpty()) {
+                    "Cleared optional local companion reference tag."
+                } else {
+                    "Saved optional local companion reference tag."
+                }
+            )
         }
     }
 
@@ -434,6 +578,7 @@ class CoconutViewModel(
     class Factory(
         private val identityStore: DeviceIdentityStore,
         private val telemetryProvider: TelemetryProvider,
+        private val debuggingAuditProvider: DebuggingAuditProvider,
         private val preferencesRepository: PreferencesRepository,
         private val diagnostics: DiagnosticsRecorder
     ) : ViewModelProvider.Factory {
@@ -442,6 +587,7 @@ class CoconutViewModel(
             return CoconutViewModel(
                 identityStore = identityStore,
                 telemetryProvider = telemetryProvider,
+                debuggingAuditProvider = debuggingAuditProvider,
                 preferencesRepository = preferencesRepository,
                 diagnostics = diagnostics
             ) as T

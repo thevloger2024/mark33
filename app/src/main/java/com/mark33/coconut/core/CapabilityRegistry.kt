@@ -76,10 +76,10 @@ object CapabilityRegistry {
             id = "cap_screen_mirror",
             domain = CapabilityDomain.SCREEN_MIRROR,
             title = "Phone Screen on Windows",
-            summary = "Request Windows companion to start/stop scrcpy over authorized ADB.",
-            state = ReadinessState.PLANNED,
-            phaseLabel = "Phase 2 · Planned",
-            detailNote = "scrcpy runs on Windows; Android sends authenticated OpenPhoneScreen / ClosePhoneScreen requests after pairing."
+            summary = "Phase 2 control plane ready (ADB audit, failover monitor, Protocol v1 signer); awaiting Windows companion.",
+            state = ReadinessState.ACTION_REQUIRED,
+            phaseLabel = "Phase 2 · Android Ready",
+            detailNote = "scrcpy runs on Windows over authorized ADB USB or Wireless Debugging. Open the Screen tab to verify debugging flags and sign OpenPhoneScreen / ClosePhoneScreen requests."
         )
 
         val remoteControlItem = RemoteControlContract.asCapabilityItem()

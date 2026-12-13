@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Cast
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Settings
@@ -56,6 +58,7 @@ import androidx.navigation.compose.rememberNavController
 import com.mark33.coconut.R
 import com.mark33.coconut.app.ui.SettingsScreen
 import com.mark33.coconut.app.ui.theme.CoconutTheme
+import com.mark33.coconut.connection.ScreenControlScreen
 import com.mark33.coconut.dashboard.DashboardScreen
 import com.mark33.coconut.diagnostics.DiagnosticsScreen
 import com.mark33.coconut.pairing.PairingScreen
@@ -65,6 +68,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data object DashboardRoute
+
+@Serializable
+data object ScreenControlRoute
 
 @Serializable
 data object PairingRoute
@@ -92,6 +98,14 @@ private val TOP_LEVEL_DESTINATIONS = listOf(
         selectedIcon = Icons.Filled.Dashboard,
         unselectedIcon = Icons.Outlined.Dashboard,
         testTag = "nav_dashboard"
+    ),
+    TopLevelDestination(
+        route = ScreenControlRoute,
+        routeClass = ScreenControlRoute::class,
+        labelRes = R.string.nav_screen,
+        selectedIcon = Icons.Filled.Cast,
+        unselectedIcon = Icons.Outlined.Cast,
+        testTag = "nav_screen"
     ),
     TopLevelDestination(
         route = PairingRoute,
@@ -255,6 +269,25 @@ fun CoconutApp(viewModel: CoconutViewModel) {
                                     }
                                 )
                             }
+                            composable<ScreenControlRoute> {
+                                ScreenControlScreen(
+                                    uiState = uiState,
+                                    onSelectTransport = { viewModel.selectPreferredScreenTransport(it) },
+                                    onRefreshDebuggingChecks = { viewModel.refreshDebuggingReadiness(logEvent = true) },
+                                    onSignScreenCommand = {
+                                        viewModel.signScreenCommand(it)
+                                        showMessage("Signed ${it.messageType} locally (Windows companion offline).")
+                                    },
+                                    onNavigateToPairing = { navigateTopLevel(PairingRoute) },
+                                    onInspectScrcpyFailover = { viewModel.inspectScrcpyFailoverStep() },
+                                    onInspectConsentDenied = { viewModel.inspectDegradedRecoveryPreview() },
+                                    onResetFailoverState = {
+                                        viewModel.resetScreenFailoverState()
+                                        showMessage("Screen failover preview reset to Idle.")
+                                    },
+                                    onShowMessage = ::showMessage
+                                )
+                            }
                             composable<PairingRoute> {
                                 PairingScreen(
                                     uiState = uiState,
@@ -285,6 +318,7 @@ fun CoconutApp(viewModel: CoconutViewModel) {
                                     preferences = preferences,
                                     onSelectTheme = { viewModel.setThemeMode(it) },
                                     onSelectRefreshInterval = { viewModel.setRefreshInterval(it) },
+                                    onSaveReferenceTag = { viewModel.setCompanionReferenceTag(it) },
                                     onResetPreferences = { viewModel.resetPreferences() },
                                     onShowMessage = ::showMessage
                                 )

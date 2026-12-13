@@ -4,11 +4,15 @@
     <string name="project_identity">MARK 33</string>
     <string name="app_subtitle">MARK 33 Android Companion</string>
     <string name="nav_dashboard">Home</string>
+    <string name="nav_screen">Screen</string>
     <string name="nav_pairing">Pairing</string>
     <string name="nav_diagnostics">Diagnostics</string>
     <string name="nav_settings">Settings</string>
     <string name="cd_companion_hero">Abstract dark telemetry wave linking phone and laptop nodes</string>
     <string name="cd_refresh_telemetry">Refresh device hardware telemetry</string>
+    <string name="cd_refresh_debugging">Refresh USB and Wireless Debugging checks</string>
+    <string name="cd_open_dev_options">Open Android Developer Options</string>
+    <string name="cd_copy_envelope">Copy signed Protocol v1 JSON envelope</string>
     <string name="cd_copy_fingerprint">Copy public key fingerprint</string>
     <string name="cd_copy_pairing_code">Copy pairing verification code</string>
     <string name="cd_pairing_qr">Pairing offer QR code</string>
