@@ -1,0 +1,358 @@
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+using Mark33.Windows.App.Services;
+
+namespace Mark33.Windows.Tests;
+
+internal static class Program
+{
+    private static async Task<int> Main(string[] args)
+    {
+        if (args.Length > 0 && args[0] == "--fake-core")
+        {
+            return await FakeCore.RunAsync(args.Skip(1).ToArray());
+        }
+
+        var failures = new List<string>();
+        await Run("multiple JSONL frames and buffered bytes", MultipleFramesAsync, failures);
+        await Run("CRLF and unterminated EOF frame", CrLfAndEofAsync, failures);
+        await Run("split UTF-8 sequence", SplitUtf8Async, failures);
+        await Run("invalid UTF-8 rejected", InvalidUtf8Async, failures);
+        await Run("oversized frame rejected before decode", OversizedFrameAsync, failures);
+        await Run("maximum frame accepted", MaximumFrameAsync, failures);
+        await Run("normal child start, correlation and shutdown", NormalProcessAsync, failures);
+        await Run("malformed child JSON fails startup promptly", MalformedProcessAsync, failures);
+        await Run("invalid child UTF-8 fails startup promptly", InvalidUtf8ProcessAsync, failures);
+        await Run("oversized child frame fails startup promptly", OversizedProcessAsync, failures);
+        await Run("child stderr is drained under pressure", StderrFloodAsync, failures);
+        await Run("request timeout does not poison next request", TimeoutRecoveryAsync, failures);
+        await Run("ignored shutdown is bounded and terminates child", ForcedShutdownAsync, failures);
+
+        Console.WriteLine();
+        Console.WriteLine($"MARK 33 W0.1 tests: {13 - failures.Count}/13 passed.");
+        foreach (var failure in failures)
+        {
+            Console.Error.WriteLine($"FAIL: {failure}");
+        }
+
+        return failures.Count == 0 ? 0 : 1;
+    }
+
+    private static async Task Run(
+        string name,
+        Func<Task> test,
+        List<string> failures)
+    {
+        try
+        {
+            await test();
+            Console.WriteLine($"PASS: {name}");
+        }
+        catch (Exception exception)
+        {
+            failures.Add($"{name}: {exception.GetType().Name}: {exception.Message}");
+        }
+    }
+
+    private static async Task MultipleFramesAsync()
+    {
+        await using var reader = new BoundedJsonLineReader(
+            new ChunkedReadStream(Encoding.UTF8.GetBytes("one\ntwo\n"), 2));
+        Assert(await reader.ReadLineAsync() == "one", "First line mismatch.");
+        Assert(await reader.ReadLineAsync() == "two", "Second line mismatch.");
+        Assert(await reader.ReadLineAsync() is null, "Expected EOF.");
+    }
+
+    private static async Task CrLfAndEofAsync()
+    {
+        await using var reader = new BoundedJsonLineReader(
+            new ChunkedReadStream(Encoding.UTF8.GetBytes("first\r\nlast"), 1));
+        Assert(await reader.ReadLineAsync() == "first", "CRLF was not normalized.");
+        Assert(await reader.ReadLineAsync() == "last", "Final unterminated line was lost.");
+        Assert(await reader.ReadLineAsync() is null, "Expected EOF after final line.");
+    }
+
+    private static async Task SplitUtf8Async()
+    {
+        await using var reader = new BoundedJsonLineReader(
+            new ChunkedReadStream(Encoding.UTF8.GetBytes("coconut-🌴\n"), 1));
+        Assert(await reader.ReadLineAsync() == "coconut-🌴", "Split multi-byte UTF-8 was corrupted.");
+    }
+
+    private static async Task InvalidUtf8Async()
+    {
+        await using var reader = new BoundedJsonLineReader(new MemoryStream([0xC3, 0x28, 0x0A]));
+        await AssertThrowsAsync<CoreProtocolException>(
+            async () => await reader.ReadLineAsync(),
+            "Invalid UTF-8 should fail.");
+    }
+
+    private static async Task OversizedFrameAsync()
+    {
+        var bytes = new byte[BoundedJsonLineReader.MaximumLineBytes + 1];
+        Array.Fill(bytes, (byte)'x');
+        await using var reader = new BoundedJsonLineReader(new ChunkedReadStream(bytes, 127));
+        await AssertThrowsAsync<CoreProtocolException>(
+            async () => await reader.ReadLineAsync(),
+            "Oversized input should fail while it is being read.");
+    }
+
+    private static async Task MaximumFrameAsync()
+    {
+        var bytes = new byte[BoundedJsonLineReader.MaximumLineBytes + 1];
+        Array.Fill(bytes, (byte)'a', 0, BoundedJsonLineReader.MaximumLineBytes);
+        bytes[^1] = (byte)'\n';
+        await using var reader = new BoundedJsonLineReader(new ChunkedReadStream(bytes, 997));
+        var line = await reader.ReadLineAsync();
+        Assert(line?.Length == BoundedJsonLineReader.MaximumLineBytes, "Maximum-sized frame was rejected.");
+    }
+
+    private static async Task NormalProcessAsync()
+    {
+        await using var client = CreateClient("normal");
+        var start = await client.StartAsync();
+        Assert(start.Started, $"Core failed to start: {start.Message}");
+
+        var tasks = new[]
+        {
+            client.SendCommandAsync("alpha", new { }, TimeSpan.FromSeconds(3)),
+            client.SendCommandAsync("beta", new { }, TimeSpan.FromSeconds(3))
+        };
+        var responses = await Task.WhenAll(tasks);
+        Assert(responses.All(response => response.Ok), "One of the concurrent requests failed.");
+        var commands = responses
+            .Select(response => response.Data!.Value.GetProperty("command").GetString())
+            .ToHashSet(StringComparer.Ordinal);
+        Assert(commands.SetEquals(["alpha", "beta"]), "Responses were not correlated to their requests.");
+
+        await client.StopAsync(TimeSpan.FromSeconds(2));
+        Assert(!client.IsRunning, "Core process remained running after graceful shutdown.");
+    }
+
+    private static async Task MalformedProcessAsync()
+    {
+        await using var client = CreateClient("malformed");
+        var result = await client.StartAsync();
+        Assert(!result.Started, "Malformed child output was accepted.");
+        Assert(!client.IsRunning, "Child was left running after malformed output.");
+    }
+
+    private static async Task InvalidUtf8ProcessAsync()
+    {
+        await using var client = CreateClient("invalid-utf8");
+        var result = await client.StartAsync();
+        Assert(!result.Started, "Invalid UTF-8 child output was accepted.");
+        Assert(!client.IsRunning, "Child was left running after invalid UTF-8.");
+    }
+
+    private static async Task OversizedProcessAsync()
+    {
+        await using var client = CreateClient("oversized");
+        var result = await client.StartAsync();
+        Assert(!result.Started, "Oversized child output was accepted.");
+        Assert(!client.IsRunning, "Child was left running after oversized output.");
+    }
+
+    private static async Task StderrFloodAsync()
+    {
+        await using var client = CreateClient("stderr-flood");
+        var result = await client.StartAsync();
+        Assert(result.Started, $"stderr flood blocked child startup: {result.Message}");
+        await client.StopAsync(TimeSpan.FromSeconds(2));
+    }
+
+    private static async Task TimeoutRecoveryAsync()
+    {
+        await using var client = CreateClient("normal");
+        var start = await client.StartAsync();
+        Assert(start.Started, start.Message);
+
+        await AssertThrowsAsync<TimeoutException>(
+            async () => await client.SendCommandAsync(
+                "hang",
+                new { },
+                TimeSpan.FromMilliseconds(150)),
+            "Timed-out request should throw TimeoutException.");
+
+        var response = await client.SendCommandAsync("after-timeout", new { }, TimeSpan.FromSeconds(2));
+        Assert(response.Ok, "A later request failed after a timeout.");
+        Assert(response.Data!.Value.GetProperty("command").GetString() == "after-timeout",
+            "The later response did not match its request.");
+    }
+
+    private static async Task ForcedShutdownAsync()
+    {
+        await using var client = CreateClient("ignore-shutdown");
+        var start = await client.StartAsync();
+        Assert(start.Started, start.Message);
+
+        var timer = Stopwatch.StartNew();
+        await client.StopAsync(TimeSpan.FromMilliseconds(200));
+        timer.Stop();
+
+        Assert(timer.Elapsed < TimeSpan.FromSeconds(6), "Forced shutdown exceeded its hard deadline.");
+        Assert(!client.IsRunning, "Child process survived forced shutdown.");
+    }
+
+    private static CoreEngineClient CreateClient(string mode)
+    {
+        var executable = Environment.ProcessPath
+            ?? throw new InvalidOperationException("The test apphost path is unavailable.");
+        return new CoreEngineClient(executable, ["--fake-core", mode]);
+    }
+
+    private static void Assert(bool condition, string message)
+    {
+        if (!condition)
+        {
+            throw new InvalidOperationException(message);
+        }
+    }
+
+    private static async Task AssertThrowsAsync<TException>(
+        Func<Task> action,
+        string message)
+        where TException : Exception
+    {
+        try
+        {
+            await action();
+        }
+        catch (TException)
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(message);
+    }
+
+    private sealed class ChunkedReadStream(byte[] bytes, int maximumChunkSize) : Stream
+    {
+        private int _position;
+
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var remaining = bytes.Length - _position;
+            var length = Math.Min(Math.Min(count, maximumChunkSize), remaining);
+            Array.Copy(bytes, _position, buffer, offset, length);
+            _position += length;
+            return length;
+        }
+
+        public override ValueTask<int> ReadAsync(
+            Memory<byte> buffer,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var remaining = bytes.Length - _position;
+            var length = Math.Min(Math.Min(buffer.Length, maximumChunkSize), remaining);
+            bytes.AsMemory(_position, length).CopyTo(buffer);
+            _position += length;
+            return ValueTask.FromResult(length);
+        }
+
+        public override void Flush() => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    private static class FakeCore
+    {
+        internal static async Task<int> RunAsync(string[] args)
+        {
+            var mode = args.FirstOrDefault() ?? "normal";
+            var input = new StreamReader(
+                Console.OpenStandardInput(),
+                new UTF8Encoding(false, true),
+                detectEncodingFromByteOrderMarks: false);
+            var output = Console.OpenStandardOutput();
+            var error = Console.OpenStandardError();
+
+            while (await input.ReadLineAsync() is { } line)
+            {
+                using var document = JsonDocument.Parse(line);
+                var root = document.RootElement;
+                var requestId = root.GetProperty("requestId").GetString() ?? string.Empty;
+                var command = root.GetProperty("command").GetString() ?? string.Empty;
+
+                if (command == "health" && mode == "malformed")
+                {
+                    await output.WriteAsync(Encoding.UTF8.GetBytes("{not-json}\n"));
+                    await output.FlushAsync();
+                    return 11;
+                }
+
+                if (command == "health" && mode == "invalid-utf8")
+                {
+                    await output.WriteAsync(new byte[] { 0xFF, 0x0A });
+                    await output.FlushAsync();
+                    return 12;
+                }
+
+                if (command == "health" && mode == "oversized")
+                {
+                    var oversized = new byte[BoundedJsonLineReader.MaximumLineBytes + 1];
+                    Array.Fill(oversized, (byte)'x');
+                    await output.WriteAsync(oversized);
+                    await output.WriteAsync(new byte[] { 0x0A });
+                    await output.FlushAsync();
+                    return 13;
+                }
+
+                if (command == "health" && mode == "stderr-flood")
+                {
+                    var flood = new byte[1024 * 1024];
+                    Array.Fill(flood, (byte)'e');
+                    await error.WriteAsync(flood);
+                    await error.FlushAsync();
+                }
+
+                if (command == "health" && mode == "exit")
+                {
+                    return 14;
+                }
+
+                if (command == "hang")
+                {
+                    continue;
+                }
+
+                if (command == "shutdown" && mode == "ignore-shutdown")
+                {
+                    await Task.Delay(Timeout.InfiniteTimeSpan);
+                    return 0;
+                }
+
+                var response = JsonSerializer.SerializeToUtf8Bytes(new
+                {
+                    requestId,
+                    ok = true,
+                    data = new { command }
+                });
+                await output.WriteAsync(response);
+                await output.WriteAsync(new byte[] { 0x0A });
+                await output.FlushAsync();
+
+                if (command == "shutdown")
+                {
+                    return 0;
+                }
+            }
+
+            return 0;
+        }
+    }
+}
