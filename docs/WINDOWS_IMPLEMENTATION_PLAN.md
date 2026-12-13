@@ -608,3 +608,14 @@ All W1+ work is gated on W0 verification and coordinated protocol design. This p
 - This is not evidence of a source compile/test failure. Hosted runner allocation/dispatch cause remains **UNCONFIRMED**.
 - W0 remains **source implemented; verification pending**. All 23 regression scenarios and the full Windows x64 gate remain **NOT RUN**.
 - Do not claim the Windows application is complete or prepare a release installer until the existing workflow executes real steps and all required gates pass.
+
+## 9. W0 PR #34 static-audit correction — scoped implementation plan
+
+- Base: `main` commit `b696de479c4c4d390fdb49fdb24612eb067da47a`; implementation branch `agent/chatgpt/w0-pr34-test-fix-latest`.
+- Static review of the merged `windows/tests/Mark33.Windows.Tests/Program.cs` found the new `ExitNotificationHandlerFailureAsync` test starts an unnecessary `ProcessExited` lambda and then declares the counter / subscribes a second handler inside it. The notification counter is therefore in the wrong scope and the intended single event-handler regression is structurally malformed.
+- The test runner also prints a stale `22/22` summary before the correct `23/23` summary although 23 scenarios are registered.
+- Planned source correction: declare the notification counter before a single `ProcessExited` subscription, preserve the existing throwing-handler assertions, and remove only the obsolete `22/22` summary line.
+- Exact files: `windows/tests/Mark33.Windows.Tests/Program.cs`, this plan, and `docs/AI_CHANGELOG.md` (append-only).
+- No production Windows runtime logic, Android/Coconut files, shared protocol, authentication, Firebase, signing material, dependencies, CI workflow/settings or deployments will change.
+- Verification target: inspect the resulting method and test registration/summary statically. .NET/Rust build and all 23 scenarios remain NOT RUN unless a runner provides step/log evidence. Main run #65 and its retry attempt 2 returned runner ID 0, empty steps and no logs; W0 remains unverified.
+- Rollback: revert only this isolated test-harness correction; preserve the already-merged W0 implementation and the last known-good APK/Windows state.
