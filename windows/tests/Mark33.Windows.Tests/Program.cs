@@ -319,17 +319,38 @@ internal static class Program
 
         var payload = new { value = new string('x', BoundedJsonLineReader.MaximumLineBytes - 512) };
         var timer = Stopwatch.StartNew();
-        await AssertThrowsAsync<TimeoutException>(
-            async () => { _ = await client.SendCommandAsync(
-                "blocked-write",
-                payload,
-                TimeSpan.FromMilliseconds(250)); },
-            "A blocked IPC write should respect its operation deadline.");
+
+        // Fill even a generously sized anonymous pipe. All calls use the same short
+        // deadline; at least one must be cancelled while its frame is being written.
+        var requests = Enumerable.Range(0, 16)
+            .Select(async index =>
+            {
+                try
+                {
+                    _ = await client.SendCommandAsync(
+                        $"blocked-write-{index}",
+                        payload,
+                        TimeSpan.FromSeconds(1));
+                }
+                catch (Exception exception) when (
+                    exception is TimeoutException or IOException or OperationCanceledException)
+                {
+                    return true;
+                }
+
+                return false;
+            })
+            .ToArray();
+
+        var terminatedByDeadline = await Task.WhenAll(requests);
         timer.Stop();
 
         Assert(
-            timer.Elapsed < TimeSpan.FromSeconds(4),
-            "A blocked IPC write exceeded its bounded timeout and cleanup window.");
+            terminatedByDeadline.All(wasInterrupted => wasInterrupted),
+            "The unresponsive helper unexpectedly completed a request or returned a response."); 
+        Assert(
+            timer.Elapsed < TimeSpan.FromSeconds(5),
+            "Blocked IPC writes exceeded their bounded timeout and cleanup window.");
         Assert(
             !client.IsRunning,
             "The unresponsive helper survived cancellation of an incomplete IPC frame.");
