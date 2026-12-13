@@ -649,3 +649,19 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Verification: static source/test/plan read-back only. Rust formatting/tests/Clippy/Release, .NET build, all 23 runtime scenarios and ASUS smoke remain **NOT RUN**. The agent container has no `rustc`, `cargo`, `dotnet` or `pwsh`.
 - Scope: no Android/Coconut source or APK, shared protocol, Firebase/Auth/login, signing, dependencies, production deployment or release artifact changed. Main remains on `d2b244921d48c6770f69bc0bec31f795739f0c5b`; PR #43 remains open and unmerged.
 - Follow-up gate: obtain the run-summary annotation from the owner GitHub UI or run `windows/scripts/verify.ps1` on the ASUS Windows host; do not mark W0 passed until actual commands and all 23 scenarios execute successfully.
+
+
+## 2026-12-14 — approx. 00:35 IST — ChatGPT (GPT-6) — W0 PR #43 merge and main run #78 status correction
+
+- Request: continue MARK 33 using the latest merged repository state; keep all existing workflows and Coconut artifacts safe.
+- Baseline: main commit `a5e4debb714d867cebbbb3aea9e7aed114173fa4` (merge commit for PR #43); documentation sync branch `agent/chatgpt/w0-main-run78-status-sync`.
+- Merge verification: PR #42 merged at `d2b244921d48c6770f69bc0bec31f795739f0c5b` (README scenario-count correction); PR #43 merged at `a5e4debb714d867cebbbb3aea9e7aed114173fa4` (Windows per-subscriber process-exit event isolation and regression assertion).
+- Latest CI evidence: main push run #78 (`49150638741`) failed before runner allocation. Jobs `151196485267` (Windows x64) and `151196485562` (Rust tests + Windows-targeted .NET compile) both report `runner_id=0`, empty `steps` and no job logs. PR/branch runs #75 (`49147180081`), #76 (`49147201653`) and #77 (`49147377126`) exhibit the same pre-runner failure. No build/test command is evidenced as having started.
+- Check-run metadata for each run #78 job reports one annotation, but the annotation endpoint is not accessible via the connected GitHub interface. The exact runner/dispatch/billing/policy cause remains **UNCONFIRMED**. No Actions billing/payment/budget, runner, repository visibility, branch protection or workflow settings were changed.
+- Current static baseline: the Windows test runner has 23 registered scenarios; the throwing-subscriber scenario now asserts both the throwing subscriber and the later observer are invoked exactly once. Static read-back is not runtime test proof.
+- Files updated in this documentation batch: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (current W0 status and section 13), `docs/PROJECT_PLAN.md` (current project status and run #78 checkpoint), `README.md` (current status), and this append-only `docs/AI_CHANGELOG.md`.
+- Historical correction: the previous log section said PR #43 was still open/unmerged and main remained at `d2b244...`; that was true at that section's timestamp but became superseded when PR #43 merged at 19:02:43Z on 2026-12-13. This appended entry records the updated state; no historical entry was removed or rewritten.
+- Builds/tests: static repository and GitHub metadata read-back **PASS**. Rust fmt/tests/Clippy/Release, .NET Release build, all 23 fake-core/WPF scenarios, PowerShell verification and ASUS smoke **NOT RUN**. The current agent container has no `rustc`, `cargo`, `dotnet` or `pwsh`.
+- Scope: docs-only in this batch. No Android/Coconut source or APK, Windows source/test, shared protocol, auth/Firebase/login, signing, dependencies, workflow YAML/settings, paid budgets, deployment, installer or production release changed.
+- Next gate: run `windows/scripts/verify.ps1` on the ASUS Windows x64 host and retain full console output. Do not begin W1 ADB/device transport or release until all W0 checks and ASUS smoke pass.
+- Ownership check: PASS — only current project plans, README and canonical append-only changelog were updated. Main remains unchanged by this documentation batch.
