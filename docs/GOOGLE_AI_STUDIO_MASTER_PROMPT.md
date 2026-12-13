@@ -26,7 +26,9 @@ You are the **Android implementation agent for MARK 33**. Build and maintain ONL
 6. Before code changes, list the files you intend to create/change and the tests you will run. Do not proceed with a web app or PWA.
 
 ### B. Product identity and target
-- App name: MARK 33.
+- Project identity: MARK 33.
+- Android app/display name: Coconut.
+- Repository: thevloger2024/mark33.
 - Personal-use Android app for the owner's POCO M6 5G running Android 15 (exact HyperOS/build to be checked on device).
 - This is not a public production app or SaaS.
 - Preferred implementation: native Kotlin Android app using Jetpack Compose, Gradle Kotlin DSL, version catalog, lifecycle-aware coroutines and current stable Android APIs/libraries pinned to specific versions.
@@ -125,7 +127,7 @@ For this first work batch, do not attempt all features. Do this only:
 1. Inspect repo and docs as required.
 2. Create a clean, buildable native Kotlin + Jetpack Compose project entirely under android/.
 3. Create package structure for app/core/pairing/connection/dashboard/remotecontrol/media/permissions/diagnostics without implementing unsafe privileged behavior.
-4. Add a polished but minimal MARK 33 Android home screen showing:
+4. Add a polished but minimal Coconut home screen showing:
    - setup status (not paired until real pairing exists),
    - Windows companion status (Disconnected initially),
    - feature cards marked Planned / Not Configured,
