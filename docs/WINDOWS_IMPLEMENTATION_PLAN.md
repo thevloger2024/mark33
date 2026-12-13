@@ -530,3 +530,12 @@ Give the owner a simple way to copy a bounded, shareable Windows-core support su
 - PR #25 workflow run #52 (`49138129289`) ended in failure before either job ran a step. The Ubuntu source-check job (`151156544591`) and Windows x64 job (`151156544871`) both reported `runner_id=0`, an empty runner name and no step records.
 - No compiler, formatter, unit test, Clippy, WPF smoke test or packaging command is evidenced as having executed. The hosted runner/dispatch cause remains **UNCONFIRMED**; this is not evidence of a source-code build failure.
 - PR #25 remains Draft. The 22-scenario suite and all W0 Windows x64 quality gates remain **NOT RUN**.
+## Latest merged W0 checkpoint — PR #25 / PR #28 / main run #57 — 2026-12-13
+
+- PR #25 (safe diagnostics summary/copy and redaction-bound regression coverage) merged into main at b4c1d083233debb898da8f67c8f122ff682118a1. This supersedes the earlier checkpoint above that described PR #25 as Draft.
+- PR #28 (process-exit subscriber exception containment) merged into main at c097ae8a46f9d5af02148eefe4e26139d7336ae3.
+- The current main Windows fake-core/WPF regression harness contains **23 scenarios**. The added scenario checks that a throwing ProcessExited notification subscriber is contained and does not crash the process or suppress pending-request failure handling.
+- The dashboard Copy safe summary report remains bounded and excludes raw logs, raw exception text, machine/user names, filesystem paths, phone data and secrets.
+- Main push Actions run #57 (49140639935) failed in both jobs. Both job records have steps: null and logs_url: null; no formatter, compiler, test or packaging command is evidenced as having executed.
+- W0 remains **source implemented; verification pending**. Hosted runner/dispatch cause remains **UNCONFIRMED**. Rust fmt/test/Clippy/Release, .NET/WPF Release build, all 23 scenarios and ASUS laptop smoke tests remain **NOT RUN**.
+- No Android/Coconut source, shared protocol, Firebase, authentication, signing material, dependencies, ADB/scrcpy integration, pairing, LAN listener or release configuration changed in PRs #25/#28.
