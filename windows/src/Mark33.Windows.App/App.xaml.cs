@@ -22,8 +22,12 @@ public partial class App : Application
         DispatcherUnhandledExceptionEventArgs e)
     {
         DiagnosticLog.RecordException(e.Exception, "Dispatcher");
-        e.Handled = true;
+        if (e.Exception is OutOfMemoryException or AccessViolationException)
+        {
+            return;
+        }
 
+        e.Handled = true;
         if (Interlocked.Exchange(ref _dispatcherErrorDialogVisible, 1) == 0)
         {
             try
@@ -33,6 +37,10 @@ public partial class App : Application
                     "MARK 33 Companion",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
+            }
+            catch (Exception dialogException)
+            {
+                DiagnosticLog.RecordException(dialogException, "ExceptionDialog");
             }
             finally
             {
