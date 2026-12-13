@@ -439,3 +439,15 @@ Next gates:
 - Next action: inspect `C:\Program Files\dotnet\dotnet.exe`; invoke that executable directly with `--list-sdks`; verify it lists SDK `10.0.405`; prepend its directory to the current PowerShell process PATH; from the repository `windows` directory, confirm `dotnet --version` resolves to .NET 10 under `windows/global.json`; then rerun the root `windows/scripts/verify.ps1`.
 - Avoid reinstalling the SDK or changing `windows/global.json` unless the expected executable or SDK is genuinely absent. Do not change system-wide PATH manually if a new PowerShell process already inherits the installer-updated PATH.
 - Result: WinGet SDK install report PASS; current PowerShell dotnet command discovery FAIL; actual SDK executable and .NET 10 CLI version NOT YET VERIFIED; application build/tests NOT RUN.
+
+### 7.19 W0 local-core diagnostics action — source proposal
+
+- Owner request: continue useful Windows application work without asking the owner to install more build tools at this point. The owner explicitly asked to defer the Visual Studio C++ Build Tools installation and requested that Windows app development continue.
+- Scope remains W0. No W1 ADB, scrcpy, USB discovery, pairing, LAN listener or remote-control functionality is introduced.
+- Dashboard change on `agent/chatgpt/w0-core-diagnostics-ui`: the Diagnostics quick action becomes a real refresh button. It requests the existing allowlisted Rust `diagnostics` command with a 3-second deadline and displays only the current core fields: connection, pairing, screen-engine configuration and active child-process count.
+- The button stays disabled until the Rust core health check reports ready. It is disabled while a refresh is in progress and after shutdown begins. Errors are logged through the existing redacted diagnostic logger and shown as a user-facing status; no raw stderr or request payload is exposed.
+- The existing WPF lifecycle smoke-test path is extended to assert that the fake/real core diagnostics snapshot reports disconnected and not paired before tray lifecycle checks.
+- Documentation and source changes do not change `docs/SHARED_PROTOCOL.md`, Android/Coconut sources, dependencies, Firebase, login/auth or signing material.
+- Owner laptop evidence from 2026-12-13: `cargo fmt --all -- --check` **PASS**. `cargo test --all-targets` stopped with exit code 101 while compiling Rust dependencies because `link.exe` was not found. This is a missing MSVC linker prerequisite; the Rust unit tests did not execute. Clippy, Rust Release build, .NET restore/build, 20 WPF regression scenarios and ASUS UI testing are **NOT RUN**. The owner requested that further build-tool installation be paused for now.
+- Result: diagnostics UI source proposal only; build/runtime verification is **NOT RUN**. W0 remains source implemented, verification pending. No EXE/installer release is claimed.
+- Next gate: continue only W0-safe UI/diagnostic work while preserving the current protocol and truthful disconnected status. Before marking W0 verified or making W1/device-control work release-bound, all required Windows build/tests and ASUS smoke checks must pass.
