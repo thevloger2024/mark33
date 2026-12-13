@@ -618,3 +618,14 @@ All W1+ work is gated on W0 verification and coordinated protocol design. This p
 - This is not evidence of a source compile/test failure. Hosted runner allocation/dispatch cause remains **UNCONFIRMED**.
 - W0 remains **source implemented; verification pending**. All 23 regression scenarios and the full Windows x64 gate remain **NOT RUN**.
 - Do not claim the Windows application is complete or prepare a release installer until the existing workflow executes real steps and all required gates pass.
+
+## 10. W0 PR #34 static-audit correction — scoped implementation plan
+
+- Base: `main` commit `f8911c72d74b61d8dc0a9d2af0e0e37f5c0aa9c2`; implementation branch `agent/chatgpt/w0-pr34-test-fix-latest-main`.
+- Static review of the merged `windows/tests/Mark33.Windows.Tests/Program.cs` found the new `ExitNotificationHandlerFailureAsync` test starts an unnecessary `ProcessExited` lambda before declaring its counter and registering the intended handler. This leaves the event-handler regression test structurally malformed.
+- The runner also contains an obsolete `22/22` summary immediately before the correct `23/23` summary even though 23 scenarios are registered.
+- Planned correction: declare the notification counter at method scope before one `ProcessExited` subscription; preserve the throwing-handler assertions; remove only the stale `22/22` summary line.
+- Exact files: `windows/tests/Mark33.Windows.Tests/Program.cs`, this plan and `docs/AI_CHANGELOG.md` (append-only).
+- Verification: static read-back only. .NET/Rust builds, all 23 scenarios, PowerShell verification and ASUS smoke tests remain NOT RUN. Main run #65 and PR runs #68/#69 returned runner ID 0, empty steps and no logs; no source test output is available. Root cause remains unconfirmed.
+- Do not change Android/Coconut source, APK, shared protocol, Windows runtime code, authentication, Firebase, signing material, dependencies, Actions workflow/settings, Class Hub or production deployments.
+- Rollback: revert only this isolated test-harness patch; preserve the current main branch and known-good APK/Windows state.
