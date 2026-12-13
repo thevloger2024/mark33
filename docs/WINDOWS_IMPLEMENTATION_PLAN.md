@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status:** Windows W0 diagnostics/capabilities, local core retry and unexpected process-exit recovery are merged through PRs #19–#21, #23 and #24. Main contains 21 regression scenarios. The current branch adds a safe copyable diagnostics summary and its 22nd regression scenario. Full W0 gates remain unverified: GitHub-hosted Actions jobs continue to fail before runner steps/logs, and owner-reported Cargo tests previously stopped before execution because MSVC `link.exe` was missing. Clippy, Rust Release, .NET Release build and ASUS target-laptop testing remain NOT RUN. `windows/core/Cargo.lock` is absent. No EXE/installer is verified or released.
+**Status:** Windows W0 recovery, safe diagnostics summary and 23 regression scenarios are merged through PRs #19–#21, #23–#25 and #28. W0 verification remains pending: main push run #57 failed before runner allocation (both jobs reported runner_id 0, empty runner names and no steps/logs). GitHub Status reported All Systems Operational on 2026-12-13; this does not identify or rule out an account-specific allocation issue. Owner-reported Cargo tests still stop before execution because MSVC `link.exe` is missing. Rust Clippy/Release, .NET Release build, all 23 scenarios and ASUS target-laptop testing remain NOT RUN. `windows/core/Cargo.lock` is absent. No EXE/installer is verified or released.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -303,10 +303,10 @@ This status separates code presence from runtime verification. A source file or 
 | W0-A — toolchain and reproducibility | Rust 1.100.0 pin, Windows-scoped .NET 10 `global.json`, fail-fast PowerShell verification and Windows/Linux CI jobs are present. | `windows/core/Cargo.lock` is absent. First Cargo dependency resolution and all locked checks remain NOT RUN. |
 | W0-B — Rust IPC framing | 64 KiB bounded JSONL reader, UTF-8 handling, LF/CRLF/EOF handling and request validation are implemented. | Rust formatting, tests, Clippy and Release build have not passed in an available run after the formatting correction. |
 | W0-C — Rust core behavior | Allowlisted health/capabilities/diagnostics/shutdown, EOF exit and stderr error reporting are implemented. | Rust unit tests and actual helper startup/health/shutdown smoke checks remain NOT RUN. |
-| W0-D — WPF process supervisor | Bounded request/response frames, request correlation, cancellation, child-exit handling, stderr drain, process-tree shutdown and deadline-aware outbound writes are implemented on `main`; main has 20 regression scenarios, with scenario 21 proposed on draft PR #24. | .NET Release build and the 21-scenario PR #24 suite remain NOT RUN. |
+| W0-D — WPF process supervisor | Bounded request/response frames, request correlation, cancellation, child-exit handling, stderr drain, process-tree shutdown and deadline-aware outbound writes are implemented on `main`; `main` has 23 regression scenarios after PR #28. | .NET Release build and all 23 fake-core/WPF scenarios remain NOT RUN. |
 | W0-E — desktop lifecycle and tray | Global exception hooks, startup/shutdown handling, minimize/close-to-tray and deterministic tray/menu disposal are implemented. | Automated WPF launch/minimize/restore/tray/exit smoke test and ASUS target-laptop smoke test remain NOT RUN. |
 | W0-F — diagnostics and truthful UI | Bounded redacted local fault log is implemented; dashboard reports Phone Not Paired / Not Configured without a trusted session. | Verify WPF build and inspect real UI behavior on the ASUS laptop. |
-| W0-G — automated verification | Single fail-fast PowerShell gate and GitHub Actions workflow are present; draft PR #24 carries the 21-scenario suite while `main` still has 20. | PR #24 run #49 and its failed-jobs rerun both ended without recorded steps or job logs; no successful full verification is recorded. |
+| W0-G — automated verification | Single fail-fast PowerShell gate and active GitHub Actions workflow are present; `main` has 23 scenarios. | Main push run #57 (`49140639935`) ended after ~3 seconds with both jobs reporting runner_id 0, blank runner names, empty steps and null logs; no source command ran. Cause remains UNCONFIRMED. |
 | W0-H — audit trail | Windows README, implementation plan and append-only AI changelog are maintained. | Continue recording actual CI/test outcomes and residual risks. |
 
 **Overall W0 state:** all current W0 source changes, including deadline-aware outbound IPC writes, are merged to `main`; **verification remains pending** because the latest hosted workflow attempts did not produce usable step records/logs and this execution environment has no local build toolchains. The exact hosted-runner/dispatch cause is unconfirmed. No installer, EXE release or phone-control functionality is claimed by W0.
@@ -341,7 +341,7 @@ Earlier assigned Windows run `49117826510` did execute setup and reached `cargo 
 Next gates:
 1. Resolve hosted-runner availability or provide an accessible Windows x64 runner.
 2. Require the Ubuntu job to pass Rust tests/Clippy and Windows-targeted .NET compile.
-3. Require the Windows job to pass the full 21-scenario regression runner, including the WPF tray smoke test.
+3. Require the Windows job to pass the full 23-scenario regression runner, including the WPF tray smoke test.
 4. Run the same verification on the owner's ASUS Windows x64 machine and record the exact PASS/FAIL results.
 5. Only then continue the W1 ADB adapter and later pairing/screen-control phases as release-bound features; do not describe W0 as complete merely because source files exist.
 
@@ -530,3 +530,15 @@ Give the owner a simple way to copy a bounded, shareable Windows-core support su
 - PR #25 workflow run #52 (`49138129289`) ended in failure before either job ran a step. The Ubuntu source-check job (`151156544591`) and Windows x64 job (`151156544871`) both reported `runner_id=0`, an empty runner name and no step records.
 - No compiler, formatter, unit test, Clippy, WPF smoke test or packaging command is evidenced as having executed. The hosted runner/dispatch cause remains **UNCONFIRMED**; this is not evidence of a source-code build failure.
 - PR #25 remains Draft. The 22-scenario suite and all W0 Windows x64 quality gates remain **NOT RUN**.
+
+
+## W0 CI runner-allocation audit — main run #57 — 2026-12-13
+
+- Workflow: `.github/workflows/windows-w0.yml` is present and GitHub reports it as **active**. It defines two GitHub-hosted jobs: `ubuntu-latest` and `windows-2022`; the workflow file and repository Actions settings were not changed in this audit.
+- Main push run #57: `49140639935`, triggered by merge commit `c097ae8a46f9d5af02148eefe4e26139d7336ae3` at 17:28:29 UTC (22:58:29 Asia/Kolkata).
+- Windows x64 job `151164511508` and Ubuntu job `151164511959` both started and completed within about three seconds, but each reports `runner_id=0`, an empty `runner_name`, `steps=[]` and `logs_url=null`.
+- No checkout, toolchain setup, formatter, compiler, unit test, PowerShell gate, WPF smoke test or packaging command is evidenced as having executed. This is **not** a source-code build/test failure.
+- Public service check: GitHub Status at `https://www.githubstatus.com/?date=now` reported **All Systems Operational**, Actions **Operational**, and no incidents reported for December 13, 2026. This public status snapshot does not reveal private repository/account-specific quotas or runner-allocation policy, and cannot by itself identify the cause.
+- Root cause remains **UNCONFIRMED**. Do not attribute the failures to billing, repository settings, workflow YAML or source compilation without supporting evidence. Do not change GitHub Actions settings, add a self-hosted runner or install more tools as an unapproved workaround.
+- Current source state: PR #28 has merged the throwing-`ProcessExited`-subscriber containment regression; main contains 23 scenarios. Rust tests/Clippy/Release, .NET Release build, all 23 scenarios and ASUS smoke remain **NOT RUN**.
+- Next gate: obtain account/repository-specific runner availability evidence or GitHub Support guidance, then run the existing workflow unchanged and require real step/log records before interpreting build/test results.
