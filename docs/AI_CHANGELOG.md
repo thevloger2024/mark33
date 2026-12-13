@@ -392,3 +392,16 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Dependencies/services: none added. No Android/Coconut source, `shared/**`, Firebase, login/auth, signing material, secrets or GitHub settings changed. The W0 scope is preserved; no ADB, scrcpy, pairing, LAN listener or remote-control code was added.
 - Remaining risks: XAML/C# compilation and diagnostics-command UI behavior must be verified on Windows x64. W0 remains **verification pending**; W1 ADB/scrcpy and release-bound device control remain blocked by the documented prerequisite gates. No EXE/installer is built or released.
 - Ownership review: intended changes are limited to ChatGPT-owned `windows/**` plus the documentation maintainer's `docs/**`; Android workspace and shared protocol remain untouched.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — Windows companion delivery forecast
+
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human request: owner asked to continue quickly and provide the total estimated time to create the Windows companion.
+- Planning action: inspected the current Master Blueprint, Architecture, Quality Gates, Windows Implementation Plan, Project Plan and current Windows W0 source status. Added an effort forecast to `docs/WINDOWS_IMPLEMENTATION_PLAN.md` and `docs/PROJECT_PLAN.md`.
+- Forecast: 37–62 focused engineering days (approximately 8–13 full-time work weeks) for the full Windows feature scope. A narrower authorized USB phone-screen milestone is estimated at 2–3 weeks after W0 passes; a secure paired screen/control milestone at 4–6 weeks after W0 passes. These are planning estimates, not guaranteed dates.
+- Critical path: owner-provided `cargo fmt --all -- --check` **PASS**. The subsequent `cargo test --all-targets` stopped with exit code 101 while compiling dependencies because MSVC `link.exe` was unavailable; unit tests did not execute. Owner asked to defer more tool installation. W0 remains verification pending and release-bound W1 remains gated.
+- Tests/commands: documentation and repository source review only in this environment; no Windows build or test executed by ChatGPT. No test pass claimed for the W0 diagnostics UI proposal.
+- Files changed in this batch: `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/PROJECT_PLAN.md`, and this append-only changelog entry. No Windows source changed in this schedule-only batch.
+- Safety/ownership: no Android/Coconut source, `shared/**`, Firebase, login/auth, signing material, package dependencies or GitHub settings changed.
