@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status:** Windows W0 dashboard diagnostics/capabilities and local core retry are merged through PRs #19–#21; main commit `a0dc9bb6991ff9cad7334179fd9a116cfbdee22f`. The 21-scenario suite source now includes unexpected process-exit notification, WPF restart and tray lifecycle coverage. Full W0 gates remain unverified: latest main Actions run #43 failed with null steps/log URLs, and owner-reported Cargo tests stop before execution because MSVC `link.exe` is missing. Clippy, Rust Release, .NET Release build and ASUS target-laptop testing remain NOT RUN. `windows/core/Cargo.lock` is absent. No EXE/installer is verified or released.
+**Status:** Windows W0 diagnostics/capabilities, local core retry and unexpected process-exit dashboard recovery are merged through PRs #19–#21 and #23 (PR #23 merge commit `a976761e6471195b66f12bcc6f3d8a97435a666d`). The main regression suite has 20 scenarios; the current draft branch proposes the 21st scenario for unexpected helper-exit notification and pending-request failure. Full W0 gates remain unverified: hosted Actions jobs have failed without runner steps/logs, and owner-reported Cargo tests stop before execution because MSVC `link.exe` is missing. Clippy, Rust Release, .NET Release build and ASUS target-laptop testing remain NOT RUN. `windows/core/Cargo.lock` is absent. No EXE/installer is verified or released.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
