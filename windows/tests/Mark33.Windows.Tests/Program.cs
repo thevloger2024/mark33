@@ -66,7 +66,7 @@ internal static class Program
 
     private static async Task CrLfAndEofAsync()
     {
-        await using var reader = new BoundedJsonLineReader(
+        var reader = new BoundedJsonLineReader(
             new ChunkedReadStream(Encoding.UTF8.GetBytes("first\r\nlast"), 1));
         Assert(await reader.ReadLineAsync() == "first", "CRLF was not normalized.");
         Assert(await reader.ReadLineAsync() == "last", "Final unterminated line was lost.");
@@ -75,7 +75,7 @@ internal static class Program
 
     private static async Task SplitUtf8Async()
     {
-        await using var reader = new BoundedJsonLineReader(
+        var reader = new BoundedJsonLineReader(
             new ChunkedReadStream(Encoding.UTF8.GetBytes("coconut-🌴\n"), 1));
         Assert(await reader.ReadLineAsync() == "coconut-🌴", "Split multi-byte UTF-8 was corrupted.");
     }
@@ -93,7 +93,7 @@ internal static class Program
     {
         var bytes = new byte[BoundedJsonLineReader.MaximumLineBytes + 1];
         Array.Fill(bytes, (byte)'x');
-        await using var reader = new BoundedJsonLineReader(new ChunkedReadStream(bytes, 127));
+        var reader = new BoundedJsonLineReader(new ChunkedReadStream(bytes, 127));
         await AssertThrowsAsync<CoreProtocolException>(
             async () => await reader.ReadLineAsync(),
             "Oversized input should fail while it is being read.");
@@ -104,7 +104,7 @@ internal static class Program
         var bytes = new byte[BoundedJsonLineReader.MaximumLineBytes + 1];
         Array.Fill(bytes, (byte)'a', 0, BoundedJsonLineReader.MaximumLineBytes);
         bytes[^1] = (byte)'\n';
-        await using var reader = new BoundedJsonLineReader(new ChunkedReadStream(bytes, 997));
+        var reader = new BoundedJsonLineReader(new ChunkedReadStream(bytes, 997));
         var line = await reader.ReadLineAsync();
         Assert(line?.Length == BoundedJsonLineReader.MaximumLineBytes, "Maximum-sized frame was rejected.");
     }
