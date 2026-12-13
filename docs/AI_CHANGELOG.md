@@ -241,3 +241,17 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Results: WPF smoke-test mode and runner scenario are implemented in the branch; no pass result is claimed. ASUS hardware/desktop validation remains separate.
 - Risks, known limitations and follow-up: GitHub Actions Windows runner must execute the actual WPF GUI and notify icon lifecycle. If the hosted environment cannot expose the tray, keep that gate explicit and run it on the owner's ASUS laptop; do not weaken the test into a false pass.
 - Ownership check: PASS — all implementation files are under windows/** and documentation changes under docs/**. Android workspace, shared/**, Firebase and root Gradle cache untouched.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — Rust formatting gate correction from Windows CI
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner ordered W0 implementation to proceed immediately, one step at a time.
+- Task and reason: Fix the first actual gate failure after .NET SDK selection was corrected.
+- CI evidence: Windows run 49117826510 reached `cargo fmt --all -- --check` and failed on rustfmt style differences in `windows/core/src/protocol.rs` and `windows/core/src/service.rs`. The differences were import order, line wrapping and one extra blank line. Rust compilation, unit tests, Clippy, .NET and C# tests were not reached in that run.
+- Files changed: `windows/core/src/protocol.rs` and `windows/core/src/service.rs` (formatting-only); `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (section 7.10 appended); `docs/AI_CHANGELOG.md` (this entry appended).
+- Dependencies / Firebase / permissions changed: none.
+- Commands and tests run: Inspected Actions job 151092083788 logs for run 49117826510; applied the exact rustfmt 1.100.0 expected import order and layout to the two changed Rust core files. No local Cargo executable is available, so the corrected formatting has not yet been rerun locally.
+- Results: formatter corrections committed to PR #9; next Windows x64 CI run pending. This entry does not claim cargo fmt, Rust tests or any other gate passed.
+- Risks, known limitations and follow-up: next run must get past rustfmt and report actual Rust test/Clippy/Release and .NET/WPF test results. W0.1 remains verification pending.
+- Ownership check: PASS — only Windows-owned Rust source and docs changed; Android workspace, shared contract, Firebase, login/auth and root Gradle cache untouched.
