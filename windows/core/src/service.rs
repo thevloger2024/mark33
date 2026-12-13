@@ -59,7 +59,7 @@ fn read_bounded_line<R: BufRead>(reader: &mut R, output: &mut Vec<u8>) -> io::Re
 
         reader.consume(bytes_to_consume);
 
-        if output.len() + chunk.len() > MAX_REQUEST_BYTES + 1 {
+        if output.len() + chunk.len() > MAX_REQUEST_BYTES + 2 {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "IPC request exceeded the configured line limit",
@@ -108,6 +108,29 @@ mod tests {
         assert!(read_bounded_line(&mut reader, &mut output).expect("final line"));
         assert_eq!(output, b"last-line");
         assert!(!read_bounded_line(&mut reader, &mut output).expect("EOF"));
+    }
+
+
+    #[test]
+    fn accepts_maximum_payload_with_crlf_delimiter() {
+        let mut input = vec![b'a'; MAX_REQUEST_BYTES];
+        input.extend_from_slice(b"\r\n");
+        let mut reader = BufReader::new(&input[..]);
+        let mut output = Vec::new();
+
+        assert!(read_bounded_line(&mut reader, &mut output).expect("maximum CRLF line"));
+        assert_eq!(output.len(), MAX_REQUEST_BYTES);
+        assert!(output.iter().all(|byte| *byte == b'a'));
+    }
+
+    #[test]
+    fn returns_final_oversized_unterminated_line_for_schema_rejection() {
+        let input = vec![b'a'; MAX_REQUEST_BYTES + 1];
+        let mut reader = BufReader::new(&input[..]);
+        let mut output = Vec::new();
+
+        assert!(read_bounded_line(&mut reader, &mut output).expect("bounded final line"));
+        assert_eq!(output.len(), MAX_REQUEST_BYTES + 1);
     }
 
     #[test]
