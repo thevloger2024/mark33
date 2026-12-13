@@ -27,6 +27,7 @@ internal static class Program
         await Run("oversized outbound request rejected before write", OversizedRequestAsync, failures);
         await Run("child exit before response fails startup", ChildExitProcessAsync, failures);
         await Run("unexpected child exit notifies supervisor once and fails pending request", UnexpectedExitNotificationAsync, failures);
+        await Run("process-exit notification subscriber exceptions are contained", ExitNotificationHandlerFailureAsync, failures);
         await Run("stdout EOF with living child is terminated", StdoutEofProcessAsync, failures);
         await Run("WPF launch/minimize/restore/tray/exit lifecycle", WpfLifecycleSmokeAsync, failures);
         await Run("malformed child JSON fails startup promptly", MalformedProcessAsync, failures);
@@ -38,7 +39,7 @@ internal static class Program
         await Run("blocked IPC write times out and terminates unresponsive helper", BlockedWriteAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 W0.1/W0 tests: {21 - failures.Count}/21 passed.");
+        Console.WriteLine($"MARK 33 W0.1/W0 tests: {22 - failures.Count}/22 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
@@ -219,11 +220,45 @@ internal static class Program
         Assert(
             message.Contains("exited with code 17", StringComparison.OrdinalIgnoreCase),
             $"The process-exit event did not include the child exit code: {message}");
+        await Task.Delay(TimeSpan.FromMilliseconds(100));
         Assert(
             Volatile.Read(ref notificationCount) == 1,
             "The process-exit event should be raised exactly once for one child exit.");
         Assert(!client.IsRunning, "The unexpectedly exited helper remained marked as running.");
 
+        await client.StopAsync(TimeSpan.FromSeconds(1));
+    }
+
+    private static async Task ExitNotificationHandlerFailureAsync()
+    {
+        await using var client = CreateClient("exit-on-request");
+        var notificationObserved = new TaskCompletionSource<string>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        client.ProcessExited += message =>
+        {
+            notificationObserved.TrySetResult(message);
+            throw new InvalidOperationException("Simulated notification subscriber failure.");
+        };
+
+        var start = await client.StartAsync();
+        Assert(start.Started, $"Core failed to start: {start.Message}");
+
+        var pendingRequest = client.SendCommandAsync(
+            "crash",
+            new { },
+            TimeSpan.FromSeconds(3));
+        await AssertThrowsAsync<IOException>(
+            async () => { _ = await pendingRequest; },
+            "The pending command should still fail with IOException after the notification handler throws.");
+
+        var message = await notificationObserved.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert(
+            message.Contains("exited with code 17", StringComparison.OrdinalIgnoreCase),
+            $"The process-exit notification did not include the child exit code: {message}");
+
+        await Task.Delay(TimeSpan.FromMilliseconds(100));
+        Assert(!client.IsRunning, "The helper remained running after the notification subscriber failed.");
         await client.StopAsync(TimeSpan.FromSeconds(1));
     }
 
