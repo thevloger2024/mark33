@@ -102,3 +102,12 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Android and Windows source changes: none in this documentation clarification.
 - Tests: fetched all current documents from the branch and checked the ownership text updates; application builds/tests NOT RUN (documentation-only).
 - Ownership: PASS — no Android source, Windows source or shared contract code was changed.
+
+
+## 2026-12-13 — ChatGPT — Google AI Studio prompt follow-up
+- Reason: the initial Coconut foundation is already present at repository root, so the AI Studio prompt must not ask Google AI Studio to recreate a project under android/.
+- Documentation update: corrected the editable Android workspace scope and replaced the obsolete first-task instructions with incremental continuation instructions that preserve the existing Coconut app and its 12 passing JVM tests.
+- Files changed: docs/GOOGLE_AI_STUDIO_MASTER_PROMPT.md; docs/AI_CHANGELOG.md.
+- Android/Windows source: none changed.
+- Tests: fetched the updated prompt and checked for the root app/ workspace paths, current ownership rules and absence of the obsolete "create project entirely under android/" instruction. Application build/tests NOT RUN (documentation-only).
+- Ownership: PASS — no Android source, Windows source or shared protocol code changed.
