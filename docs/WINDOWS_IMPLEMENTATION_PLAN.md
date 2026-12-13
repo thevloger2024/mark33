@@ -550,3 +550,36 @@ Give the owner a simple way to copy a bounded, shareable Windows-core support su
 - Root cause remains **UNCONFIRMED**. Do not attribute the failures to billing, repository settings, workflow YAML or source compilation without supporting evidence. Do not change GitHub Actions settings, add a self-hosted runner or install more tools as an unapproved workaround.
 - Current source state: PR #28 has merged the throwing-`ProcessExited`-subscriber containment regression; main contains 23 scenarios. Rust tests/Clippy/Release, .NET Release build, all 23 scenarios and ASUS smoke remain **NOT RUN**.
 - Next gate: obtain account/repository-specific runner availability evidence or GitHub Support guidance, then run the existing workflow unchanged and require real step/log records before interpreting build/test results.
+
+## W1+ Android-to-Windows target workflow — coordinated with multi-device plan
+
+**Status: PLAN ONLY — W0 verification is still pending; no phone pairing, LAN listener, ADB discovery, scrcpy launch or remote input is currently implemented.**
+
+### Target architecture
+- Windows Companion is the Windows Target/Host. WPF owns user-session UI/tray; Rust core owns typed state, authenticated protocol handling, device/permission capability reporting and supervised child processes.
+- Coconut is the Android Controller. It discovers or scans a Windows pairing offer, verifies identity/fingerprint, establishes an authenticated encrypted session and requests only explicitly granted target capabilities.
+- The Windows host reports a capability snapshot; do not display controls for unsupported or unconfigured features as Ready.
+- Bundle official ADB Platform Tools and official scrcpy components only after exact version, license, checksum, provenance and redistribution notices are reviewed.
+
+### W1 — host discovery and authenticated pairing
+1. First pass W0 quality gate on a real Windows x64 runner or the ASUS host; do not rely on jobs with no step/log records.
+2. Implement a user-visible Windows pairing server and transport on the existing architecture; no unauthenticated UDP command listener.
+3. Add short-lived pairing offer, QR/code verification, mutual identity check, OS-protected key persistence, mTLS or equivalent reviewed secure channel, replay/expiry and Revoke/Forget controls.
+4. Add protocol compatibility tests; any multi-target message additions require coordinated v2 proposal approval in docs/SHARED_PROTOCOL.md.
+
+### W2 — ADB and scrcpy host adapter
+- Validate official bundled ADB/scrcpy assets at startup. Check USB or paired Wireless Debugging authorisation, device identity, platform version and tool integrity.
+- Start scrcpy as a bounded supervised child process. Verify frame activity and input independently; handle process exit, stale frames, transport loss, user cancellation and bounded restart.
+- Keep ADB diagnostics/recovery marked Degraded; never represent screenshot recovery as full video/input.
+
+### W3 — shared capabilities and Windows tools
+- Implement target-adapter reports for screen, pointer/keyboard, scroll, clipboard, files, allowlisted app launch, telemetry, wake and confirmed power actions.
+- Windows security boundaries remain: active signed-in user session, no UAC/secure-desktop/sign-in bypass, no arbitrary shell, allowlisted app launch, explicit clipboard/file confirmation.
+- Camera/microphone access on Windows is a separate opt-in capability with visible OS privacy indicators and a separate review.
+
+### W4 — Android Controller end-to-end QA
+- Test POCO M6 5G Android 15 to ASUS Windows x64: pairing, USB, Wireless Debugging, screen view, input, clipboard, file transfer, disconnect/reconnect, helper crash and trust revoke.
+- Test target sleep/wake only if BIOS/NIC/router support is confirmed; show Unsupported where not available.
+- Run complete Rust/.NET/WPF suite and target hardware smoke tests before calling the Windows app complete or preparing an installer.
+
+All W1+ work is gated on W0 verification and coordinated protocol design. This plan does not authorise production installer release or Class Hub APK publication.
