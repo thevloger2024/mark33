@@ -99,7 +99,7 @@ internal static class Program
         Array.Fill(bytes, (byte)'x');
         var reader = new BoundedJsonLineReader(new ChunkedReadStream(bytes, 127));
         await AssertThrowsAsync<CoreProtocolException>(
-            async () => await reader.ReadLineAsync(),
+            async () => { _ = await reader.ReadLineAsync(); },
             "Oversized input should fail while it is being read.");
     }
 
