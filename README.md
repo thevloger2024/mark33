@@ -16,9 +16,9 @@ Personal-use Android + Windows control ecosystem.
 
 ## Current status — 2026-12-13
 - **Android:** Google AI Studio's changelog reports a debug build and 12 local JVM unit tests passing in its workspace. Android lint, instrumentation/UI tests and physical POCO Android 15 checks remain NOT RUN. No stable signed release APK is available.
-- **Windows:** W0 and W0.1 source hardening are merged to `main` through PR #9. The implementation includes the WPF dashboard/tray shell, Rust core, bounded JSONL IPC and 19 regression scenarios, including a WPF tray lifecycle smoke test. A successful complete build/test run has not yet been recorded.
-- **Latest CI evidence:** main run #25 (`49122237482`) and PR-branch run #24 (`49122215806`) both failed before runner allocation. Both Ubuntu and Windows jobs reported `runner_id=0`, empty runner names and zero steps. A retry of main run #25 failed with the same pre-runner pattern. No Cargo, .NET, PowerShell or WPF test command ran in those attempts.
-- **Earlier source feedback:** an earlier assigned Windows run reached Rust formatting and failed; the formatting corrections are merged but have not yet been confirmed by a successful rerun.
+- **Windows:** W0/W0.1 plus the deadline-aware outbound IPC write fix are merged to `main` (PR #9 and PR #12). The Windows source contains the WPF dashboard/tray shell, Rust core, bounded JSONL IPC and 20 regression scenarios, including blocked-write cancellation/helper termination and a WPF tray lifecycle smoke test. The 20 scenarios are present in source but have NOT RUN successfully.
+- **Latest CI evidence:** main run #30 (`49125366153`) failed in both Ubuntu and Windows jobs. A retry (attempt 2) also failed; latest jobs `151117305877` and `151117306197` expose no step records, and log downloads returned 404. No Cargo, .NET, PowerShell or WPF test result is available from these attempts. The underlying runner/dispatch cause remains unconfirmed.
+- **Earlier source feedback:** an earlier assigned Windows run reached Rust formatting and failed; formatting corrections were merged, but no successful complete rerun has confirmed the full gate.
 - **Release:** no verified Windows EXE/installer or signed Coconut APK has been released. Source presence must not be reported as a passing build or device test.
 
 ## Start here
