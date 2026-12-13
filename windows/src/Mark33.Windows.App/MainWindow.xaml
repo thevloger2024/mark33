@@ -262,8 +262,24 @@
                             <StackPanel>
                                 <TextBlock Text="⌁" FontSize="22" Foreground="{StaticResource AccentBrush}" />
                                 <TextBlock Text="Diagnostics" FontWeight="SemiBold" Margin="0,8,0,3" />
-                                <TextBlock Text="Connection and engine health" FontSize="10" Foreground="{StaticResource MutedText}" />
-                                <Button Content="Not available yet" IsEnabled="False" Margin="0,12,0,0" HorizontalAlignment="Left" FontSize="10" />
+                                <TextBlock Text="Live local Rust core status" FontSize="10" Foreground="{StaticResource MutedText}" />
+                                <Button x:Name="DiagnosticsButton"
+                                        Content="Refresh diagnostics"
+                                        IsEnabled="False"
+                                        Click="OnDiagnosticsClick"
+                                        Margin="0,12,0,0"
+                                        HorizontalAlignment="Left"
+                                        FontSize="10" />
+                                <TextBlock x:Name="DiagnosticsStatusText"
+                                           Text="Available after core startup."
+                                           FontSize="10"
+                                           Foreground="{StaticResource MutedText}"
+                                           Margin="0,10,0,4" />
+                                <TextBlock x:Name="DiagnosticsDetailsText"
+                                           Text="No local diagnostics have been requested."
+                                           FontSize="10"
+                                           Foreground="{StaticResource MutedText}"
+                                           TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
                     </UniformGrid>
