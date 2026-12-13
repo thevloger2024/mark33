@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text.Json;
-using System.Text;
 
 namespace Mark33.Windows.App.Services;
 
@@ -190,11 +189,11 @@ internal sealed class CoreEngineClient : IAsyncDisposable
         try
         {
             var request = new CoreRequest(requestId, command, payload);
-            var requestBytes = JsonSerializer.SerializeToUtf8Bytes(request, JsonOptions);
-            if (requestBytes.Length > BoundedJsonLineReader.MaximumLineBytes)
+            var requestBuffer = new BoundedJsonBufferWriter(BoundedJsonLineReader.MaximumLineBytes);
+            using (var jsonWriter = new Utf8JsonWriter(requestBuffer))
             {
-                throw new CoreProtocolException(
-                    $"The IPC request exceeded the {BoundedJsonLineReader.MaximumLineBytes}-byte UTF-8 limit.");
+                JsonSerializer.Serialize(jsonWriter, request, JsonOptions);
+                jsonWriter.Flush();
             }
 
             await _writeLock.WaitAsync(linkedSource.Token).ConfigureAwait(false);
@@ -205,7 +204,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 var input = process.StandardInput.BaseStream;
                 try
                 {
-                    await input.WriteAsync(requestBytes.AsMemory(), CancellationToken.None)
+                    await input.WriteAsync(requestBuffer.WrittenMemory, CancellationToken.None)
                         .ConfigureAwait(false);
                     await input.WriteAsync(NewLine.AsMemory(), CancellationToken.None)
                         .ConfigureAwait(false);
@@ -244,7 +243,8 @@ internal sealed class CoreEngineClient : IAsyncDisposable
 
     public async Task StopAsync(TimeSpan timeout, CancellationToken cancellationToken = default)
     {
-        await _lifecycleLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        // A cancelled caller may skip the shutdown request, but must not skip cleanup.
+        await _lifecycleLock.WaitAsync(CancellationToken.None).ConfigureAwait(false);
         try
         {
             await StopCoreAsync(timeout, cancellationToken).ConfigureAwait(false);
@@ -265,8 +265,11 @@ internal sealed class CoreEngineClient : IAsyncDisposable
 
         if (!HasExited(process))
         {
-            var shutdownTimeout = timeout < TimeSpan.FromSeconds(2)
-                ? timeout
+            var effectiveTimeout = timeout <= TimeSpan.Zero
+                ? TimeSpan.FromMilliseconds(1)
+                : timeout;
+            var shutdownTimeout = effectiveTimeout < TimeSpan.FromSeconds(2)
+                ? effectiveTimeout
                 : TimeSpan.FromSeconds(2);
 
             try
@@ -282,7 +285,8 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                     or InvalidOperationException
                     or TimeoutException
                     or OperationCanceledException
-                    or ObjectDisposedException)
+                    or ObjectDisposedException
+                    or ArgumentOutOfRangeException)
             {
                 // Cleanup continues even when shutdown acknowledgement is unavailable.
             }
@@ -297,8 +301,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 // The child may already have exited or closed its input pipe.
             }
 
-            using var stopSource = new CancellationTokenSource(
-                timeout <= TimeSpan.Zero ? TimeSpan.FromMilliseconds(1) : timeout);
+            using var stopSource = new CancellationTokenSource(effectiveTimeout);
 
             try
             {
