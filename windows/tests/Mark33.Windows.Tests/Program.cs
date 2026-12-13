@@ -22,6 +22,8 @@ internal static class Program
         await Run("oversized frame rejected before decode", OversizedFrameAsync, failures);
         await Run("maximum frame accepted", MaximumFrameAsync, failures);
         await Run("normal child start, correlation and shutdown", NormalProcessAsync, failures);
+        await Run("concurrent starts reuse one supervised core", ConcurrentStartAsync, failures);
+        await Run("cancelled stop still cleans up child", CancelledStopAsync, failures);
         await Run("oversized outbound request rejected before write", OversizedRequestAsync, failures);
         await Run("child exit before response fails startup", ChildExitProcessAsync, failures);
         await Run("malformed child JSON fails startup promptly", MalformedProcessAsync, failures);
@@ -32,7 +34,7 @@ internal static class Program
         await Run("ignored shutdown is bounded and terminates child", ForcedShutdownAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 W0.1 tests: {15 - failures.Count}/15 passed.");
+        Console.WriteLine($"MARK 33 W0.1 tests: {17 - failures.Count}/17 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
@@ -87,7 +89,7 @@ internal static class Program
         using var stream = new MemoryStream([0xC3, 0x28, 0x0A]);
         var reader = new BoundedJsonLineReader(stream);
         await AssertThrowsAsync<CoreProtocolException>(
-            async () => await reader.ReadLineAsync(),
+            async () => { _ = await reader.ReadLineAsync(); },
             "Invalid UTF-8 should fail.");
     }
 
@@ -134,6 +136,27 @@ internal static class Program
     }
 
 
+
+    private static async Task ConcurrentStartAsync()
+    {
+        await using var client = CreateClient("normal");
+        var starts = await Task.WhenAll(client.StartAsync(), client.StartAsync());
+        Assert(starts.All(result => result.Started), "Concurrent start did not return a healthy core.");
+        await client.StopAsync(TimeSpan.FromSeconds(2));
+    }
+
+    private static async Task CancelledStopAsync()
+    {
+        await using var client = CreateClient("normal");
+        var start = await client.StartAsync();
+        Assert(start.Started, start.Message);
+
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        await client.StopAsync(TimeSpan.FromSeconds(2), cancellation.Token);
+        Assert(!client.IsRunning, "A cancelled stop skipped child-process cleanup.");
+    }
+
     private static async Task OversizedRequestAsync()
     {
         await using var client = CreateClient("normal");
@@ -142,10 +165,10 @@ internal static class Program
 
         var payload = new { value = new string('z', BoundedJsonLineReader.MaximumLineBytes + 1024) };
         await AssertThrowsAsync<CoreProtocolException>(
-            async () => await client.SendCommandAsync(
+            async () => { _ = await client.SendCommandAsync(
                 "oversized-payload",
                 payload,
-                TimeSpan.FromSeconds(2)),
+                TimeSpan.FromSeconds(2)); },
             "Oversized request should fail before it is written to the child.");
 
         var response = await client.SendCommandAsync("after-reject", new { }, TimeSpan.FromSeconds(2));
@@ -202,10 +225,10 @@ internal static class Program
         Assert(start.Started, start.Message);
 
         await AssertThrowsAsync<TimeoutException>(
-            async () => await client.SendCommandAsync(
+            async () => { _ = await client.SendCommandAsync(
                 "hang",
                 new { },
-                TimeSpan.FromMilliseconds(150)),
+                TimeSpan.FromMilliseconds(150)); },
             "Timed-out request should throw TimeoutException.");
 
         var response = await client.SendCommandAsync("after-timeout", new { }, TimeSpan.FromSeconds(2));
