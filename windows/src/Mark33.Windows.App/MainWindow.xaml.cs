@@ -72,6 +72,8 @@ public partial class MainWindow : Window
                     "Core engine ready",
                     "Rust sidecar is healthy. Phone status remains Not Paired until a real trusted session exists.",
                     "#58D6B0");
+                DiagnosticsButton.IsEnabled = true;
+                await RefreshDiagnosticsAsync();
             }
             else
             {
@@ -111,6 +113,12 @@ public partial class MainWindow : Window
                 throw new InvalidOperationException("The WPF main window was not visible after startup.");
             }
 
+            if (!DiagnosticsDetailsText.Text.Contains("Connection: disconnected", StringComparison.OrdinalIgnoreCase)
+                || !DiagnosticsDetailsText.Text.Contains("Pairing: not_paired", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("The WPF smoke test could not verify the local core diagnostics snapshot.");
+            }
+
             WindowState = WindowState.Minimized;
             await Task.Delay(250);
             if (IsVisible || _trayIcon?.Visible != true)
@@ -137,6 +145,78 @@ public partial class MainWindow : Window
             _exitRequested = true;
             Close();
         }
+    }
+
+    private async void OnDiagnosticsClick(object sender, RoutedEventArgs e)
+    {
+        await RefreshDiagnosticsAsync();
+    }
+
+    private async Task RefreshDiagnosticsAsync()
+    {
+        if (!_core.IsRunning || _shutdownInProgress || _shutdownComplete)
+        {
+            DiagnosticsStatusText.Text = "The local core is not running.";
+            DiagnosticsDetailsText.Text = "Start the companion core before requesting diagnostics.";
+            DiagnosticsButton.IsEnabled = false;
+            return;
+        }
+
+        DiagnosticsButton.IsEnabled = false;
+        DiagnosticsStatusText.Text = "Reading local core diagnostics…";
+        DiagnosticsDetailsText.Text = "Waiting for the Rust core response.";
+
+        try
+        {
+            var response = await _core.SendCommandAsync(
+                "diagnostics",
+                new { },
+                TimeSpan.FromSeconds(3));
+
+            if (!response.Ok || response.Data is not JsonElement data)
+            {
+                DiagnosticsStatusText.Text =
+                    response.Error?.Message ?? "The core did not return a diagnostics snapshot.";
+                DiagnosticsDetailsText.Text = "No current diagnostics snapshot is available.";
+                return;
+            }
+
+            var connection = ReadString(data, "connection");
+            var pairing = ReadString(data, "pairing");
+            var screenEngine = ReadString(data, "screenEngine");
+            var activeChildren = data.TryGetProperty("activeChildProcesses", out var childCount)
+                && childCount.TryGetInt32(out var count)
+                && count >= 0
+                    ? count.ToString()
+                    : "unknown";
+
+            DiagnosticsDetailsText.Text = string.Join(
+                Environment.NewLine,
+                $"Connection: {connection}",
+                $"Pairing: {pairing}",
+                $"Screen engine: {screenEngine}",
+                $"Active child processes: {activeChildren}");
+            DiagnosticsStatusText.Text = $"Updated {DateTime.Now:HH:mm:ss} · local core only";
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "CoreDiagnostics");
+            DiagnosticsStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+            DiagnosticsDetailsText.Text = "The local core diagnostics request failed. Phone status remains Not Paired.";
+        }
+        finally
+        {
+            DiagnosticsButton.IsEnabled =
+                _core.IsRunning && !_shutdownInProgress && !_shutdownComplete;
+        }
+    }
+
+    private static string ReadString(JsonElement data, string propertyName)
+    {
+        return data.TryGetProperty(propertyName, out var value)
+            && value.ValueKind == JsonValueKind.String
+                ? value.GetString() ?? "unknown"
+                : "unknown";
     }
 
     private void SetCoreStatus(string title, string detail, string color)
