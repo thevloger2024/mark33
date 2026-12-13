@@ -401,3 +401,13 @@ Next gates:
 - Next action: install/repair rustup on the ASUS Windows host, ensure `%USERPROFILE%\.cargo\bin` is in PATH, then install the exact project-pinned `1.100.0` toolchain with `rustfmt` and `clippy`. Verify `cargo +1.100.0 --version` and `rustc +1.100.0 --version` before rerunning the full verification script.
 - If Rust later reports a missing linker, install Visual Studio C++ desktop build tools / the MSVC x64 toolset and Windows SDK. Do not change the repository's pinned Rust version to work around a missing local prerequisite.
 - Result: **verification attempt stopped at prerequisite detection; application build/tests NOT RUN**. No source-code compilation failure is evidenced by this output.
+
+### 7.15 Rustup WinGet installer failure — recovery path
+
+- On 2026-12-13, the owner ran `winget install --id Rustlang.Rustup --exact --source winget`.
+- WinGet found Rustup 1.29.3 and downloaded the x64 MSVC `rustup-init.exe`; WinGet reported that the installer hash was successfully verified. The package install then failed with installer exit code `1`.
+- Follow-up PowerShell checks confirmed `rustup`, `cargo` and `rustc` were still not discoverable. The MARK 33 verification script therefore stopped again at the Cargo prerequisite guard; no compilation or tests ran.
+- The exact cause of rustup-init exit code `1` is **not known** from the captured output because installer diagnostics were not included. Do not attribute it to PATH, MSVC prerequisites or an existing Rust install without further evidence.
+- Recovery procedure: use the official Rustup Windows x64 installer directly and preserve its full console output. Bootstrap Rustup with `-y --default-host x86_64-pc-windows-msvc --default-toolchain none --profile minimal`; then use Rustup to install the exact repository-pinned `1.100.0` toolchain with `rustfmt` and `clippy`. Add `%USERPROFILE%\.cargo\bin` to the current shell PATH and verify the shim executables before rerunning the W0 script.
+- Keep the MSVC ABI. If compilation later reports that `link.exe` or Windows SDK libraries are absent, install the supported Visual Studio C++ build tools and Windows SDK; do not switch the project to GNU to bypass that prerequisite.
+- Result: Rustup installation still **NOT INSTALLED / NOT VERIFIED** on the owner laptop; W0 build and tests remain **NOT RUN**.
