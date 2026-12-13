@@ -89,3 +89,11 @@ Every phase is split into small commits. Do not start a later phase if its prere
 ## Three-hour Windows MVP sprint boundary — 2026-12-13
 
 The owner requested a same-evening three-hour sprint. The achievable scope within that window is a **source-complete W0 desktop MVP proposal**, not the full Bluetooth/Wi-Fi/ADB phone-control product and not a verified installer. Work is limited to dashboard/core health, local diagnostics/capability visibility, truthful disconnected states, and the existing WPF tray lifecycle. ADB/scrcpy, secure cross-device pairing and any phone-control feature stay gated behind W0 build/test acceptance. The sprint cannot honestly be called complete until the Rust MSVC linker, Rust tests/Clippy/release, .NET Release build, 20 fake-core/WPF scenarios and ASUS smoke test all pass.
+
+
+## W0 follow-up — recoverable Windows core startup — 2026-12-13
+- Add a visible **Retry core startup** action when the local Rust sidecar is missing, unhealthy or returns a non-ready health state.
+- Retry must stop a stale helper with the existing bounded shutdown path, start the helper again, verify its health response, then refresh local diagnostics/capabilities.
+- Keep phone state truthful: this is local process recovery only; it does not enable pairing, ADB, scrcpy, network transport or remote control.
+- Extend the Windows lifecycle smoke path to exercise stop → start → health → diagnostics before tray minimize/restore/exit.
+- Acceptance remains subject to all W0 quality gates; no build, installer or phase-complete claim until required verification passes.
