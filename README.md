@@ -36,3 +36,9 @@ Personal-use Android + Windows control ecosystem.
 
 ## Mandatory project safety
 Read PROJECT_SAFETY_RULES.md before any change. Every new idea/decision must be recorded in the correct plan before implementation, and every work batch must be appended to docs/AI_CHANGELOG.md.
+## Multi-device roadmap
+- Android Controller → Windows Target via MARK 33 Companion.
+- Android Controller → Android phone/tablet Target via Coconut Target/Host mode.
+- Both workflows share semantic tool IDs but use platform adapters and per-target capability/permission checks.
+- Current status: design and AI Studio handoff prompt documented; Android-to-Android transport and Windows device transport are NOT IMPLEMENTED / NOT VERIFIED.
+- See `docs/MULTI_DEVICE_ARCHITECTURE_PLAN.md`, `docs/NINE_PHASE_IMPLEMENTATION_AUDIT.md` and `docs/GOOGLE_AI_STUDIO_MULTI_DEVICE_UPGRADE_PROMPT.md`.
