@@ -1,6 +1,6 @@
 # MARK 33 — Project Plan
 
-Status: **Coconut is at experimental Android `0.8.0-rc1` (versionCode 2); stabilization and production signing remain open. Windows W0 recovery plus PR #24's 22 regression scenarios are merged to `main`, but W0 verification remains pending because the latest main Actions run recorded no job steps/logs. No production APK or Windows installer is released.**
+Status: **Coconut is at experimental Android `0.8.0-rc1` (versionCode 2); stabilization and production signing remain open. Windows W0 recovery and 22 regression scenarios are merged through PRs #24 and #25; PR #27 proposes scenario 23 for notification-handler exception containment, while W0 verification remains pending because the latest main Actions run recorded no job steps/logs. No production APK or Windows installer is released.**
 
 ## Current verified baseline — 2026-12-13 (latest repository audit)
 
@@ -8,9 +8,9 @@ Status: **Coconut is at experimental Android `0.8.0-rc1` (versionCode 2); stabil
 - **Experimental APK:** `app/coconut.apk` is a 23 MB debug-signed test artifact. Recorded SHA-256: `610f582980df299b8383892b37cf203229978d40c6156394fe909c5ae13d59a0`. Recorded certificate subject: `CN=Android Debug`; certificate SHA-256: `252b7d43ddce5900f819cf4a39dcdb6d4` (use the full fingerprint in the release record, never as a secret).
 - **Android verification evidence:** The owner-reported latest local check is `:app:assembleDebug` **PASS**, Android Lint **0 errors**, **46/46 JVM unit tests PASS**, and `apksigner verify` **PASS**. Earlier Google AI Studio repository evidence independently records the APK copy, build and debug certificate verification. These checks were not rerun by this documentation-only update.
 - **Android release blockers:** `app/build.gradle.kts` currently assigns `debugConfig` to both `debug` and `release`. No owner-controlled production release signing identity is established. Instrumentation/UI tests and physical POCO M6 5G / Android 15 checks remain **NOT RUN**. The current APK is only for owner testing.
-- **Windows source:** PR #24 merged on 2026-12-13 (merge commit `2e249bff68b6e926023e2dd4e735bfd512fea349`). The merged Windows regression harness contains **22 scenarios**; the 21st checks unexpected helper exit notification and the 22nd checks containment of a throwing notification subscriber.
-- **Latest Windows CI evidence:** main push run #51 (`49137428480`) failed in both jobs. Job records have `steps: null` and `logs_url: null`; there is no evidence that a compiler or test command executed. Do not infer a source compilation failure or attribute the runner/dispatch cause without logs.
-- **Owner-reported Windows tooling:** `cargo fmt --all -- --check` previously **PASS**ed. `cargo test --all-targets` stopped before Rust tests because MSVC `link.exe` was unavailable. Clippy, Rust Release build, .NET restore/Release build, all 22 Windows regression scenarios and ASUS UI smoke tests remain **NOT RUN**.
+- **Windows source:** PR #24 merged on 2026-12-13 (merge commit `2e249bff68b6e926023e2dd4e735bfd512fea349`). The merged Windows regression harness contains **22 scenarios**: scenario 21 checks unexpected helper-exit notification (PR #24), and scenario 22 checks safe diagnostics-summary redaction/bounds (PR #25). Draft PR #27 proposes scenario 23 to verify that a throwing `ProcessExited` subscriber is contained.
+- **Latest Windows CI evidence:** main push run #54 (`49140184142`) failed in both jobs. Job records have `steps: null` and `logs_url: null`; there is no evidence that a compiler or test command executed. Do not infer a source compilation failure or attribute the runner/dispatch cause without logs.
+- **Owner-reported Windows tooling:** `cargo fmt --all -- --check` previously **PASS**ed. `cargo test --all-targets` stopped before Rust tests because MSVC `link.exe` was unavailable. Clippy, Rust Release build, .NET restore/Release build, all 22 main-branch scenarios, the proposed 23-scenario PR #27 suite and ASUS UI smoke tests remain **NOT RUN**.
 - **Distribution:** No owner-signed production Coconut APK, Windows installer/EXE, or Class Hub Coconut download is verified or released. See [Coconut APK Release Plan](COCONUT_APK_RELEASE_PLAN.md).
 
 ## Coconut upgrade track — baseline 0.8.0-rc1
@@ -160,3 +160,12 @@ The owner requested a same-evening three-hour sprint. The achievable scope withi
 - Main push Actions run #51 (`49137428480`) completed with failure in both jobs. Both job records returned `steps: null` and `logs_url: null`; no compile, test or PowerShell command is evidenced as having executed.
 - W0 remains **verification pending**. The PR merge confirms source integration only; it does not confirm that the 22 scenarios or the Windows application build pass.
 - Android/Coconut, `shared/**`, Firebase, signing material and release/distribution configuration were not changed by the Windows PR #24 merge.
+
+
+## Latest Windows W0 checkpoint — 2026-12-13 (PR #25 merged)
+- PR #24 merged unexpected helper-exit notification coverage. PR #25 then merged the safe diagnostics-summary copy action and its redaction/bounds regression test. The `main` test harness now contains 22 scenarios.
+- The 22nd main-branch scenario is **safe diagnostics-summary redaction/bounds**, not notification-subscriber exception containment.
+- Main push Actions run #54 (`49140184142`) failed before either job recorded steps or logs. No compiler or test command is evidenced; hosted runner/dispatch cause remains **UNCONFIRMED**.
+- Draft PR #27 proposes scenario 23 for a throwing `CoreEngineClient.ProcessExited` subscriber. It checks pending-request IOException, exit-code reporting, single notification, stopped state and test-process survival.
+- The 23-scenario PR suite, Rust/Clippy/Release, .NET Release build and ASUS smoke remain **NOT RUN**. Further toolchain installation is paused per owner request.
+- Android/Coconut workspace, `app/coconut.apk`, shared protocol, Firebase/auth and signing files remain untouched. No Windows EXE/installer is verified.
