@@ -392,6 +392,11 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 }
                 // A response for a timed-out/cancelled request is a harmless late frame.
             }
+
+            if (!HasExited(process))
+            {
+                throw new CoreProtocolException("The Rust core closed stdout before the process exited.");
+            }
         }
         catch (Exception exception) when (
             exception is IOException
@@ -399,9 +404,29 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 or InvalidOperationException
                 or OperationCanceledException)
         {
-            FailPending(exception is CoreProtocolException
+            var failure = exception is CoreProtocolException
                 ? exception
-                : new IOException("The Rust core output channel closed unexpectedly.", exception));
+                : new IOException("The Rust core output channel closed unexpectedly.", exception);
+
+            if (!HasExited(process))
+            {
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+                catch (Exception killException) when (
+                    killException is InvalidOperationException or System.ComponentModel.Win32Exception)
+                {
+                    if (!HasExited(process))
+                    {
+                        failure = new IOException(
+                            "The Rust core output failed and Windows could not terminate the helper process.",
+                            new AggregateException(exception, killException));
+                    }
+                }
+            }
+
+            FailPending(failure);
         }
         finally
         {
