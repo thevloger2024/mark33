@@ -1,6 +1,14 @@
 # MARK 33 — Project Plan
 
-Status: **Planning / repository governance only.** No application source code is implemented yet.
+Status: **Android foundation implemented; release hardening remains open. Windows companion implementation is not yet recorded as started.**
+
+## Current verified baseline — 2026-12-13
+- A native Kotlin + Jetpack Compose Android module exists at repository root under app/.
+- The Google AI Studio entry in docs/AI_CHANGELOG.md reports a debug APK build and 12 local JVM unit tests passing in its workspace.
+- Android Lint, instrumentation/UI tests and physical POCO M6 5G / Android 15 device checks are still NOT RUN.
+- No MARK 33 GitHub Actions build run or published GitHub Release is recorded on main.
+- The current Gradle signing configuration points at a repository-root debug.keystore, which is not tracked in the repository. A stable owner-controlled release signing setup is still required.
+- See [Coconut APK Release Plan](COCONUT_APK_RELEASE_PLAN.md) before creating or publishing any APK.
 
 ## Phase 0 — Audit and foundation
 - Confirm repository ownership, branches, tools and Windows version.
@@ -55,9 +63,16 @@ Status: **Planning / repository governance only.** No application source code is
 
 ## Phase 8 — Release hardening
 - Full unit/integration/UI/device test suite; static analysis and dependency license audit.
+- Stable owner-controlled release signing; signed artifact verification.
 - Crash/restart/reconnect soak tests.
 - Self-contained Android and Windows packaging.
 - Exit: all required gates pass, no open critical/high defects, release notes and AI changelog complete.
+
+## Phase 9 — Public APK distribution via Class Hub (owner-requested)
+- Publish only the signed, verified Coconut APK from [docs/COCONUT_APK_RELEASE_PLAN.md](COCONUT_APK_RELEASE_PLAN.md).
+- Use Class Hub Firebase Hosting only, at the dedicated path /downloads/coconut.apk.
+- Preserve Class Hub's own APK route, login/auth, Firebase data and existing hosting configuration.
+- Exit: clean CI, stable signing, POCO device QA, public URL/header verification and Firebase deployment all pass.
 
 ## Work batching
 Every phase is split into small commits. Do not start a later phase if its prerequisite gate is failing. Feature scope can be expanded later only through a dated blueprint + plan update.
