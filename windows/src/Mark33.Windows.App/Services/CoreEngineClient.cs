@@ -211,7 +211,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                     await input.FlushAsync(CancellationToken.None).ConfigureAwait(false);
                 }
                 catch (Exception exception) when (
-                    exception is IOException or ObjectDisposedException or InvalidOperationException)
+                    exception is IOException or InvalidOperationException)
                 {
                     var transportError = new IOException(
                         "The Rust core input channel failed while writing a request.",
@@ -285,7 +285,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                     or InvalidOperationException
                     or TimeoutException
                     or OperationCanceledException
-                    or ObjectDisposedException
+                   
                     or ArgumentOutOfRangeException)
             {
                 // Cleanup continues even when shutdown acknowledgement is unavailable.
@@ -296,7 +296,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 process.StandardInput.Close();
             }
             catch (Exception exception) when (
-                exception is IOException or ObjectDisposedException or InvalidOperationException)
+                exception is IOException or InvalidOperationException)
             {
                 // The child may already have exited or closed its input pipe.
             }
@@ -400,7 +400,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
         }
         catch (Exception exception) when (
             exception is IOException
-                or ObjectDisposedException
+               
                 or InvalidOperationException
                 or OperationCanceledException)
         {
@@ -447,7 +447,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
             }
         }
         catch (Exception exception) when (
-            exception is IOException or ObjectDisposedException or InvalidOperationException)
+            exception is IOException or InvalidOperationException)
         {
             // The process is already shutting down.
         }
@@ -523,7 +523,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
         catch (Exception exception) when (
             exception is TimeoutException
                 or IOException
-                or ObjectDisposedException
+               
                 or InvalidOperationException
                 or OperationCanceledException)
         {
