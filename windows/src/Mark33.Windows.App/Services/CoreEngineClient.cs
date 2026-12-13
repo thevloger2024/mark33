@@ -1,12 +1,13 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text.Json;
+using System.Text;
 
 namespace Mark33.Windows.App.Services;
 
 internal sealed class CoreEngineClient : IAsyncDisposable
 {
-    private const int MaximumResponseCharacters = 64 * 1024;
+    private static readonly byte[] NewLine = [(byte)'\n'];
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
@@ -14,89 +15,143 @@ internal sealed class CoreEngineClient : IAsyncDisposable
 
     private readonly ConcurrentDictionary<string, TaskCompletionSource<CoreResponse>> _pending = new();
     private readonly SemaphoreSlim _writeLock = new(1, 1);
+    private readonly SemaphoreSlim _lifecycleLock = new(1, 1);
+    private readonly string? _executablePathOverride;
+    private readonly IReadOnlyList<string> _arguments;
+
     private Process? _process;
     private Task? _stdoutTask;
     private Task? _stderrTask;
-    private bool _disposed;
+    private int _disposed;
 
-    public bool IsRunning
+    internal CoreEngineClient(
+        string? executablePathOverride = null,
+        IReadOnlyList<string>? arguments = null)
     {
-        get
-        {
-            try
-            {
-                return _process is { HasExited: false };
-            }
-            catch (InvalidOperationException)
-            {
-                return false;
-            }
-        }
+        _executablePathOverride = executablePathOverride;
+        _arguments = arguments ?? Array.Empty<string>();
     }
+
+    public bool IsRunning => _process is { } process && !HasExited(process);
 
     public async Task<CoreStartResult> StartAsync(CancellationToken cancellationToken = default)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-
-        if (IsRunning)
-        {
-            return new CoreStartResult(true, "The core process is already running.");
-        }
-
-        var executablePath = FindCoreExecutable();
-        if (executablePath is null)
-        {
-            return new CoreStartResult(
-                false,
-                "Rust core binary was not found. Build windows/core first with cargo build --release.");
-        }
-
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = executablePath,
-            WorkingDirectory = Path.GetDirectoryName(executablePath) ?? AppContext.BaseDirectory,
-            UseShellExecute = false,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true
-        };
-
-        var process = new Process
-        {
-            StartInfo = startInfo,
-            EnableRaisingEvents = true
-        };
-
+        await _lifecycleLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (!process.Start())
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+
+            if (IsRunning)
             {
-                process.Dispose();
-                return new CoreStartResult(false, "Windows did not start the Rust core process.");
+                return new CoreStartResult(true, "The core process is already running.");
             }
 
-            _process = process;
-            _stdoutTask = PumpStandardOutputAsync(process);
-            _stderrTask = DrainStandardErrorAsync(process);
-        }
-        catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
-        {
-            process.Dispose();
-            return new CoreStartResult(false, $"Could not start Rust core: {exception.Message}");
-        }
+            if (_process is not null)
+            {
+                await StopCoreAsync(TimeSpan.FromSeconds(1), CancellationToken.None).ConfigureAwait(false);
+            }
 
-        try
-        {
-            var health = await SendCommandAsync("health", new { }, TimeSpan.FromSeconds(4), cancellationToken);
-            return health.Ok
-                ? new CoreStartResult(true, "Rust core process started and passed its health check.")
-                : new CoreStartResult(false, health.Error?.Message ?? "Rust core health check failed.");
+            var executablePath = _executablePathOverride ?? FindCoreExecutable();
+            if (executablePath is null || !File.Exists(executablePath))
+            {
+                return new CoreStartResult(
+                    false,
+                    "Rust core binary was not found. Build windows/core first with cargo build --release.");
+            }
+
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = executablePath,
+                WorkingDirectory = Path.GetDirectoryName(executablePath) ?? AppContext.BaseDirectory,
+                UseShellExecute = false,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+
+            foreach (var argument in _arguments)
+            {
+                startInfo.ArgumentList.Add(argument);
+            }
+
+            var process = new Process
+            {
+                StartInfo = startInfo,
+                EnableRaisingEvents = true
+            };
+            process.Exited += (_, _) =>
+            {
+                var exitMessage = "The Rust core process exited unexpectedly.";
+                try
+                {
+                    exitMessage = $"The Rust core process exited with code {process.ExitCode}.";
+                }
+                catch (InvalidOperationException)
+                {
+                    // Exit details are unavailable during a process teardown race.
+                }
+
+                FailPending(new IOException(exitMessage));
+            };
+
+            try
+            {
+                if (!process.Start())
+                {
+                    process.Dispose();
+                    return new CoreStartResult(false, "Windows did not start the Rust core process.");
+                }
+
+                _process = process;
+                _stdoutTask = PumpStandardOutputAsync(process);
+                _stderrTask = DrainStandardErrorAsync(process);
+            }
+            catch (Exception exception) when (
+                exception is System.ComponentModel.Win32Exception
+                    or InvalidOperationException
+                    or IOException)
+            {
+                process.Dispose();
+                return new CoreStartResult(false, $"Could not start Rust core: {exception.Message}");
+            }
+
+            try
+            {
+                var health = await SendCommandAsync(
+                    "health",
+                    new { },
+                    TimeSpan.FromSeconds(4),
+                    cancellationToken).ConfigureAwait(false);
+
+                if (health.Ok)
+                {
+                    return new CoreStartResult(true, "Rust core process started and passed its health check.");
+                }
+
+                await StopCoreAsync(TimeSpan.FromSeconds(1), CancellationToken.None).ConfigureAwait(false);
+                return new CoreStartResult(
+                    false,
+                    health.Error?.Message ?? "Rust core health check failed.");
+            }
+            catch (OperationCanceledException)
+            {
+                await StopCoreAsync(TimeSpan.FromSeconds(1), CancellationToken.None).ConfigureAwait(false);
+                throw;
+            }
+            catch (Exception exception) when (
+                exception is TimeoutException
+                    or IOException
+                    or InvalidOperationException
+                    or JsonException)
+            {
+                await StopCoreAsync(TimeSpan.FromSeconds(1), CancellationToken.None).ConfigureAwait(false);
+                return new CoreStartResult(false, $"Rust core health check failed: {exception.Message}");
+            }
         }
-        catch (Exception exception) when (exception is TimeoutException or IOException or InvalidOperationException or OperationCanceledException)
+        finally
         {
-            await StopAsync(TimeSpan.FromSeconds(1), cancellationToken);
-            return new CoreStartResult(false, $"Rust core health check failed: {exception.Message}");
+            _lifecycleLock.Release();
         }
     }
 
@@ -106,10 +161,15 @@ internal sealed class CoreEngineClient : IAsyncDisposable
         TimeSpan timeout,
         CancellationToken cancellationToken = default)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+
+        if (timeout <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(timeout), "The IPC timeout must be positive.");
+        }
 
         var process = _process;
-        if (process is null || process.HasExited)
+        if (process is null || HasExited(process))
         {
             throw new InvalidOperationException("The Rust core process is not running.");
         }
@@ -130,12 +190,36 @@ internal sealed class CoreEngineClient : IAsyncDisposable
         try
         {
             var request = new CoreRequest(requestId, command, payload);
-            var json = JsonSerializer.Serialize(request);
-            await _writeLock.WaitAsync(linkedSource.Token);
+            var requestBytes = JsonSerializer.SerializeToUtf8Bytes(request, JsonOptions);
+            if (requestBytes.Length > BoundedJsonLineReader.MaximumLineBytes)
+            {
+                throw new CoreProtocolException(
+                    $"The IPC request exceeded the {BoundedJsonLineReader.MaximumLineBytes}-byte UTF-8 limit.");
+            }
+
+            await _writeLock.WaitAsync(linkedSource.Token).ConfigureAwait(false);
             try
             {
-                await process.StandardInput.WriteLineAsync(json);
-                await process.StandardInput.FlushAsync(linkedSource.Token);
+                // Once a write starts, finish the complete JSONL frame so cancellation
+                // cannot leave a truncated request on the shared pipe.
+                var input = process.StandardInput.BaseStream;
+                try
+                {
+                    await input.WriteAsync(requestBytes.AsMemory(), CancellationToken.None)
+                        .ConfigureAwait(false);
+                    await input.WriteAsync(NewLine.AsMemory(), CancellationToken.None)
+                        .ConfigureAwait(false);
+                    await input.FlushAsync(CancellationToken.None).ConfigureAwait(false);
+                }
+                catch (Exception exception) when (
+                    exception is IOException or ObjectDisposedException or InvalidOperationException)
+                {
+                    var transportError = new IOException(
+                        "The Rust core input channel failed while writing a request.",
+                        exception);
+                    FailPending(transportError);
+                    throw transportError;
+                }
             }
             finally
             {
@@ -144,7 +228,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
 
             try
             {
-                return await completion.Task.WaitAsync(linkedSource.Token);
+                return await completion.Task.WaitAsync(linkedSource.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (
                 timeoutSource.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
@@ -160,85 +244,127 @@ internal sealed class CoreEngineClient : IAsyncDisposable
 
     public async Task StopAsync(TimeSpan timeout, CancellationToken cancellationToken = default)
     {
+        await _lifecycleLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await StopCoreAsync(timeout, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _lifecycleLock.Release();
+        }
+    }
+
+    private async Task StopCoreAsync(TimeSpan timeout, CancellationToken cancellationToken)
+    {
         var process = _process;
         if (process is null)
         {
             return;
         }
 
-        if (!process.HasExited)
+        if (!HasExited(process))
         {
+            var shutdownTimeout = timeout < TimeSpan.FromSeconds(2)
+                ? timeout
+                : TimeSpan.FromSeconds(2);
+
             try
             {
-                await SendCommandAsync("shutdown", new { }, TimeSpan.FromSeconds(2), cancellationToken);
+                await SendCommandAsync(
+                    "shutdown",
+                    new { },
+                    shutdownTimeout,
+                    cancellationToken).ConfigureAwait(false);
             }
             catch (Exception exception) when (
-                exception is IOException or InvalidOperationException or TimeoutException or OperationCanceledException)
+                exception is IOException
+                    or InvalidOperationException
+                    or TimeoutException
+                    or OperationCanceledException
+                    or ObjectDisposedException)
             {
-                // Continue with closing stdin and bounded process termination.
+                // Cleanup continues even when shutdown acknowledgement is unavailable.
             }
 
             try
             {
                 process.StandardInput.Close();
             }
-            catch (IOException)
+            catch (Exception exception) when (
+                exception is IOException or ObjectDisposedException or InvalidOperationException)
             {
-                // The child may already have exited.
+                // The child may already have exited or closed its input pipe.
             }
 
-            using var stopSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            stopSource.CancelAfter(timeout);
+            using var stopSource = new CancellationTokenSource(
+                timeout <= TimeSpan.Zero ? TimeSpan.FromMilliseconds(1) : timeout);
+
             try
             {
-                await process.WaitForExitAsync(stopSource.Token);
+                await process.WaitForExitAsync(stopSource.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
-                try
+                if (!HasExited(process))
                 {
-                    process.Kill(entireProcessTree: true);
-                    await process.WaitForExitAsync(CancellationToken.None);
-                }
-                catch (Exception exception) when (
-                    exception is InvalidOperationException or System.ComponentModel.Win32Exception)
-                {
-                    // Process exited between the check and the kill, or Windows denied termination.
+                    try
+                    {
+                        process.Kill(entireProcessTree: true);
+                    }
+                    catch (Exception exception) when (
+                        exception is InvalidOperationException or System.ComponentModel.Win32Exception)
+                    {
+                        if (!HasExited(process))
+                        {
+                            throw new IOException(
+                                "Windows could not terminate the MARK 33 core process tree.",
+                                exception);
+                        }
+                    }
+
+                    using var killWait = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                    try
+                    {
+                        await process.WaitForExitAsync(killWait.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException exception)
+                    {
+                        throw new IOException(
+                            "The MARK 33 core process did not exit after the termination request.",
+                            exception);
+                    }
                 }
             }
         }
 
         if (_stdoutTask is not null)
         {
-            await IgnoreFailureAsync(_stdoutTask);
+            await IgnoreFailureAsync(_stdoutTask).ConfigureAwait(false);
         }
 
         if (_stderrTask is not null)
         {
-            await IgnoreFailureAsync(_stderrTask);
+            await IgnoreFailureAsync(_stderrTask).ConfigureAwait(false);
         }
 
+        FailPending(new IOException("The Rust core process has stopped."));
         process.Dispose();
         _process = null;
-        FailPending(new IOException("The Rust core process has stopped."));
+        _stdoutTask = null;
+        _stderrTask = null;
     }
 
     private async Task PumpStandardOutputAsync(Process process)
     {
         try
         {
-            while (true)
+            var reader = new BoundedJsonLineReader(process.StandardOutput.BaseStream);
+            while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
             {
-                var line = await process.StandardOutput.ReadLineAsync();
-                if (line is null)
+                if (line.Length == 0)
                 {
-                    break;
-                }
-
-                if (line.Length > MaximumResponseCharacters)
-                {
-                    FailPending(new IOException("The core response exceeded the allowed size."));
-                    break;
+                    throw new CoreProtocolException("The Rust core emitted an empty response line.");
                 }
 
                 CoreResponse? response;
@@ -246,39 +372,54 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 {
                     response = JsonSerializer.Deserialize<CoreResponse>(line, JsonOptions);
                 }
-                catch (JsonException)
+                catch (JsonException exception)
                 {
-                    continue;
+                    throw new CoreProtocolException("The Rust core emitted malformed JSON.", exception);
                 }
 
-                if (response?.RequestId is { Length: > 0 } requestId
-                    && _pending.TryRemove(requestId, out var completion))
+                if (response?.RequestId is not { Length: > 0 } requestId)
+                {
+                    throw new CoreProtocolException(
+                        "The Rust core response did not include a valid request ID.");
+                }
+
+                if (_pending.TryRemove(requestId, out var completion))
                 {
                     completion.TrySetResult(response);
                 }
+                // A response for a timed-out/cancelled request is a harmless late frame.
             }
         }
-        catch (Exception exception) when (exception is IOException or ObjectDisposedException or InvalidOperationException)
+        catch (Exception exception) when (
+            exception is IOException
+                or ObjectDisposedException
+                or InvalidOperationException
+                or OperationCanceledException)
         {
-            FailPending(new IOException("The Rust core output channel closed unexpectedly.", exception));
+            FailPending(exception is CoreProtocolException
+                ? exception
+                : new IOException("The Rust core output channel closed unexpectedly.", exception));
         }
         finally
         {
-            FailPending(new IOException("The Rust core stopped responding."));
+            FailPending(new IOException("The Rust core output stream ended."));
         }
     }
 
     private static async Task DrainStandardErrorAsync(Process process)
     {
+        var buffer = new byte[4096];
         try
         {
-            while (await process.StandardError.ReadLineAsync() is not null)
+            var stream = process.StandardError.BaseStream;
+            while (await stream.ReadAsync(buffer.AsMemory(), CancellationToken.None).ConfigureAwait(false) > 0)
             {
-                // stderr is intentionally drained to prevent child-process pipe blockage.
-                // Structured, redacted diagnostics will be surfaced in a later phase.
+                // stderr is drained as raw bounded chunks. W0.1 does not persist or display
+                // untrusted child text; a later diagnostics phase will add redacted reporting.
             }
         }
-        catch (Exception exception) when (exception is IOException or ObjectDisposedException or InvalidOperationException)
+        catch (Exception exception) when (
+            exception is IOException or ObjectDisposedException or InvalidOperationException)
         {
             // The process is already shutting down.
         }
@@ -333,27 +474,68 @@ internal sealed class CoreEngineClient : IAsyncDisposable
         }
     }
 
+    private static bool HasExited(Process process)
+    {
+        try
+        {
+            return process.HasExited;
+        }
+        catch (InvalidOperationException)
+        {
+            return true;
+        }
+    }
+
     private static async Task IgnoreFailureAsync(Task task)
     {
         try
         {
-            await task.WaitAsync(TimeSpan.FromSeconds(2));
+            await task.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is TimeoutException or IOException or OperationCanceledException)
+        catch (Exception exception) when (
+            exception is TimeoutException
+                or IOException
+                or ObjectDisposedException
+                or InvalidOperationException
+                or OperationCanceledException)
         {
-            // Shutdown should remain bounded even if a helper stream gets stuck.
+            // Stream readers are bounded by process exit and this final wait deadline.
         }
     }
 
     public async ValueTask DisposeAsync()
     {
-        if (_disposed)
+        await _lifecycleLock.WaitAsync().ConfigureAwait(false);
+        Exception? failure = null;
+        try
         {
-            return;
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                return;
+            }
+
+            try
+            {
+                await StopCoreAsync(TimeSpan.FromSeconds(2), CancellationToken.None)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+            finally
+            {
+                Volatile.Write(ref _disposed, 1);
+            }
+        }
+        finally
+        {
+            _lifecycleLock.Release();
         }
 
-        await StopAsync(TimeSpan.FromSeconds(2));
-        _writeLock.Dispose();
-        _disposed = true;
+        if (failure is not null)
+        {
+            throw failure;
+        }
     }
 }
