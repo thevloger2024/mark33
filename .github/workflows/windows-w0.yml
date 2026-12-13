@@ -4,8 +4,6 @@ on:
   pull_request:
     paths:
       - "windows/**"
-      - "docs/WINDOWS_IMPLEMENTATION_PLAN.md"
-      - "docs/AI_CHANGELOG.md"
       - ".github/workflows/windows-w0.yml"
   push:
     branches:
@@ -17,10 +15,6 @@ on:
 
 permissions:
   contents: read
-
-concurrency:
-  group: mark33-windows-w0-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   windows-x64:
