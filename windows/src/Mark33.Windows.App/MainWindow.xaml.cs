@@ -67,7 +67,7 @@ public partial class MainWindow : Window
 
         try
         {
-            _ = Dispatcher.BeginInvoke(() =>
+            _ = Dispatcher.InvokeAsync(() =>
             {
                 if (_coreRestartInProgress || _shutdownInProgress || _shutdownComplete || _exitRequested
                     || _core.IsRunning)
