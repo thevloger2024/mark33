@@ -494,12 +494,31 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - No source compilation or test command is evidenced as having executed. The hosted runner/dispatch cause remains **UNCONFIRMED**.
 - PR #25 remains Draft; the safe-diagnostics formatter test, complete 22-scenario suite, Rust checks, .NET Release build, WPF smoke test and ASUS laptop checks remain **NOT RUN**.
 - No additional source or runtime configuration changed in this checkpoint.
+## 2026-12-13 — ChatGPT (GPT-6) — MARK 33 / Coconut upgrade plan and documentation cleanup
+
+- Date/time (Asia/Kolkata): 2026-12-13; night IST.
+- Request: upgrade and update the MARK 33 plan using the latest Coconut and Windows repository state.
+- Baseline inspected: AGENTS.md, docs/AI_OWNERSHIP.md, docs/MASTER_BLUEPRINT.md, docs/ARCHITECTURE.md, docs/SHARED_PROTOCOL.md, docs/QUALITY_GATES.md, docs/FIREBASE_GUIDANCE.md, docs/GOOGLE_AI_STUDIO_MASTER_PROMPT.md, docs/PROJECT_PLAN.md, docs/COCONUT_APK_RELEASE_PLAN.md, docs/PLAN_TREE.md, docs/WINDOWS_IMPLEMENTATION_PLAN.md, README.md, Android Gradle configuration, current main commits, PRs #24/#25/#28 and main Actions run #57.
+- Coconut findings: current config is 0.8.0-rc1 / versionCode 2 / application ID com.aistudio.coconut.m33kvt; app/coconut.apk is a 23 MB experimental debug-signed artifact with recorded APK SHA-256 610f582980df299b8383892b37cf203229978d40c6156394fe909c5ae13d59a0. The Gradle release build type still reuses debugConfig, so production signing remains blocked. The historical changelog certificate-fingerprint text is only 33 hexadecimal characters; the full 64-character certificate SHA-256 must be recaptured before release.
+- Owner-reported current local verification recorded as owner-supplied evidence: debug Gradle build PASS, Android Lint 0 errors, 46/46 JVM tests PASS, and apksigner verify PASS. These commands were not rerun in this documentation-only batch. Instrumentation/UI and physical POCO M6 5G / Android 15 QA remain NOT RUN.
+- Windows correction: PR #24 (process-exit notification tests), PR #25 (safe diagnostics summary/redaction) and PR #28 (process-exit subscriber exception containment) are merged. The current fake-core/WPF suite has 23 scenarios. Main push run #57 (49140639935) failed with both jobs returning steps: null and logs_url: null; no compile/test command is evidenced. W0 remains verification-pending.
+- Files changed: README.md, docs/PROJECT_PLAN.md, docs/COCONUT_APK_RELEASE_PLAN.md, docs/WINDOWS_IMPLEMENTATION_PLAN.md, and this append-only docs/AI_CHANGELOG.md entry.
+- Plan updates: U0 proposed 0.8.0-rc2 candidate stabilization, separate debug/production signing, incomplete certificate fingerprint correction, debug-to-release data migration warning, clean Android CI + POCO device gates, proposed 0.9.x local phone/Windows integration, 1.0 stable gates, and current W0 post-merge status. These are roadmap proposals, not completed features or release promises.
+- Documentation cleanup: removed duplicate current-status/baseline/execution-status blocks introduced by overlapping plan updates; preserved earlier AI_CHANGELOG history as append-only. Updated W0 regression count from 22 to 23 and superseded PR #25 Draft-era wording with its merged status.
+- Commands/tests run by ChatGPT: GitHub repository/document/config/PR/workflow metadata inspection and documentation read-back only. No Gradle build, unit test, lint, Windows compile/test, device test or deployment was run by ChatGPT in this batch.
+- Scope/safety: documentation-only. No Android or Windows application source, shared protocol, Firebase resources, authentication/login, signing files/secrets, dependencies, GitHub Actions settings, Class Hub source or production deployment changed. Android source remains Google AI Studio-owned; Windows source remains ChatGPT-owned.
+- Remaining risks: production release signing, clean CI evidence, instrumentation/UI coverage, physical POCO QA, Windows W0 verification and end-to-end Android/Windows pairing remain open.
+## 2026-12-13 — ChatGPT (GPT-6) — MARK 33 W0 count synchronization correction
+
+- Follow-up read-back found two current-scope lines in docs/PROJECT_PLAN.md still referred to the old 20/21/22-scenario state and the pre-PR #24 dispatch run. Updated the Phase 0 Windows-source description and U2 prerequisite to the merged 23-scenario state (PRs #24/#25/#28) and latest main run #57.
+- Documentation-only correction; no application source, test source, shared protocol, Firebase, authentication, signing material, dependency or deployment changed. No tests/builds were run.
 
 
 ## 2026-12-13 — ChatGPT (GPT-6) — W0 hosted-runner allocation audit after PR #28
 - Date/time (Asia/Kolkata): 2026-12-13; late evening IST.
 - Baseline: PR #28 merged the process-exit notification subscriber containment test. The Windows fake-core/WPF harness on `main` now contains 23 scenarios.
 - Actions evidence: main push run #57 (`49140639935`) used active workflow `.github/workflows/windows-w0.yml`. Ubuntu job `151164511959` and Windows x64 job `151164511508` each report runner_id 0, blank runner_name, empty steps and null logs; each completed in about three seconds. No source command is evidenced as having run.
+- Actions evidence: main push run #57 (`49140639935`) used active workflow `.github/workflows/windows-w0.yml`. Ubuntu job `151164511959` and Windows x64 job `151164511508` each report runner ID 0, blank runner name, empty steps and null logs; each completed in about three seconds. No source command is evidenced as having run.
 - Public status evidence: GitHub Status page `https://www.githubstatus.com/?date=now` reported All Systems Operational, Actions Operational and no incidents reported for 2026-12-13 at the time checked. This does not prove the absence of repository/account-specific runner restrictions; the exact cause remains **UNCONFIRMED**.
 - Files changed: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (active W0 status/table/checkpoint) and this append-only `docs/AI_CHANGELOG.md`.
 - Checks: verified the workflow is active and inspected the committed YAML, run metadata and job records. No Actions settings, source, workflow YAML, dependencies or toolchain were changed. No build/test command ran.

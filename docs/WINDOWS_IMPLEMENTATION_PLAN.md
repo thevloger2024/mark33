@@ -5,6 +5,7 @@
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
 **Status:** Windows W0 recovery, safe diagnostics summary and 23 regression scenarios are merged through PRs #19–#21, #23–#25 and #28. W0 verification remains pending: main push run #57 failed before runner allocation (both jobs reported runner_id 0, empty runner names and no steps/logs). GitHub Status reported All Systems Operational on 2026-12-13; this does not identify or rule out an account-specific allocation issue. Owner-reported Cargo tests still stop before execution because MSVC `link.exe` is missing. Rust Clippy/Release, .NET Release build, all 23 scenarios and ASUS target-laptop testing remain NOT RUN. `windows/core/Cargo.lock` is absent. No EXE/installer is verified or released.
+**Status:** Windows W0 recovery, safe diagnostics summary and 23 regression scenarios are merged through PRs #19–#21, #23–#25 and #28. W0 verification remains pending: main push run #57 failed before runner allocation (both jobs reported runner ID 0, blank runner names and no steps/logs). GitHub Status reported All Systems Operational on 2026-12-13; this does not identify or rule out an account-specific allocation issue. Owner-reported Cargo tests still stop before execution because MSVC `link.exe` is missing. Rust Clippy/Release, .NET Release build, all 23 scenarios and ASUS target-laptop testing remain NOT RUN. `windows/core/Cargo.lock` is absent. No EXE/installer is verified or released.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -307,6 +308,10 @@ This status separates code presence from runtime verification. A source file or 
 | W0-E — desktop lifecycle and tray | Global exception hooks, startup/shutdown handling, minimize/close-to-tray and deterministic tray/menu disposal are implemented. | Automated WPF launch/minimize/restore/tray/exit smoke test and ASUS target-laptop smoke test remain NOT RUN. |
 | W0-F — diagnostics and truthful UI | Bounded redacted local fault log is implemented; dashboard reports Phone Not Paired / Not Configured without a trusted session. | Verify WPF build and inspect real UI behavior on the ASUS laptop. |
 | W0-G — automated verification | Single fail-fast PowerShell gate and active GitHub Actions workflow are present; `main` has 23 scenarios. | Main push run #57 (`49140639935`) ended after ~3 seconds with both jobs reporting runner_id 0, blank runner names, empty steps and null logs; no source command ran. Cause remains UNCONFIRMED. |
+| W0-D — WPF process supervisor | Bounded request/response frames, request correlation, cancellation, child-exit handling, stderr drain, process-tree shutdown and deadline-aware outbound writes are implemented on `main`; main now has 23 regression scenarios after PR #28. | .NET Release build and all 23 fake-core/WPF scenarios remain NOT RUN. |
+| W0-E — desktop lifecycle and tray | Global exception hooks, startup/shutdown handling, minimize/close-to-tray and deterministic tray/menu disposal are implemented. | Automated WPF launch/minimize/restore/tray/exit smoke test and ASUS target-laptop smoke test remain NOT RUN. |
+| W0-F — diagnostics and truthful UI | Bounded redacted local fault log is implemented; dashboard reports Phone Not Paired / Not Configured without a trusted session. | Verify WPF build and inspect real UI behavior on the ASUS laptop. |
+| W0-G — automated verification | Single fail-fast PowerShell gate and active GitHub Actions workflow are present; `main` has 23 scenarios. | Main push run #57 (`49140639935`) ended after about three seconds with both jobs reporting runner ID 0, blank runner names, empty steps and null logs; no source command ran. Cause remains UNCONFIRMED. |
 | W0-H — audit trail | Windows README, implementation plan and append-only AI changelog are maintained. | Continue recording actual CI/test outcomes and residual risks. |
 
 **Overall W0 state:** all current W0 source changes, including deadline-aware outbound IPC writes, are merged to `main`; **verification remains pending** because the latest hosted workflow attempts did not produce usable step records/logs and this execution environment has no local build toolchains. The exact hosted-runner/dispatch cause is unconfirmed. No installer, EXE release or phone-control functionality is claimed by W0.
@@ -531,6 +536,15 @@ Give the owner a simple way to copy a bounded, shareable Windows-core support su
 - No compiler, formatter, unit test, Clippy, WPF smoke test or packaging command is evidenced as having executed. The hosted runner/dispatch cause remains **UNCONFIRMED**; this is not evidence of a source-code build failure.
 - PR #25 remains Draft. The 22-scenario suite and all W0 Windows x64 quality gates remain **NOT RUN**.
 
+## Latest merged W0 checkpoint — PR #25 / PR #28 / main run #57 — 2026-12-13
+
+- PR #25 (safe diagnostics summary/copy and redaction-bound regression coverage) merged into main at b4c1d083233debb898da8f67c8f122ff682118a1. This supersedes the earlier checkpoint above that described PR #25 as Draft.
+- PR #28 (process-exit subscriber exception containment) merged into main at c097ae8a46f9d5af02148eefe4e26139d7336ae3.
+- The current main Windows fake-core/WPF regression harness contains **23 scenarios**. The added scenario checks that a throwing ProcessExited notification subscriber is contained and does not crash the process or suppress pending-request failure handling.
+- The dashboard Copy safe summary report remains bounded and excludes raw logs, raw exception text, machine/user names, filesystem paths, phone data and secrets.
+- Main push Actions run #57 (49140639935) failed in both jobs. Both job records have steps: null and logs_url: null; no formatter, compiler, test or packaging command is evidenced as having executed.
+- W0 remains **source implemented; verification pending**. Hosted runner/dispatch cause remains **UNCONFIRMED**. Rust fmt/test/Clippy/Release, .NET/WPF Release build, all 23 scenarios and ASUS laptop smoke tests remain **NOT RUN**.
+- No Android/Coconut source, shared protocol, Firebase, authentication, signing material, dependencies, ADB/scrcpy integration, pairing, LAN listener or release configuration changed in PRs #25/#28.
 
 ## W0 CI runner-allocation audit — main run #57 — 2026-12-13
 
