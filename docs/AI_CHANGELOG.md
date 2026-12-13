@@ -433,3 +433,12 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Verification status: new test **NOT RUN**; .NET Release build and 21 fake-core/WPF scenarios **NOT RUN**. Owner-reported prior `cargo fmt --all -- --check` PASS remains recorded; `cargo test --all-targets` previously stopped before tests because MSVC `link.exe` was missing. Clippy, Rust Release, .NET restore/build and ASUS smoke remain NOT RUN. PR #23 hosted jobs failed before runner steps with null step/log records; no source test result can be inferred from them.
 - Scope and safety: Windows test harness/documentation only. No Android/Coconut source or `app/coconut.apk`, `shared/**`, Firebase, login/auth, signing material, dependencies, GitHub settings, ADB, scrcpy, pairing, network listener or device-control implementation changed.
 - Next gate: run all 21 scenarios and the full Windows x64 quality gate on a runner that actually allocates and records job steps. Do not claim build/test pass or issue a Windows installer until that evidence exists.
+
+
+## 2026-12-13 — PR #24 hosted Windows verification dispatch retry checkpoint
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- Trigger: PR #24 (`test(windows): verify unexpected Rust core exit notification`) opened for the 21st W0 regression scenario.
+- Initial pull-request workflow run #47: `49135995375`. Both jobs failed with null step records and null log URLs.
+- Rerun: GitHub accepted a failed-jobs rerun and briefly reported both jobs queued; the rerun attempt then failed again. Latest job IDs `151149970294` (Rust tests + Windows-targeted .NET compile) and `151149970630` (Windows x64 full gate) both ended with `steps: null` and `logs_url: null`.
+- Result: no Rust, .NET, fake-core, WPF or PowerShell command is evidenced as having executed. Hosted runner/dispatch cause remains **UNCONFIRMED**; do not attribute this to billing, repository settings or source compilation without logs.
+- Verification state: new exit-event test and the full 21-scenario suite remain **NOT RUN**. PR #24 remains Draft; no merge or release verification is implied.
