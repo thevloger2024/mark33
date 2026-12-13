@@ -421,3 +421,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Labeling & release boundary: `app/coconut.apk` is an **experimental debug-signed APK** for owner download and POCO M6 5G QA testing only. It is **NOT** a production release artifact and must NOT be published to Class Hub (`/downloads/coconut.apk`) until rebuilt with an external owner-controlled release keystore and all Phase 8/9 gates pass.
 - Ownership check: PASS — only `app/coconut.apk` (under `app/**`) and this append-only `docs/AI_CHANGELOG.md` entry changed. `windows/**`, `shared/**`, Firebase, signing configs, and governance docs untouched.
 
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 unexpected process-exit event regression test
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Baseline: current main includes PR #23 process-exit recovery (merge commit `a976761e6471195b66f12bcc6f3d8a97435a666d`) and the separately owned Google AI Studio experimental APK update `a27e1aaecf10f5af2376b7918f2cd95bbf8f188a`. Work is based on the latest main and limited to a new `agent/chatgpt/w0-core-exit-event-test` branch.
+- Implementation: added a fake-core mode that exits with code 17 after it has successfully answered the startup health request. Added a regression test that requires exactly one `CoreEngineClient.ProcessExited` event, a prompt IOException for the pending command, and `IsRunning == false` after the child exits. The Windows regression suite source count is now 21.
+- Files changed: `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/README.md`, `docs/PROJECT_PLAN.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, and this append-only changelog entry.
+- Checks performed: inspected the ownership/architecture/shared-protocol/quality-gate documents, current test harness, CoreEngineClient process-exit callback, and latest main history; prepared and read back the source/doc patch. No local build or test command was available in this environment.
+- Verification status: new test **NOT RUN**; .NET Release build and 21 fake-core/WPF scenarios **NOT RUN**. Owner-reported prior `cargo fmt --all -- --check` PASS remains recorded; `cargo test --all-targets` previously stopped before tests because MSVC `link.exe` was missing. Clippy, Rust Release, .NET restore/build and ASUS smoke remain NOT RUN. PR #23 hosted jobs failed before runner steps with null step/log records; no source test result can be inferred from them.
+- Scope and safety: Windows test harness/documentation only. No Android/Coconut source or `app/coconut.apk`, `shared/**`, Firebase, login/auth, signing material, dependencies, GitHub settings, ADB, scrcpy, pairing, network listener or device-control implementation changed.
+- Next gate: run all 21 scenarios and the full Windows x64 quality gate on a runner that actually allocates and records job steps. Do not claim build/test pass or issue a Windows installer until that evidence exists.
