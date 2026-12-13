@@ -1,6 +1,6 @@
 # MARK 33 — Project Plan
 
-Status: **Coconut Android foundation exists; release hardening remains open. Windows W0 dashboard diagnostics/capabilities, local core retry and process-exit recovery source are merged to main through PRs #19–#21. W0 verification remains unpassed; no Windows EXE/installer is verified or released.**
+Status: **Coconut Android foundation exists; release hardening remains open. Windows W0 diagnostics/capabilities, local core retry and unexpected process-exit dashboard recovery are merged through PRs #19–#21 and #23. The 21st exit-event regression test is proposed separately; W0 verification remains unpassed. No Windows EXE/installer is verified or released.**
 
 ## Current verified baseline — 2026-12-13
 - A native Kotlin + Jetpack Compose Android module exists at repository root under `app/**`.
