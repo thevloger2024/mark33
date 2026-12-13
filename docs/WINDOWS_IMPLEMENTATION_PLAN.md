@@ -4,8 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status:** Windows W0 recovery, safe diagnostics summary and 23 regression scenarios are merged through PRs #19–#21, #23–#25 and #28. W0 verification remains pending: main push run #57 failed before runner allocation (both jobs reported runner_id 0, empty runner names and no steps/logs). GitHub Status reported All Systems Operational on 2026-12-13; this does not identify or rule out an account-specific allocation issue. Owner-reported Cargo tests still stop before execution because MSVC `link.exe` is missing. Rust Clippy/Release, .NET Release build, all 23 scenarios and ASUS target-laptop testing remain NOT RUN. `windows/core/Cargo.lock` is absent. No EXE/installer is verified or released.
-**Status:** Windows W0 recovery, safe diagnostics summary and 23 regression scenarios are merged through PRs #19–#21, #23–#25 and #28. W0 verification remains pending: main push run #57 failed before runner allocation (both jobs reported runner ID 0, blank runner names and no steps/logs). GitHub Status reported All Systems Operational on 2026-12-13; this does not identify or rule out an account-specific allocation issue. Owner-reported Cargo tests still stop before execution because MSVC `link.exe` is missing. Rust Clippy/Release, .NET Release build, all 23 scenarios and ASUS target-laptop testing remain NOT RUN. `windows/core/Cargo.lock` is absent. No EXE/installer is verified or released.
+**Status:** Windows W0 recovery, safe diagnostics summary and 23 regression scenarios are merged through PRs #19–#21, #23–#25 and #28. Main push run #57 and PR #30 run #61 failed before runner allocation/steps (both jobs returned runner ID 0 or null steps/logs); no source command is evidenced. W0 verification remains pending. Owner-reported Cargo tests previously stopped before execution because MSVC link.exe was unavailable. Rust Clippy/Release, .NET Release build, all 23 scenarios and ASUS target-laptop testing remain NOT RUN. No EXE/installer is verified or released.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -308,10 +307,6 @@ This status separates code presence from runtime verification. A source file or 
 | W0-E — desktop lifecycle and tray | Global exception hooks, startup/shutdown handling, minimize/close-to-tray and deterministic tray/menu disposal are implemented. | Automated WPF launch/minimize/restore/tray/exit smoke test and ASUS target-laptop smoke test remain NOT RUN. |
 | W0-F — diagnostics and truthful UI | Bounded redacted local fault log is implemented; dashboard reports Phone Not Paired / Not Configured without a trusted session. | Verify WPF build and inspect real UI behavior on the ASUS laptop. |
 | W0-G — automated verification | Single fail-fast PowerShell gate and active GitHub Actions workflow are present; `main` has 23 scenarios. | Main push run #57 (`49140639935`) ended after ~3 seconds with both jobs reporting runner_id 0, blank runner names, empty steps and null logs; no source command ran. Cause remains UNCONFIRMED. |
-| W0-D — WPF process supervisor | Bounded request/response frames, request correlation, cancellation, child-exit handling, stderr drain, process-tree shutdown and deadline-aware outbound writes are implemented on `main`; main now has 23 regression scenarios after PR #28. | .NET Release build and all 23 fake-core/WPF scenarios remain NOT RUN. |
-| W0-E — desktop lifecycle and tray | Global exception hooks, startup/shutdown handling, minimize/close-to-tray and deterministic tray/menu disposal are implemented. | Automated WPF launch/minimize/restore/tray/exit smoke test and ASUS target-laptop smoke test remain NOT RUN. |
-| W0-F — diagnostics and truthful UI | Bounded redacted local fault log is implemented; dashboard reports Phone Not Paired / Not Configured without a trusted session. | Verify WPF build and inspect real UI behavior on the ASUS laptop. |
-| W0-G — automated verification | Single fail-fast PowerShell gate and active GitHub Actions workflow are present; `main` has 23 scenarios. | Main push run #57 (`49140639935`) ended after about three seconds with both jobs reporting runner ID 0, blank runner names, empty steps and null logs; no source command ran. Cause remains UNCONFIRMED. |
 | W0-H — audit trail | Windows README, implementation plan and append-only AI changelog are maintained. | Continue recording actual CI/test outcomes and residual risks. |
 
 **Overall W0 state:** all current W0 source changes, including deadline-aware outbound IPC writes, are merged to `main`; **verification remains pending** because the latest hosted workflow attempts did not produce usable step records/logs and this execution environment has no local build toolchains. The exact hosted-runner/dispatch cause is unconfirmed. No installer, EXE release or phone-control functionality is claimed by W0.
@@ -556,3 +551,49 @@ Give the owner a simple way to copy a bounded, shareable Windows-core support su
 - Root cause remains **UNCONFIRMED**. Do not attribute the failures to billing, repository settings, workflow YAML or source compilation without supporting evidence. Do not change GitHub Actions settings, add a self-hosted runner or install more tools as an unapproved workaround.
 - Current source state: PR #28 has merged the throwing-`ProcessExited`-subscriber containment regression; main contains 23 scenarios. Rust tests/Clippy/Release, .NET Release build, all 23 scenarios and ASUS smoke remain **NOT RUN**.
 - Next gate: obtain account/repository-specific runner availability evidence or GitHub Support guidance, then run the existing workflow unchanged and require real step/log records before interpreting build/test results.
+
+## W1+ Android-to-Windows target workflow — coordinated with multi-device plan
+
+**Status: PLAN ONLY — W0 verification is still pending; no phone pairing, LAN listener, ADB discovery, scrcpy launch or remote input is currently implemented.**
+
+### Target architecture
+- Windows Companion is the Windows Target/Host. WPF owns user-session UI/tray; Rust core owns typed state, authenticated protocol handling, device/permission capability reporting and supervised child processes.
+- Coconut is the Android Controller. It discovers or scans a Windows pairing offer, verifies identity/fingerprint, establishes an authenticated encrypted session and requests only explicitly granted target capabilities.
+- The Windows host reports a capability snapshot; do not display controls for unsupported or unconfigured features as Ready.
+- Bundle official ADB Platform Tools and official scrcpy components only after exact version, license, checksum, provenance and redistribution notices are reviewed.
+
+### W1 — host discovery and authenticated pairing
+1. First pass W0 quality gate on a real Windows x64 runner or the ASUS host; do not rely on jobs with no step/log records.
+2. Implement a user-visible Windows pairing server and transport on the existing architecture; no unauthenticated UDP command listener.
+3. Add short-lived pairing offer, QR/code verification, mutual identity check, OS-protected key persistence, mTLS or equivalent reviewed secure channel, replay/expiry and Revoke/Forget controls.
+4. Add protocol compatibility tests; any multi-target message additions require coordinated v2 proposal approval in docs/SHARED_PROTOCOL.md.
+
+### W2 — ADB and scrcpy host adapter
+- Validate official bundled ADB/scrcpy assets at startup. Check USB or paired Wireless Debugging authorisation, device identity, platform version and tool integrity.
+- Start scrcpy as a bounded supervised child process. Verify frame activity and input independently; handle process exit, stale frames, transport loss, user cancellation and bounded restart.
+- Keep ADB diagnostics/recovery marked Degraded; never represent screenshot recovery as full video/input.
+
+### W3 — shared capabilities and Windows tools
+- Implement target-adapter reports for screen, pointer/keyboard, scroll, clipboard, files, allowlisted app launch, telemetry, wake and confirmed power actions.
+- Windows security boundaries remain: active signed-in user session, no UAC/secure-desktop/sign-in bypass, no arbitrary shell, allowlisted app launch, explicit clipboard/file confirmation.
+- Camera/microphone access on Windows is a separate opt-in capability with visible OS privacy indicators and a separate review.
+
+### W4 — Android Controller end-to-end QA
+- Test POCO M6 5G Android 15 to ASUS Windows x64: pairing, USB, Wireless Debugging, screen view, input, clipboard, file transfer, disconnect/reconnect, helper crash and trust revoke.
+- Test target sleep/wake only if BIOS/NIC/router support is confirmed; show Unsupported where not available.
+- Run complete Rust/.NET/WPF suite and target hardware smoke tests before calling the Windows app complete or preparing an installer.
+
+All W1+ work is gated on W0 verification and coordinated protocol design. This plan does not authorise production installer release or Class Hub APK publication.
+## Latest CI checkpoint — PR #30 / run #61 — 2026-12-13
+
+- PR #30 merged the W0 run #57 runner-allocation audit and updated this plan. Its own Actions run #61 (`49141383288`) also failed before recorded steps/logs in both jobs.
+- Both job records returned `steps: null` and `logs_url: null`; no compiler, test or packaging command is evidenced. Root cause remains unconfirmed.
+- W0 remains **source implemented; verification pending**. The 23 regression scenarios are present in source but have not been run successfully.
+- The multi-device W1 plan is recorded above. Do not begin release-bound host transport/control implementation until W0 verification passes and the coordinated protocol proposal is approved.
+
+## Latest W0 verification checkpoint — PR #31 / Actions run #61 — 2026-12-13
+
+- PR #31 merged the runner-allocation audit into main. Its workflow run #61 (`49141383288`) also failed before either job recorded steps/logs.
+- Both job records returned `steps: null` and `logs_url: null`; no compiler, test or PowerShell command is evidenced as having executed. The cause remains **UNCONFIRMED**.
+- W0 remains **source implemented; verification pending**. The 23 fake-core/WPF scenarios and full Windows x64 gate have not passed in an available run.
+- Do not begin release-bound W1 phone discovery/control, or claim a complete Windows app/installer, until a real Windows x64 verification run executes and passes the full gate.
