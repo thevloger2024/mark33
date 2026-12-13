@@ -1,6 +1,6 @@
 # MARK 33 — Project Plan
 
-Status: **Coconut Android foundation exists; release hardening remains open. Windows W0/W0.1 plus the deadline-aware IPC write fix are merged to main, but the full verification gate remains unpassed. No Windows EXE/installer is verified or released.**
+Status: **Coconut Android foundation exists; release hardening remains open. Windows W0 dashboard diagnostics/capabilities, local core retry and process-exit recovery source are merged to main through PRs #19–#21. W0 verification remains unpassed; no Windows EXE/installer is verified or released.**
 
 ## Current verified baseline — 2026-12-13
 - A native Kotlin + Jetpack Compose Android module exists at repository root under `app/**`.
@@ -97,3 +97,11 @@ The owner requested a same-evening three-hour sprint. The achievable scope withi
 - Keep phone state truthful: this is local process recovery only; it does not enable pairing, ADB, scrcpy, network transport or remote control.
 - Extend the Windows lifecycle smoke path to exercise stop → start → health → diagnostics before tray minimize/restore/exit.
 - Acceptance remains subject to all W0 quality gates; no build, installer or phase-complete claim until required verification passes.
+
+
+## Latest Windows W0 checkpoint — 2026-12-13
+- Main commit `a0dc9bb6991ff9cad7334179fd9a116cfbdee22f` merged PR #21, which added the recoverable local core startup action and restart smoke coverage on top of the diagnostics/capabilities dashboard.
+- A follow-up W0 source increment now observes unexpected Rust helper process exit. The dashboard will show **Core engine stopped**, clear stale core/diagnostics fields and expose **Retry core startup**; the WPF smoke flow exercises stop notification and retry recovery.
+- Latest main Actions run #43 (`49133133897`) failed. Both jobs (`151140682788`, `151140683020`) report `steps: null` and `logs_url: null`; no compiler or test command is evidenced. The runner/dispatch cause remains UNCONFIRMED.
+- Owner-reported local state remains: Rust formatting PASS; `cargo test --all-targets` stops before Rust tests because `link.exe` is missing. Clippy, Rust Release, .NET Release build, the 20 WPF/fake-core scenarios and ASUS target-laptop smoke test remain NOT RUN.
+- W0 stays verification pending. No installer or release is allowed until every mandatory quality gate passes.
