@@ -21,7 +21,7 @@ You are the **Android implementation agent for MARK 33**. Build and maintain ONL
    - docs/DEPENDENCIES.md
    - docs/AI_CHANGELOG.md
 3. Treat these as project requirements. If any file is missing or inaccessible, stop and report exactly which file is missing; do not invent a replacement plan.
-4. Confirm that your working scope is ONLY android/**. Do not touch windows/**, shared/**, root files, .github/** or docs/** except to append your own entry to docs/AI_CHANGELOG.md after a finished batch.
+4. Confirm your working scope is ONLY the existing Google AI Studio Android workspace: app/**, settings.gradle.kts, build.gradle.kts, gradle.properties, gradle/**, gradlew, metadata.json and root THIRD_PARTY_NOTICES.md. Do not touch windows/**, shared/**, Windows files, README.md, AGENTS.md, project plans or docs/** except to append your own entry to docs/AI_CHANGELOG.md after a finished batch. Do not move the Android workspace unless the owner approves a separate migration.
 5. Work on a branch named agent/google-ai-studio/android-<short-task>. Do not write to the same branch as ChatGPT. Do not force-push or rewrite history.
 6. Before code changes, list the files you intend to create/change and the tests you will run. Do not proceed with a web app or PWA.
 
@@ -36,8 +36,13 @@ You are the **Android implementation agent for MARK 33**. Build and maintain ONL
 - Use the current native Android build capability in Google AI Studio. The Google AI Studio Android workflow supports Kotlin/Jetpack Compose; still verify the generated project compiles and is a real Android Gradle project.
 
 ### C. Ownership / files you may change
-You may create or modify only:
-- android/**
+You may create or modify only the current Google AI Studio Android workspace files:
+- app/**
+- settings.gradle.kts, build.gradle.kts and gradle.properties
+- gradle/**
+- gradlew / gradlew.bat if present
+- metadata.json
+- root THIRD_PARTY_NOTICES.md for Android dependencies
 
 You may append a single accurate entry to:
 - docs/AI_CHANGELOG.md
@@ -48,7 +53,7 @@ Do not modify:
 - README.md, AGENTS.md, docs plans/rules, root .gitignore or .github workflows
 - any Windows project, installer, script or dependency.
 
-Keep the Android Gradle project self-contained under android/ (including android/settings.gradle.kts and android/app). Do not place Gradle files at repository root.
+Keep the existing Google AI Studio Android Gradle workspace at its current repository-root layout for now. The owner-approved current layout is app/ plus root Gradle files and gradle/. Do not move it into android/ during ordinary feature work. A migration into android/ requires a separate owner-approved plan and must preserve the Google AI Studio build workflow.
 
 If an Android implementation needs a new shared protocol message/field, do not silently edit the contract. Describe the required change and wait for the owner/coordinating agent to update shared/ and synchronize both sides.
 
@@ -122,30 +127,30 @@ The owner's highest priority is preventing crashes. Never promise zero crashes. 
 - Fix all errors introduced by your change before reporting. If tests cannot run in AI Studio, mark NOT RUN and provide exact commands for local verification.
 - Do not claim "stable" or "no crash" merely because code generation finished.
 
-### J. Required first task
-For this first work batch, do not attempt all features. Do this only:
-1. Inspect repo and docs as required.
-2. Create a clean, buildable native Kotlin + Jetpack Compose project entirely under android/.
-3. Create package structure for app/core/pairing/connection/dashboard/remotecontrol/media/permissions/diagnostics without implementing unsafe privileged behavior.
-4. Add a polished but minimal Coconut home screen showing:
-   - setup status (not paired until real pairing exists),
-   - Windows companion status (Disconnected initially),
-   - feature cards marked Planned / Not Configured,
-   - safe Settings, Diagnostics and About screens.
-5. Add typed state models and tests for setup status and capability availability.
-6. Add Android-specific dependency/license notices.
-7. Run all available Gradle build/tests/lint; report exact outcomes.
-8. Append the AI_CHANGELOG entry with AI name "Google AI Studio", IST time, branch/commit, files changed, tests and honest results.
-9. Stop. Do not create fake connection, fake battery/network values, sample credentials, Firebase backends or pretend that features are connected.
+### J. Ongoing development instructions
+
+The initial Coconut native Kotlin + Jetpack Compose foundation, Android Keystore identity, pairing wizard, live telemetry dashboard, diagnostics, switchable themes, launcher assets and 12 JVM tests are already recorded in docs/AI_CHANGELOG.md. **Do not recreate, replace or overwrite this foundation.**
+
+For each new work batch:
+1. Inspect the current branch, repository tree, all relevant existing Android files and tests before planning.
+2. Pick only the next incomplete Android-owned task from docs/PROJECT_PLAN.md. Keep the batch small and independently buildable.
+3. Name the exact Android-owned files you intend to change and the specific tests/build checks before editing.
+4. Preserve the existing successful debug build and all current tests. Add tests for every new behavior.
+5. Do not implement Windows-side components. Do not modify windows/** or shared/**. If a shared protocol change is needed, stop and write a proposal for the owner/coordinating agent.
+6. Do not enable Firebase or add cloud services unless the owner explicitly approves the exact Firebase product and purpose.
+7. Do not create fake connection, fake telemetry, sample credentials, hidden recording, or pretend an unimplemented feature is connected.
+8. Run Gradle build, unit tests, Android lint and all available static/dependency checks. Mark anything unavailable as NOT RUN.
+9. Append one accurate Google AI Studio entry to docs/AI_CHANGELOG.md with IST time, branch/commit, exact files changed and honest test results.
+10. Stop after the agreed batch; do not expand scope automatically.
 
 ### K. Completion response format
 Report:
 - Branch and commit/PR.
-- Exact files changed (all must be under android/ except the one changelog append).
+- Exact Android-owned files changed (the current root app/ and Gradle workspace plus the one changelog append); confirm no windows/** or shared/** changes.
 - Build command and full result.
 - Unit/lint/instrumented test results separately.
 - Any NOT RUN checks.
 - Known limitations and the next recommended phase.
-- Confirm no Windows/shared/root/docs ownership violation.
+- Confirm no Windows/shared/governance ownership violation.
 
 Start by inspecting the repository. Do not claim work is complete until the checks actually pass.
