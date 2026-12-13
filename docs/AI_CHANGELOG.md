@@ -494,3 +494,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - No source compilation or test command is evidenced as having executed. The hosted runner/dispatch cause remains **UNCONFIRMED**.
 - PR #25 remains Draft; the safe-diagnostics formatter test, complete 22-scenario suite, Rust checks, .NET Release build, WPF smoke test and ASUS laptop checks remain **NOT RUN**.
 - No additional source or runtime configuration changed in this checkpoint.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 process-exit subscriber exception containment (PR #27)
+- Date/time (Asia/Kolkata): 2026-12-13; late evening IST.
+- Baseline: PR #24 merged scenario 21 for unexpected helper-exit notification; PR #25 merged scenario 22 for safe diagnostics-summary redaction and bounds. The main test harness contains 22 scenarios.
+- Documentation correction: updated Project Plan and Windows Implementation Plan to accurately identify scenario 22 as diagnostics-summary redaction/bounds; the throwing notification-subscriber case is proposed as scenario 23.
+- Implementation: added scenario 23. The fake helper exits with code 17 after startup health; a `ProcessExited` subscriber signals entry and deliberately throws. The test expects pending-request IOException, preserves the exit code, asserts exactly one subscriber invocation and confirms the helper is stopped.
+- Files changed: `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/README.md`, `docs/PROJECT_PLAN.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, and this append-only changelog entry.
+- Checks: inspected the merged 22-scenario harness and the current `CoreEngineClient` callback, which fails pending requests before event dispatch and contains subscriber exceptions. Source/static review only; no build/test command ran. The 23-scenario suite remains **NOT RUN**.
+- CI: latest main run #54 (`49140184142`) failed before steps/logs for either job. The runner/dispatch cause remains **UNCONFIRMED**. Owner-reported Cargo tests stop before execution because MSVC `link.exe` is missing; no further installation was performed.
+- Scope: Windows regression harness and governance docs only. No Android/Coconut files, `app/coconut.apk`, `shared/**`, Firebase/auth/login, signing material, dependencies, release settings or device-control implementation changed.
+- Branch: `agent/chatgpt/w0-process-exit-subscriber-test-v2`; proposed as draft PR #27.
