@@ -1,15 +1,15 @@
 # MARK 33 — Project Plan
 
-Status: **Android foundation implemented; release hardening remains open. Windows companion implementation is not yet recorded as started.**
+Status: **Coconut Android foundation exists; release hardening remains open. MARK 33 Windows companion implementation has started under W0, but no Windows EXE/installer is verified or released yet.**
 
 ## Current verified baseline — 2026-12-13
 - A native Kotlin + Jetpack Compose Android module exists at repository root under app/.
 - The Google AI Studio entry in docs/AI_CHANGELOG.md reports a debug APK build and 12 local JVM unit tests passing in its workspace.
 - Android Lint, instrumentation/UI tests and physical POCO M6 5G / Android 15 device checks are still NOT RUN.
-- No MARK 33 GitHub Actions build run or published GitHub Release is recorded on main.
+- No successful MARK 33 GitHub Actions build or published GitHub Release is recorded on main. A feature-branch CI workflow exists, but hosted-runner allocation is currently blocking the newest jobs.
 - The current Gradle signing configuration points at a repository-root debug.keystore, which is not tracked in the repository. A stable owner-controlled release signing setup is still required.
 - See [Coconut APK Release Plan](COCONUT_APK_RELEASE_PLAN.md) before creating or publishing any APK.
-Status: **Coconut Android foundation exists in the current repository workspace. Windows W0 source scaffold has been added on a ChatGPT feature branch and is proposed in a draft PR; compile/test verification remains pending.**
+Status: **Windows W0 source hardening and tray smoke-test code are proposed in PR #9. The latest GitHub Actions attempt (run 49119238666) failed before runner assignment on both Ubuntu and Windows jobs (`runner_id: 0`, zero steps), so that run executed no compiler or test command. Earlier assigned Windows run reached Rust formatting and failed; the formatter corrections are in PR #9 but have not yet had a successful rerun. No Windows release artifact exists yet.**
 
 ## Phase 0 — Audit and foundation
 - Confirm repository ownership, branches, tools and Windows version.
@@ -17,8 +17,8 @@ Status: **Coconut Android foundation exists in the current repository workspace.
 - Inspect ASUS laptop BIOS/UEFI, network adapters and supported wake states.
 - Establish separate Android/Windows build pipelines and protocol compatibility tests.
 - Windows stack: WPF/.NET 10 LTS UI/tray shell + Rust 1.100.0 sidecar for typed logic and process supervision; bounded JSON Lines over redirected child-process stdio for local IPC.
-- Current Windows W0 files: WPF disconnected dashboard/tray shell; Rust core health/capabilities/diagnostics/shutdown; C# JSONL process client with request correlation/timeouts; Rust parser/dispatch/line-reader tests; PowerShell verification script.
-- Exit: Windows shell and Rust core compile independently; Rust unit tests/Clippy pass; no Android/shared ownership violation. Current result: GitHub structure checks passed; compiler/test commands have not run in this environment.
+- Current Windows W0 source: WPF dashboard/tray shell with global exception hooks and bounded diagnostics; Rust health/capabilities/diagnostics/shutdown core; C# bounded UTF-8 JSONL supervisor with request correlation and bounded shutdown; a self-hosted fake-core regression runner with 19 scenarios including a WPF tray lifecycle launch test; PowerShell verification and Windows/Linux CI workflows.
+- Exit: Windows shell and Rust core compile independently; Rust unit tests/Clippy pass; WPF lifecycle smoke test passes; no Android/shared ownership violation. Current result: source and workflow are present, but CI runner allocation has failed before the latest jobs could execute; no successful build/test or Windows installer yet.
 
 ## Phase 1 — Secure identity and setup
 - Android Keystore + Windows DPAPI/CNG protected key storage.

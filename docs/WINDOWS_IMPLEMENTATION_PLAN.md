@@ -5,6 +5,7 @@
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
 **Status:** W0 foundation scaffold is merged to main. W0.1 hardening and the remaining W0 reliability source changes are proposed in PR #9. The first Windows CI attempt stopped at .NET SDK selection before compilation; a scoped .NET 10 correction is included and the rerun is pending. Rust/.NET build, WPF smoke test and target-device verification are not yet fully passed.
+**Status:** W0 foundation scaffold is merged to main. W0.1 hardening, 19 regression scenarios and WPF tray smoke-test source are proposed in PR #9. The .NET 10 SDK selection is now scoped to windows/global.json. An earlier assigned Windows CI attempt reached cargo fmt and exposed formatting differences; the two Rust files have been corrected. The latest CI run 49119238666 failed before either Ubuntu or Windows runner assignment (runner_id=0, zero steps), so current code compilation/tests have not completed. No EXE/installer is verified or released.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -241,9 +242,10 @@ Implemented in the current source batch:
 - Added `BoundedJsonLineReader`: fixed 4 KiB stream-read buffer; strict UTF-8 decoding; 64 KiB line-content cap; LF/CRLF handling; EOF final-line support; buffered-byte preservation.
 - Added `BoundedJsonBufferWriter`: fixed serialization capacity with a small bounded serializer scratch allowance; rejects any final request exceeding 64 KiB before the request is written to the child pipe.
 - Hardened `CoreEngineClient`: serialized writes; unique request correlation; malformed/invalid/oversized response failure; child-exit notifications; bounded raw stderr draining; cancellation-safe shutdown cleanup; bounded process-tree termination; serialized start/stop lifecycle; faulty stdout helper termination.
-- Added a no-third-party-package Windows x64 regression runner with 18 scenarios. It launches its own apphost as a fake core helper and covers framing, UTF-8, 64 KiB request/response limits, concurrent startup/request correlation, child exit, malformed output, stderr pressure, timeout recovery, cancelled stop and forced shutdown.
+- Added a no-third-party-package Windows x64 regression runner with 19 scenarios. It launches its own apphost as a fake core helper and covers framing, UTF-8, 64 KiB request/response limits, concurrent startup/request correlation, child exit, malformed output, stderr pressure, timeout recovery, cancelled stop, forced shutdown and real WPF tray lifecycle.
 - Updated the solution and `windows/scripts/verify.ps1` to restore/build the complete .NET solution and execute the regression runner after Rust fmt/test/Clippy/Release checks. The script checks Rust 1.100.0 and .NET 10, and uses `--locked` after the first Cargo lockfile is generated.
 - Added app-wide dispatcher/domain/task exception reporting and bounded local fault records that contain only timestamp, source and exception type. Hardened tray/menu disposal and the asynchronous startup/shutdown event paths.
+- Added a WPF smoke-test startup mode that verifies core health, visible main window, minimize-to-tray, restore-from-tray, and explicit clean exit. The regression runner launches the actual Release companion EXE and checks its exit code.
 - Corrected Rust JSONL framing to allow a maximum-size request with CRLF while still rejecting a payload above the 64 KiB contract.
 - Added a one-second orderly process-exit grace period after stdout EOF, then fail/terminate a helper that closes stdout but remains alive. Added a corresponding fake-core scenario.
 - Added `.github/workflows/windows-w0.yml` to execute the same verification gate on a Windows x64 GitHub-hosted runner with Rust 1.100.0 and .NET 10.
@@ -269,7 +271,7 @@ Files changed in this implementation batch:
 Verification status:
 - Source and ownership review: in progress; no ownership violation is intended.
 - Rust formatting/tests/Clippy/release build: **NOT RUN** in this execution environment.
-- .NET restore/Release build and 18 fake-core scenarios: **NOT RUN** in this execution environment.
+- .NET restore/Release build and 19 fake-core/WPF scenarios: **NOT RUN** in this execution environment.
 - PowerShell script execution and ASUS laptop smoke test: **NOT RUN**.
 - POCO pairing/device tests: not in W0.1 scope and **NOT RUN**.
 - Dependency/package changes: none; the .NET regression runner uses no added NuGet packages.
@@ -289,6 +291,7 @@ Correction applied:
 - Added windows/global.json with minimum SDK 10.0.100 and rollForward: latestFeature, keeping the selection scoped to the Windows subtree rather than changing root Android/Google AI Studio workspace behavior.
 - Updated windows/scripts/verify.ps1 to run the Rust release build first (so the Rust core is available for WPF content-copy), then enter windows/** before selecting the .NET SDK and running restore/build/tests.
 - The next CI attempt must prove that SDK 10 is selected and continue through Rust fmt/tests/Clippy/Release, .NET Release build and the 18 fake-core tests.
+- The next CI attempt must prove that SDK 10 is selected and continue through Rust fmt/tests/Clippy/Release, .NET Release build and the 19 combined fake-core/WPF scenarios.
 
 **CI status:** first attempt failed at SDK selection; remediation committed to the implementation branch; rerun pending.
 
@@ -309,3 +312,48 @@ This status separates code presence from runtime verification. A source file or 
 | W0-H — audit trail | Windows README, implementation plan and append-only AI changelog have been updated. | Continue recording each actual CI/test result and any corrective batch. |
 
 **Overall W0 state:** source foundation and reliability implementation are present; **verification pending**. No installer, EXE release or phone-control functionality is claimed by W0.
+| W0-A — toolchain and reproducibility | Rust 1.100.0 pin, Windows-scoped .NET 10 global.json, fail-fast PowerShell verification and Windows x64 CI are present. | Scoped .NET SDK 10.0.100 resolver is in PR #9. A later assigned Windows run selected the SDK but stopped at cargo fmt; formatting corrections are committed. Newest Ubuntu and Windows jobs currently fail before runner assignment (runner_id=0, zero steps), so end-to-end verification is blocked by CI execution. Cargo.lock still must be generated by successful Cargo resolution and committed. |
+| W0-B — Rust IPC framing | 64 KiB bounded JSONL reader, UTF-8 handling, LF/CRLF/EOF handling and request validation are present. | Rust fmt/tests/Clippy/release build not yet proven. Formatter corrections are committed; latest jobs did not obtain a runner. |
+| W0-C — Rust core behavior | Allowlisted health/capabilities/diagnostics/shutdown, EOF exit and stderr error reporting are present. | Rust tests and real helper startup/health/shutdown smoke test pending. |
+| W0-D — WPF process supervisor | Bounded request/response frames, request correlation, cancellation, child-exit handling, stderr drain and process-tree shutdown are implemented. | The 19 combined fake-core/WPF regressions and .NET Release build are pending Windows CI. |
+| W0-E — desktop lifecycle and tray | Global exception hooks, startup/shutdown handling, minimize/close-to-tray and deterministic tray/menu disposal are implemented. | The automated WPF launch/minimize/restore/tray/exit smoke path is implemented; GitHub runner execution and ASUS target-laptop smoke test remain pending. |
+| W0-F — diagnostics and truthful UI | Bounded redacted local fault log is implemented; dashboard continues to show Phone Not Paired / Not Configured absent a trusted session. | Verify WPF build and inspect the real UI behavior on the ASUS laptop. |
+| W0-G — automated verification | Single fail-fast PowerShell gate, console fake-core regression runner (19 scenarios) and Windows GitHub Actions workflow are present. | Latest workflow run 49119238666: both Ubuntu and Windows jobs failed pre-assignment with runner_id=0 and zero steps. This is a runner/Actions execution blocker, not a reported source compilation error. All tests must execute and pass before W0 can be marked verified. |
+| W0-H — audit trail | Windows README, implementation plan and append-only AI changelog have been updated. | Continue recording each actual CI/test result and any corrective batch. |
+
+**Overall W0 state:** source foundation and reliability implementation are present; **verification blocked/pending** because GitHub-hosted runners are not being assigned. No installer, EXE release or phone-control functionality is claimed by W0.
+
+
+### 7.10 Windows CI result — Rust formatting gate
+
+The first verification attempt after .NET SDK selection was corrected reached the Rust formatting gate and failed at `cargo fmt --all -- --check`. The pinned Rust 1.100.0 formatter reported style-only differences in `windows/core/src/protocol.rs` and `windows/core/src/service.rs` (import ordering, line wrapping and one extra blank line); no compilation or unit-test stage was reached in that attempt.
+
+Correction applied:
+- Re-formatted only the two Windows-owned Rust core files touched by W0.1, matching the pinned Rust 1.100.0 formatter output.
+- No behavior, protocol fields or dispatch semantics were changed in this formatting-only correction.
+- The updated Windows verification run must now continue through Rust tests, Clippy, Release build, .NET restore/build and all 19 fake-core/WPF scenarios.
+
+**CI status:** formatting failure identified and corrected in PR #9; next Windows x64 run pending. W0.1 remains **verification pending** until the complete gate passes.
+
+
+### 7.11 Latest CI runner-allocation blocker
+
+The PR #9 workflow now has two independent jobs:
+- `linux-source-check` on `ubuntu-latest` for Rust formatting/tests/Clippy/Release and a Windows-targeted .NET Release cross-build.
+- `windows-x64` on `windows-2022` for the full PowerShell gate, fake-core process tests and actual WPF tray lifecycle smoke test.
+
+Latest Actions run `49119238666` reported both jobs as failed before runner allocation:
+- Ubuntu job `151096488372`: `runner_id=0`, zero steps, no runner name.
+- Windows job `151096488611`: `runner_id=0`, zero steps, no runner name.
+- GitHub did not provide job logs because neither job started on a runner. Therefore this run executed no Cargo, .NET or PowerShell command and cannot be counted as a source failure or success.
+
+Earlier assigned Windows run `49117826510` did execute setup and reached `cargo fmt --all -- --check`; it failed on style-only diffs in the two Windows-owned Rust files. Those files have since been corrected to the formatter output. The latest runner-allocation failure means that correction has not yet been confirmed by a completed build.
+
+**Current blocker:** GitHub Actions hosted-runner assignment/access for this repository. The available connector can inspect and rerun workflows but cannot inspect or change repository/owner Actions billing or enablement settings. Check the repository's GitHub **Settings → Actions → General** and the account's **Billing / Actions minutes** for hosted-runner availability. Do not make the repository public just to work around this.
+
+Next gates:
+1. Resolve hosted-runner availability or provide an accessible Windows x64 runner.
+2. Require the Ubuntu job to pass Rust tests/Clippy and Windows-targeted .NET compile.
+3. Require the Windows job to pass the full 19-scenario regression runner, including the WPF tray smoke test.
+4. Run the same verification on the owner's ASUS Windows x64 machine and record the exact PASS/FAIL results.
+5. Only then continue the W1 ADB adapter and later pairing/screen-control phases as release-bound features; do not describe W0 as complete merely because source files exist.
