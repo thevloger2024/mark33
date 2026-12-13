@@ -83,7 +83,7 @@ Firebase is optional and not needed for local USB/LAN device control. It may be 
 
 ## 7. Technical direction (provisional)
 - Android: native Kotlin + Jetpack Compose in /android; app display name Coconut; no web/PWA substitute.
-- Windows: C#/.NET 10 LTS + WPF/tray + Generic Host in /windows, subject to target Windows capability audit. .NET 10 is selected as the LTS baseline; pin current security patches at implementation.
+- Windows: C#/.NET 10 LTS + WPF/tray UI with a Rust 1.100.0 out-of-process core sidecar in /windows. Python is not a shipped runtime. Internal IPC uses bounded JSON Lines over redirected child stdio; the Rust process is isolated from the UI. Pin supported servicing/toolchain versions at implementation.
 - Local connection: mutually authenticated TLS or another reviewed encrypted channel; shared contract in /shared.
 - Screen engine: official scrcpy on Windows; Android MediaProjection as consent-gated fallback.
 - Storage: minimal local metadata and protected device keys; no mandatory cloud.

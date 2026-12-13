@@ -1,0 +1,290 @@
+<Window x:Class="Mark33.Windows.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MARK 33 Companion"
+        Width="1320"
+        Height="820"
+        MinWidth="1060"
+        MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource WindowBackground}"
+        Foreground="#E8EEF5">
+    <Grid Margin="18">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="224" />
+            <ColumnDefinition Width="18" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0"
+                Background="#101923"
+                BorderBrush="{StaticResource PanelBorder}"
+                BorderThickness="1"
+                CornerRadius="18"
+                Padding="18">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Top">
+                    <Border Background="#1A2A39" CornerRadius="12" Padding="12" Margin="0,0,0,24">
+                        <StackPanel>
+                            <TextBlock Text="MARK 33" FontSize="22" FontWeight="Bold" />
+                            <TextBlock Text="WINDOWS COMPANION"
+                                       FontSize="9"
+                                       Foreground="{StaticResource MutedText}"
+                                       Margin="1,4,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="WORKSPACE"
+                               FontSize="10"
+                               Foreground="{StaticResource MutedText}"
+                               FontWeight="Bold"
+                               Margin="4,0,0,10" />
+                    <Border Background="#203548" CornerRadius="9" Padding="12" Margin="0,0,0,6">
+                        <TextBlock Text="◈   Overview" FontWeight="SemiBold" />
+                    </Border>
+                    <TextBlock Text="▣   Devices" Foreground="#718398" Margin="12,13,0,13" />
+                    <TextBlock Text="▤   Screen sharing" Foreground="#718398" Margin="12,13,0,13" />
+                    <TextBlock Text="⌘   Remote controls" Foreground="#718398" Margin="12,13,0,13" />
+                    <TextBlock Text="⚙   Diagnostics" Foreground="#718398" Margin="12,13,0,13" />
+                </StackPanel>
+
+                <Border DockPanel.Dock="Bottom"
+                        Background="#142230"
+                        BorderBrush="#26384A"
+                        BorderThickness="1"
+                        CornerRadius="11"
+                        Padding="12"
+                        Margin="0,20,0,0">
+                    <StackPanel>
+                        <TextBlock Text="LOCAL-FIRST" FontWeight="Bold" FontSize="10" Foreground="{StaticResource AccentBrush}" />
+                        <TextBlock Text="Your devices. Your network. Your control."
+                                   TextWrapping="Wrap"
+                                   FontSize="11"
+                                   Foreground="{StaticResource MutedText}"
+                                   Margin="0,5,0,0" />
+                    </StackPanel>
+                </Border>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Column="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="2,2,2,22">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Your connected workspace"
+                               FontSize="27"
+                               FontWeight="Bold" />
+                    <TextBlock Text="Control and monitor your trusted Android device from Windows."
+                               Foreground="{StaticResource MutedText}"
+                               FontSize="13"
+                               Margin="0,6,0,0" />
+                </StackPanel>
+                <Border Grid.Column="1"
+                        Background="#1B2B39"
+                        BorderBrush="#304558"
+                        BorderThickness="1"
+                        CornerRadius="20"
+                        Padding="13,8"
+                        VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="8" Height="8" Fill="#E7B566" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="NOT CONNECTED" FontWeight="Bold" FontSize="10" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Grid.Row="1"
+                    Background="#142330"
+                    BorderBrush="#294153"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    Padding="20"
+                    Margin="0,0,0,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="PHONE CONNECTION" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold" />
+                        <TextBlock Text="No trusted phone paired yet" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" />
+                        <TextBlock Text="Install Coconut on Android, then complete the secure pairing wizard."
+                                   Foreground="{StaticResource MutedText}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   MaxWidth="620" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
+                        <Button Content="Pair a phone" IsEnabled="False" Padding="18,11" />
+                        <TextBlock Text="Pairing arrives in the next phase"
+                                   Foreground="{StaticResource MutedText}"
+                                   FontSize="10"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,8,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.15*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="0.85*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Row="0" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="2,0,0,12">
+                    <TextBlock Text="Device overview" FontSize="16" FontWeight="Bold" />
+                    <TextBlock Text="   FOUNDATION BUILD" FontSize="9" Foreground="{StaticResource MutedText}" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <Border Grid.Row="1" Grid.Column="0"
+                        Background="{StaticResource PanelBackground}"
+                        BorderBrush="{StaticResource PanelBorder}"
+                        BorderThickness="1"
+                        CornerRadius="15"
+                        Padding="18">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="ANDROID DEVICE" Foreground="{StaticResource MutedText}" FontSize="10" FontWeight="Bold" />
+                            <Border Grid.Column="1" Background="#2B3033" CornerRadius="12" Padding="9,4">
+                                <TextBlock Text="NOT PAIRED" FontSize="9" FontWeight="Bold" Foreground="#DDBA7B" />
+                            </Border>
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Margin="0,18,0,10">
+                            <Border Width="54" Height="54" Background="#203447" CornerRadius="14">
+                                <TextBlock Text="▯" FontSize="29" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center" Margin="13,0,0,0">
+                                <TextBlock Text="Coconut on Android" FontSize="16" FontWeight="SemiBold" />
+                                <TextBlock Text="POCO M6 5G target · not yet verified"
+                                           FontSize="11"
+                                           Foreground="{StaticResource MutedText}"
+                                           Margin="0,4,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+                        <Separator Background="#263646" Margin="0,12,0,12" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Trusted identity" Foreground="{StaticResource MutedText}" FontSize="11" />
+                            <TextBlock Grid.Column="1" Text="Not configured" FontSize="11" />
+                        </Grid>
+                        <Grid Margin="0,11,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Connection transport" Foreground="{StaticResource MutedText}" FontSize="11" />
+                            <TextBlock Grid.Column="1" Text="None" FontSize="11" />
+                        </Grid>
+                        <Grid Margin="0,11,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Last heartbeat" Foreground="{StaticResource MutedText}" FontSize="11" />
+                            <TextBlock Grid.Column="1" Text="—" FontSize="11" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="1" Grid.Column="2"
+                        Background="{StaticResource PanelBackground}"
+                        BorderBrush="{StaticResource PanelBorder}"
+                        BorderThickness="1"
+                        CornerRadius="15"
+                        Padding="18">
+                    <StackPanel>
+                        <TextBlock Text="WINDOWS CORE ENGINE" Foreground="{StaticResource MutedText}" FontSize="10" FontWeight="Bold" />
+                        <StackPanel Orientation="Horizontal" Margin="0,17,0,10">
+                            <Ellipse x:Name="CoreStatusDot" Width="10" Height="10" Fill="#E7B566" VerticalAlignment="Center" Margin="0,0,9,0" />
+                            <TextBlock x:Name="CoreStatusText" Text="Checking core engine…" FontSize="14" FontWeight="SemiBold" />
+                        </StackPanel>
+                        <TextBlock x:Name="CoreStatusDetail"
+                                   Text="The Rust sidecar is checked independently from phone pairing."
+                                   Foreground="{StaticResource MutedText}"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   MinHeight="42" />
+                        <Separator Background="#263646" Margin="0,13,0,12" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Core version" Foreground="{StaticResource MutedText}" FontSize="11" />
+                            <TextBlock x:Name="CoreVersionText" Grid.Column="1" Text="—" FontSize="11" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Margin="2,18,0,0">
+                    <TextBlock Text="Quick actions" FontSize="16" FontWeight="Bold" Margin="0,0,0,12" />
+                    <UniformGrid Columns="3">
+                        <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15" Margin="0,0,10,0">
+                            <StackPanel>
+                                <TextBlock Text="▣" FontSize="22" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="Open phone screen" FontWeight="SemiBold" Margin="0,8,0,3" />
+                                <TextBlock Text="One-click scrcpy access" FontSize="10" Foreground="{StaticResource MutedText}" />
+                                <Button Content="Not available yet" IsEnabled="False" Margin="0,12,0,0" HorizontalAlignment="Left" FontSize="10" />
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15" Margin="0,0,10,0">
+                            <StackPanel>
+                                <TextBlock Text="⌨" FontSize="22" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="Remote controls" FontWeight="SemiBold" Margin="0,8,0,3" />
+                                <TextBlock Text="Keyboard, touchpad and apps" FontSize="10" Foreground="{StaticResource MutedText}" />
+                                <Button Content="Not available yet" IsEnabled="False" Margin="0,12,0,0" HorizontalAlignment="Left" FontSize="10" />
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15">
+                            <StackPanel>
+                                <TextBlock Text="⌁" FontSize="22" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="Diagnostics" FontWeight="SemiBold" Margin="0,8,0,3" />
+                                <TextBlock Text="Connection and engine health" FontSize="10" Foreground="{StaticResource MutedText}" />
+                                <Button Content="Not available yet" IsEnabled="False" Margin="0,12,0,0" HorizontalAlignment="Left" FontSize="10" />
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+                </StackPanel>
+            </Grid>
+
+            <Grid Grid.Row="3" Margin="2,16,2,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="No phone data is being read or transmitted in this foundation build."
+                           Foreground="{StaticResource MutedText}"
+                           FontSize="10"
+                           VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="MARK 33 · PRIVATE BUILD"
+                           Foreground="{StaticResource MutedText}"
+                           FontSize="9"
+                           FontWeight="Bold"
+                           VerticalAlignment="Center" />
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
