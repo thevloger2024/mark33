@@ -227,3 +227,17 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Results: path filter correction committed to implementation and PR branches. A fresh run is queued/in progress; its compilation/test conclusion remains PENDING.
 - Risks, known limitations and follow-up: Continue to monitor the latest Windows run; do not merge PR #9 until the full workflow passes and the ASUS tray/exit smoke test has been completed.
 - Ownership check: PASS — only the Windows CI workflow and canonical documentation/changelog changed; Android workspace, shared protocol, Firebase and root Gradle cache untouched.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0-E automated WPF tray lifecycle smoke test
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner ordered the W0 implementation to proceed immediately, step by step.
+- Task and reason: Add automated evidence for the WPF window/tray lifecycle to W0, beyond compile and Rust IPC tests.
+- Files created/modified: windows/src/Mark33.Windows.App/App.xaml (remove StartupUri so startup can select normal or smoke-test mode); App.xaml.cs (construct main window and recognize the test-only command-line switch); MainWindow.xaml.cs (wait for core health, minimize, verify tray visibility, restore, verify window visibility, explicitly exit and report a process exit code); windows/tests/Mark33.Windows.Tests/Program.cs (launch the actual Release WPF EXE and assert successful process exit); windows/README.md; docs/WINDOWS_IMPLEMENTATION_PLAN.md; docs/AI_CHANGELOG.md (this entry appended).
+- Regression coverage: fake-core tests plus one WPF lifecycle smoke scenario; total is now 19 scenarios. The WPF scenario uses the actual Windows desktop app and the bundled Rust core, not a mock window.
+- Dependencies / Firebase / permissions changed: none. No external package, Android source, shared protocol, Firebase, login/auth, UAC elevation or signing material changed.
+- Commands and tests run: GitHub file inspection and source updates only. Local dotnet/cargo/pwsh are unavailable here. The automated Windows workflow has not yet completed this WPF smoke-test revision; all 19 scenarios and Rust/.NET build gates remain NOT RUN / PENDING.
+- Results: WPF smoke-test mode and runner scenario are implemented in the branch; no pass result is claimed. ASUS hardware/desktop validation remains separate.
+- Risks, known limitations and follow-up: GitHub Actions Windows runner must execute the actual WPF GUI and notify icon lifecycle. If the hosted environment cannot expose the tray, keep that gate explicit and run it on the owner's ASUS laptop; do not weaken the test into a false pass.
+- Ownership check: PASS — all implementation files are under windows/** and documentation changes under docs/**. Android workspace, shared/**, Firebase and root Gradle cache untouched.
