@@ -9,7 +9,7 @@ This directory contains the Windows implementation. Android sources in the repos
 
 ## Build and verify on Windows x64
 
-Install the pinned Rust 1.100.0 MSVC toolchain, Visual Studio C++ Build Tools (MSVC linker), and the official .NET 10 LTS SDK.
+Install the pinned Rust 1.100.0 MSVC toolchain, Visual Studio C++ Build Tools (MSVC linker), and the official .NET 10 LTS SDK. The windows/global.json file scopes SDK selection to the .NET 10 feature band even when a newer .NET SDK is also installed.
 
 From PowerShell at the repository root, run:
 
