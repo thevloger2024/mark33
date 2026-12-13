@@ -241,9 +241,10 @@ Implemented in the current source batch:
 - Added `BoundedJsonLineReader`: fixed 4 KiB stream-read buffer; strict UTF-8 decoding; 64 KiB line-content cap; LF/CRLF handling; EOF final-line support; buffered-byte preservation.
 - Added `BoundedJsonBufferWriter`: fixed serialization capacity with a small bounded serializer scratch allowance; rejects any final request exceeding 64 KiB before the request is written to the child pipe.
 - Hardened `CoreEngineClient`: serialized writes; unique request correlation; malformed/invalid/oversized response failure; child-exit notifications; bounded raw stderr draining; cancellation-safe shutdown cleanup; bounded process-tree termination; serialized start/stop lifecycle; faulty stdout helper termination.
-- Added a no-third-party-package Windows x64 regression runner with 18 scenarios. It launches its own apphost as a fake core helper and covers framing, UTF-8, 64 KiB request/response limits, concurrent startup/request correlation, child exit, malformed output, stderr pressure, timeout recovery, cancelled stop and forced shutdown.
+- Added a no-third-party-package Windows x64 regression runner with 19 scenarios. It launches its own apphost as a fake core helper and covers framing, UTF-8, 64 KiB request/response limits, concurrent startup/request correlation, child exit, malformed output, stderr pressure, timeout recovery, cancelled stop, forced shutdown and real WPF tray lifecycle.
 - Updated the solution and `windows/scripts/verify.ps1` to restore/build the complete .NET solution and execute the regression runner after Rust fmt/test/Clippy/Release checks. The script checks Rust 1.100.0 and .NET 10, and uses `--locked` after the first Cargo lockfile is generated.
 - Added app-wide dispatcher/domain/task exception reporting and bounded local fault records that contain only timestamp, source and exception type. Hardened tray/menu disposal and the asynchronous startup/shutdown event paths.
+- Added a WPF smoke-test startup mode that verifies core health, visible main window, minimize-to-tray, restore-from-tray, and explicit clean exit. The regression runner launches the actual Release companion EXE and checks its exit code.
 - Corrected Rust JSONL framing to allow a maximum-size request with CRLF while still rejecting a payload above the 64 KiB contract.
 - Added a one-second orderly process-exit grace period after stdout EOF, then fail/terminate a helper that closes stdout but remains alive. Added a corresponding fake-core scenario.
 - Added `.github/workflows/windows-w0.yml` to execute the same verification gate on a Windows x64 GitHub-hosted runner with Rust 1.100.0 and .NET 10.
@@ -269,7 +270,7 @@ Files changed in this implementation batch:
 Verification status:
 - Source and ownership review: in progress; no ownership violation is intended.
 - Rust formatting/tests/Clippy/release build: **NOT RUN** in this execution environment.
-- .NET restore/Release build and 18 fake-core scenarios: **NOT RUN** in this execution environment.
+- .NET restore/Release build and 19 fake-core/WPF scenarios: **NOT RUN** in this execution environment.
 - PowerShell script execution and ASUS laptop smoke test: **NOT RUN**.
 - POCO pairing/device tests: not in W0.1 scope and **NOT RUN**.
 - Dependency/package changes: none; the .NET regression runner uses no added NuGet packages.
@@ -303,9 +304,9 @@ This status separates code presence from runtime verification. A source file or 
 | W0-B — Rust IPC framing | 64 KiB bounded JSONL reader, UTF-8 handling, LF/CRLF/EOF handling and request validation are present. | Rust fmt/tests/Clippy/release build pending Windows CI. |
 | W0-C — Rust core behavior | Allowlisted health/capabilities/diagnostics/shutdown, EOF exit and stderr error reporting are present. | Rust tests and real helper startup/health/shutdown smoke test pending. |
 | W0-D — WPF process supervisor | Bounded request/response frames, request correlation, cancellation, child-exit handling, stderr drain and process-tree shutdown are implemented. | The 18 fake-core regressions and .NET Release build are pending Windows CI. |
-| W0-E — desktop lifecycle and tray | Global exception hooks, startup/shutdown handling, minimize/close-to-tray and deterministic tray/menu disposal are implemented. | Actual WPF launch/minimize/restore/exit smoke test on the ASUS laptop remains pending. |
+| W0-E — desktop lifecycle and tray | Global exception hooks, startup/shutdown handling, minimize/close-to-tray and deterministic tray/menu disposal are implemented. | The automated WPF launch/minimize/restore/tray/exit smoke path is implemented; GitHub runner execution and ASUS target-laptop smoke test remain pending. |
 | W0-F — diagnostics and truthful UI | Bounded redacted local fault log is implemented; dashboard continues to show Phone Not Paired / Not Configured absent a trusted session. | Verify WPF build and inspect the real UI behavior on the ASUS laptop. |
-| W0-G — automated verification | Single fail-fast PowerShell gate, console fake-core regression runner (18 scenarios) and Windows GitHub Actions workflow are present. | Second Windows CI run pending; all tests must pass before W0 can be marked verified. |
+| W0-G — automated verification | Single fail-fast PowerShell gate, console fake-core regression runner (19 scenarios) and Windows GitHub Actions workflow are present. | Second Windows CI run pending; all tests must pass before W0 can be marked verified. |
 | W0-H — audit trail | Windows README, implementation plan and append-only AI changelog have been updated. | Continue recording each actual CI/test result and any corrective batch. |
 
 **Overall W0 state:** source foundation and reliability implementation are present; **verification pending**. No installer, EXE release or phone-control functionality is claimed by W0.
