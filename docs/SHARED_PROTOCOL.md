@@ -40,3 +40,32 @@ This is illustrative, not yet a production schema. Use a standard reviewed seria
 
 ## Standard error fields
 code, userMessage, diagnosticDetail, retryable, requiredAction, component, timestampUtc, correlationId. Do not send secrets in diagnostics.
+
+## V2 multi-target protocol proposal — NOT ACTIVE / NOT IMPLEMENTED
+
+This section records the coordinated direction for Android-to-Android plus Android-to-Windows. Protocol v1 above remains unchanged and authoritative until the owner approves a versioned schema and both platform owners implement compatibility tests. Do not emit these fields/messages in production v1 traffic yet.
+
+### Proposed envelope additions
+- sourceDeviceId and targetDeviceId (both unique, trust-bound identities)
+- sourcePlatform and targetPlatform (android | windows)
+- sessionId (random, short-lived session binding)
+- targetRole (controller | android_host | windows_host)
+- capabilityScope (explicit allowlisted capability IDs and expiry)
+- transportId (lan | wifi_direct | wifi_aware | bluetooth_bootstrap | usb_adb)
+- targetCapabilityRevision and capabilitySnapshotTimestampUtc
+
+Every v2 request still requires protocolVersion, requestId, capability, issuedAtUtc, nonce/sequence, bounded payload and message authentication. These additional fields do not replace mutual TLS or target-side authorization.
+
+### Proposed message families
+- Discovery/pair: DiscoverTargets, TargetAdvertisement, TargetCapabilityProbe, TargetCapabilityReport, PairingOfferV2, PairingChallengeV2, PairingConfirmV2, PairingCompleteV2, RevokeTrust, ForgetTarget.
+- Session: SessionOpen, SessionReady, SessionHeartbeat, SessionDegraded, SessionReconnect, SessionClose, CapabilitySnapshotChanged.
+- Android target: StartTargetHost, StopTargetHost, RequestTargetPermission, RequestFreshScreenConsent, ScreenSessionStarted, ScreenSessionStopped, InputGesture, InputText, FlashlightSet, CameraSessionRequest, AudioSessionRequest, SafFolderGrant, DeviceWakeRequest.
+- Windows target: StartWindowsSession, OpenScrcpyScreen, WindowsInputAction, LaunchAllowedWindowsApp, WindowsClipboardRequest, WindowsPowerAction.
+- Shared tools: DeviceSnapshotRequest, DeviceSnapshot, FileTransferOfferV2, FileTransferChunkV2, FileTransferCompleteV2, MediaAssetOfferV2, MediaAssetChunkV2, CapabilityError, RepairAction.
+
+### Mandatory design constraints
+- Discovery messages are unauthenticated hints only and must never execute commands.
+- Pairing must verify target identity/fingerprint out of band on both screens. Pairing is not consent for camera, microphone, accessibility or screen capture.
+- Every operation is typed and capability-scoped. No arbitrary shell command, path execution, hidden media capture or lock-screen input.
+- File/media transfer is size-limited, chunked, resumable where safe, SHA-256 verified, path/URI scoped and user-confirmed for destructive actions.
+- Schema compatibility tests and explicit v1/v2 negotiation are required before adoption. Unknown versions/fields fail closed.
