@@ -255,3 +255,22 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Results: formatter corrections committed to PR #9; next Windows x64 CI run pending. This entry does not claim cargo fmt, Rust tests or any other gate passed.
 - Risks, known limitations and follow-up: next run must get past rustfmt and report actual Rust test/Clippy/Release and .NET/WPF test results. W0.1 remains verification pending.
 - Ownership check: PASS — only Windows-owned Rust source and docs changed; Android workspace, shared contract, Firebase, login/auth and root Gradle cache untouched.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 parallel CI and latest hosted-runner blocker
+- Date/time (Asia/Kolkata): 2026-12-13; afternoon IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner asked when the Windows app would be complete and instructed to work faster.
+- Task and reason: Add an independent Linux source-validation job while preserving the full Windows runtime gate; correct project status and report the actual CI blocker.
+- Files created/modified:
+  - `.github/workflows/windows-w0.yml`: added `linux-source-check` for Rust fmt/tests/Clippy/Release and a Windows-targeted .NET Release cross-build; retained `windows-x64` for real Windows runtime/WPF tests. Removed concurrency cancellation and pinned the Windows job to `windows-2022`.
+  - `docs/PROJECT_PLAN.md`: updated stale statement that Windows work had not started; recorded current source scope and exact verification blocker.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md`: appended section 7.11 and updated W0 status, 19-scenario count, and CI evidence.
+  - `docs/AI_CHANGELOG.md`: this entry appended.
+- Latest CI evidence: Run `49119238666` contains both Ubuntu job `151096488372` and Windows job `151096488611`; both failed before runner allocation with `runner_id=0`, empty runner name, and zero steps. GitHub supplied no job logs because the jobs never started. This latest run therefore executed no Rust/.NET/PowerShell commands and is not a source compiler failure or pass.
+- Earlier real execution evidence: Windows run `49117826510` was assigned a runner, installed Rust 1.100.0 and .NET 10, then reached `cargo fmt --all -- --check` and failed on formatting differences. The two Rust source files were updated to match the pinned formatter afterward, but a successful rerun has not yet confirmed them.
+- Dependencies / Firebase / permissions changed: no application dependencies, Firebase settings, Android permissions, shared protocol, login/auth or signing files changed. CI workflow only was modified.
+- Commands and tests run: GitHub Actions metadata/log inspection and source/document review. The Linux and Windows jobs in run `49119238666` did not obtain runners, so no tests ran in that attempt. This execution environment has no local `cargo`, `dotnet` or `pwsh` commands.
+- Results: W0 source and test code remain proposed in PR #9. W0 is **not verified**, and no EXE/installer or device-control feature is released. The immediate blocker is hosted-runner assignment/access; the connected GitHub tools cannot inspect or modify repository/owner Actions billing/enablement settings.
+- Next gates: restore hosted-runner availability or connect an accessible Windows x64 runner; pass Rust + cross-compile checks; pass all 19 fake-core/WPF scenarios on Windows; run ASUS target laptop smoke checks; only then advance W1 ADB/device discovery as a release-bound implementation.
+- Ownership check: PASS — code/workflow changes under `windows/**` and `.github/workflows/**`; governance updates under `docs/**`. Android Google AI Studio files, `shared/**`, Firebase, tracked root Gradle cache and Coconut signing files untouched.
