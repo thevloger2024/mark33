@@ -83,6 +83,20 @@ import com.mark33.coconut.release.DistributionUrlCheckState
 import com.mark33.coconut.release.DistributionUrlVerifier
 import com.mark33.coconut.release.NoOpReleaseArtifactInspector
 import com.mark33.coconut.release.ReleaseArtifactInspector
+import com.mark33.coconut.multidevice.DeviceRole
+import com.mark33.coconut.multidevice.LocalTargetAuditReader
+import com.mark33.coconut.multidevice.LocalTargetAuditSnapshot
+import com.mark33.coconut.multidevice.MultiDeviceCapabilityCoordinator
+import com.mark33.coconut.multidevice.NoOpLocalTargetAuditReader
+import com.mark33.coconut.multidevice.NoOpTargetHostServiceController
+import com.mark33.coconut.multidevice.TargetCapabilitySnapshot
+import com.mark33.coconut.multidevice.TargetEvaluationContext
+import com.mark33.coconut.multidevice.TargetHostCoordinator
+import com.mark33.coconut.multidevice.TargetHostRuntimeState
+import com.mark33.coconut.multidevice.TargetHostServiceController
+import com.mark33.coconut.multidevice.TargetHostStartCheck
+import com.mark33.coconut.multidevice.TargetPlatform
+import com.mark33.coconut.multidevice.TargetScopeRegistry
 import com.mark33.coconut.release.ReleaseGateEvaluation
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -126,7 +140,13 @@ data class CoconutUiState(
     val lastSelfCheckUtc: String? = null,
     val releaseArtifact: ApkReleaseSnapshot = ApkReleaseSnapshot(),
     val releaseGates: List<ReleaseGateEvaluation> = emptyList(),
-    val distributionUrlCheck: DistributionUrlCheckState = DistributionUrlCheckState.Idle
+    val distributionUrlCheck: DistributionUrlCheckState = DistributionUrlCheckState.Idle,
+    val multiDeviceSnapshot: TargetCapabilitySnapshot = MultiDeviceCapabilityCoordinator().evaluate(
+        targetPlatform = TargetPlatform.WINDOWS,
+        context = TargetEvaluationContext()
+    ),
+    val targetHostState: TargetHostRuntimeState = TargetHostRuntimeState(),
+    val localTargetAudit: LocalTargetAuditSnapshot = LocalTargetAuditSnapshot()
 )
 
 class CoconutViewModel(
@@ -143,6 +163,9 @@ class CoconutViewModel(
     private val mediaProjectionController: MediaProjectionController = NoOpMediaProjectionController(),
     private val releaseArtifactInspector: ReleaseArtifactInspector = NoOpReleaseArtifactInspector(),
     private val distributionUrlVerifier: DistributionUrlVerifier = AndroidDistributionUrlVerifier(),
+    private val targetHostCoordinator: TargetHostCoordinator = TargetHostCoordinator(diagnostics),
+    private val targetHostController: TargetHostServiceController = NoOpTargetHostServiceController(targetHostCoordinator),
+    private val localTargetAuditReader: LocalTargetAuditReader = NoOpLocalTargetAuditReader(),
     private val protocolSigner: ProtocolV1EnvelopeSigner = ProtocolV1EnvelopeSigner(identityStore),
     private val fallbackProtocolSigner: ScreenFallbackProtocolSigner = ScreenFallbackProtocolSigner(identityStore),
     private val pcControlSigner: PcControlProtocolSigner = PcControlProtocolSigner(identityStore),
@@ -150,6 +173,7 @@ class CoconutViewModel(
     private val captureProtocolSigner: CaptureProtocolSigner = CaptureProtocolSigner(identityStore),
     private val screenStateMachine: ScreenSessionStateMachine = ScreenSessionStateMachine(),
     private val captureStateMachine: CaptureSessionStateMachine = CaptureSessionStateMachine(),
+    private val multiDeviceCoordinator: MultiDeviceCapabilityCoordinator = MultiDeviceCapabilityCoordinator(),
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val tickDelayMs: Long = 1_000L,
     private val nowUtcProvider: () -> String = { TimeFormatting.nowUtcIso() }
@@ -158,7 +182,8 @@ class CoconutViewModel(
     private val _uiState = MutableStateFlow(
         CoconutUiState(
             persistentSession = sessionController.sessionState.value,
-            mediaProjectionMetrics = mediaProjectionController.metrics.value
+            mediaProjectionMetrics = mediaProjectionController.metrics.value,
+            targetHostState = targetHostController.hostState.value
         )
     )
     val uiState: StateFlow<CoconutUiState> = _uiState.asStateFlow()
@@ -175,12 +200,26 @@ class CoconutViewModel(
     val diagnosticEvents: StateFlow<List<DiagnosticEvent>> = diagnostics.events
 
     private var offerCountdownJob: Job? = null
+    private var lastObservedTargetRevocationSignal: Int = targetHostController.hostState.value.revocationSignalCount
 
     init {
         observePreferences()
         observePersistentSession()
         observeMediaProjection()
+        observeTargetHost()
         initializeState()
+    }
+
+    private fun observeTargetHost() {
+        viewModelScope.launch {
+            targetHostController.hostState.collect { hostState ->
+                if (hostState.revocationSignalCount > lastObservedTargetRevocationSignal) {
+                    lastObservedTargetRevocationSignal = hostState.revocationSignalCount
+                    preferencesRepository.saveTargetAllowedScopes(emptySet())
+                }
+                updateDerivedState { it.copy(targetHostState = hostState) }
+            }
+        }
     }
 
     private fun observePreferences() {
@@ -308,6 +347,7 @@ class CoconutViewModel(
             refreshBatteryOptimization(logEvent = false)
             refreshCapturedMediaVault()
             refreshReleaseArtifactInspection()
+            refreshLocalTargetAudit(logEvent = false)
         }
     }
 
@@ -496,6 +536,8 @@ class CoconutViewModel(
             try {
                 sessionController.stopOnIdentityRevoked()
                 mediaProjectionController.stopProjection("Stopped: local device identity revoked")
+                targetHostController.stopOnRevocation("Stopped: local Android Keystore identity revoked")
+                preferencesRepository.saveTargetAllowedScopes(emptySet())
                 identityStore.revokeIdentity()
                 val revokedAt = nowUtcProvider()
                 diagnostics.record(
@@ -918,6 +960,125 @@ class CoconutViewModel(
                 severity = DiagnosticSeverity.INFO,
                 component = "release.gates",
                 message = "Reset Phase 9 manually confirmed Class Hub release gates."
+            )
+        }
+    }
+
+    fun setDeviceRole(role: DeviceRole) {
+        viewModelScope.launch {
+            preferencesRepository.setDeviceRole(role)
+            if (role == DeviceRole.CONTROLLER) {
+                targetHostController.stopOnRoleDowngrade()
+                preferencesRepository.saveTargetAllowedScopes(emptySet())
+            }
+            diagnostics.record(
+                severity = DiagnosticSeverity.INFO,
+                component = "multidevice.role",
+                message = "Updated Coconut local device role to ${role.displayName}."
+            )
+        }
+    }
+
+    fun selectTargetPlatform(platform: TargetPlatform) {
+        viewModelScope.launch {
+            preferencesRepository.setPreferredTargetPlatform(platform)
+            diagnostics.record(
+                severity = DiagnosticSeverity.INFO,
+                component = "multidevice.target",
+                message = "Selected ${platform.workflowTitle} capability adapter (${platform.displayName})."
+            )
+        }
+    }
+
+    fun refreshLocalTargetAudit(logEvent: Boolean = true) {
+        viewModelScope.launch {
+            try {
+                val audit = localTargetAuditReader.readAudit()
+                updateDerivedState { it.copy(localTargetAudit = audit) }
+                if (!audit.notificationsEnabled && targetHostController.hostState.value.isServiceRunning) {
+                    targetHostController.stopOnNotificationPermissionLost()
+                }
+                if (logEvent) {
+                    diagnostics.record(
+                        severity = DiagnosticSeverity.INFO,
+                        component = "target_host.audit",
+                        message = "Refreshed local Android target audit (${audit.deviceSummary}; notifications=${audit.notificationsEnabled}, locked=${audit.isDeviceLocked})."
+                    )
+                }
+            } catch (e: Exception) {
+                diagnostics.record(
+                    severity = DiagnosticSeverity.WARNING,
+                    component = "target_host.audit",
+                    message = "Local target hardware audit failed: ${e.javaClass.simpleName}",
+                    repairHint = "Retry manual refresh in Target Host workspace."
+                )
+            }
+        }
+    }
+
+    fun startTargetHostStandby() {
+        viewModelScope.launch {
+            val audit = try {
+                localTargetAuditReader.readAudit().also { refreshed ->
+                    updateDerivedState { it.copy(localTargetAudit = refreshed) }
+                }
+            } catch (_: Exception) {
+                _uiState.value.localTargetAudit
+            }
+
+            val localTargetId = _uiState.value.multiDeviceSnapshot.localTargetId
+            when (
+                val check = targetHostCoordinator.evaluateStartEligibility(
+                    role = latestPreferences.deviceRole,
+                    localTargetId = localTargetId,
+                    notificationsEnabled = audit.notificationsEnabled
+                )
+            ) {
+                is TargetHostStartCheck.Blocked -> {
+                    targetHostCoordinator.onStartBlocked(
+                        reason = check.reason,
+                        repairHint = check.repairHint
+                    )
+                }
+                TargetHostStartCheck.Allowed -> {
+                    targetHostController.startTargetHost(localTargetId!!)
+                }
+            }
+        }
+    }
+
+    fun stopTargetHostStandby(reason: String = "Stopped by owner") {
+        targetHostController.stopTargetHost(reason)
+    }
+
+    fun revokeTargetHostGrants(reason: String = "Revoked by owner in Target Host workspace") {
+        viewModelScope.launch {
+            targetHostController.stopOnRevocation(reason)
+            preferencesRepository.saveTargetAllowedScopes(emptySet())
+        }
+    }
+
+    fun toggleTargetAllowedScope(scopeId: String) {
+        if (scopeId !in TargetScopeRegistry.validIds) return
+        viewModelScope.launch {
+            val current = latestPreferences.targetAllowedScopes
+            val updated = if (scopeId in current) current - scopeId else current + scopeId
+            preferencesRepository.saveTargetAllowedScopes(updated)
+            diagnostics.record(
+                severity = DiagnosticSeverity.INFO,
+                component = "target_host.scopes",
+                message = "Updated Target Host local scope '$scopeId' (${if (scopeId in updated) "allowed" else "disabled"}; ${updated.size}/${TargetScopeRegistry.scopes.size} enabled)."
+            )
+        }
+    }
+
+    fun clearAllTargetAllowedScopes() {
+        viewModelScope.launch {
+            preferencesRepository.saveTargetAllowedScopes(emptySet())
+            diagnostics.record(
+                severity = DiagnosticSeverity.WARNING,
+                component = "target_host.scopes",
+                message = "Cleared all local Target Host capability scope grants."
             )
         }
     }
@@ -2063,10 +2224,31 @@ class CoconutViewModel(
                 ownerConfirmedGateIds = latestPreferences.completedReleaseGateIds,
                 urlCheckState = updated.distributionUrlCheck
             )
+            val telemetryAvailableCount = updated.telemetry.allReadings().count { it is MetricReading.Available }
+            val audit = updated.localTargetAudit
+            val multiDeviceSnapshot = multiDeviceCoordinator.evaluate(
+                targetPlatform = latestPreferences.preferredTargetPlatform,
+                context = TargetEvaluationContext(
+                    localRole = latestPreferences.deviceRole,
+                    setupStatus = updated.setupStatus,
+                    screenSessionState = updated.screenSessionState,
+                    captureState = updated.captureSession,
+                    grantedFolder = grantedFolder,
+                    allowlistedAppCount = allowlistCount,
+                    hasWakeMac = hasWakeMac,
+                    telemetryAvailableCount = telemetryAvailableCount,
+                    hasCameraFlashHardware = if (audit.auditedAtUtc != null) audit.hasCameraFlash else true,
+                    targetAccessibilityGestureEnabled = audit.accessibilityGestureEnabled,
+                    targetLocked = audit.isDeviceLocked,
+                    trustRevoked = updated.setupStatus is SetupStatus.Revoked,
+                    nowUtc = nowUtcProvider()
+                )
+            )
             updated.copy(
                 capabilities = capabilities,
                 readinessChecks = checks,
-                releaseGates = releaseGates
+                releaseGates = releaseGates,
+                multiDeviceSnapshot = multiDeviceSnapshot
             )
         }
     }
@@ -2089,10 +2271,15 @@ class CoconutViewModel(
         private val captureMediaRepository: CaptureMediaRepository,
         private val mediaProjectionController: MediaProjectionController = NoOpMediaProjectionController(),
         private val releaseArtifactInspector: ReleaseArtifactInspector = NoOpReleaseArtifactInspector(),
-        private val distributionUrlVerifier: DistributionUrlVerifier = AndroidDistributionUrlVerifier()
+        private val distributionUrlVerifier: DistributionUrlVerifier = AndroidDistributionUrlVerifier(),
+        private val targetHostController: TargetHostServiceController? = null,
+        private val targetHostCoordinator: TargetHostCoordinator? = null,
+        private val localTargetAuditReader: LocalTargetAuditReader = NoOpLocalTargetAuditReader()
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            val resolvedCoordinator = targetHostCoordinator ?: TargetHostCoordinator(diagnostics)
+            val resolvedController = targetHostController ?: NoOpTargetHostServiceController(resolvedCoordinator)
             return CoconutViewModel(
                 identityStore = identityStore,
                 telemetryProvider = telemetryProvider,
@@ -2106,7 +2293,10 @@ class CoconutViewModel(
                 captureMediaRepository = captureMediaRepository,
                 mediaProjectionController = mediaProjectionController,
                 releaseArtifactInspector = releaseArtifactInspector,
-                distributionUrlVerifier = distributionUrlVerifier
+                distributionUrlVerifier = distributionUrlVerifier,
+                targetHostCoordinator = resolvedCoordinator,
+                targetHostController = resolvedController,
+                localTargetAuditReader = localTargetAuditReader
             ) as T
         }
     }

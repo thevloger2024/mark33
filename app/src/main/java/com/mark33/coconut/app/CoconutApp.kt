@@ -65,6 +65,8 @@ import com.mark33.coconut.dashboard.DashboardScreen
 import com.mark33.coconut.diagnostics.DiagnosticsScreen
 import com.mark33.coconut.files.DeviceFilesScreen
 import com.mark33.coconut.media.CaptureStudioScreen
+import com.mark33.coconut.multidevice.DeviceRole
+import com.mark33.coconut.multidevice.TargetHostScreen
 import com.mark33.coconut.pairing.PairingScreen
 import com.mark33.coconut.remotecontrol.PcControlScreen
 import com.mark33.coconut.remotecontrol.WakeOnLanMagicPacket
@@ -86,6 +88,9 @@ data object FilesRoute
 
 @Serializable
 data object CaptureRoute
+
+@Serializable
+data object TargetHostRoute
 
 @Serializable
 data object PairingRoute
@@ -194,7 +199,8 @@ fun CoconutApp(viewModel: CoconutViewModel) {
             val isPcControlRoute = currentDestination?.hasRoute(PcControlRoute::class) == true
             val isFilesRoute = currentDestination?.hasRoute(FilesRoute::class) == true
             val isCaptureRoute = currentDestination?.hasRoute(CaptureRoute::class) == true
-            val isSubWorkspaceRoute = isPcControlRoute || isFilesRoute || isCaptureRoute
+            val isTargetHostRoute = currentDestination?.hasRoute(TargetHostRoute::class) == true
+            val isSubWorkspaceRoute = isPcControlRoute || isFilesRoute || isCaptureRoute || isTargetHostRoute
             val useNavigationRail = maxWidth >= 600.dp && !isSubWorkspaceRoute
 
             Scaffold(
@@ -206,6 +212,7 @@ fun CoconutApp(viewModel: CoconutViewModel) {
                                 isPcControlRoute -> R.string.title_pc_control
                                 isFilesRoute -> R.string.title_device_files
                                 isCaptureRoute -> R.string.title_capture_studio
+                                isTargetHostRoute -> R.string.title_target_host
                                 else -> R.string.app_name
                             }
                             Text(
@@ -221,6 +228,7 @@ fun CoconutApp(viewModel: CoconutViewModel) {
                                         when {
                                             isFilesRoute -> "files_back_button"
                                             isCaptureRoute -> "capture_back_button"
+                                            isTargetHostRoute -> "target_host_back_button"
                                             else -> "pc_control_back_button"
                                         }
                                     )
@@ -335,6 +343,42 @@ fun CoconutApp(viewModel: CoconutViewModel) {
                                     onStartSession = { viewModel.startPersistentSession() },
                                     onReconnectSession = { viewModel.reconnectPersistentSession() },
                                     onDisconnectSession = { viewModel.disconnectPersistentSession() },
+                                    onShowMessage = ::showMessage,
+                                    selectedDeviceRole = preferences.deviceRole,
+                                    selectedTargetPlatform = preferences.preferredTargetPlatform,
+                                    onSelectDeviceRole = { role ->
+                                        viewModel.setDeviceRole(role)
+                                        showMessage("Device role set to ${role.displayName}.")
+                                    },
+                                    onSelectTargetPlatform = { platform ->
+                                        viewModel.selectTargetPlatform(platform)
+                                    },
+                                    allowedTargetScopeCount = preferences.targetAllowedScopes.size,
+                                    onOpenTargetHost = {
+                                        navController.navigate(TargetHostRoute) {
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                )
+                            }
+                            composable<TargetHostRoute> {
+                                TargetHostScreen(
+                                    uiState = uiState,
+                                    preferences = preferences,
+                                    onStartHost = { viewModel.startTargetHostStandby() },
+                                    onStopHost = {
+                                        viewModel.stopTargetHostStandby("Stopped by owner in Target Host workspace")
+                                        showMessage("Target Host standby stopped.")
+                                    },
+                                    onRevokeHostAndGrants = { viewModel.revokeTargetHostGrants() },
+                                    onRefreshAudit = { viewModel.refreshLocalTargetAudit(logEvent = true) },
+                                    onSwitchToDualRole = { viewModel.setDeviceRole(DeviceRole.BOTH) },
+                                    onNavigateToPairing = {
+                                        navController.popBackStack()
+                                        navigateTopLevel(PairingRoute)
+                                    },
+                                    onToggleAllowedScope = { viewModel.toggleTargetAllowedScope(it) },
+                                    onClearAllScopes = { viewModel.clearAllTargetAllowedScopes() },
                                     onShowMessage = ::showMessage
                                 )
                             }
@@ -480,7 +524,8 @@ fun CoconutApp(viewModel: CoconutViewModel) {
                                     onComputeApkSha256 = { viewModel.computeInstalledApkSha256() },
                                     onVerifyLiveUrl = { viewModel.verifyClassHubDownloadUrl() },
                                     onToggleReleaseGate = { viewModel.toggleReleaseGateConfirmation(it) },
-                                    onResetReleaseGates = { viewModel.resetReleaseGateConfirmations() }
+                                    onResetReleaseGates = { viewModel.resetReleaseGateConfirmations() },
+                                    onSelectDeviceRole = { viewModel.setDeviceRole(it) }
                                 )
                             }
                         }

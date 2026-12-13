@@ -11,6 +11,7 @@ import com.mark33.coconut.core.CoconutPreferencesRepository
 import com.mark33.coconut.dashboard.AndroidDeviceTelemetryProvider
 import com.mark33.coconut.files.AndroidScopedFileRepository
 import com.mark33.coconut.media.AndroidCaptureMediaRepository
+import com.mark33.coconut.multidevice.AndroidLocalTargetAuditReader
 import com.mark33.coconut.release.AndroidApkReleaseInspector
 import com.mark33.coconut.release.AndroidDistributionUrlVerifier
 import com.mark33.coconut.remotecontrol.AndroidWakeOnLanDispatcher
@@ -49,7 +50,10 @@ class MainActivity : ComponentActivity() {
             ),
             mediaProjectionController = runtime.mediaProjectionController,
             releaseArtifactInspector = AndroidApkReleaseInspector(applicationContext),
-            distributionUrlVerifier = AndroidDistributionUrlVerifier()
+            distributionUrlVerifier = AndroidDistributionUrlVerifier(),
+            targetHostController = runtime.targetHostServiceController,
+            targetHostCoordinator = runtime.targetHostCoordinator,
+            localTargetAuditReader = AndroidLocalTargetAuditReader(applicationContext)
         )
     }
 

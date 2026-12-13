@@ -7,6 +7,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.mark33.coconut.files.GrantedFolderInfo
+import com.mark33.coconut.multidevice.DeviceRole
+import com.mark33.coconut.multidevice.TargetPlatform
+import com.mark33.coconut.multidevice.TargetScopeRegistry
 import com.mark33.coconut.remotecontrol.AllowlistedAppEntry
 import com.mark33.coconut.remotecontrol.WakeTargetProfile
 import kotlinx.coroutines.flow.Flow
@@ -28,7 +31,10 @@ data class CoconutPreferences(
     val wakeProfile: WakeTargetProfile = WakeTargetProfile(),
     val grantedFolder: GrantedFolderInfo? = null,
     val completedDeviceQaIds: Set<String> = emptySet(),
-    val completedReleaseGateIds: Set<String> = emptySet()
+    val completedReleaseGateIds: Set<String> = emptySet(),
+    val deviceRole: DeviceRole = DeviceRole.CONTROLLER,
+    val preferredTargetPlatform: TargetPlatform = TargetPlatform.WINDOWS,
+    val targetAllowedScopes: Set<String> = TargetScopeRegistry.defaultAllowedScopes
 )
 
 interface PreferencesRepository {
@@ -41,6 +47,9 @@ interface PreferencesRepository {
     suspend fun saveGrantedFolder(folder: GrantedFolderInfo?)
     suspend fun saveDeviceQaCompletedIds(completedIds: Set<String>) = Unit
     suspend fun saveReleaseGateConfirmedIds(confirmedIds: Set<String>) = Unit
+    suspend fun setDeviceRole(role: DeviceRole) = Unit
+    suspend fun setPreferredTargetPlatform(platform: TargetPlatform) = Unit
+    suspend fun saveTargetAllowedScopes(scopes: Set<String>) = Unit
     suspend fun resetToDefaults()
 }
 
@@ -62,6 +71,9 @@ class CoconutPreferencesRepository(
         val GRANTED_FOLDER_JSON = stringPreferencesKey("granted_folder_json")
         val DEVICE_QA_COMPLETED_JSON = stringPreferencesKey("device_qa_completed_ids_json")
         val RELEASE_GATES_CONFIRMED_JSON = stringPreferencesKey("release_gates_confirmed_ids_json")
+        val DEVICE_ROLE = stringPreferencesKey("device_role")
+        val PREFERRED_TARGET_PLATFORM = stringPreferencesKey("preferred_target_platform")
+        val TARGET_ALLOWED_SCOPES_JSON = stringPreferencesKey("target_allowed_scopes_json")
     }
 
     override val preferencesFlow: Flow<CoconutPreferences> = context.coconutDataStore.data
@@ -123,6 +135,24 @@ class CoconutPreferencesRepository(
                 }
             } ?: emptySet()
 
+            val deviceRole = prefs[Keys.DEVICE_ROLE]?.let { raw ->
+                DeviceRole.entries.firstOrNull { it.name == raw }
+            } ?: DeviceRole.CONTROLLER
+
+            val preferredTargetPlatform = prefs[Keys.PREFERRED_TARGET_PLATFORM]?.let { raw ->
+                TargetPlatform.entries.firstOrNull { it.name == raw }
+            } ?: TargetPlatform.WINDOWS
+
+            val targetAllowedScopes = prefs[Keys.TARGET_ALLOWED_SCOPES_JSON]?.let { raw ->
+                try {
+                    json.decodeFromString<List<String>>(raw)
+                        .filter { it in TargetScopeRegistry.validIds }
+                        .toSet()
+                } catch (_: Exception) {
+                    TargetScopeRegistry.defaultAllowedScopes
+                }
+            } ?: TargetScopeRegistry.defaultAllowedScopes
+
             CoconutPreferences(
                 themeMode = themeMode,
                 refreshInterval = interval,
@@ -131,7 +161,10 @@ class CoconutPreferencesRepository(
                 wakeProfile = wakeProfile,
                 grantedFolder = grantedFolder,
                 completedDeviceQaIds = completedQaIds,
-                completedReleaseGateIds = confirmedReleaseGateIds
+                completedReleaseGateIds = confirmedReleaseGateIds,
+                deviceRole = deviceRole,
+                preferredTargetPlatform = preferredTargetPlatform,
+                targetAllowedScopes = targetAllowedScopes
             )
         }
 
@@ -193,6 +226,25 @@ class CoconutPreferencesRepository(
         val sorted = confirmedIds.map { it.trim() }.filter { it.isNotEmpty() }.sorted()
         context.coconutDataStore.edit { prefs ->
             prefs[Keys.RELEASE_GATES_CONFIRMED_JSON] = json.encodeToString(sorted)
+        }
+    }
+
+    override suspend fun setDeviceRole(role: DeviceRole) {
+        context.coconutDataStore.edit { prefs ->
+            prefs[Keys.DEVICE_ROLE] = role.name
+        }
+    }
+
+    override suspend fun setPreferredTargetPlatform(platform: TargetPlatform) {
+        context.coconutDataStore.edit { prefs ->
+            prefs[Keys.PREFERRED_TARGET_PLATFORM] = platform.name
+        }
+    }
+
+    override suspend fun saveTargetAllowedScopes(scopes: Set<String>) {
+        val sanitized = scopes.filter { it in TargetScopeRegistry.validIds }.sorted()
+        context.coconutDataStore.edit { prefs ->
+            prefs[Keys.TARGET_ALLOWED_SCOPES_JSON] = json.encodeToString(sanitized)
         }
     }
 

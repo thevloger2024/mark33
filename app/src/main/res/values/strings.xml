@@ -60,4 +60,11 @@
     <string name="cd_save_release_manifest">Save Phase 9 release manifest JSON via Storage Access Framework</string>
     <string name="cd_verify_classhub_url">Run explicit HTTPS HEAD check on Class Hub download URL</string>
     <string name="cd_reset_release_gates">Reset manually confirmed Class Hub release gates</string>
+    <string name="title_target_host">Target Host</string>
+    <string name="cd_open_target_host">Open Android Target Host foundation workspace</string>
+    <string name="cd_refresh_target_audit">Refresh local Android target hardware and permission audit</string>
+    <string name="notification_channel_target_host_name">Coconut Android Target Host</string>
+    <string name="notification_channel_target_host_desc">Visible indicator while Coconut Android Target Host standby is active, with instant Stop and Revoke actions.</string>
+    <string name="notification_action_stop_target_host">Stop Host</string>
+    <string name="notification_action_revoke_target_host">Revoke</string>
 </resources>

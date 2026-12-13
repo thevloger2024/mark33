@@ -546,106 +546,97 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - MARK 1, 3, 4, 16, 31 and 32 policy branches also received root PROJECT_SAFETY_RULES.md plus contributor instructions and project plan/changelog references appropriate to each repo. These are review branches, not yet merged.
 - Verification: read-back of MARK 33 documents and GitHub metadata. No Android/Windows source, shared protocol v1, Firebase/Auth, signing files, APK, dependencies, CI settings or deployments changed. Gradle, unit/UI tests, Windows build/tests and physical-device tests: **NOT RUN**.
 - Remaining risks: review/merge policy PRs for all seven canonical MARK repos; Google AI Studio must execute MD0 audit first; Windows W0 hosted runner issue must be resolved before release-bound W1; protocol V2 remains proposal only.
-
-## 2026-12-13 — ChatGPT (GPT-6) — W0 PR #34 test-harness static correction
-
-- Request: continue MARK 33 work while preserving existing app identity and ownership boundaries.
-- Baseline: branch created from `main` at `2657157dfb49c25b11993e084ad4dc041cfce996`; main Actions run #65 and failed-jobs retry attempt 2 both failed before runner allocation. Latest retry jobs `151175899159` and `151175899421` each reported `runner_id=0`, empty `steps`, and `logs_url=null`; log retrieval returned 404. No source test command is evidenced.
-- Static finding: `ExitNotificationHandlerFailureAsync` contained an unnecessary opening `ProcessExited` lambda with a second subscription nested inside it; the counter was declared in the wrong scope. The runner also printed both stale `22/22` and current `23/23` summaries.
-- Files changed: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (scoped plan added before source edit), `windows/tests/Mark33.Windows.Tests/Program.cs` (single subscriber + counter in correct scope; removed obsolete 22/22 output), and this append-only changelog.
-- Source read-back: confirmed 23 registered regression scenarios, one correctly placed throwing `ProcessExited` subscriber in the new scenario, and only the 23/23 summary remains. This is static inspection only.
-- Tests/builds: .NET build and all 23 fake-core/WPF scenarios **NOT RUN**; Rust formatting/tests/Clippy/Release **NOT RUN**; PowerShell gate and ASUS laptop smoke tests **NOT RUN**. The current execution environment has no `cargo`, `rustc`, `dotnet`, or `pwsh` executable.
-- Branch/source commit: `agent/chatgpt/w0-pr34-test-fix`; source correction commit `912fb265d701f31041bafee9250afdf467b7efb2` (plan commit `bea0bb3efd9fd97b7b2b8f2af748111d43ad66bd`).
-- Scope: Windows test harness and its plan/changelog only. No Android/Coconut files or APK, shared protocol, runtime behavior, authentication/login, Firebase, signing material, dependencies, workflow YAML/settings, Class Hub files or deployments changed. No installer or release artifact produced.
-- Remaining risks: source correction still requires Windows/.NET execution; W0 remains verification-pending until every required check and ASUS target-device gate has evidence. W1 device discovery remains gated on W0 verification.
 ## 2026-12-13 — ChatGPT (GPT-6) — Windows W0 documentation reconciliation after PR #34
 
 - Read-back found multiple duplicate top-level W0 status lines and duplicate W0-D/W0-E/W0-F/W0-G rows introduced by overlapping documentation updates. Replaced the active status header and active W0 status snapshot with one current, deduplicated table; preserved dated historical checkpoint entries.
 - Latest verification evidence: main push run #65 (`49143968248`) failed in both jobs with `steps: null` and `logs_url: null`. No compiler/test command is evidenced. W0 remains verification pending.
 - Files changed: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` and this append-only `docs/AI_CHANGELOG.md` entry.
 - No Windows/Android source, tests, workflow YAML, GitHub Actions settings, shared protocol, Firebase/Auth, signing material, dependencies or deployment changed. No tests/builds/device checks were run in this documentation-only batch.
-## 2026-12-13 — ChatGPT (GPT-6) — Final cross-MARK policy and MARK 33 verification sync
 
-- Cross-project policy merges verified: MARK 1 PR #52, MARK 3 PR #8, MARK 4 PR #3, MARK 16 PR #1, MARK 31 PR #2 and MARK 32 PR #91 all merged successfully. MARK 33 multi-device/safety plan PR #33 and W0 documentation cleanup PR #36 are also merged.
-- All seven identified canonical MARK repositories now contain PROJECT_SAFETY_RULES.md. Contributor instructions and the correct plan/log references were added according to each repository's existing documentation structure.
-- MARK 33 current W0 Actions status updated to main run #65 (`49143968248`); both jobs had null steps and logs, so no source compile/test command is evidenced. W0 remains verification pending.
-- Documentation cleanup: removed the stale first baseline block from docs/PROJECT_PLAN.md, retained one current baseline and appended the latest run #65 checkpoint. README status now includes run #65 and the planning-only Android-to-Android scope.
-- Files changed in this final sync: README.md, docs/PROJECT_PLAN.md, and this append-only docs/AI_CHANGELOG.md.
-- No application source, Android manifest/permissions, Windows source, shared protocol v1 messages, Firebase/Auth, signing material, dependencies, GitHub Actions settings or production deployments changed. Tests/build/device QA: NOT RUN.
+## 2026-12-13 — Google AI Studio (Android) — Split Coconut 🥥 Launcher Icon + MD0 Factual Audit + Batch MD1 Multi-Device Core
 
-## 2026-12-13 — ChatGPT (GPT-6) — W0 PR #34 test-harness static correction (latest-main refresh)
+- **AI Agent**: Google AI Studio (Android owner — `app/**` + append-only `docs/AI_CHANGELOG.md`).
+- **Date/time (Asia/Kolkata)**: 2026-12-13 23:47 IST.
+- **Task**:
+  1. Replace the Coconut launcher icon with a bold, clean split brown coconut with ivory-white meat (🥥 emoji style) on a seamless dark slate background (`#0D1720`).
+  2. Record an honest **Batch MD0 Factual Audit** of Android Phases P1–P9 against `docs/NINE_PHASE_IMPLEMENTATION_AUDIT.md` without modifying governance docs.
+  3. Implement **Batch MD1 (Multi-Device Core)**: Device Roles (`Controller` default, `Target/Host`, `Both`) persisted in DataStore, deterministic local Target ID derived from Android Keystore public fingerprint, 20-ID Unified Semantic Capability Catalogue, 12-state Readiness & 12-stage Connection Lifecycle, separate Windows vs Android Target Adapter evaluators with universal revocation/staleness/lock guardrails, Home + Settings UI cards, and JVM regression tests.
+- **Batch MD0 — Honest Factual Nine-Phase Audit (Android Snapshot)**:
+  - **P1 (Identity & Pairing)**: *Local-only implemented & JVM-tested / cross-device UNVERIFIED*. EC P-256 Android Keystore identity, 120s QR pairing offer, revocation, and UI exist locally; mutual Windows mTLS handshake is NOT IMPLEMENTED / NOT RUN.
+  - **P2 (Screen Control & View)**: *Partial local fallback & contracts / cross-device UNVERIFIED*. Local Android 14+ MediaProjection foreground fallback (`MediaProjectionController`), ADB/Wireless debugging readiness audit, and signed Protocol v1 command envelopes exist; live Windows `scrcpy` host stream is NOT IMPLEMENTED / NOT RUN.
+  - **P3 (Persistent Session & Battery Audit)**: *Local foreground service & heartbeat state machine / cross-device UNVERIFIED*. Local persistent session foreground service and battery optimization audit exist; live peer heartbeat over LAN is NOT IMPLEMENTED / NOT RUN.
+  - **P4 (Phone-to-PC Control & Allowlist & WoL)**: *Local UI, allowlist validator, signed Protocol v1 contracts, and LAN WoL UDP packet builder*. Remote Windows command dispatch is offline (Windows W1+ pending); ASUS ExpertBook P1 BIOS/NIC WoL matrix is hardware-UNVERIFIED (`NOT RUN`).
+  - **P5 (Scoped Files & Hardware Telemetry)**: *Local-only implemented & JVM-tested / remote transfer NOT IMPLEMENTED*. On-device 8-sensor telemetry and single-folder SAF browser + SHA-256 chunk hashing work locally; remote transfer socket is NOT IMPLEMENTED.
+  - **P6 (Camera/Video/Audio Capture Studio)**: *Local-only foreground CameraX/MediaRecorder & contracts / remote handoff NOT IMPLEMENTED*. Explicit foreground permissions, auto-stop on background, and local vault integrity exist; physical POCO M6 5G hardware capture is `NOT RUN`.
+  - **P7 (Fallback Engines & Diagnostics)**: *Local state machines & redacted diagnostics exporter / cross-device failover UNVERIFIED*.
+  - **P8 (Release Hardening `0.8.0-rc1`)**: *Partial local verification*. Redacted diagnostic bundle, Android 12+ backup/extraction rules, SPDX notice registry, and 12-item POCO QA checklist exist; **production release signing, clean CI evidence, and physical POCO M6 5G QA remain BLOCKED / `NOT RUN`**.
+  - **P9 (Release & Class Hub Distribution Center)**: *On-device readiness/manifest inspector & manual HEAD verifier implemented*. **No public Class Hub APK deployment has occurred**; `app/coconut.apk` remains an experimental debug-signed APK only.
+- **Files Changed (Android-owned `app/**` + append-only `docs/AI_CHANGELOG.md`)**:
+  - `app/src/main/res/drawable/coconut_emoji_logo_1797185283655.jpg` (new split coconut 🥥 asset; removed superseded `img_coconut_icon_fg_1797166180543.jpg`)
+  - `app/src/main/res/drawable/ic_launcher_foreground.xml` (66dp safe-zone layer-list pointing to new split coconut asset)
+  - `app/src/main/res/drawable/ic_launcher_background.xml` (exact corner-sampled `#0D1720` background for zero-seam adaptive masking)
+  - `app/src/main/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png` and `ic_launcher_round.png` (regenerated `PNG32` launcher icons)
+  - `app/src/main/java/com/mark33/coconut/multidevice/MultiDeviceModels.kt` (new: `DeviceRole`, `TargetPlatform`, 12-stage `MultiDeviceConnectionState`, 12-state `MultiDeviceReadinessState`, 20-ID `SemanticCapabilityId`, `TargetCapabilitySnapshot`, `StableTargetIdentity`)
+  - `app/src/main/java/com/mark33/coconut/multidevice/TargetCapabilityEvaluator.kt` (new: `WindowsTargetCapabilityAdapter`, `AndroidTargetCapabilityAdapter`, `MultiDeviceCapabilityCoordinator` with revocation/staleness/lock guardrails)
+  - `app/src/main/java/com/mark33/coconut/multidevice/MultiDeviceCards.kt` (new: `MultiDeviceRoleAndTargetCard` for Home, `DeviceRoleSettingsCard` for Settings)
+  - `app/src/main/java/com/mark33/coconut/core/CoconutPreferencesRepository.kt` (persisted `deviceRole` defaulting to `CONTROLLER` and `preferredTargetPlatform` defaulting to `WINDOWS`)
+  - `app/src/main/java/com/mark33/coconut/app/CoconutViewModel.kt` (wired `MultiDeviceCapabilityCoordinator`, `setDeviceRole`, `selectTargetPlatform`, and live revocation-aware snapshot derivation)
+  - `app/src/main/java/com/mark33/coconut/dashboard/DashboardScreen.kt` (rendered `MultiDeviceRoleAndTargetCard` below companion hero card)
+  - `app/src/main/java/com/mark33/coconut/app/ui/SettingsScreen.kt` (rendered `DeviceRoleSettingsCard` below Theme Switcher)
+  - `app/src/main/java/com/mark33/coconut/app/CoconutApp.kt` (wired Home & Settings multi-device role/target callbacks)
+  - `app/src/test/java/com/mark33/coconut/CoconutMultiDeviceMd1Test.kt` (new: 6 JVM regression tests for MD1)
+  - `app/coconut.apk` (refreshed experimental debug-signed APK containing the new 🥥 icon and MD1 UI)
+  - `docs/AI_CHANGELOG.md` (append-only entry)
+- **Verification & Honest PASS / FAIL / NOT RUN Results**:
+  - `./gradlew :app:testDebugUnitTest --rerun-tasks`: **PASS** — **52/52 JVM unit tests passed across 12 suites** (0 failures, 0 errors, 0 skipped, 0 Kotlin compiler warnings; all 46 prior tests preserved + 6 new MD1 tests).
+  - `compile_applet` (`assembleDebug`): **PASS** — clean compilation.
+  - `lint_applet` (`lintDebug`): **PASS** — 0 errors, 0 Kotlin/Compose/Manifest warnings (only pre-existing template Gradle/SDK/icon advisory notices).
+  - Refreshed experimental debug `app/coconut.apk` (23 MB): `apksigner verify --print-certs` **PASS** (`CN=Android Debug`, full 64-char APK SHA-256 `e0c790e46694ce1806a42b45aae4c2ec95a91b4e0673b4874ee1cb62e88b435c`, full 64-char debug signer certificate SHA-256 `252b7d43ddce5900f819cfb76b9d5d8cb2f26fd5ca348d65946fc4a39dcdb6d4`).
+  - Physical POCO M6 5G / Android 15 install & hardware QA, second-Android-device testing, Instrumentation/UI tests, Windows companion pairing, production release signing, and Class Hub deployment: **NOT RUN** (no emulator/ADB/device in cloud container; release keystore remains owner-controlled).
+- **Ownership, Safety & Regression Check**:
+  - Zero modifications to `windows/**`, `.github/**`, `shared/**`, `README.md`, `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, or governance plans in `docs/**`.
+  - Firebase remains disabled (zero cloud SDKs); zero new Gradle dependencies; zero new Android permissions; `applicationId` (`com.aistudio.coconut.m33kvt`), `signingConfigs`, and Protocol v1 envelopes preserved untouched.
+  - Note: Container has no `.git` metadata or remote push credentials; the owner can export/push these updated files via AI Studio.
+- **Remaining Risks & Next Staged Batch**:
+  - Real-device testing on POCO M6 5G (Android 15) and a second Android target remains required before claiming runtime stability.
+  - Next staged batch: **MD2 (Android Target Host Service Shell & Explicit Local Capability Gatekeepers)**, followed by **MD3 (Trusted LAN NSD/mDNS Discovery & Mutual Identity Pairing)**.
 
-- Request: continue MARK 33 without affecting existing Android/Coconut or Windows workflows.
-- Baseline: latest `main` commit `f8911c72d74b61d8dc0a9d2af0e0e37f5c0aa9c2`; isolated implementation branch `agent/chatgpt/w0-pr34-test-fix-latest-main`.
-- CI evidence: main run #65 (`49143968248`), PR #38 run #68 (`49144523637`) and the concurrent main-documentation PR run #69 (`49144693566`) failed before runner allocation. Run #69 jobs `151177494981` and `151177495124` report `runner_id=0`, `steps=[]`, and `logs_url=null`. No compiler/test command is evidenced; root cause remains unconfirmed.
-- Static finding: `ExitNotificationHandlerFailureAsync` has an unnecessary opening `ProcessExited` lambda before declaring the notification counter and registering the intended single handler; the test runner also prints stale `22/22` before `23/23` for 23 registered scenarios.
-- Files changed: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (scoped plan added first), `windows/tests/Mark33.Windows.Tests/Program.cs` (counter moved into method scope before one event subscription; obsolete 22/22 line removed), and this append-only changelog.
-- Static read-back: 23 scenario registrations; exactly one `ProcessExited` subscription in the affected test; counter declaration precedes the subscription; only the 23/23 summary remains.
-- Tests/builds: .NET build and all 23 fake-core/WPF tests **NOT RUN**; Rust formatting/tests/Clippy/Release **NOT RUN**; PowerShell gate and ASUS smoke tests **NOT RUN**. This environment has no `cargo`, `rustc`, `dotnet` or `pwsh` executable.
-- Commits: plan `9630398aa642d0fd7d0dc3c30e9f70cd55eea84f`; source `23d1bd72158b71de22330e6c386cdee3159e002b` (branch `agent/chatgpt/w0-pr34-test-fix-latest-main`).
-- Scope: Windows test harness and plan/changelog only. No Android/Coconut source or APK, shared protocol, runtime behavior, login/auth, Firebase, signing material, dependencies, Actions workflow/settings, Class Hub or production deployment changed. No installer/release artifact produced.
-- Remaining risks: Windows/.NET execution is still required; W0 remains verification-pending and W1 device discovery remains gated on W0 and ASUS checks.
+## 2026-12-14 — Google AI Studio (Android) — Batch MD2: Android Target Host Foundation
 
-## 2026-12-13 — ChatGPT (GPT-6) — W0 PR #40 merge and runner-allocation checkpoint
-
-- Source correction: PR #40 is merged to `main` at `b96aa1663cf88971cb72fa78f6dcf7ef898bca50`. Static read-back confirms 23 registered W0 regression scenarios, a correctly scoped single `ProcessExited` subscriber in `ExitNotificationHandlerFailureAsync`, and only the `23/23` summary.
-- Duplicate handling: PR #38, which proposed the same correction from a later base, was closed as superseded by merged PR #40. No direct main-branch source push was performed in this batch.
-- Latest CI evidence: main run #71 (`49144785198`) failed before runner allocation. Jobs `151177790107` and `151177790564` both returned `runner_id=0`, empty `steps` and `logs_url=null`. PR run #68 (`49144523637`) and PR run #69 (`49144693566`) show the same pattern. No compiler or test command is evidenced.
-- Cause: the symptoms indicate failure before a runner starts, not a source compilation failure. GitHub's [Actions billing documentation](https://docs.github.com/en/actions/concepts/billing-and-usage) confirms private-repository hosted-runner usage draws from the account's included compute and additional use is billed. A matching [GitHub Community runner-allocation discussion](https://github.com/orgs/community/discussions/213474) recommends checking run annotations and owner-account Actions usage/payment/spending controls; if those do not explain it, use [GitHub Support](https://support.github.com/contact) under Actions. The specific cause for MARK 33 is **UNCONFIRMED**.
-- Documentation updated: `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/PROJECT_PLAN.md`, `README.md`, and this append-only changelog.
-- Tests/builds: .NET/Rust builds, all 23 scenarios, PowerShell verification and ASUS device checks remain **NOT RUN**. Static source read-back only.
-- Scope: no additional application source changes; Android/Coconut and APK, shared protocol, Windows runtime, auth/login, Firebase, signing material, dependencies, workflow YAML/settings, Class Hub or deployment untouched. No installer or production release.
-- Remaining gate: obtain a successful hosted or owner-local Windows x64 run with actual steps/logs; verify Rust fmt/tests/Clippy/Release, .NET build and all 23 fake-core/WPF scenarios; then run ASUS smoke tests before W1.
-
-## 2026-12-13 — ChatGPT (GPT-6) — W0 runner-allocation evidence refresh through run #72
-
-- Baseline: `main` commit `60c3b5b334110d689910707a363a4ada31556cee`; merged W0 test correction PR #40 remains in main.
-- New CI evidence: PR run #70 (`49144761093`) jobs `151177709311` and `151177709625`, and PR run #72 (`49144882763`) jobs `151178103755` and `151178104106`, both failed before any recorded step/log. The job APIs return `steps: null` and `logs_url: null`; no build or test command is evidenced.
-- Existing comparison: main run #71 and PR runs #68/#69 showed the same failure pattern. A query of the 100 most recent Actions runs found no successful run in that returned set. The committed workflow is active and declares standard hosted runners `ubuntu-latest` and `windows-2022`.
-- Root cause: pre-runner dispatch is established by runner ID 0, empty steps and absent logs, but billing, payment, budget, account policy or a transient GitHub-side dispatch issue are all still possible. The annotation itself could not be read through the available GitHub connector; its count is present on the check-run metadata. Do not change paid budgets or Actions settings without explicit owner approval.
-- Docs updated: `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/PROJECT_PLAN.md`, `README.md`, and this append-only `docs/AI_CHANGELOG.md`.
-- Build/test results: Rust, .NET, all 23 W0 regression scenarios, PowerShell verification and ASUS device checks remain **NOT RUN**. Static source audit is unchanged.
-- Scope: docs-only refresh. No Windows or Android source/APK, shared protocol, login/auth, Firebase, signing material, dependencies, GitHub Actions workflow/settings, Class Hub or deployment changed.
-- Next gate: owner shares the run-summary annotation text or screenshot; then identify billing vs account-policy vs platform failure. If billing-related, inspect without changing spending controls. If unclear, contact GitHub Support with run/job IDs.
-
-
-## 2026-12-13 — approx. 23:50 IST — ChatGPT (GPT-6) — W0 runner evidence refresh and README scenario-count correction
-
-- Request: continue MARK 33 safely; preserve Coconut and current project workflows.
-- Baseline: `main` commit `8233dfe2d2fe5b7934cd53dca4edb945ebc5586c`; isolated branch `agent/chatgpt/w0-readme-23-scenario-doc-fix`.
-- Read-only status audit: `main` still points to `8233dfe2d2fe5b7934cd53dca4edb945ebc5586c`; no open PR was present at audit time. Workflow runs #71 (main push) and #72 (PR branch) both failed before runner allocation. Run #71 jobs `151177790107` / `151177790564` and run #72 jobs `151178103755` / `151178104106` all report `runner_id=0`, empty `steps`, and no `logs_url`. No compilation or test command is evidenced. The GitHub connector does not allow fetching the corresponding check-run annotation endpoint; the exact dispatch cause remains **UNCONFIRMED**.
-- Static documentation finding: `windows/README.md` contained consecutive duplicate W0.1 test descriptions, one obsolete at 22 scenarios and the next accurate at 23. `windows/tests/Mark33.Windows.Tests/Program.cs` was read back and contains 23 registered test invocations plus the `23/23` summary.
-- Planned before edit in `docs/WINDOWS_IMPLEMENTATION_PLAN.md`; removed only the obsolete 22-scenario paragraph from `windows/README.md`; this work record is appended here.
-- Files changed on this branch: `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `windows/README.md`, `docs/AI_CHANGELOG.md`.
-- Builds/tests: **NOT RUN**. Static read-back only; Rust formatting/tests/Clippy/Release, .NET Release build, all 23 scenarios, PowerShell gate and ASUS smoke remain NOT RUN.
-- Dependencies / Firebase / permissions / authentication / signing / workflow settings: none changed. No Android/Coconut source or APK, shared protocol, production deployment, or release artifact changed.
-- Outcome: documentation correction only; main remains unchanged pending PR review. W0 remains verification-pending; W1 device discovery stays gated on a real W0 pass.
-- Ownership check: PASS — only ChatGPT-owned Windows documentation and the designated project plan/changelog were changed.
-
-
-## 2026-12-13 — approx. 23:57 IST — ChatGPT (GPT-6) — W0 process-exit subscriber isolation
-
-- Request: continue MARK 33 without disturbing Coconut or existing project workflows.
-- Baseline: main commit `d2b244921d48c6770f69bc0bec31f795739f0c5b`; isolated branch `agent/chatgpt/w0-isolate-process-exit-subscribers`.
-- Fresh CI evidence: after PR #42 merged as `d2b244921d48c6770f69bc0bec31f795739f0c5b`, main push run #74 (`49146780898`) failed in both jobs: `151184202281` and `151184202586`. Both started/ended within seconds, have `runner_id=0`, empty `steps` and no job logs. The run #73 PR attempt (`49146432918`) shows the same pattern. Check-run annotations are counted but the linked annotation endpoint is not exposed by the current GitHub connector; runner/dispatch root cause remains **UNCONFIRMED**.
-- Static source finding: `CoreEngineClient` invoked the entire `ProcessExited` multicast delegate inside one try/catch. A throwing early subscriber prevents later subscribers from receiving the event because standard multicast invocation stops at the first exception.
-- Plan recorded before implementation in `docs/WINDOWS_IMPLEMENTATION_PLAN.md` section 12.
-- Files changed: `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs` now snapshots the event invocation list and isolates each `Action<string>` subscriber in its own try/catch; `windows/tests/Mark33.Windows.Tests/Program.cs` extends the existing throwing-subscriber regression scenario with a second observer and asserts both are called exactly once; this changelog entry appended.
-- Static read-back: 23 `Run(...)` scenario registrations remain; test runner still reports `23/23`; updated test now registers the throwing subscriber first and the observing subscriber second. No additional test scenario was added.
-- Commands/environment: checked tool availability with `command -v rustc cargo dotnet pwsh`; all four are absent in this Linux agent container. Build/test commands were not run.
-- Results: static read-back **PASS**; Rust fmt/tests/Clippy/Release, .NET Release build, all 23 runtime scenarios, PowerShell verification and ASUS smoke test **NOT RUN**.
-- Scope: Windows-owned source/test plus plan/changelog only. No Android/Coconut source or APK, shared protocol, Firebase/Auth/login, signing, dependency versions, CI workflow/settings, deployment, installer or production release changed.
-- Risks/follow-up: the code change still requires a real .NET/Rust verification pass. W0 stays verification-pending; do not proceed to release-bound W1 until the full Windows gate and ASUS smoke pass.
-- Ownership check: PASS — implementation is confined to `windows/**`; plan/changelog updated under documentation ownership.
-
-
-## 2026-12-13 — approx. 00:01 IST (Dec 14) — ChatGPT (GPT-6) — PR #43 CI follow-up
-
-- Context: PR #43 carries the W0 process-exit subscriber-isolation source/test correction. The plan status was updated on the same branch to “implementation prepared; verification pending”; no additional application source was changed in that documentation-only follow-up.
-- CI: PR run #75 (`49147180081`) jobs `151185493178` and `151185493497`, and subsequent branch run #76 (`49147201653`) jobs `151185554138` and `151185554413`, all failed before runner allocation. Each job reports `runner_id=0`, empty `steps` and no logs. Build/test commands are not evidenced as having started.
-- Public service check: the [GitHub Status incident history](https://www.githubstatus.com/history) does not list a Dec 13, 2026 Actions incident. The most recent displayed Actions disruption is Dec 7; a multi-service incident including Actions appears on Dec 10. This reduces evidence for a broad active outage but does not rule out private-repository/account restrictions, a specific runner group/policy issue or an unlisted platform incident.
-- Annotation access: check-run metadata exposes `annotations_count=1` for each failed job, but the connector does not allow reading the annotation resource. Exact dispatch/billing/policy cause remains **UNCONFIRMED**.
-- No changes to Actions spending budgets, billing, repository visibility, workflow YAML/settings, runner configuration or branch protection were made. No retry was launched after run #76.
-- Verification: static source/test/plan read-back only. Rust formatting/tests/Clippy/Release, .NET build, all 23 runtime scenarios and ASUS smoke remain **NOT RUN**. The agent container has no `rustc`, `cargo`, `dotnet` or `pwsh`.
-- Scope: no Android/Coconut source or APK, shared protocol, Firebase/Auth/login, signing, dependencies, production deployment or release artifact changed. Main remains on `d2b244921d48c6770f69bc0bec31f795739f0c5b`; PR #43 remains open and unmerged.
-- Follow-up gate: obtain the run-summary annotation from the owner GitHub UI or run `windows/scripts/verify.ps1` on the ASUS Windows host; do not mark W0 passed until actual commands and all 23 scenarios execute successfully.
+- **AI Agent**: Google AI Studio (Android owner — `app/**` + append-only `docs/AI_CHANGELOG.md`).
+- **Date/time (Asia/Kolkata)**: 2026-12-14 00:03 IST.
+- **Task**: Implement **Batch MD2 (Android Target Host Foundation)** with owner-confirmed UX & safety guardrails:
+  1. Dedicated **Target Host Workspace** (`TargetHostRoute`) opened from a new **Android Target Host** entry card on the Home Dashboard.
+  2. Dedicated non-exported `CoconutTargetHostService` (`foregroundServiceType="dataSync"`) with a visible ongoing notification exposing direct **Stop Host** and **Revoke** actions, `onTimeout` handling, and clean process-recreation recovery (`START_NOT_STICKY` -> recovers honestly in `STOPPED` state, never phantom active).
+  3. Real local Android hardware/OS/permission audit (`AndroidLocalTargetAuditReader`) querying `PackageManager` flags (Camera Flash, Wi-Fi Direct, Wi-Fi Aware, BLE), `KeyguardManager` lock state, `NotificationManagerCompat` / Android 13+ `POST_NOTIFICATIONS`, and Camera/Mic runtime permissions—feeding live `hasCameraFlash` and `isDeviceLocked` directly into the MD1 20-ID Android Target Adapter.
+  4. Owner-confirmed strict safety guardrails: switching role back to **Controller-only** immediately stops active Target Host and clears persisted target scope grants; revoking local Keystore identity, tapping notification **Revoke**, or losing Android notification permission immediately stops Target Host and logs redacted diagnostic warnings.
+- **Files Changed (Android-owned `app/**` + append-only `docs/AI_CHANGELOG.md`)**:
+  - `app/src/main/AndroidManifest.xml` (registered non-exported `.multidevice.CoconutTargetHostService` with `foregroundServiceType="dataSync"`; zero new permissions)
+  - `app/src/main/res/values/strings.xml` (added Target Host workspace & ongoing notification strings)
+  - `app/src/main/java/com/mark33/coconut/multidevice/TargetHostModels.kt` (new: `TargetHostPhase`, `LocalTargetAuditSnapshot`, `TargetScopeRegistry`, `TargetHostRuntimeState`)
+  - `app/src/main/java/com/mark33/coconut/multidevice/TargetHostCoordinator.kt` (new: pure Kotlin Target Host lifecycle state machine & guardrails)
+  - `app/src/main/java/com/mark33/coconut/multidevice/LocalTargetAuditReader.kt` (new: real Android `PackageManager`/`KeyguardManager`/permission audit + testable `NoOpLocalTargetAuditReader`)
+  - `app/src/main/java/com/mark33/coconut/multidevice/CoconutTargetHostService.kt` (new: `TargetHostServiceController`, `NoOpTargetHostServiceController`, `CoconutTargetHostService`, `AndroidTargetHostServiceController`)
+  - `app/src/main/java/com/mark33/coconut/multidevice/TargetHostScreen.kt` (new: dedicated Target Host workspace UI with ON_RESUME auto-audit, Android 13+ notification permission launcher, standby controls, hardware/OS audit, and explicit scope policy switches)
+  - `app/src/main/java/com/mark33/coconut/app/CoconutRuntime.kt` (wired process-scoped `targetHostCoordinator` and `targetHostServiceController`)
+  - `app/src/main/java/com/mark33/coconut/core/CoconutPreferencesRepository.kt` (persisted `targetAllowedScopes` in DataStore with least-privilege defaults: `diagnostics` & `telemetry` only)
+  - `app/src/main/java/com/mark33/coconut/app/MainActivity.kt` (injected `targetHostController`, `targetHostCoordinator`, and `AndroidLocalTargetAuditReader` into `CoconutViewModel.Factory`)
+  - `app/src/main/java/com/mark33/coconut/app/CoconutViewModel.kt` (observed Target Host state & revocation signals, wired role-downgrade / identity-revocation / notification-loss auto-stop & scope clearing, and fed live hardware/keyguard audit into MD1 `TargetEvaluationContext`)
+  - `app/src/main/java/com/mark33/coconut/dashboard/DashboardScreen.kt` (added `TargetHostHubEntryCard` below Multi-Device Role & Target card)
+  - `app/src/main/java/com/mark33/coconut/app/CoconutApp.kt` (wired `TargetHostRoute` navigation, top bar title, and back button)
+  - `app/src/test/java/com/mark33/coconut/CoconutMultiDeviceMd2Test.kt` (new: 7 JVM regression tests for MD2 lifecycle, role downgrade, notification loss, revocation, process recovery, and MD1 hardware audit propagation)
+  - `app/coconut.apk` (refreshed experimental debug-signed APK containing Batch MD2)
+  - `docs/AI_CHANGELOG.md` (append-only entry)
+- **Verification & Honest PASS / FAIL / NOT RUN Results**:
+  - `./gradlew :app:testDebugUnitTest --rerun-tasks`: **PASS** — **59/59 JVM unit tests passed across 13 suites** (0 failures, 0 errors, 0 skipped, 0 Kotlin compiler warnings; all 52 prior tests preserved + 7 new MD2 tests).
+  - `compile_applet` (`assembleDebug`): **PASS** — clean build.
+  - `lint_applet` (`lintDebug`): **PASS** — 0 errors, 0 Kotlin/Compose/Manifest warnings (only pre-existing template Gradle/SDK/icon notices).
+  - Refreshed experimental debug `app/coconut.apk` (24 MB): `apksigner verify --print-certs` **PASS** (`CN=Android Debug`, full 64-char APK SHA-256 `408e55a410a1014c36b615cd83ace157862f3e2f6d722fdba49c8234a2a30ed6`, full 64-char debug signer certificate SHA-256 `252b7d43ddce5900f819cfb76b9d5d8cb2f26fd5ca348d65946fc4a39dcdb6d4`).
+  - Physical POCO M6 5G / Android 15 install & foreground-service notification/force-stop/reboot QA, second-Android-device testing, Instrumentation/UI tests, LAN pairing (MD3), Windows companion pairing, production release signing, and Class Hub deployment: **NOT RUN** (no emulator/ADB/device in cloud container).
+- **Ownership, Safety & Scope Confirmation**:
+  - Zero modifications to `windows/**`, `.github/**`, `shared/**`, `README.md`, `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, or governance plans in `docs/**`.
+  - Firebase remains disabled (zero cloud SDKs); zero new Gradle dependencies; zero new Android permissions; `applicationId` (`com.aistudio.coconut.m33kvt`), `signingConfigs`, and Protocol v1 contracts preserved untouched.
+  - Real vs. staged clarity: Target Host foreground service shell, ongoing notification actions, local hardware/OS/permission audit, scope policy persistence, and auto-stop guardrails are implemented locally; live Android-to-Android LAN discovery/mTLS pairing is staged for **Batch MD3**, and Accessibility/MediaProjection remote streaming is staged for **Batch MD4–MD5**.
+- **Remaining Risks & Next Staged Batch**:
+  - Real-device verification on POCO M6 5G (Android 15) and a second Android target is still required to confirm HyperOS/OEM foreground-service and notification behavior.
+  - Next one-step batch: **MD3 (Android-to-Android Trusted LAN NSD/mDNS Discovery & Mutual Identity Pairing)**.

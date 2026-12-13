@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/img_coconut_icon_fg_1797166180543"
+        android:drawable="@drawable/coconut_emoji_logo_1797185283655"
         android:gravity="center" />
 </layer-list>

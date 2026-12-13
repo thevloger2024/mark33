@@ -59,6 +59,8 @@ import com.mark33.coconut.core.CoconutThemeMode
 import com.mark33.coconut.core.ProtocolContractInfo
 import com.mark33.coconut.core.TelemetryRefreshInterval
 import com.mark33.coconut.core.ThirdPartyLicenseRegistry
+import com.mark33.coconut.multidevice.DeviceRole
+import com.mark33.coconut.multidevice.DeviceRoleSettingsCard
 import com.mark33.coconut.release.ReleaseDistributionCenterCard
 
 @Composable
@@ -74,7 +76,8 @@ fun SettingsScreen(
     onComputeApkSha256: () -> Unit = {},
     onVerifyLiveUrl: () -> Unit = {},
     onToggleReleaseGate: (String) -> Unit = {},
-    onResetReleaseGates: () -> Unit = {}
+    onResetReleaseGates: () -> Unit = {},
+    onSelectDeviceRole: (DeviceRole) -> Unit = {}
 ) {
     var showNoticesDialog by rememberSaveable { mutableStateOf(false) }
     var tagDraft by rememberSaveable(preferences.companionReferenceTag) {
@@ -132,6 +135,18 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
+
+        // Multi-Device Role (MD1)
+        item(key = "multidevice_role_settings") {
+            DeviceRoleSettingsCard(
+                selectedRole = preferences.deviceRole,
+                localTargetId = uiState.multiDeviceSnapshot.localTargetId,
+                onSelectRole = { role ->
+                    onSelectDeviceRole(role)
+                    onShowMessage("Device role set to ${role.displayName}.")
+                }
+            )
         }
 
         // Foreground Telemetry Refresh Interval

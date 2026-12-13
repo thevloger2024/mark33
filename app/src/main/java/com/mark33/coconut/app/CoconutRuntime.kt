@@ -8,6 +8,9 @@ import com.mark33.coconut.connection.MediaProjectionRuntimeState
 import com.mark33.coconut.connection.PersistentSessionCoordinator
 import com.mark33.coconut.connection.SessionServiceController
 import com.mark33.coconut.diagnostics.DiagnosticsRecorder
+import com.mark33.coconut.multidevice.AndroidTargetHostServiceController
+import com.mark33.coconut.multidevice.TargetHostCoordinator
+import com.mark33.coconut.multidevice.TargetHostServiceController
 import com.mark33.coconut.pairing.KeystoreIdentityManager
 
 /**
@@ -36,6 +39,15 @@ class CoconutRuntime private constructor(appContext: Context) {
     val mediaProjectionController: MediaProjectionController = AndroidMediaProjectionController(
         context = appContext,
         runtimeState = mediaProjectionRuntimeState
+    )
+
+    val targetHostCoordinator: TargetHostCoordinator = TargetHostCoordinator(
+        diagnostics = diagnosticsRecorder
+    )
+
+    val targetHostServiceController: TargetHostServiceController = AndroidTargetHostServiceController(
+        context = appContext,
+        coordinator = targetHostCoordinator
     )
 
     companion object {

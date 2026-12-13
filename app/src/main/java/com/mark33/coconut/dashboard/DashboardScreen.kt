@@ -70,6 +70,10 @@ import com.mark33.coconut.core.ProtocolContractInfo
 import com.mark33.coconut.core.ReadinessState
 import com.mark33.coconut.core.TimeFormatting
 import com.mark33.coconut.files.GrantedFolderInfo
+import com.mark33.coconut.multidevice.DeviceRole
+import com.mark33.coconut.multidevice.MultiDeviceRoleAndTargetCard
+import com.mark33.coconut.multidevice.TargetHostRuntimeState
+import com.mark33.coconut.multidevice.TargetPlatform
 import com.mark33.coconut.pairing.SetupStatus
 import java.util.Locale
 
@@ -89,7 +93,13 @@ fun DashboardScreen(
     onReconnectSession: () -> Unit,
     onDisconnectSession: () -> Unit,
     onShowMessage: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selectedDeviceRole: DeviceRole = DeviceRole.CONTROLLER,
+    selectedTargetPlatform: TargetPlatform = TargetPlatform.WINDOWS,
+    onSelectDeviceRole: (DeviceRole) -> Unit = {},
+    onSelectTargetPlatform: (TargetPlatform) -> Unit = {},
+    allowedTargetScopeCount: Int = 0,
+    onOpenTargetHost: () -> Unit = {}
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -100,6 +110,26 @@ fun DashboardScreen(
             CompanionStatusHeroCard(
                 uiState = uiState,
                 onNavigateToPairing = onNavigateToPairing
+            )
+        }
+
+        item(key = "multidevice_role_target") {
+            MultiDeviceRoleAndTargetCard(
+                snapshot = uiState.multiDeviceSnapshot,
+                selectedRole = selectedDeviceRole,
+                selectedPlatform = selectedTargetPlatform,
+                onSelectRole = onSelectDeviceRole,
+                onSelectPlatform = onSelectTargetPlatform
+            )
+        }
+
+        item(key = "target_host_entry") {
+            TargetHostHubEntryCard(
+                hostState = uiState.targetHostState,
+                deviceRole = selectedDeviceRole,
+                allowedScopeCount = allowedTargetScopeCount,
+                hardwareSummary = uiState.localTargetAudit.hardwareSummary,
+                onOpenTargetHost = onOpenTargetHost
             )
         }
 
@@ -381,6 +411,71 @@ private fun PcControlHubEntryCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = stringResource(R.string.cd_open_pc_control),
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun TargetHostHubEntryCard(
+    hostState: TargetHostRuntimeState,
+    deviceRole: DeviceRole,
+    allowedScopeCount: Int,
+    hardwareSummary: String,
+    onOpenTargetHost: () -> Unit
+) {
+    CoconutCard(modifier = Modifier.testTag("dashboard_target_host_card")) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Sensors,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = "Android Target Host",
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+            StatusPill(
+                label = hostState.phase.label,
+                state = hostState.phase.statusState
+            )
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Text(
+            text = "MD2 · Role: ${deviceRole.displayName} · $allowedScopeCount scope(s) enabled · $hardwareSummary",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Button(
+            onClick = onOpenTargetHost,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("dashboard_open_target_host_button"),
+            shape = MaterialTheme.shapes.medium
+        ) {
+            Text("Open Target Host Workspace")
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = stringResource(R.string.cd_open_target_host),
                 modifier = Modifier.size(18.dp)
             )
         }
