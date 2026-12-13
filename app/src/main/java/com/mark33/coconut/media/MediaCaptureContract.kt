@@ -20,23 +20,57 @@ object MediaCaptureContract {
         "MediaReady"
     )
 
-    fun cameraAudioCapabilityItem(): CapabilityItem = CapabilityItem(
-        id = "cap_camera_audio",
-        domain = CapabilityDomain.CAMERA_AUDIO,
-        title = "Camera, Torch & Audio Capture",
-        summary = "Explicit user-consented photo, video, flash, and microphone sessions.",
-        state = ReadinessState.PLANNED,
-        phaseLabel = "Phase 6 · Planned",
-        detailNote = "Requires separate runtime permissions, visible foreground capture state, and Android privacy indicators. No covert capture."
-    )
+    fun cameraAudioCapabilityItem(
+        cameraPermissionGranted: Boolean = false,
+        audioPermissionGranted: Boolean = false,
+        capturedAssetCount: Int = 0,
+        isActiveSession: Boolean = false
+    ): CapabilityItem {
+        val state = when {
+            cameraPermissionGranted || audioPermissionGranted -> ReadinessState.READY
+            else -> ReadinessState.ACTION_REQUIRED
+        }
+        val summary = when {
+            isActiveSession ->
+                "Foreground capture session active with visible indicator ($capturedAssetCount vault item(s))."
+            cameraPermissionGranted && audioPermissionGranted ->
+                "Camera & microphone ready for explicit foreground capture · $capturedAssetCount SHA-256 item(s) in vault."
+            cameraPermissionGranted ->
+                "Camera granted; microphone requested on demand · $capturedAssetCount vault item(s)."
+            audioPermissionGranted ->
+                "Microphone granted; camera requested on demand · $capturedAssetCount vault item(s)."
+            else ->
+                "Foreground-only photo, video, torch & audio capture. Open Capture Studio to grant camera or mic on demand."
+        }
+        return CapabilityItem(
+            id = "cap_camera_audio",
+            domain = CapabilityDomain.CAMERA_AUDIO,
+            title = "Camera, Torch & Audio Capture",
+            summary = summary,
+            state = state,
+            phaseLabel = if (state == ReadinessState.READY) "Phase 6 · Active On-Device" else "Phase 6 · Consent Required",
+            detailNote = "Requests CAMERA and RECORD_AUDIO separately on explicit action, enforces automatic stop on backgrounding, and signs Protocol v1 MediaReady SHA-256 envelopes."
+        )
+    }
 
-    fun fileTransferCapabilityItem(): CapabilityItem = CapabilityItem(
+    fun fileTransferCapabilityItem(
+        hasGrantedFolder: Boolean = false,
+        grantedFolderName: String? = null,
+        hasStagedOffer: Boolean = false
+    ): CapabilityItem = CapabilityItem(
         id = "cap_file_transfer",
         domain = CapabilityDomain.FILE_TRANSFER,
         title = "Scoped File & Media Transfer",
-        summary = "Direct local LAN transfer using Android Photo Picker / SAF.",
-        state = ReadinessState.NOT_CONFIGURED,
-        phaseLabel = "Phase 5 · Not Configured",
-        detailNote = "Uses scoped storage without broad storage permissions; destructive delete actions require explicit confirmation."
+        summary = when {
+            hasGrantedFolder && hasStagedOffer ->
+                "SAF folder '${grantedFolderName ?: "Granted"}' active with a signed SHA-256 TransferOffer staged; awaiting Windows companion."
+            hasGrantedFolder ->
+                "SAF folder '${grantedFolderName ?: "Granted"}' granted on-device; browse, hash, and delete locally while awaiting Windows companion."
+            else ->
+                "No folder granted yet. Grant an owner-selected folder via Android Storage Access Framework (SAF)."
+        },
+        state = if (hasGrantedFolder) ReadinessState.ACTION_REQUIRED else ReadinessState.NOT_CONFIGURED,
+        phaseLabel = if (hasGrantedFolder) "Phase 5 · Android Ready" else "Phase 5 · Grant Folder",
+        detailNote = "Uses Android Storage Access Framework (OpenDocumentTree) with zero broad storage permissions; deletion requires explicit two-step confirmation."
     )
 }

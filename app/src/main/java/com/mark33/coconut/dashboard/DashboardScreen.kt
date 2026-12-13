@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material3.Button
@@ -63,18 +64,31 @@ import com.mark33.coconut.app.ui.components.SectionHeader
 import com.mark33.coconut.app.ui.components.StatusPill
 import com.mark33.coconut.app.ui.theme.CoconutTextStyles
 import com.mark33.coconut.app.ui.theme.LocalCoconutSemanticColors
+import com.mark33.coconut.connection.PersistentSessionControlCard
 import com.mark33.coconut.core.CapabilityDomain
 import com.mark33.coconut.core.ProtocolContractInfo
 import com.mark33.coconut.core.ReadinessState
 import com.mark33.coconut.core.TimeFormatting
+import com.mark33.coconut.files.GrantedFolderInfo
 import com.mark33.coconut.pairing.SetupStatus
 import java.util.Locale
 
 @Composable
 fun DashboardScreen(
     uiState: CoconutUiState,
+    allowlistedAppCount: Int,
+    hasWakeMac: Boolean,
+    grantedFolder: GrantedFolderInfo?,
     onNavigateToPairing: () -> Unit,
+    onOpenPcControl: () -> Unit,
+    onOpenDeviceFiles: () -> Unit,
+    onOpenCaptureStudio: () -> Unit,
     onRefreshTelemetry: () -> Unit,
+    onSignDeviceSnapshot: () -> Unit,
+    onStartSession: () -> Unit,
+    onReconnectSession: () -> Unit,
+    onDisconnectSession: () -> Unit,
+    onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -86,6 +100,39 @@ fun DashboardScreen(
             CompanionStatusHeroCard(
                 uiState = uiState,
                 onNavigateToPairing = onNavigateToPairing
+            )
+        }
+
+        item(key = "persistent_session") {
+            PersistentSessionControlCard(
+                session = uiState.persistentSession,
+                onStartSession = onStartSession,
+                onReconnectSession = onReconnectSession,
+                onDisconnectSession = onDisconnectSession,
+                onShowMessage = onShowMessage
+            )
+        }
+
+        item(key = "pc_control_entry") {
+            PcControlHubEntryCard(
+                allowlistedAppCount = allowlistedAppCount,
+                hasWakeMac = hasWakeMac,
+                onOpenPcControl = onOpenPcControl
+            )
+        }
+
+        item(key = "device_files_entry") {
+            DeviceFilesHubEntryCard(
+                grantedFolder = grantedFolder,
+                hasStagedOffer = uiState.scopedFiles.stagedOffer != null,
+                onOpenDeviceFiles = onOpenDeviceFiles
+            )
+        }
+
+        item(key = "capture_studio_entry") {
+            CaptureStudioHubEntryCard(
+                captureState = uiState.captureSession,
+                onOpenCaptureStudio = onOpenCaptureStudio
             )
         }
 
@@ -122,6 +169,15 @@ fun DashboardScreen(
 
         item(key = "telemetry_grid") {
             TelemetryGrid(telemetry = uiState.telemetry)
+        }
+
+        item(key = "telemetry_sign_snapshot") {
+            DeviceSnapshotSignCard(
+                lastSignedEnvelope = uiState.lastSignedTelemetryOrFileEnvelope,
+                signError = uiState.telemetrySignError,
+                onSignDeviceSnapshot = onSignDeviceSnapshot,
+                onShowMessage = onShowMessage
+            )
         }
 
         item(key = "capabilities_header") {
@@ -269,6 +325,69 @@ private fun CompanionStatusHeroCard(
 }
 
 @Composable
+private fun PcControlHubEntryCard(
+    allowlistedAppCount: Int,
+    hasWakeMac: Boolean,
+    onOpenPcControl: () -> Unit
+) {
+    CoconutCard(modifier = Modifier.testTag("dashboard_pc_control_card")) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Keyboard,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = "Phone-to-PC Control",
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+            StatusPill(
+                label = "Phase 4",
+                state = if (allowlistedAppCount > 0 || hasWakeMac) ReadinessState.READY else ReadinessState.ACTION_REQUIRED
+            )
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Text(
+            text = "Touchpad, keyboard, media keys, $allowlistedAppCount allowlisted app(s), and ASUS ExpertBook P1 Wake-on-LAN (${if (hasWakeMac) "MAC set" else "MAC needed"}).",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Button(
+            onClick = onOpenPcControl,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("dashboard_open_pc_control_button"),
+            shape = MaterialTheme.shapes.medium
+        ) {
+            Text("Open PC Control Workspace")
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = stringResource(R.string.cd_open_pc_control),
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
 private fun TelemetryGrid(telemetry: DeviceTelemetrySnapshot) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
@@ -294,6 +413,32 @@ private fun TelemetryGrid(telemetry: DeviceTelemetrySnapshot) {
             )
             ThermalTile(
                 reading = telemetry.thermal,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            NetworkTile(
+                reading = telemetry.network,
+                modifier = Modifier.weight(1f)
+            )
+            SignalTile(
+                reading = telemetry.signal,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            TrafficTile(
+                reading = telemetry.traffic,
+                modifier = Modifier.weight(1f)
+            )
+            BrightnessTile(
+                reading = telemetry.brightness,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -449,7 +594,7 @@ private fun ThermalTile(
 }
 
 @Composable
-private fun MetricHeaderRow(title: String, icon: ImageVector) {
+internal fun MetricHeaderRow(title: String, icon: ImageVector) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -477,7 +622,7 @@ private fun MetricHeaderRow(title: String, icon: ImageVector) {
 }
 
 @Composable
-private fun MetricLoadingContent(title: String, icon: ImageVector) {
+internal fun MetricLoadingContent(title: String, icon: ImageVector) {
     MetricHeaderRow(title = title, icon = icon)
     Spacer(modifier = Modifier.height(14.dp))
     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -490,7 +635,7 @@ private fun MetricLoadingContent(title: String, icon: ImageVector) {
 }
 
 @Composable
-private fun MetricFallbackContent(
+internal fun MetricFallbackContent(
     title: String,
     icon: ImageVector,
     status: String,
@@ -513,6 +658,7 @@ private fun MetricFallbackContent(
 
 private fun iconForDomain(domain: CapabilityDomain): ImageVector = when (domain) {
     CapabilityDomain.PAIRING -> Icons.Filled.VpnKey
+    CapabilityDomain.PERSISTENT_SESSION -> Icons.Filled.Sync
     CapabilityDomain.TELEMETRY -> Icons.Filled.Sensors
     CapabilityDomain.SCREEN_MIRROR -> Icons.Filled.Cast
     CapabilityDomain.REMOTE_INPUT -> Icons.Filled.Keyboard

@@ -6,9 +6,14 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.mark33.coconut.files.GrantedFolderInfo
+import com.mark33.coconut.remotecontrol.AllowlistedAppEntry
+import com.mark33.coconut.remotecontrol.WakeTargetProfile
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.io.IOException
 
 private val Context.coconutDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -18,7 +23,12 @@ private val Context.coconutDataStore: DataStore<Preferences> by preferencesDataS
 data class CoconutPreferences(
     val themeMode: CoconutThemeMode = CoconutThemeMode.TACTILE_DARK,
     val refreshInterval: TelemetryRefreshInterval = TelemetryRefreshInterval.SECONDS_15,
-    val companionReferenceTag: String = ""
+    val companionReferenceTag: String = "",
+    val allowlistedApps: List<AllowlistedAppEntry> = emptyList(),
+    val wakeProfile: WakeTargetProfile = WakeTargetProfile(),
+    val grantedFolder: GrantedFolderInfo? = null,
+    val completedDeviceQaIds: Set<String> = emptySet(),
+    val completedReleaseGateIds: Set<String> = emptySet()
 )
 
 interface PreferencesRepository {
@@ -26,6 +36,11 @@ interface PreferencesRepository {
     suspend fun setThemeMode(mode: CoconutThemeMode)
     suspend fun setRefreshInterval(interval: TelemetryRefreshInterval)
     suspend fun setCompanionReferenceTag(tag: String)
+    suspend fun saveAllowlistedApps(apps: List<AllowlistedAppEntry>)
+    suspend fun saveWakeProfile(profile: WakeTargetProfile)
+    suspend fun saveGrantedFolder(folder: GrantedFolderInfo?)
+    suspend fun saveDeviceQaCompletedIds(completedIds: Set<String>) = Unit
+    suspend fun saveReleaseGateConfirmedIds(confirmedIds: Set<String>) = Unit
     suspend fun resetToDefaults()
 }
 
@@ -33,10 +48,20 @@ class CoconutPreferencesRepository(
     private val context: Context
 ) : PreferencesRepository {
 
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val REFRESH_INTERVAL = stringPreferencesKey("telemetry_refresh_interval")
         val COMPANION_REFERENCE_TAG = stringPreferencesKey("companion_reference_tag")
+        val ALLOWLISTED_APPS_JSON = stringPreferencesKey("allowlisted_apps_json")
+        val WAKE_PROFILE_JSON = stringPreferencesKey("wake_profile_json")
+        val GRANTED_FOLDER_JSON = stringPreferencesKey("granted_folder_json")
+        val DEVICE_QA_COMPLETED_JSON = stringPreferencesKey("device_qa_completed_ids_json")
+        val RELEASE_GATES_CONFIRMED_JSON = stringPreferencesKey("release_gates_confirmed_ids_json")
     }
 
     override val preferencesFlow: Flow<CoconutPreferences> = context.coconutDataStore.data
@@ -58,10 +83,55 @@ class CoconutPreferencesRepository(
 
             val referenceTag = prefs[Keys.COMPANION_REFERENCE_TAG].orEmpty()
 
+            val allowlistedApps = prefs[Keys.ALLOWLISTED_APPS_JSON]?.let { raw ->
+                try {
+                    json.decodeFromString<List<AllowlistedAppEntry>>(raw)
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            } ?: emptyList()
+
+            val wakeProfile = prefs[Keys.WAKE_PROFILE_JSON]?.let { raw ->
+                try {
+                    json.decodeFromString<WakeTargetProfile>(raw)
+                } catch (_: Exception) {
+                    WakeTargetProfile()
+                }
+            } ?: WakeTargetProfile()
+
+            val grantedFolder = prefs[Keys.GRANTED_FOLDER_JSON]?.let { raw ->
+                try {
+                    json.decodeFromString<GrantedFolderInfo>(raw)
+                } catch (_: Exception) {
+                    null
+                }
+            }
+
+            val completedQaIds = prefs[Keys.DEVICE_QA_COMPLETED_JSON]?.let { raw ->
+                try {
+                    json.decodeFromString<List<String>>(raw).toSet()
+                } catch (_: Exception) {
+                    emptySet()
+                }
+            } ?: emptySet()
+
+            val confirmedReleaseGateIds = prefs[Keys.RELEASE_GATES_CONFIRMED_JSON]?.let { raw ->
+                try {
+                    json.decodeFromString<List<String>>(raw).toSet()
+                } catch (_: Exception) {
+                    emptySet()
+                }
+            } ?: emptySet()
+
             CoconutPreferences(
                 themeMode = themeMode,
                 refreshInterval = interval,
-                companionReferenceTag = referenceTag
+                companionReferenceTag = referenceTag,
+                allowlistedApps = allowlistedApps,
+                wakeProfile = wakeProfile,
+                grantedFolder = grantedFolder,
+                completedDeviceQaIds = completedQaIds,
+                completedReleaseGateIds = confirmedReleaseGateIds
             )
         }
 
@@ -85,6 +155,44 @@ class CoconutPreferencesRepository(
             } else {
                 prefs[Keys.COMPANION_REFERENCE_TAG] = sanitized
             }
+        }
+    }
+
+    override suspend fun saveAllowlistedApps(apps: List<AllowlistedAppEntry>) {
+        val encoded = json.encodeToString(apps)
+        context.coconutDataStore.edit { prefs ->
+            prefs[Keys.ALLOWLISTED_APPS_JSON] = encoded
+        }
+    }
+
+    override suspend fun saveWakeProfile(profile: WakeTargetProfile) {
+        val encoded = json.encodeToString(profile)
+        context.coconutDataStore.edit { prefs ->
+            prefs[Keys.WAKE_PROFILE_JSON] = encoded
+        }
+    }
+
+    override suspend fun saveGrantedFolder(folder: GrantedFolderInfo?) {
+        context.coconutDataStore.edit { prefs ->
+            if (folder == null) {
+                prefs.remove(Keys.GRANTED_FOLDER_JSON)
+            } else {
+                prefs[Keys.GRANTED_FOLDER_JSON] = json.encodeToString(folder)
+            }
+        }
+    }
+
+    override suspend fun saveDeviceQaCompletedIds(completedIds: Set<String>) {
+        val sorted = completedIds.map { it.trim() }.filter { it.isNotEmpty() }.sorted()
+        context.coconutDataStore.edit { prefs ->
+            prefs[Keys.DEVICE_QA_COMPLETED_JSON] = json.encodeToString(sorted)
+        }
+    }
+
+    override suspend fun saveReleaseGateConfirmedIds(confirmedIds: Set<String>) {
+        val sorted = confirmedIds.map { it.trim() }.filter { it.isNotEmpty() }.sorted()
+        context.coconutDataStore.edit { prefs ->
+            prefs[Keys.RELEASE_GATES_CONFIRMED_JSON] = json.encodeToString(sorted)
         }
     }
 

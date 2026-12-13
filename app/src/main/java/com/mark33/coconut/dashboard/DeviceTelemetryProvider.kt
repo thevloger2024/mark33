@@ -4,11 +4,16 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.TrafficStats
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
 import android.os.PowerManager
 import android.os.StatFs
+import android.os.SystemClock
+import android.provider.Settings
 import com.mark33.coconut.core.TimeFormatting
 import com.mark33.coconut.diagnostics.DiagnosticSeverity
 import com.mark33.coconut.diagnostics.DiagnosticsRecorder
@@ -22,16 +27,24 @@ interface TelemetryProvider {
 class AndroidDeviceTelemetryProvider(
     private val context: Context,
     private val diagnostics: DiagnosticsRecorder,
-    private val nowUtcProvider: () -> String = { TimeFormatting.nowUtcIso() }
+    private val nowUtcProvider: () -> String = { TimeFormatting.nowUtcIso() },
+    private val elapsedRealtimeProvider: () -> Long = { SystemClock.elapsedRealtime() }
 ) : TelemetryProvider {
+
+    private val trafficCalculator = TrafficThroughputCalculator()
 
     override suspend fun readSnapshot(): DeviceTelemetrySnapshot = withContext(Dispatchers.IO) {
         val sampledAt = nowUtcProvider()
+        val (networkReading, signalReading) = readNetworkAndSignal(sampledAt)
         DeviceTelemetrySnapshot(
             battery = readBattery(sampledAt),
             storage = readStorage(sampledAt),
             memory = readMemory(sampledAt),
             thermal = readThermal(sampledAt),
+            network = networkReading,
+            signal = signalReading,
+            traffic = readTraffic(sampledAt),
+            brightness = readBrightness(sampledAt),
             lastRefreshedUtc = sampledAt,
             deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
             androidVersionLabel = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
@@ -195,6 +208,161 @@ class AndroidDeviceTelemetryProvider(
                 repairHint = "Thermal status may not be exposed on this build or emulator."
             )
             MetricReading.Error("Unable to read thermal state", sampledAt)
+        }
+    }
+
+    private fun readNetworkAndSignal(
+        sampledAt: String
+    ): Pair<MetricReading<NetworkSnapshot>, MetricReading<SignalSnapshot>> {
+        return try {
+            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                ?: return Pair(
+                    MetricReading.Unavailable("ConnectivityManager unavailable", sampledAt),
+                    MetricReading.Unavailable("Signal unavailable without ConnectivityManager", sampledAt)
+                )
+            val activeNetwork = cm.activeNetwork
+            val caps = activeNetwork?.let { cm.getNetworkCapabilities(it) }
+            if (caps == null) {
+                return Pair(
+                    MetricReading.Available(
+                        value = NetworkSnapshot(
+                            transportLabel = "Offline",
+                            downstreamKbps = 0,
+                            upstreamKbps = 0,
+                            isMetered = false,
+                            isValidated = false
+                        ),
+                        sampledAtUtc = sampledAt
+                    ),
+                    MetricReading.Unavailable("No active network transport", sampledAt)
+                )
+            }
+
+            val transportLabel = when {
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "Wi-Fi + VPN"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) &&
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "Cellular + VPN"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Cellular"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "VPN"
+                else -> "Connected"
+            }
+
+            val networkReading = MetricReading.Available(
+                value = NetworkSnapshot(
+                    transportLabel = transportLabel,
+                    downstreamKbps = caps.linkDownstreamBandwidthKbps.coerceAtLeast(0),
+                    upstreamKbps = caps.linkUpstreamBandwidthKbps.coerceAtLeast(0),
+                    isMetered = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
+                    isValidated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                ),
+                sampledAtUtc = sampledAt
+            )
+
+            val signalReading = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val rssi = caps.signalStrength
+                if (rssi != NetworkCapabilities.SIGNAL_STRENGTH_UNSPECIFIED && rssi in -140..-1) {
+                    MetricReading.Available(
+                        value = SignalSnapshot(
+                            rssiDbm = rssi,
+                            qualityLabel = TelemetryMath.classifySignalDbm(rssi),
+                            sourceLabel = "$transportLabel RSSI"
+                        ),
+                        sampledAtUtc = sampledAt
+                    )
+                } else {
+                    MetricReading.Unavailable(
+                        reason = "Not exposed by Android without sensitive Location/Phone permissions",
+                        sampledAtUtc = sampledAt
+                    )
+                }
+            } else {
+                MetricReading.Unavailable(
+                    reason = "Zero-permission RSSI requires Android 10 (API 29)+",
+                    sampledAtUtc = sampledAt
+                )
+            }
+
+            Pair(networkReading, signalReading)
+        } catch (e: Exception) {
+            diagnostics.record(
+                severity = DiagnosticSeverity.WARNING,
+                component = "telemetry.network",
+                message = "Failed to inspect NetworkCapabilities: ${e.javaClass.simpleName}",
+                repairHint = "Retry manual refresh; check network connectivity."
+            )
+            Pair(
+                MetricReading.Error("Unable to read network capabilities", sampledAt),
+                MetricReading.Unavailable("Signal check skipped after network error", sampledAt)
+            )
+        }
+    }
+
+    private fun readTraffic(sampledAt: String): MetricReading<TrafficThroughputSnapshot> {
+        return try {
+            val rx = TrafficStats.getTotalRxBytes()
+            val tx = TrafficStats.getTotalTxBytes()
+            if (rx == TrafficStats.UNSUPPORTED.toLong() || tx == TrafficStats.UNSUPPORTED.toLong()) {
+                return MetricReading.Unavailable(
+                    reason = "Kernel TrafficStats counters unsupported on this device",
+                    sampledAtUtc = sampledAt
+                )
+            }
+            val snap = trafficCalculator.sample(
+                totalRxBytes = rx,
+                totalTxBytes = tx,
+                nowElapsedMs = elapsedRealtimeProvider()
+            ) ?: return MetricReading.Unavailable("TrafficStats reported negative counters", sampledAt)
+
+            MetricReading.Available(value = snap, sampledAtUtc = sampledAt)
+        } catch (e: Exception) {
+            diagnostics.record(
+                severity = DiagnosticSeverity.WARNING,
+                component = "telemetry.traffic",
+                message = "Failed to read TrafficStats: ${e.javaClass.simpleName}",
+                repairHint = "Retry refresh; TrafficStats requires no runtime permissions."
+            )
+            MetricReading.Error("Unable to read live throughput counters", sampledAt)
+        }
+    }
+
+    private fun readBrightness(sampledAt: String): MetricReading<BrightnessSnapshot> {
+        return try {
+            val rawBrightness = Settings.System.getInt(
+                context.contentResolver,
+                Settings.System.SCREEN_BRIGHTNESS
+            )
+            val mode = try {
+                Settings.System.getInt(
+                    context.contentResolver,
+                    Settings.System.SCREEN_BRIGHTNESS_MODE
+                )
+            } catch (_: Settings.SettingNotFoundException) {
+                Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
+            }
+            val isAuto = mode == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+            val maxScale = if (rawBrightness > 255) 4095 else 255
+            val percent = TelemetryMath.normalizeBrightnessPercent(rawBrightness, maxScale)
+            MetricReading.Available(
+                value = BrightnessSnapshot(
+                    rawLevel = rawBrightness,
+                    percent = percent,
+                    isAutomaticMode = isAuto
+                ),
+                sampledAtUtc = sampledAt
+            )
+        } catch (_: Settings.SettingNotFoundException) {
+            MetricReading.Unavailable("Screen brightness setting not exposed", sampledAt)
+        } catch (e: Exception) {
+            diagnostics.record(
+                severity = DiagnosticSeverity.WARNING,
+                component = "telemetry.brightness",
+                message = "Failed to read screen brightness: ${e.javaClass.simpleName}",
+                repairHint = "Verify Android display settings."
+            )
+            MetricReading.Error("Unable to read screen brightness", sampledAt)
         }
     }
 }

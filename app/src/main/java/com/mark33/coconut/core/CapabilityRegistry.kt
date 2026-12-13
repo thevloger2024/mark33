@@ -1,7 +1,12 @@
 package com.mark33.coconut.core
 
+import com.mark33.coconut.connection.PersistentSessionPhase
+import com.mark33.coconut.connection.PersistentSessionState
+import com.mark33.coconut.connection.ScreenSessionState
 import com.mark33.coconut.dashboard.DeviceTelemetrySnapshot
 import com.mark33.coconut.dashboard.MetricReading
+import com.mark33.coconut.files.GrantedFolderInfo
+import com.mark33.coconut.media.CaptureSessionState
 import com.mark33.coconut.media.MediaCaptureContract
 import com.mark33.coconut.pairing.SetupStatus
 import com.mark33.coconut.remotecontrol.RemoteControlContract
@@ -9,7 +14,14 @@ import com.mark33.coconut.remotecontrol.RemoteControlContract
 object CapabilityRegistry {
     fun buildCapabilities(
         setupStatus: SetupStatus,
-        telemetry: DeviceTelemetrySnapshot
+        telemetry: DeviceTelemetrySnapshot,
+        sessionState: PersistentSessionState = PersistentSessionState(),
+        allowlistedAppCount: Int = 0,
+        hasWakeMac: Boolean = false,
+        grantedFolder: GrantedFolderInfo? = null,
+        hasStagedTransferOffer: Boolean = false,
+        captureState: CaptureSessionState = CaptureSessionState(),
+        screenSessionState: ScreenSessionState = ScreenSessionState.Idle()
     ): List<CapabilityItem> {
         val pairingItem = when (setupStatus) {
             is SetupStatus.PairingOfferActive -> CapabilityItem(
@@ -51,44 +63,97 @@ object CapabilityRegistry {
             )
         }
 
-        val liveSensorCount = listOf(
-            telemetry.battery,
-            telemetry.storage,
-            telemetry.memory,
-            telemetry.thermal
-        ).count { it is MetricReading.Available }
+        val sessionItem = CapabilityItem(
+            id = "cap_persistent_session",
+            domain = CapabilityDomain.PERSISTENT_SESSION,
+            title = "Persistent Companion Session",
+            summary = if (sessionState.isServiceRunning) {
+                "${sessionState.phase.label} · ${sessionState.networkState.label} (heartbeat ${sessionState.heartbeatIntervalSeconds}s, ${sessionState.retryAttempt}/${sessionState.maxRetries} retries)."
+            } else {
+                "Foreground service stopped. Start manually on Home to enable background monitoring with notification."
+            },
+            state = when (sessionState.phase) {
+                PersistentSessionPhase.PROBING,
+                PersistentSessionPhase.BACKOFF_WAITING,
+                PersistentSessionPhase.STARTING -> ReadinessState.READY
+                PersistentSessionPhase.BACKOFF_EXHAUSTED,
+                PersistentSessionPhase.START_BLOCKED_ERROR -> ReadinessState.FAILED
+                else -> ReadinessState.ACTION_REQUIRED
+            },
+            phaseLabel = "Phase 3 · Foreground Service",
+            detailNote = "Runs decoupled dataSync foreground service with Android 15 onTimeout() protection, live Wi-Fi observer, 15s heartbeat, and direct notification Disconnect."
+        )
+
+        val liveSensorCount = telemetry.allReadings().count { it is MetricReading.Available }
 
         val telemetryItem = CapabilityItem(
             id = "cap_telemetry",
             domain = CapabilityDomain.TELEMETRY,
             title = "Local Hardware Telemetry",
             summary = if (liveSensorCount > 0) {
-                "$liveSensorCount live sensors active on-device (battery, storage, RAM, thermal)."
+                "$liveSensorCount of 8 live sensors active on-device (battery, storage, RAM, thermal, network, signal, traffic, brightness)."
             } else {
                 "Waiting for initial local hardware reading."
             },
             state = if (liveSensorCount > 0) ReadinessState.READY else ReadinessState.NOT_CONFIGURED,
-            phaseLabel = "Active On-Device",
-            detailNote = "Reads BatteryManager, StatFs, ActivityManager, and PowerManager directly with timestamps."
+            phaseLabel = "Phase 5 · Active On-Device",
+            detailNote = "Reads Android system services directly with zero extra permissions and supports signed Protocol v1 DeviceSnapshot envelopes."
         )
 
-        val screenMirrorItem = CapabilityItem(
-            id = "cap_screen_mirror",
-            domain = CapabilityDomain.SCREEN_MIRROR,
-            title = "Phone Screen on Windows",
-            summary = "Phase 2 control plane ready (ADB audit, failover monitor, Protocol v1 signer); awaiting Windows companion.",
-            state = ReadinessState.ACTION_REQUIRED,
-            phaseLabel = "Phase 2 · Android Ready",
-            detailNote = "scrcpy runs on Windows over authorized ADB USB or Wireless Debugging. Open the Screen tab to verify debugging flags and sign OpenPhoneScreen / ClosePhoneScreen requests."
-        )
+        val screenMirrorItem = when (screenSessionState) {
+            is ScreenSessionState.MediaProjectionActive -> CapabilityItem(
+                id = "cap_screen_mirror",
+                domain = CapabilityDomain.SCREEN_MIRROR,
+                title = "Phone Screen & Fallback Engines",
+                summary = "MediaProjection fallback active (${screenSessionState.width}×${screenSessionState.height}, View-Only · No Remote Input).",
+                state = ReadinessState.READY,
+                phaseLabel = "Phase 7 · Fallback Active",
+                detailNote = "Local in-memory thumbnail preview and FPS telemetry running inside a visible mediaProjection foreground service. Primary Windows scrcpy remains offline."
+            )
+            is ScreenSessionState.DegradedRecovery -> CapabilityItem(
+                id = "cap_screen_mirror",
+                domain = CapabilityDomain.SCREEN_MIRROR,
+                title = "Phone Screen & Fallback Engines",
+                summary = "Degraded ADB Recovery active (No Live Video · No Remote Input). Copyable ADB diagnostics available in Screen tab.",
+                state = ReadinessState.ACTION_REQUIRED,
+                phaseLabel = "Phase 7 · Degraded Mode",
+                detailNote = screenSessionState.reason
+            )
+            else -> CapabilityItem(
+                id = "cap_screen_mirror",
+                domain = CapabilityDomain.SCREEN_MIRROR,
+                title = "Phone Screen & Fallback Engines",
+                summary = "Primary scrcpy awaiting Windows companion; Phase 7 MediaProjection fallback and ADB recovery ready in Screen tab.",
+                state = ReadinessState.ACTION_REQUIRED,
+                phaseLabel = "Phase 7 · Fallback Ready",
+                detailNote = "Supports primary scrcpy signing, fresh-consent Android MediaProjection local fallback, and copyable USB/Wireless ADB recovery commands."
+            )
+        }
 
-        val remoteControlItem = RemoteControlContract.asCapabilityItem()
-        val appLauncherItem = RemoteControlContract.appLauncherCapabilityItem()
-        val cameraAudioItem = MediaCaptureContract.cameraAudioCapabilityItem()
-        val fileTransferItem = MediaCaptureContract.fileTransferCapabilityItem()
+        val hasIdentity = setupStatus is SetupStatus.IdentityReadyAwaitingPeer ||
+            setupStatus is SetupStatus.PairingOfferActive ||
+            setupStatus is SetupStatus.OfferExpired
+
+        val remoteControlItem = RemoteControlContract.asCapabilityItem(hasLocalIdentity = hasIdentity)
+        val appLauncherItem = RemoteControlContract.appLauncherCapabilityItem(
+            allowlistedCount = allowlistedAppCount,
+            hasWakeMac = hasWakeMac
+        )
+        val cameraAudioItem = MediaCaptureContract.cameraAudioCapabilityItem(
+            cameraPermissionGranted = captureState.cameraPermissionGranted,
+            audioPermissionGranted = captureState.audioPermissionGranted,
+            capturedAssetCount = captureState.capturedAssets.size,
+            isActiveSession = captureState.isCameraHardwareActive || captureState.isMicrophoneHardwareActive
+        )
+        val fileTransferItem = MediaCaptureContract.fileTransferCapabilityItem(
+            hasGrantedFolder = grantedFolder != null,
+            grantedFolderName = grantedFolder?.displayName,
+            hasStagedOffer = hasStagedTransferOffer
+        )
 
         return listOf(
             pairingItem,
+            sessionItem,
             telemetryItem,
             screenMirrorItem,
             remoteControlItem,

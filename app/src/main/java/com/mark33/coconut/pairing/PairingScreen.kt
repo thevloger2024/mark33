@@ -1,5 +1,8 @@
 package com.mark33.coconut.pairing
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,10 +44,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mark33.coconut.R
@@ -69,7 +71,7 @@ fun PairingScreen(
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     val semantics = LocalCoconutSemanticColors.current
     var showRevokeDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -265,7 +267,8 @@ fun PairingScreen(
                             }
                             IconButton(
                                 onClick = {
-                                    clipboard.setText(AnnotatedString(activeIdentity.fingerprintSha256))
+                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                    cm?.setPrimaryClip(ClipData.newPlainText("Public Fingerprint", activeIdentity.fingerprintSha256))
                                     onShowMessage("Public fingerprint copied to clipboard.")
                                 },
                                 modifier = Modifier.testTag("pairing_copy_fingerprint_button")
@@ -385,7 +388,8 @@ fun PairingScreen(
                                     )
                                     IconButton(
                                         onClick = {
-                                            clipboard.setText(AnnotatedString(offer.verificationCode))
+                                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                            cm?.setPrimaryClip(ClipData.newPlainText("Pairing Code", offer.verificationCode))
                                             onShowMessage("Pairing code copied.")
                                         },
                                         modifier = Modifier.testTag("pairing_copy_code_button")

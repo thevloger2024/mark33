@@ -1,23 +1,42 @@
 package com.mark33.coconut
 
 import com.mark33.coconut.app.CoconutViewModel
+import com.mark33.coconut.connection.BatteryOptimizationAuditProvider
+import com.mark33.coconut.connection.BatteryOptimizationSnapshot
 import com.mark33.coconut.connection.DebuggingAuditProvider
 import com.mark33.coconut.connection.DebuggingReadinessSnapshot
+import com.mark33.coconut.connection.PersistentSessionState
+import com.mark33.coconut.connection.SessionServiceController
 import com.mark33.coconut.core.CoconutPreferences
 import com.mark33.coconut.core.CoconutThemeMode
 import com.mark33.coconut.core.PreferencesRepository
 import com.mark33.coconut.core.TelemetryRefreshInterval
 import com.mark33.coconut.dashboard.DeviceTelemetrySnapshot
+import com.mark33.coconut.dashboard.MetricReading
 import com.mark33.coconut.dashboard.TelemetryProvider
 import com.mark33.coconut.diagnostics.DiagnosticsRecorder
+import com.mark33.coconut.files.FileChecksumResult
+import com.mark33.coconut.files.GrantedFolderInfo
+import com.mark33.coconut.files.ScopedDocumentItem
+import com.mark33.coconut.files.ScopedFileRepository
+import com.mark33.coconut.media.CaptureMediaRepository
+import com.mark33.coconut.media.CaptureMode
+import com.mark33.coconut.media.FinalizedCaptureFile
 import com.mark33.coconut.pairing.DeviceIdentityStore
+import java.io.File
 import com.mark33.coconut.pairing.DeviceIdentitySummary
 import com.mark33.coconut.pairing.PairingOffer
 import com.mark33.coconut.pairing.SetupStatus
+import com.mark33.coconut.remotecontrol.AllowlistedAppEntry
+import com.mark33.coconut.remotecontrol.WakeBroadcastResult
+import com.mark33.coconut.remotecontrol.WakeOnLanDispatcher
+import com.mark33.coconut.remotecontrol.WakeTargetProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -51,6 +70,7 @@ class CoconutViewModelPairingTest {
     fun `pairing identity generation offer expiry and revoke transitions work deterministically`() = runTest(testDispatcher) {
         val fakeStore = FakeDeviceIdentityStore()
         val fakePrefs = FakePreferencesRepository()
+        val fakeSession = FakeSessionServiceController()
         val diagnostics = DiagnosticsRecorder(nowUtcProvider = { "2026-12-13T12:00:00Z" })
         val vm = CoconutViewModel(
             identityStore = fakeStore,
@@ -58,6 +78,11 @@ class CoconutViewModelPairingTest {
             debuggingAuditProvider = FakeDebuggingAuditProvider(),
             preferencesRepository = fakePrefs,
             diagnostics = diagnostics,
+            sessionController = fakeSession,
+            batteryOptimizationProvider = FakeBatteryOptimizationAuditProvider(),
+            wakeOnLanDispatcher = FakeWakeOnLanDispatcher(),
+            scopedFileRepository = FakeScopedFileRepository(),
+            captureMediaRepository = FakeCaptureMediaRepository(),
             defaultDispatcher = testDispatcher,
             tickDelayMs = 1_000L,
             nowUtcProvider = { "2026-12-13T12:00:00Z" }
@@ -85,6 +110,7 @@ class CoconutViewModelPairingTest {
         advanceUntilIdle()
         assertTrue(vm.uiState.value.setupStatus is SetupStatus.Revoked)
         assertNull(fakeStore.storedIdentity)
+        assertEquals(1, fakeSession.revokedStopCount)
     }
 
     @Test
@@ -97,6 +123,11 @@ class CoconutViewModelPairingTest {
             debuggingAuditProvider = FakeDebuggingAuditProvider(),
             preferencesRepository = FakePreferencesRepository(),
             diagnostics = diagnostics,
+            sessionController = FakeSessionServiceController(),
+            batteryOptimizationProvider = FakeBatteryOptimizationAuditProvider(),
+            wakeOnLanDispatcher = FakeWakeOnLanDispatcher(),
+            scopedFileRepository = FakeScopedFileRepository(),
+            captureMediaRepository = FakeCaptureMediaRepository(),
             defaultDispatcher = testDispatcher
         )
         advanceUntilIdle()
@@ -118,6 +149,11 @@ class CoconutViewModelPairingTest {
             debuggingAuditProvider = FakeDebuggingAuditProvider(),
             preferencesRepository = fakePrefs,
             diagnostics = DiagnosticsRecorder(),
+            sessionController = FakeSessionServiceController(),
+            batteryOptimizationProvider = FakeBatteryOptimizationAuditProvider(),
+            wakeOnLanDispatcher = FakeWakeOnLanDispatcher(),
+            scopedFileRepository = FakeScopedFileRepository(),
+            captureMediaRepository = FakeCaptureMediaRepository(),
             defaultDispatcher = testDispatcher
         )
         advanceUntilIdle()
@@ -222,8 +258,80 @@ class CoconutViewModelPairingTest {
             state.value = state.value.copy(companionReferenceTag = tag.trim().take(64))
         }
 
+        override suspend fun saveAllowlistedApps(apps: List<AllowlistedAppEntry>) {
+            state.value = state.value.copy(allowlistedApps = apps)
+        }
+
+        override suspend fun saveWakeProfile(profile: WakeTargetProfile) {
+            state.value = state.value.copy(wakeProfile = profile)
+        }
+
+        override suspend fun saveGrantedFolder(folder: GrantedFolderInfo?) {
+            state.value = state.value.copy(grantedFolder = folder)
+        }
+
         override suspend fun resetToDefaults() {
             state.value = CoconutPreferences()
         }
+    }
+
+    private class FakeSessionServiceController : SessionServiceController {
+        private val _state = MutableStateFlow(PersistentSessionState())
+        override val sessionState: StateFlow<PersistentSessionState> = _state.asStateFlow()
+        var revokedStopCount: Int = 0
+
+        override fun startSession() {
+            _state.value = _state.value.copy(isServiceRunning = true)
+        }
+
+        override fun reconnectNow() {
+            _state.value = _state.value.copy(isServiceRunning = true, retryAttempt = 0)
+        }
+
+        override fun disconnect(reason: String) {
+            _state.value = _state.value.copy(isServiceRunning = false, lastStopReason = reason)
+        }
+
+        override fun stopOnIdentityRevoked() {
+            revokedStopCount += 1
+            _state.value = _state.value.copy(isServiceRunning = false)
+        }
+    }
+
+    private class FakeBatteryOptimizationAuditProvider : BatteryOptimizationAuditProvider {
+        override suspend fun inspectBatteryOptimization(): BatteryOptimizationSnapshot =
+            BatteryOptimizationSnapshot(
+                ignoringBatteryOptimizations = MetricReading.Available(true, "2026-12-13T12:00:00Z"),
+                sampledAtUtc = "2026-12-13T12:00:00Z"
+            )
+    }
+
+    private class FakeWakeOnLanDispatcher : WakeOnLanDispatcher {
+        override suspend fun sendMagicPacket(
+            profile: WakeTargetProfile,
+            isWifiConnected: Boolean
+        ): WakeBroadcastResult = WakeBroadcastResult.Blocked("Not exercised in pairing test")
+    }
+
+    private class FakeScopedFileRepository : ScopedFileRepository {
+        override suspend fun persistTreePermission(treeUriString: String): GrantedFolderInfo =
+            GrantedFolderInfo(treeUriString, "Stub", "2026-12-13T12:00:00Z")
+        override suspend fun releaseTreePermission(treeUriString: String) = Unit
+        override suspend fun resolveRootDocumentId(treeUriString: String): String = "root"
+        override suspend fun listChildren(treeUriString: String, parentDocumentId: String): List<ScopedDocumentItem> = emptyList()
+        override suspend fun computeFileChecksum(documentUriString: String): FileChecksumResult =
+            FileChecksumResult("0".repeat(64), 0L, 262_144, 0)
+        override suspend fun deleteDocument(documentUriString: String): Boolean = false
+    }
+
+    private class FakeCaptureMediaRepository : CaptureMediaRepository {
+        override fun createCaptureFile(kind: CaptureMode): File = File("stub.${kind.extension}")
+        override suspend fun finalizeCapturedFile(file: File, kind: CaptureMode, durationMs: Long?): FinalizedCaptureFile =
+            throw UnsupportedOperationException()
+        override suspend fun listCapturedFiles(): List<FinalizedCaptureFile> = emptyList()
+        override suspend fun verifyFileIntegrity(filePath: String, expectedSha256Hex: String): Boolean = false
+        override suspend fun deleteCapturedFile(filePath: String): Boolean = false
+        override fun hasBackFlashUnit(): Boolean = false
+        override fun setStandaloneTorch(enabled: Boolean): Result<Boolean> = Result.success(enabled)
     }
 }

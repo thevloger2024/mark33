@@ -1,7 +1,14 @@
 package com.mark33.coconut.connection
 
+import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
+import android.media.projection.MediaProjectionManager
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Code
@@ -26,9 +34,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.LaptopWindows
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.StopCircle
 import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.filled.VerifiedUser
@@ -51,11 +57,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.mark33.coconut.R
 import com.mark33.coconut.app.CoconutUiState
@@ -69,6 +73,7 @@ import com.mark33.coconut.core.ReadinessState
 import com.mark33.coconut.core.TimeFormatting
 import com.mark33.coconut.dashboard.MetricReading
 import com.mark33.coconut.pairing.SetupStatus
+import java.util.Locale
 
 @Composable
 fun ScreenControlScreen(
@@ -76,19 +81,52 @@ fun ScreenControlScreen(
     onSelectTransport: (PreferredScreenTransport) -> Unit,
     onRefreshDebuggingChecks: () -> Unit,
     onSignScreenCommand: (ScreenCommandAction) -> Unit,
+    onSignFallbackEnvelope: (FallbackEnvelopeKind) -> Unit,
+    onMediaProjectionConsentGranted: (Int, Intent) -> Unit,
+    onMediaProjectionConsentDenied: (String) -> Unit,
+    onStopMediaProjection: () -> Unit,
     onNavigateToPairing: () -> Unit,
     onInspectScrcpyFailover: () -> Unit,
+    onInspectConsentGate: () -> Unit,
     onInspectConsentDenied: () -> Unit,
     onResetFailoverState: () -> Unit,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
     val semantics = LocalCoconutSemanticColors.current
 
     var showEnvelopeJson by rememberSaveable { mutableStateOf(false) }
     var showHyperOsGuide by rememberSaveable { mutableStateOf(false) }
+
+    val mediaProjectionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val data = result.data
+        if (result.resultCode == Activity.RESULT_OK && data != null) {
+            onMediaProjectionConsentGranted(result.resultCode, data)
+            onShowMessage("MediaProjection consent granted. Starting view-only local fallback preview.")
+        } else {
+            onMediaProjectionConsentDenied("Fresh Android MediaProjection consent was cancelled or denied.")
+            onShowMessage("MediaProjection consent declined. Switched to ADB Degraded Recovery mode.")
+        }
+    }
+
+    fun launchFreshMediaProjectionConsent() {
+        val manager = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as? MediaProjectionManager
+        if (manager == null) {
+            onMediaProjectionConsentDenied("Android MediaProjectionManager is unavailable on this device.")
+            onShowMessage("MediaProjectionManager unavailable on this device.")
+            return
+        }
+        try {
+            val captureIntent = manager.createScreenCaptureIntent()
+            mediaProjectionLauncher.launch(captureIntent)
+        } catch (e: Exception) {
+            onMediaProjectionConsentDenied("Could not open Android MediaProjection consent dialog: ${e.javaClass.simpleName}")
+            onShowMessage("Unable to open system MediaProjection dialog.")
+        }
+    }
 
     val hasIdentity = when (uiState.setupStatus) {
         is SetupStatus.IdentityReadyAwaitingPeer,
@@ -104,13 +142,13 @@ fun ScreenControlScreen(
     ) {
         item(key = "screen_header") {
             SectionHeader(
-                title = "Screen Session Control",
-                subtitle = "Phase 2 · Windows scrcpy host, ADB readiness & Protocol v${ProtocolContractInfo.PROTOCOL_VERSION} signing",
+                title = "Screen & Fallback Engines",
+                subtitle = "Phase 7 · scrcpy primary, MediaProjection consent fallback, ADB recovery & Protocol v${ProtocolContractInfo.PROTOCOL_VERSION}",
                 trailing = {
                     IconButton(
                         onClick = {
                             onRefreshDebuggingChecks()
-                            onShowMessage("Refreshed USB & Wireless Debugging checks.")
+                            onShowMessage("Refreshed USB, Wireless Debugging & local IP checks.")
                         },
                         modifier = Modifier.testTag("screen_refresh_checks_button")
                     ) {
@@ -124,17 +162,60 @@ fun ScreenControlScreen(
             )
         }
 
-        // 1. Active Screen Engine & Failover Monitor
+        // 1. Active Screen Engine & Deterministic Failover State Monitor
         item(key = "engine_monitor") {
             ScreenEngineMonitorCard(
                 sessionState = uiState.screenSessionState,
+                onRequestFreshConsent = ::launchFreshMediaProjectionConsent,
+                onStopProjection = {
+                    onStopMediaProjection()
+                    onShowMessage("MediaProjection fallback stopped and token discarded.")
+                },
                 onInspectScrcpyFailover = onInspectScrcpyFailover,
+                onInspectConsentGate = onInspectConsentGate,
                 onInspectConsentDenied = onInspectConsentDenied,
                 onResetFailoverState = onResetFailoverState
             )
         }
 
-        // 2. USB & Wireless Debugging Readiness
+        // 2. Live MediaProjection Fallback Engine (Explicit Per-Session Consent)
+        item(key = "media_projection_fallback") {
+            MediaProjectionFallbackCard(
+                sessionState = uiState.screenSessionState,
+                metrics = uiState.mediaProjectionMetrics,
+                onRequestFreshConsent = ::launchFreshMediaProjectionConsent,
+                onStopProjection = {
+                    onStopMediaProjection()
+                    onShowMessage("MediaProjection fallback stopped and token discarded.")
+                }
+            )
+        }
+
+        // 3. Protocol v1 Fallback Telemetry (ScreenSessionStatus / EngineHealth / EngineFailure)
+        item(key = "fallback_protocol_health") {
+            FallbackProtocolHealthCard(
+                hasIdentity = hasIdentity,
+                lastSignedFallback = uiState.lastSignedFallbackEnvelope,
+                isBusy = uiState.isBusy,
+                onSignFallbackEnvelope = { kind ->
+                    onSignFallbackEnvelope(kind)
+                    onShowMessage("Signed Protocol v1 ${kind.messageType} locally.")
+                },
+                onNavigateToPairing = onNavigateToPairing,
+                onShowMessage = onShowMessage
+            )
+        }
+
+        // 4. ADB Capture & Recovery Diagnostics Command Deck
+        item(key = "adb_recovery_deck") {
+            AdbRecoveryCommandDeckCard(
+                audit = uiState.debuggingReadiness,
+                preferredTransport = uiState.preferredScreenTransport,
+                onShowMessage = onShowMessage
+            )
+        }
+
+        // 5. USB & Wireless Debugging Readiness
         item(key = "adb_readiness") {
             val audit = uiState.debuggingReadiness
             val overallState = audit.overallReadiness(uiState.preferredScreenTransport)
@@ -225,7 +306,7 @@ fun ScreenControlScreen(
                     shape = MaterialTheme.shapes.medium
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.OpenInNew,
+                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
                         contentDescription = stringResource(R.string.cd_open_dev_options),
                         modifier = Modifier.size(18.dp)
                     )
@@ -265,7 +346,7 @@ fun ScreenControlScreen(
             }
         }
 
-        // 3. Protocol v1 Signed Request Panel
+        // 6. Protocol v1 Primary Screen Open/Close Request Panel
         item(key = "protocol_signer") {
             CoconutCard {
                 Row(
@@ -346,9 +427,7 @@ fun ScreenControlScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Button(
-                            onClick = {
-                                onSignScreenCommand(ScreenCommandAction.OPEN_PHONE_SCREEN)
-                            },
+                            onClick = { onSignScreenCommand(ScreenCommandAction.OPEN_PHONE_SCREEN) },
                             enabled = !uiState.isBusy,
                             modifier = Modifier
                                 .weight(1f)
@@ -365,9 +444,7 @@ fun ScreenControlScreen(
                             Text("Sign Open")
                         }
                         OutlinedButton(
-                            onClick = {
-                                onSignScreenCommand(ScreenCommandAction.CLOSE_PHONE_SCREEN)
-                            },
+                            onClick = { onSignScreenCommand(ScreenCommandAction.CLOSE_PHONE_SCREEN) },
                             enabled = !uiState.isBusy,
                             modifier = Modifier
                                 .weight(1f)
@@ -422,7 +499,8 @@ fun ScreenControlScreen(
                                 }
                                 IconButton(
                                     onClick = {
-                                        clipboard.setText(AnnotatedString(signed.prettyJson))
+                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                        cm?.setPrimaryClip(ClipData.newPlainText("Signed Protocol v1 Envelope", signed.prettyJson))
                                         onShowMessage("Signed Protocol v1 envelope copied.")
                                     },
                                     modifier = Modifier.testTag("screen_copy_envelope_button")
@@ -447,9 +525,7 @@ fun ScreenControlScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
-                            TextButton(
-                                onClick = { showEnvelopeJson = !showEnvelopeJson }
-                            ) {
+                            TextButton(onClick = { showEnvelopeJson = !showEnvelopeJson }) {
                                 Icon(
                                     imageVector = Icons.Filled.Code,
                                     contentDescription = null,
@@ -473,7 +549,7 @@ fun ScreenControlScreen(
             }
         }
 
-        // 4. Engine Tier Architecture Reference
+        // 7. Engine Tier Capability Parity Reference
         item(key = "engine_tiers") {
             CoconutCard {
                 Row(
@@ -486,7 +562,7 @@ fun ScreenControlScreen(
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "MARK 33 Screen Engine Failover Order",
+                        text = "MARK 33 Engine Failover Parity Matrix",
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
@@ -497,26 +573,9 @@ fun ScreenControlScreen(
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                         Spacer(modifier = Modifier.height(10.dp))
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "${index + 1}. ${engine.displayName}",
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        Text(
-                            text = engine.tierLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = engine.parityNote,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    EngineParityRow(
+                        engine = engine,
+                        isActive = uiState.screenSessionState.activeEngine == engine
                     )
                 }
             }
@@ -527,7 +586,10 @@ fun ScreenControlScreen(
 @Composable
 private fun ScreenEngineMonitorCard(
     sessionState: ScreenSessionState,
+    onRequestFreshConsent: () -> Unit,
+    onStopProjection: () -> Unit,
     onInspectScrcpyFailover: () -> Unit,
+    onInspectConsentGate: () -> Unit,
     onInspectConsentDenied: () -> Unit,
     onResetFailoverState: () -> Unit
 ) {
@@ -542,7 +604,7 @@ private fun ScreenEngineMonitorCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "ACTIVE ENGINE TARGET",
+                    text = "ACTIVE ENGINE TARGET · ${engine.tierLabel.uppercase(Locale.US)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -566,7 +628,10 @@ private fun ScreenEngineMonitorCard(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            ParityBadge("Video", engine.supportsLiveVideo)
+            ParityBadge(
+                label = if (engine == ScreenEngineType.MEDIA_PROJECTION_FALLBACK) "View-Only" else "Video",
+                supported = engine.supportsLiveVideo
+            )
             ParityBadge("Input", engine.supportsRemoteInput)
             ParityBadge("Clipboard", engine.supportsClipboard)
         }
@@ -576,7 +641,7 @@ private fun ScreenEngineMonitorCard(
         when (sessionState) {
             is ScreenSessionState.Idle -> {
                 Text(
-                    text = "No active screen session. scrcpy is hosted on Windows; Coconut stays truthfully Disconnected until a paired Windows companion responds.",
+                    text = "No active screen session. scrcpy is hosted on Windows; launch MediaProjection fallback below or verify failover states with the controls below.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -633,6 +698,70 @@ private fun ScreenEngineMonitorCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Button(
+                            onClick = onRequestFreshConsent,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("screen_grant_consent_from_gate_button"),
+                            shape = MaterialTheme.shapes.medium
+                        ) {
+                            Text("Grant Fresh MediaProjection Consent")
+                        }
+                    }
+                }
+            }
+            is ScreenSessionState.MediaProjectionActive -> {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = semantics.readyContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = "Active Fallback · ${sessionState.width}×${sessionState.height} · ${String.format(Locale.US, "%.1f", sessionState.sampledFps)} fps · Frame #${sessionState.frameCount}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = semantics.ready
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "View-only local preview running inside a visible mediaProjection foreground service. Remote input and clipboard remain disabled.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = onStopProjection,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("screen_monitor_stop_projection_button"),
+                            shape = MaterialTheme.shapes.medium
+                        ) {
+                            Text("Stop Projection Now")
+                        }
+                    }
+                }
+            }
+            is ScreenSessionState.MediaProjectionRevoked -> {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = semantics.warningContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = sessionState.reason,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = semantics.warning
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Captured ${sessionState.totalFramesCaptured} in-memory frame(s). Projection token was invalidated; Android 14+ requires fresh consent before restarting.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
                 }
             }
@@ -661,55 +790,12 @@ private fun ScreenEngineMonitorCard(
         }
 
         Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = "FAILOVER STATE MACHINE DIAGNOSTIC PREVIEW (NO LIVE STREAM)",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        FailoverTestLabBar(
+            onInspectScrcpyFailover = onInspectScrcpyFailover,
+            onRequestConsentPreview = onInspectConsentGate,
+            onInspectConsentDenied = onInspectConsentDenied,
+            onResetFailoverState = onResetFailoverState
         )
-        Spacer(modifier = Modifier.height(6.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedButton(
-                onClick = onInspectScrcpyFailover,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp)
-                    .testTag("screen_preview_failover_button"),
-                shape = MaterialTheme.shapes.medium,
-                contentPadding = PaddingValues(horizontal = 8.dp)
-            ) {
-                Text(
-                    text = "Step Failure",
-                    style = MaterialTheme.typography.labelMedium
-                )
-            }
-            OutlinedButton(
-                onClick = onInspectConsentDenied,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp)
-                    .testTag("screen_preview_degraded_button"),
-                shape = MaterialTheme.shapes.medium,
-                contentPadding = PaddingValues(horizontal = 8.dp)
-            ) {
-                Text(
-                    text = "Degraded",
-                    style = MaterialTheme.typography.labelMedium
-                )
-            }
-            IconButton(
-                onClick = onResetFailoverState,
-                modifier = Modifier.testTag("screen_reset_failover_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.RestartAlt,
-                    contentDescription = "Reset failover state to idle",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
     }
 }
 

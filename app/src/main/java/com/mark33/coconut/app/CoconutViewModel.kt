@@ -1,16 +1,28 @@
 package com.mark33.coconut.app
 
+import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.mark33.coconut.connection.BatteryOptimizationAuditProvider
+import com.mark33.coconut.connection.BatteryOptimizationSnapshot
 import com.mark33.coconut.connection.CompanionConnectionState
 import com.mark33.coconut.connection.DebuggingAuditProvider
 import com.mark33.coconut.connection.DebuggingReadinessSnapshot
+import com.mark33.coconut.connection.FallbackEnvelopeKind
+import com.mark33.coconut.connection.MediaProjectionController
+import com.mark33.coconut.connection.MediaProjectionLifecycleEvent
+import com.mark33.coconut.connection.MediaProjectionLiveMetrics
+import com.mark33.coconut.connection.NoOpMediaProjectionController
+import com.mark33.coconut.connection.PersistentSessionState
 import com.mark33.coconut.connection.PreferredScreenTransport
 import com.mark33.coconut.connection.ProtocolV1EnvelopeSigner
 import com.mark33.coconut.connection.ScreenCommandAction
+import com.mark33.coconut.connection.ScreenFallbackProtocolSigner
 import com.mark33.coconut.connection.ScreenSessionState
 import com.mark33.coconut.connection.ScreenSessionStateMachine
+import com.mark33.coconut.connection.SessionServiceController
+import com.mark33.coconut.connection.SignedScreenFallbackEnvelope
 import com.mark33.coconut.connection.SignedScreenRequest
 import com.mark33.coconut.core.CapabilityItem
 import com.mark33.coconut.core.CapabilityRegistry
@@ -21,17 +33,57 @@ import com.mark33.coconut.core.TelemetryRefreshInterval
 import com.mark33.coconut.core.TimeFormatting
 import com.mark33.coconut.dashboard.DeviceTelemetrySnapshot
 import com.mark33.coconut.dashboard.TelemetryProvider
+import com.mark33.coconut.diagnostics.DeviceQaChecklist
 import com.mark33.coconut.diagnostics.DiagnosticEvent
 import com.mark33.coconut.diagnostics.DiagnosticSeverity
 import com.mark33.coconut.diagnostics.DiagnosticsRecorder
 import com.mark33.coconut.diagnostics.ReadinessAuditBuilder
 import com.mark33.coconut.diagnostics.ReadinessCheckItem
+import com.mark33.coconut.files.BreadcrumbEntry
+import com.mark33.coconut.files.FileAndTelemetryProtocolSigner
+import com.mark33.coconut.files.FileTransferIntegrity
+import com.mark33.coconut.files.GrantedFolderInfo
+import com.mark33.coconut.files.ScopedDocumentItem
+import com.mark33.coconut.files.ScopedFileRepository
+import com.mark33.coconut.files.ScopedFilesUiState
+import com.mark33.coconut.files.SignedFileOrTelemetryEnvelope
+import com.mark33.coconut.files.StagedTransferOffer
+import com.mark33.coconut.media.CaptureMediaRepository
+import com.mark33.coconut.media.CaptureMode
+import com.mark33.coconut.media.CaptureProtocolSigner
+import com.mark33.coconut.media.CaptureSessionPhase
+import com.mark33.coconut.media.CaptureSessionState
+import com.mark33.coconut.media.CaptureSessionStateMachine
+import com.mark33.coconut.media.CapturedMediaAsset
+import com.mark33.coconut.media.FinalizedCaptureFile
 import com.mark33.coconut.pairing.DeviceIdentityStore
+import java.io.File
 import com.mark33.coconut.pairing.QrMatrix
 import com.mark33.coconut.pairing.QrMatrixGenerator
 import com.mark33.coconut.pairing.SetupStatus
 import com.mark33.coconut.permissions.PermissionAuditItem
 import com.mark33.coconut.permissions.PermissionAuditRegistry
+import com.mark33.coconut.remotecontrol.AllowlistValidationResult
+import com.mark33.coconut.remotecontrol.AllowlistValidator
+import com.mark33.coconut.remotecontrol.AllowlistedAppCategory
+import com.mark33.coconut.remotecontrol.AllowlistedAppEntry
+import com.mark33.coconut.remotecontrol.PcControlAction
+import com.mark33.coconut.remotecontrol.PcControlProtocolSigner
+import com.mark33.coconut.remotecontrol.SignedPcControlRequest
+import com.mark33.coconut.remotecontrol.WakeBroadcastResult
+import com.mark33.coconut.remotecontrol.WakeOnLanDispatcher
+import com.mark33.coconut.remotecontrol.WakeOnLanMagicPacket
+import com.mark33.coconut.remotecontrol.WakeTargetProfile
+import com.mark33.coconut.dashboard.MetricReading
+import com.mark33.coconut.release.AndroidDistributionUrlVerifier
+import com.mark33.coconut.release.ApkReleaseSnapshot
+import com.mark33.coconut.release.ClassHubDistributionSpec
+import com.mark33.coconut.release.ClassHubReleaseGateEvaluator
+import com.mark33.coconut.release.DistributionUrlCheckState
+import com.mark33.coconut.release.DistributionUrlVerifier
+import com.mark33.coconut.release.NoOpReleaseArtifactInspector
+import com.mark33.coconut.release.ReleaseArtifactInspector
+import com.mark33.coconut.release.ReleaseGateEvaluation
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -48,11 +100,22 @@ import kotlinx.coroutines.withContext
 data class CoconutUiState(
     val setupStatus: SetupStatus = SetupStatus.NotPaired,
     val connectionState: CompanionConnectionState = CompanionConnectionState.Disconnected(),
+    val persistentSession: PersistentSessionState = PersistentSessionState(),
+    val batteryOptimization: BatteryOptimizationSnapshot = BatteryOptimizationSnapshot(),
     val telemetry: DeviceTelemetrySnapshot = DeviceTelemetrySnapshot(),
     val debuggingReadiness: DebuggingReadinessSnapshot = DebuggingReadinessSnapshot(),
     val preferredScreenTransport: PreferredScreenTransport = PreferredScreenTransport.USB_ADB,
     val screenSessionState: ScreenSessionState = ScreenSessionState.Idle(),
+    val mediaProjectionMetrics: MediaProjectionLiveMetrics = MediaProjectionLiveMetrics(),
     val lastSignedScreenRequest: SignedScreenRequest? = null,
+    val lastSignedFallbackEnvelope: SignedScreenFallbackEnvelope? = null,
+    val lastSignedPcControlRequest: SignedPcControlRequest? = null,
+    val lastSignedTelemetryOrFileEnvelope: SignedFileOrTelemetryEnvelope? = null,
+    val telemetrySignError: String? = null,
+    val scopedFiles: ScopedFilesUiState = ScopedFilesUiState(),
+    val captureSession: CaptureSessionState = CaptureSessionState(),
+    val wakeBroadcastResult: WakeBroadcastResult = WakeBroadcastResult.Idle,
+    val pcControlError: String? = null,
     val capabilities: List<CapabilityItem> = emptyList(),
     val readinessChecks: List<ReadinessCheckItem> = emptyList(),
     val permissionAudit: List<PermissionAuditItem> = PermissionAuditRegistry.currentAudit(),
@@ -60,7 +123,10 @@ data class CoconutUiState(
     val isBusy: Boolean = false,
     val isRefreshingTelemetry: Boolean = false,
     val keystoreAvailable: Boolean = true,
-    val lastSelfCheckUtc: String? = null
+    val lastSelfCheckUtc: String? = null,
+    val releaseArtifact: ApkReleaseSnapshot = ApkReleaseSnapshot(),
+    val releaseGates: List<ReleaseGateEvaluation> = emptyList(),
+    val distributionUrlCheck: DistributionUrlCheckState = DistributionUrlCheckState.Idle
 )
 
 class CoconutViewModel(
@@ -69,14 +135,32 @@ class CoconutViewModel(
     private val debuggingAuditProvider: DebuggingAuditProvider,
     private val preferencesRepository: PreferencesRepository,
     private val diagnostics: DiagnosticsRecorder,
+    private val sessionController: SessionServiceController,
+    private val batteryOptimizationProvider: BatteryOptimizationAuditProvider,
+    private val wakeOnLanDispatcher: WakeOnLanDispatcher,
+    private val scopedFileRepository: ScopedFileRepository,
+    private val captureMediaRepository: CaptureMediaRepository,
+    private val mediaProjectionController: MediaProjectionController = NoOpMediaProjectionController(),
+    private val releaseArtifactInspector: ReleaseArtifactInspector = NoOpReleaseArtifactInspector(),
+    private val distributionUrlVerifier: DistributionUrlVerifier = AndroidDistributionUrlVerifier(),
     private val protocolSigner: ProtocolV1EnvelopeSigner = ProtocolV1EnvelopeSigner(identityStore),
+    private val fallbackProtocolSigner: ScreenFallbackProtocolSigner = ScreenFallbackProtocolSigner(identityStore),
+    private val pcControlSigner: PcControlProtocolSigner = PcControlProtocolSigner(identityStore),
+    private val fileTelemetrySigner: FileAndTelemetryProtocolSigner = FileAndTelemetryProtocolSigner(identityStore),
+    private val captureProtocolSigner: CaptureProtocolSigner = CaptureProtocolSigner(identityStore),
     private val screenStateMachine: ScreenSessionStateMachine = ScreenSessionStateMachine(),
+    private val captureStateMachine: CaptureSessionStateMachine = CaptureSessionStateMachine(),
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val tickDelayMs: Long = 1_000L,
     private val nowUtcProvider: () -> String = { TimeFormatting.nowUtcIso() }
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(CoconutUiState())
+    private val _uiState = MutableStateFlow(
+        CoconutUiState(
+            persistentSession = sessionController.sessionState.value,
+            mediaProjectionMetrics = mediaProjectionController.metrics.value
+        )
+    )
     val uiState: StateFlow<CoconutUiState> = _uiState.asStateFlow()
 
     val preferences: StateFlow<CoconutPreferences> = preferencesRepository.preferencesFlow
@@ -86,12 +170,96 @@ class CoconutViewModel(
             initialValue = CoconutPreferences()
         )
 
+    private var latestPreferences: CoconutPreferences = CoconutPreferences()
+
     val diagnosticEvents: StateFlow<List<DiagnosticEvent>> = diagnostics.events
 
     private var offerCountdownJob: Job? = null
 
     init {
+        observePreferences()
+        observePersistentSession()
+        observeMediaProjection()
         initializeState()
+    }
+
+    private fun observePreferences() {
+        viewModelScope.launch {
+            preferencesRepository.preferencesFlow.collect { prefs ->
+                latestPreferences = prefs
+                updateDerivedState { it }
+            }
+        }
+    }
+
+    private fun observePersistentSession() {
+        viewModelScope.launch {
+            sessionController.sessionState.collect { session ->
+                updateDerivedState { it.copy(persistentSession = session) }
+            }
+        }
+    }
+
+    private fun observeMediaProjection() {
+        viewModelScope.launch {
+            mediaProjectionController.metrics.collect { liveMetrics ->
+                val nextScreenState = if (liveMetrics.isActive) {
+                    if (screenStateMachine.currentState is ScreenSessionState.MediaProjectionActive) {
+                        screenStateMachine.onMediaProjectionMetricsUpdated(
+                            width = liveMetrics.width,
+                            height = liveMetrics.height,
+                            frameCount = liveMetrics.frameCount,
+                            sampledFps = liveMetrics.sampledFps,
+                            elapsedSeconds = liveMetrics.elapsedSeconds
+                        )
+                    } else {
+                        screenStateMachine.onMediaProjectionConsentGranted(
+                            width = liveMetrics.width,
+                            height = liveMetrics.height,
+                            startedAtUtc = liveMetrics.startedAtUtc ?: nowUtcProvider()
+                        )
+                    }
+                } else {
+                    screenStateMachine.currentState
+                }
+                updateDerivedState {
+                    it.copy(
+                        mediaProjectionMetrics = liveMetrics,
+                        screenSessionState = nextScreenState
+                    )
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            mediaProjectionController.events.collect { event ->
+                val nextState = when (event) {
+                    is MediaProjectionLifecycleEvent.Started -> screenStateMachine.onMediaProjectionConsentGranted(
+                        width = event.width,
+                        height = event.height,
+                        startedAtUtc = event.startedAtUtc
+                    )
+                    is MediaProjectionLifecycleEvent.Stopped -> screenStateMachine.onMediaProjectionStopped(
+                        reason = event.reason,
+                        revokedBySystem = event.revokedBySystem,
+                        totalFramesCaptured = event.totalFramesCaptured,
+                        stoppedAtUtc = event.stoppedAtUtc
+                    )
+                    is MediaProjectionLifecycleEvent.StartFailed -> {
+                        val err = diagnostics.toMark33Error(
+                            code = event.code,
+                            component = "screen.projection",
+                            userMessage = event.message,
+                            diagnosticDetail = event.detail,
+                            retryable = true,
+                            requiredAction = "Grant fresh Android screen capture consent or use ADB Degraded Recovery commands."
+                        )
+                        screenStateMachine.onMediaProjectionStartFailed(err)
+                    }
+                }
+                updateDerivedState { it.copy(screenSessionState = nextState) }
+            }
+        }
     }
 
     private fun initializeState() {
@@ -137,6 +305,9 @@ class CoconutViewModel(
             }
             refreshTelemetry(logEvent = false)
             refreshDebuggingReadiness(logEvent = false)
+            refreshBatteryOptimization(logEvent = false)
+            refreshCapturedMediaVault()
+            refreshReleaseArtifactInspection()
         }
     }
 
@@ -323,6 +494,8 @@ class CoconutViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true) }
             try {
+                sessionController.stopOnIdentityRevoked()
+                mediaProjectionController.stopProjection("Stopped: local device identity revoked")
                 identityStore.revokeIdentity()
                 val revokedAt = nowUtcProvider()
                 diagnostics.record(
@@ -340,6 +513,12 @@ class CoconutViewModel(
                         ),
                         activeQrMatrix = null,
                         lastSignedScreenRequest = null,
+                        lastSignedFallbackEnvelope = null,
+                        lastSignedPcControlRequest = null,
+                        lastSignedTelemetryOrFileEnvelope = null,
+                        telemetrySignError = null,
+                        scopedFiles = it.scopedFiles.copy(stagedOffer = null),
+                        captureSession = it.captureSession.copy(lastSignedCaptureEnvelope = null),
                         screenSessionState = screenStateMachine.resetToIdle(),
                         isBusy = false
                     )
@@ -363,11 +542,47 @@ class CoconutViewModel(
         }
     }
 
+    fun startPersistentSession() {
+        sessionController.startSession()
+    }
+
+    fun reconnectPersistentSession() {
+        sessionController.reconnectNow()
+    }
+
+    fun disconnectPersistentSession(reason: String = "Disconnected by owner") {
+        sessionController.disconnect(reason)
+    }
+
+    fun refreshBatteryOptimization(logEvent: Boolean = true) {
+        viewModelScope.launch {
+            try {
+                val audit = batteryOptimizationProvider.inspectBatteryOptimization()
+                updateDerivedState { it.copy(batteryOptimization = audit) }
+                if (logEvent) {
+                    diagnostics.record(
+                        severity = DiagnosticSeverity.INFO,
+                        component = "session.battery_audit",
+                        message = "Refreshed Android battery optimization status."
+                    )
+                }
+            } catch (e: Exception) {
+                diagnostics.record(
+                    severity = DiagnosticSeverity.WARNING,
+                    component = "session.battery_audit",
+                    message = "Battery optimization check failed: ${e.javaClass.simpleName}",
+                    repairHint = "Inspect Battery Saver settings manually in Android App Info."
+                )
+            }
+        }
+    }
+
     fun runDiagnosticsSelfCheck() {
         viewModelScope.launch {
             val ksAvailable = identityStore.isKeystoreAvailable()
             val snapshot = telemetryProvider.readSnapshot()
             val debugAudit = debuggingAuditProvider.inspectReadiness()
+            val batteryAudit = batteryOptimizationProvider.inspectBatteryOptimization()
             val checkedAt = nowUtcProvider()
             diagnostics.record(
                 severity = DiagnosticSeverity.INFO,
@@ -379,6 +594,7 @@ class CoconutViewModel(
                     keystoreAvailable = ksAvailable,
                     telemetry = snapshot,
                     debuggingReadiness = debugAudit,
+                    batteryOptimization = batteryAudit,
                     connectionState = CompanionConnectionState.Disconnected(
                         checkedAtUtc = checkedAt
                     ),
@@ -481,6 +697,19 @@ class CoconutViewModel(
         updateDerivedState { it.copy(screenSessionState = nextState) }
     }
 
+    fun inspectConsentGatePreview() {
+        diagnostics.record(
+            severity = DiagnosticSeverity.INFO,
+            component = "screen.failover.preview",
+            message = "Preview: Entered Android 14+ MediaProjection consent-required gate (view-only fallback, no remote input)."
+        )
+        val nextState = screenStateMachine.requestMediaProjectionFallback(
+            reason = "Preview: Primary scrcpy offline — fresh Android 14+ MediaProjection consent required.",
+            isPreviewOnly = true
+        )
+        updateDerivedState { it.copy(screenSessionState = nextState) }
+    }
+
     fun inspectDegradedRecoveryPreview() {
         diagnostics.record(
             severity = DiagnosticSeverity.WARNING,
@@ -492,7 +721,84 @@ class CoconutViewModel(
         updateDerivedState { it.copy(screenSessionState = nextState) }
     }
 
+    fun startMediaProjectionFallback(resultCode: Int, resultData: Intent) {
+        diagnostics.record(
+            severity = DiagnosticSeverity.INFO,
+            component = "screen.projection",
+            message = "User granted fresh Android MediaProjection consent. Starting mediaProjection foreground service."
+        )
+        mediaProjectionController.startProjection(resultCode, resultData)
+    }
+
+    fun onMediaProjectionConsentDenied(reason: String) {
+        diagnostics.record(
+            severity = DiagnosticSeverity.WARNING,
+            component = "screen.projection",
+            message = "MediaProjection consent denied: $reason",
+            repairHint = "Use the ADB Capture & Recovery Deck below or grant fresh MediaProjection consent when ready."
+        )
+        val nextState = screenStateMachine.onMediaProjectionConsentDenied(
+            reason = reason,
+            isPreviewOnly = false
+        )
+        updateDerivedState { it.copy(screenSessionState = nextState) }
+    }
+
+    fun stopMediaProjectionFallback(reason: String = "Stopped by owner") {
+        val frames = _uiState.value.mediaProjectionMetrics.frameCount
+        mediaProjectionController.stopProjection(reason)
+        if (_uiState.value.screenSessionState is ScreenSessionState.MediaProjectionActive) {
+            val stoppedState = screenStateMachine.onMediaProjectionStopped(
+                reason = reason,
+                revokedBySystem = false,
+                totalFramesCaptured = frames
+            )
+            updateDerivedState { it.copy(screenSessionState = stoppedState) }
+        }
+    }
+
+    fun signScreenFallbackEnvelope(kind: FallbackEnvelopeKind) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            try {
+                val identity = identityStore.loadExistingIdentity()
+                    ?: throw IllegalStateException("No AndroidKeyStore identity found. Complete Pairing Step 1 first.")
+                val signed = fallbackProtocolSigner.signFallbackEnvelope(
+                    identity = identity,
+                    kind = kind,
+                    sessionState = _uiState.value.screenSessionState,
+                    debuggingReadiness = _uiState.value.debuggingReadiness,
+                    referenceTag = latestPreferences.companionReferenceTag
+                )
+                diagnostics.record(
+                    severity = DiagnosticSeverity.INFO,
+                    component = "screen.fallback.protocol",
+                    message = "Signed Protocol v1 ${kind.messageType} (engine=${signed.envelope.payload.activeEngine}, phase=${signed.envelope.payload.sessionPhase}, seq=#${signed.envelope.sequence}, verified=${signed.verifiedLocally})."
+                )
+                updateDerivedState {
+                    it.copy(
+                        lastSignedFallbackEnvelope = signed,
+                        isBusy = false
+                    )
+                }
+            } catch (e: Exception) {
+                diagnostics.toMark33Error(
+                    code = "FALLBACK_SIGN_FAILED",
+                    component = "screen.fallback.protocol",
+                    userMessage = "Could not sign ${kind.messageType} envelope.",
+                    diagnosticDetail = e.message ?: e.javaClass.simpleName,
+                    retryable = true,
+                    requiredAction = "Generate an AndroidKeyStore identity in Pairing and retry."
+                )
+                _uiState.update { it.copy(isBusy = false) }
+            }
+        }
+    }
+
     fun resetScreenFailoverState() {
+        if (_uiState.value.mediaProjectionMetrics.isActive) {
+            mediaProjectionController.stopProjection("Stopped by failover state reset")
+        }
         val idle = screenStateMachine.resetToIdle()
         updateDerivedState { it.copy(screenSessionState = idle) }
     }
@@ -504,6 +810,116 @@ class CoconutViewModel(
             component = "diagnostics.log",
             message = "Local diagnostic log cleared by owner."
         )
+    }
+
+    fun toggleDeviceQaItem(itemId: String) {
+        if (itemId !in DeviceQaChecklist.validIds) return
+        viewModelScope.launch {
+            val current = latestPreferences.completedDeviceQaIds
+            val updated = if (itemId in current) current - itemId else current + itemId
+            preferencesRepository.saveDeviceQaCompletedIds(updated)
+            diagnostics.record(
+                severity = DiagnosticSeverity.INFO,
+                component = "diagnostics.qa",
+                message = "Updated POCO M6 5G hardware QA checklist (${updated.size}/${DeviceQaChecklist.items.size} verified)."
+            )
+        }
+    }
+
+    fun resetDeviceQaChecklist() {
+        viewModelScope.launch {
+            preferencesRepository.saveDeviceQaCompletedIds(emptySet())
+            diagnostics.record(
+                severity = DiagnosticSeverity.INFO,
+                component = "diagnostics.qa",
+                message = "Reset POCO M6 5G hardware QA checklist."
+            )
+        }
+    }
+
+    fun refreshReleaseArtifactInspection() {
+        viewModelScope.launch {
+            val inspected = releaseArtifactInspector.inspectInstalledApk()
+            updateDerivedState { it.copy(releaseArtifact = inspected) }
+        }
+    }
+
+    fun computeInstalledApkSha256() {
+        if (_uiState.value.releaseArtifact.isComputingApkHash) return
+        viewModelScope.launch {
+            updateDerivedState {
+                it.copy(releaseArtifact = it.releaseArtifact.copy(isComputingApkHash = true))
+            }
+            val current = _uiState.value.releaseArtifact
+            val hashed = releaseArtifactInspector.computeInstalledApkSha256(current)
+            updateDerivedState { it.copy(releaseArtifact = hashed) }
+            if (hashed.apkSha256Hex != null) {
+                diagnostics.record(
+                    severity = DiagnosticSeverity.INFO,
+                    component = "release.audit",
+                    message = "Computed installed Coconut APK SHA-256 (${hashed.apkSha256Hex.take(16)}…, ${hashed.apkSizeBytes ?: 0} bytes)."
+                )
+            } else {
+                diagnostics.record(
+                    severity = DiagnosticSeverity.WARNING,
+                    component = "release.audit",
+                    message = hashed.inspectionError ?: "Unable to compute installed APK SHA-256.",
+                    repairHint = "Inspect APK checksum on an Android device or via external CI release artifacts."
+                )
+            }
+        }
+    }
+
+    fun verifyClassHubDownloadUrl(
+        targetUrl: String = ClassHubDistributionSpec.TARGET_DOWNLOAD_URL
+    ) {
+        if (_uiState.value.distributionUrlCheck is DistributionUrlCheckState.Checking) return
+        viewModelScope.launch {
+            updateDerivedState {
+                it.copy(distributionUrlCheck = DistributionUrlCheckState.Checking(targetUrl))
+            }
+            val result = distributionUrlVerifier.verifyHeaders(targetUrl)
+            updateDerivedState { it.copy(distributionUrlCheck = result) }
+            when (result) {
+                is DistributionUrlCheckState.Verified -> diagnostics.record(
+                    severity = if (result.headersValid) DiagnosticSeverity.INFO else DiagnosticSeverity.WARNING,
+                    component = "release.classhub",
+                    message = "Class Hub HEAD probe: ${result.checksSummary} (${result.latencyMs} ms)."
+                )
+                is DistributionUrlCheckState.Failed -> diagnostics.record(
+                    severity = DiagnosticSeverity.WARNING,
+                    component = "release.classhub",
+                    message = "Class Hub HEAD probe failed: ${result.errorMessage}",
+                    repairHint = result.remediationHint
+                )
+                else -> Unit
+            }
+        }
+    }
+
+    fun toggleReleaseGateConfirmation(gateId: String) {
+        if (!ClassHubReleaseGateEvaluator.isToggleable(gateId)) return
+        viewModelScope.launch {
+            val current = latestPreferences.completedReleaseGateIds
+            val updated = if (gateId in current) current - gateId else current + gateId
+            preferencesRepository.saveReleaseGateConfirmedIds(updated)
+            diagnostics.record(
+                severity = DiagnosticSeverity.INFO,
+                component = "release.gates",
+                message = "Updated Phase 9 Class Hub owner-confirmed gate '$gateId' (${if (gateId in updated) "confirmed" else "cleared"})."
+            )
+        }
+    }
+
+    fun resetReleaseGateConfirmations() {
+        viewModelScope.launch {
+            preferencesRepository.saveReleaseGateConfirmedIds(emptySet())
+            diagnostics.record(
+                severity = DiagnosticSeverity.INFO,
+                component = "release.gates",
+                message = "Reset Phase 9 manually confirmed Class Hub release gates."
+            )
+        }
     }
 
     fun setThemeMode(mode: CoconutThemeMode) {
@@ -549,23 +965,1108 @@ class CoconutViewModel(
         }
     }
 
+    fun signPcControlAction(action: PcControlAction) {
+        viewModelScope.launch {
+            try {
+                val identity = identityStore.loadExistingIdentity()
+                    ?: throw IllegalStateException("No AndroidKeyStore identity found. Complete Pairing Step 1 first.")
+                val signed = pcControlSigner.signAction(
+                    identity = identity,
+                    action = action,
+                    referenceTag = latestPreferences.companionReferenceTag
+                )
+                val safeDiagnosticSummary = when (action) {
+                    is PcControlAction.TextInput ->
+                        "Signed Protocol v1 TextInput (${action.text.length} chars, seq=#${signed.envelope.sequence}, verified=${signed.verifiedLocally}). Not dispatched: Windows companion offline."
+                    else ->
+                        "Signed Protocol v1 ${action.messageType} (${action.summaryLabel}, seq=#${signed.envelope.sequence}, verified=${signed.verifiedLocally}). Not dispatched: Windows companion offline."
+                }
+                diagnostics.record(
+                    severity = DiagnosticSeverity.INFO,
+                    component = "pc.control.protocol",
+                    message = safeDiagnosticSummary,
+                    repairHint = "Connect Windows MARK 33 Companion over mTLS LAN to dispatch signed PC commands."
+                )
+                updateDerivedState {
+                    it.copy(
+                        lastSignedPcControlRequest = signed,
+                        pcControlError = null
+                    )
+                }
+            } catch (e: Exception) {
+                val detail = e.message ?: e.javaClass.simpleName
+                diagnostics.toMark33Error(
+                    code = "PC_CONTROL_SIGN_FAILED",
+                    component = "pc.control.protocol",
+                    userMessage = "Could not sign ${action.messageType}.",
+                    diagnosticDetail = detail,
+                    retryable = true,
+                    requiredAction = "Ensure AndroidKeyStore identity is generated in Pairing and inputs are valid."
+                )
+                updateDerivedState { it.copy(pcControlError = detail) }
+            }
+        }
+    }
+
+    fun addAllowlistedApp(
+        rawAppId: String,
+        rawDisplayName: String,
+        category: AllowlistedAppCategory
+    ): AllowlistValidationResult {
+        val validation = AllowlistValidator.validate(rawAppId, rawDisplayName)
+        if (validation is AllowlistValidationResult.Invalid) {
+            return validation
+        }
+        val valid = validation as AllowlistValidationResult.Valid
+        val currentApps = latestPreferences.allowlistedApps
+        if (currentApps.any { it.appId == valid.normalizedAppId }) {
+            return AllowlistValidationResult.Invalid("App ID '${valid.normalizedAppId}' is already allowlisted.")
+        }
+        val entry = AllowlistedAppEntry(
+            appId = valid.normalizedAppId,
+            displayName = valid.normalizedDisplayName,
+            category = category,
+            addedAtUtc = nowUtcProvider()
+        )
+        viewModelScope.launch {
+            preferencesRepository.saveAllowlistedApps(currentApps + entry)
+            diagnostics.record(
+                severity = DiagnosticSeverity.INFO,
+                component = "pc.allowlist",
+                message = "Added allowlisted Windows app ID '${entry.appId}' (${entry.category.label})."
+            )
+        }
+        return valid
+    }
+
+    fun removeAllowlistedApp(appId: String) {
+        viewModelScope.launch {
+            val updated = latestPreferences.allowlistedApps.filterNot { it.appId == appId }
+            preferencesRepository.saveAllowlistedApps(updated)
+            diagnostics.record(
+                severity = DiagnosticSeverity.INFO,
+                component = "pc.allowlist",
+                message = "Removed allowlisted Windows app ID '$appId'."
+            )
+        }
+    }
+
+    fun saveWakeTargetProfile(
+        hostLabel: String,
+        rawMac: String,
+        rawBroadcastIp: String,
+        port: Int
+    ): String? {
+        val cleanHost = hostLabel.trim().take(48).ifEmpty { "ASUS ExpertBook P1" }
+        val trimmedMac = rawMac.trim()
+        val normalizedMac = if (trimmedMac.isEmpty()) {
+            ""
+        } else {
+            WakeOnLanMagicPacket.normalizeMac(trimmedMac)
+                ?: return "Invalid MAC address. Expected AA:BB:CC:DD:EE:FF (cannot be all zeros or broadcast)."
+        }
+
+        val cleanIp = rawBroadcastIp.trim().ifEmpty { "255.255.255.255" }
+        if (!WakeOnLanMagicPacket.isAllowedLocalBroadcastTarget(cleanIp)) {
+            return "Broadcast IP must be 255.255.255.255 or a private LAN IPv4 address (10.x, 172.16-31.x, 192.168.x)."
+        }
+        if (!WakeOnLanMagicPacket.isAllowedPort(port)) {
+            return "Wake-on-LAN UDP port must be 9 or 7."
+        }
+
+        val updatedProfile = latestPreferences.wakeProfile.copy(
+            hostLabel = cleanHost,
+            macAddress = normalizedMac,
+            broadcastAddress = cleanIp,
+            port = port
+        )
+        viewModelScope.launch {
+            preferencesRepository.saveWakeProfile(updatedProfile)
+            diagnostics.record(
+                severity = DiagnosticSeverity.INFO,
+                component = "pc.wol",
+                message = "Saved Wake-on-LAN profile for $cleanHost (target=$cleanIp:$port, macSet=${normalizedMac.isNotEmpty()})."
+            )
+        }
+        return null
+    }
+
+    fun toggleWakeChecklistItem(itemId: String) {
+        viewModelScope.launch {
+            val current = latestPreferences.wakeProfile
+            val updatedSet = if (current.verifiedChecklistIds.contains(itemId)) {
+                current.verifiedChecklistIds - itemId
+            } else {
+                current.verifiedChecklistIds + itemId
+            }
+            preferencesRepository.saveWakeProfile(current.copy(verifiedChecklistIds = updatedSet))
+        }
+    }
+
+    fun sendWakeOnLanMagicPacket() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(wakeBroadcastResult = WakeBroadcastResult.Sending) }
+            val audit = try {
+                debuggingAuditProvider.inspectReadiness()
+            } catch (_: Exception) {
+                _uiState.value.debuggingReadiness
+            }
+            val isWifiActive = (audit.wifiTransportActive as? MetricReading.Available)?.value == true
+            val result = wakeOnLanDispatcher.sendMagicPacket(
+                profile = latestPreferences.wakeProfile,
+                isWifiConnected = isWifiActive
+            )
+            updateDerivedState {
+                it.copy(
+                    debuggingReadiness = audit,
+                    wakeBroadcastResult = result
+                )
+            }
+        }
+    }
+
+    fun clearPcControlError() {
+        _uiState.update { it.copy(pcControlError = null) }
+    }
+
+    fun signDeviceTelemetrySnapshot() {
+        viewModelScope.launch {
+            try {
+                val identity = identityStore.loadExistingIdentity()
+                    ?: throw IllegalStateException("No AndroidKeyStore identity found. Complete Pairing Step 1 first.")
+                val signed = fileTelemetrySigner.signDeviceSnapshot(
+                    identity = identity,
+                    telemetry = _uiState.value.telemetry,
+                    referenceTag = latestPreferences.companionReferenceTag
+                )
+                val sensorCount = signed.envelope.payload.availableSensorCount ?: 0
+                diagnostics.record(
+                    severity = DiagnosticSeverity.INFO,
+                    component = "telemetry.protocol",
+                    message = "Signed Protocol v1 DeviceSnapshot ($sensorCount/8 sensors, seq=#${signed.envelope.sequence}, verified=${signed.verifiedLocally}). Not dispatched: Windows companion offline.",
+                    repairHint = "Connect Windows MARK 33 Companion over mTLS LAN to stream signed telemetry snapshots."
+                )
+                updateDerivedState {
+                    it.copy(
+                        lastSignedTelemetryOrFileEnvelope = signed,
+                        telemetrySignError = null
+                    )
+                }
+            } catch (e: Exception) {
+                val detail = e.message ?: e.javaClass.simpleName
+                diagnostics.toMark33Error(
+                    code = "TELEMETRY_SIGN_FAILED",
+                    component = "telemetry.protocol",
+                    userMessage = "Could not sign DeviceSnapshot envelope.",
+                    diagnosticDetail = detail,
+                    retryable = true,
+                    requiredAction = "Generate an AndroidKeyStore identity in Pairing and retry."
+                )
+                updateDerivedState { it.copy(telemetrySignError = detail) }
+            }
+        }
+    }
+
+    fun onFolderTreeGranted(treeUriString: String) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    scopedFiles = it.scopedFiles.copy(
+                        isLoading = true,
+                        errorMessage = null,
+                        statusNotice = null
+                    )
+                )
+            }
+            try {
+                val previous = latestPreferences.grantedFolder
+                if (previous != null && previous.treeUriString != treeUriString) {
+                    scopedFileRepository.releaseTreePermission(previous.treeUriString)
+                }
+                val grantedInfo = scopedFileRepository.persistTreePermission(treeUriString)
+                preferencesRepository.saveGrantedFolder(grantedInfo)
+                latestPreferences = latestPreferences.copy(grantedFolder = grantedInfo)
+
+                val rootDocId = scopedFileRepository.resolveRootDocumentId(grantedInfo.treeUriString)
+                val items = scopedFileRepository.listChildren(grantedInfo.treeUriString, rootDocId)
+                val breadcrumbs = listOf(BreadcrumbEntry(documentId = rootDocId, label = grantedInfo.displayName))
+
+                diagnostics.record(
+                    severity = DiagnosticSeverity.INFO,
+                    component = "files.saf",
+                    message = "Granted persistable SAF folder '${grantedInfo.displayName}' (${items.size} entries at root)."
+                )
+                updateDerivedState {
+                    it.copy(
+                        scopedFiles = it.scopedFiles.copy(
+                            currentFolderId = rootDocId,
+                            breadcrumbs = breadcrumbs,
+                            items = items,
+                            isLoading = false,
+                            errorMessage = null,
+                            statusNotice = "Folder '${grantedInfo.displayName}' granted via Storage Access Framework."
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                val detail = e.message ?: e.javaClass.simpleName
+                diagnostics.toMark33Error(
+                    code = "SAF_GRANT_FAILED",
+                    component = "files.saf",
+                    userMessage = "Could not open the selected SAF folder.",
+                    diagnosticDetail = detail,
+                    retryable = true,
+                    requiredAction = "Pick a standard phone folder (such as Downloads or Documents) in the Android folder picker."
+                )
+                updateDerivedState {
+                    it.copy(
+                        scopedFiles = it.scopedFiles.copy(
+                            isLoading = false,
+                            errorMessage = "Could not open selected folder: $detail"
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun loadGrantedFolderRoot() {
+        val folder = latestPreferences.grantedFolder ?: return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(scopedFiles = it.scopedFiles.copy(isLoading = true, errorMessage = null))
+            }
+            try {
+                val rootDocId = scopedFileRepository.resolveRootDocumentId(folder.treeUriString)
+                val items = scopedFileRepository.listChildren(folder.treeUriString, rootDocId)
+                val breadcrumbs = listOf(BreadcrumbEntry(documentId = rootDocId, label = folder.displayName))
+                updateDerivedState {
+                    it.copy(
+                        scopedFiles = it.scopedFiles.copy(
+                            currentFolderId = rootDocId,
+                            breadcrumbs = breadcrumbs,
+                            items = items,
+                            isLoading = false,
+                            errorMessage = null
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                val detail = e.message ?: e.javaClass.simpleName
+                diagnostics.record(
+                    severity = DiagnosticSeverity.WARNING,
+                    component = "files.saf",
+                    message = "Could not read granted folder '${folder.displayName}': $detail",
+                    repairHint = "Re-grant the folder via SAF if Android revoked URI access."
+                )
+                updateDerivedState {
+                    it.copy(
+                        scopedFiles = it.scopedFiles.copy(
+                            isLoading = false,
+                            errorMessage = "Folder access could not be read ($detail). Re-grant folder access if needed."
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun openSubfolder(item: ScopedDocumentItem) {
+        if (!item.isDirectory) return
+        val folder = latestPreferences.grantedFolder ?: return
+        val nextCrumbs = _uiState.value.scopedFiles.breadcrumbs +
+            BreadcrumbEntry(documentId = item.documentId, label = item.displayName)
+        loadFolderChildren(folder, item.documentId, nextCrumbs)
+    }
+
+    fun navigateFolderUp() {
+        val folder = latestPreferences.grantedFolder ?: return
+        val crumbs = _uiState.value.scopedFiles.breadcrumbs
+        if (crumbs.size <= 1) return
+        val parentCrumbs = crumbs.dropLast(1)
+        loadFolderChildren(folder, parentCrumbs.last().documentId, parentCrumbs)
+    }
+
+    fun navigateToBreadcrumb(index: Int) {
+        val folder = latestPreferences.grantedFolder ?: return
+        val crumbs = _uiState.value.scopedFiles.breadcrumbs
+        if (index !in crumbs.indices) return
+        val targetCrumbs = crumbs.take(index + 1)
+        loadFolderChildren(folder, targetCrumbs.last().documentId, targetCrumbs)
+    }
+
+    fun refreshCurrentFolder() {
+        val folder = latestPreferences.grantedFolder ?: return
+        val currentId = _uiState.value.scopedFiles.currentFolderId
+        val crumbs = _uiState.value.scopedFiles.breadcrumbs
+        if (currentId == null || crumbs.isEmpty()) {
+            loadGrantedFolderRoot()
+        } else {
+            loadFolderChildren(folder, currentId, crumbs)
+        }
+    }
+
+    private fun loadFolderChildren(
+        folder: GrantedFolderInfo,
+        targetFolderId: String,
+        breadcrumbs: List<BreadcrumbEntry>
+    ) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(scopedFiles = it.scopedFiles.copy(isLoading = true, errorMessage = null))
+            }
+            try {
+                val items = scopedFileRepository.listChildren(folder.treeUriString, targetFolderId)
+                updateDerivedState {
+                    it.copy(
+                        scopedFiles = it.scopedFiles.copy(
+                            currentFolderId = targetFolderId,
+                            breadcrumbs = breadcrumbs,
+                            items = items,
+                            isLoading = false,
+                            errorMessage = null
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                val detail = e.message ?: e.javaClass.simpleName
+                updateDerivedState {
+                    it.copy(
+                        scopedFiles = it.scopedFiles.copy(
+                            isLoading = false,
+                            errorMessage = "Could not list folder entries: $detail"
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun revokeGrantedFolder() {
+        val existing = latestPreferences.grantedFolder ?: return
+        viewModelScope.launch {
+            scopedFileRepository.releaseTreePermission(existing.treeUriString)
+            preferencesRepository.saveGrantedFolder(null)
+            latestPreferences = latestPreferences.copy(grantedFolder = null)
+            diagnostics.record(
+                severity = DiagnosticSeverity.WARNING,
+                component = "files.saf",
+                message = "Revoked SAF persistable folder access for '${existing.displayName}'.",
+                repairHint = "Grant a folder again whenever you want Coconut to browse or stage transfers."
+            )
+            updateDerivedState {
+                it.copy(
+                    scopedFiles = ScopedFilesUiState(
+                        statusNotice = "Folder access for '${existing.displayName}' has been revoked."
+                    )
+                )
+            }
+        }
+    }
+
+    fun stageTransferOffer(item: ScopedDocumentItem) {
+        if (item.isDirectory) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    scopedFiles = it.scopedFiles.copy(
+                        isHashing = true,
+                        errorMessage = null,
+                        statusNotice = null
+                    )
+                )
+            }
+            try {
+                val checksum = scopedFileRepository.computeFileChecksum(item.documentUriString)
+                val identity = identityStore.loadExistingIdentity()
+                val signedEnvelope = if (identity != null) {
+                    fileTelemetrySigner.signTransferOffer(
+                        identity = identity,
+                        fileName = item.displayName,
+                        mimeType = item.mimeType,
+                        sizeBytes = checksum.bytesHashed,
+                        checksum = checksum,
+                        referenceTag = latestPreferences.companionReferenceTag
+                    )
+                } else {
+                    null
+                }
+
+                val staged = StagedTransferOffer(
+                    fileName = item.displayName,
+                    mimeType = item.mimeType,
+                    sizeBytes = checksum.bytesHashed,
+                    chunkSizeBytes = checksum.chunkSizeBytes,
+                    totalChunks = checksum.totalChunks,
+                    sha256Hex = checksum.sha256Hex,
+                    stagedAtUtc = nowUtcProvider(),
+                    signedEnvelopeJson = signedEnvelope?.prettyJson,
+                    verifiedLocally = signedEnvelope?.verifiedLocally ?: false
+                )
+
+                val shortSha = FileTransferIntegrity.formatHexShort(checksum.sha256Hex)
+                diagnostics.record(
+                    severity = DiagnosticSeverity.INFO,
+                    component = "files.transfer",
+                    message = "Staged TransferOffer for '${item.displayName}' (${TimeFormatting.formatBytes(checksum.bytesHashed)}, ${checksum.totalChunks} chunks, SHA-256 $shortSha, signed=${signedEnvelope != null})."
+                )
+                updateDerivedState {
+                    it.copy(
+                        lastSignedTelemetryOrFileEnvelope = signedEnvelope ?: it.lastSignedTelemetryOrFileEnvelope,
+                        scopedFiles = it.scopedFiles.copy(
+                            isHashing = false,
+                            stagedOffer = staged,
+                            statusNotice = if (signedEnvelope != null) {
+                                "Staged & signed Protocol v1 TransferOffer for '${item.displayName}' (SHA-256 $shortSha)."
+                            } else {
+                                "Computed SHA-256 ($shortSha) for '${item.displayName}'. Generate Keystore identity in Pairing to sign Protocol v1 envelope."
+                            }
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                val detail = e.message ?: e.javaClass.simpleName
+                diagnostics.toMark33Error(
+                    code = "FILE_HASH_FAILED",
+                    component = "files.transfer",
+                    userMessage = "Could not hash '${item.displayName}' for transfer staging.",
+                    diagnosticDetail = detail,
+                    retryable = true,
+                    requiredAction = "Ensure the file still exists inside your granted SAF folder and retry."
+                )
+                updateDerivedState {
+                    it.copy(
+                        scopedFiles = it.scopedFiles.copy(
+                            isHashing = false,
+                            errorMessage = "Transfer staging failed: $detail"
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun confirmAndDeleteFile(item: ScopedDocumentItem, confirmedByOwner: Boolean) {
+        if (item.isDirectory) return
+        if (!confirmedByOwner) {
+            diagnostics.record(
+                severity = DiagnosticSeverity.WARNING,
+                component = "files.delete",
+                message = "Refused unconfirmed delete attempt for '${item.displayName}'.",
+                repairHint = "Two-step permanence confirmation is mandatory before local file deletion."
+            )
+            _uiState.update {
+                it.copy(
+                    scopedFiles = it.scopedFiles.copy(
+                        errorMessage = "Permanent deletion requires explicit owner confirmation."
+                    )
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    scopedFiles = it.scopedFiles.copy(
+                        isDeleting = true,
+                        errorMessage = null,
+                        statusNotice = null
+                    )
+                )
+            }
+            try {
+                val deleted = scopedFileRepository.deleteDocument(item.documentUriString)
+                val identity = identityStore.loadExistingIdentity()
+                val signedConfirmation = if (identity != null) {
+                    fileTelemetrySigner.signDeleteConfirmation(
+                        identity = identity,
+                        fileName = item.displayName,
+                        sizeBytes = item.sizeBytes,
+                        confirmedByOwner = true,
+                        deletedLocally = deleted,
+                        referenceTag = latestPreferences.companionReferenceTag
+                    )
+                } else {
+                    null
+                }
+
+                if (deleted) {
+                    diagnostics.record(
+                        severity = DiagnosticSeverity.WARNING,
+                        component = "files.delete",
+                        message = "Permanently deleted '${item.displayName}' (${TimeFormatting.formatBytes(item.sizeBytes)}) after explicit two-step owner confirmation."
+                    )
+                    val folder = latestPreferences.grantedFolder
+                    val currentId = _uiState.value.scopedFiles.currentFolderId
+                    val refreshedItems = if (folder != null && currentId != null) {
+                        try {
+                            scopedFileRepository.listChildren(folder.treeUriString, currentId)
+                        } catch (_: Exception) {
+                            _uiState.value.scopedFiles.items.filterNot { it.documentId == item.documentId }
+                        }
+                    } else {
+                        _uiState.value.scopedFiles.items.filterNot { it.documentId == item.documentId }
+                    }
+                    updateDerivedState {
+                        val clearedOffer = if (it.scopedFiles.stagedOffer?.fileName == item.displayName) {
+                            null
+                        } else {
+                            it.scopedFiles.stagedOffer
+                        }
+                        it.copy(
+                            lastSignedTelemetryOrFileEnvelope = signedConfirmation ?: it.lastSignedTelemetryOrFileEnvelope,
+                            scopedFiles = it.scopedFiles.copy(
+                                items = refreshedItems,
+                                isDeleting = false,
+                                stagedOffer = clearedOffer,
+                                statusNotice = "Permanently deleted '${item.displayName}'."
+                            )
+                        )
+                    }
+                } else {
+                    updateDerivedState {
+                        it.copy(
+                            lastSignedTelemetryOrFileEnvelope = signedConfirmation ?: it.lastSignedTelemetryOrFileEnvelope,
+                            scopedFiles = it.scopedFiles.copy(
+                                isDeleting = false,
+                                errorMessage = "Android document provider did not delete '${item.displayName}'. Folder may be read-only."
+                            )
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                val detail = e.message ?: e.javaClass.simpleName
+                diagnostics.toMark33Error(
+                    code = "FILE_DELETE_FAILED",
+                    component = "files.delete",
+                    userMessage = "Could not delete '${item.displayName}'.",
+                    diagnosticDetail = detail,
+                    retryable = false,
+                    requiredAction = "Verify the file still exists and that the granted SAF folder permits writes."
+                )
+                updateDerivedState {
+                    it.copy(
+                        scopedFiles = it.scopedFiles.copy(
+                            isDeleting = false,
+                            errorMessage = "Delete failed: $detail"
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearFilesMessage() {
+        _uiState.update {
+            it.copy(
+                scopedFiles = it.scopedFiles.copy(
+                    errorMessage = null,
+                    statusNotice = null
+                )
+            )
+        }
+    }
+
+    fun refreshCapturedMediaVault() {
+        viewModelScope.launch {
+            try {
+                val files = captureMediaRepository.listCapturedFiles()
+                val existingByPath = _uiState.value.captureSession.capturedAssets.associateBy { it.filePath }
+                val assets = files.map { finalized ->
+                    val existing = existingByPath[finalized.filePath]
+                    finalized.toAsset(
+                        signedJson = existing?.signedMediaReadyJson,
+                        verifiedLocally = existing?.verifiedLocally ?: false,
+                        integrityPassed = existing?.lastIntegrityCheckPassed
+                    )
+                }
+                val hasFlash = captureMediaRepository.hasBackFlashUnit()
+                updateDerivedState {
+                    it.copy(
+                        captureSession = it.captureSession.copy(
+                            torchAvailable = hasFlash,
+                            capturedAssets = assets
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                diagnostics.record(
+                    severity = DiagnosticSeverity.WARNING,
+                    component = "capture.vault",
+                    message = "Could not scan capture vault: ${e.javaClass.simpleName}",
+                    repairHint = "Retry refreshing Capture Studio."
+                )
+            }
+        }
+    }
+
+    fun syncCapturePermissions(cameraGranted: Boolean, audioGranted: Boolean) {
+        val hasFlash = captureMediaRepository.hasBackFlashUnit()
+        updateDerivedState { state ->
+            state.copy(
+                captureSession = captureStateMachine.syncPermissions(
+                    state = state.captureSession,
+                    cameraGranted = cameraGranted,
+                    audioGranted = audioGranted,
+                    torchAvailable = hasFlash
+                )
+            )
+        }
+    }
+
+    fun selectCaptureMode(mode: CaptureMode) {
+        updateDerivedState { state ->
+            state.copy(
+                captureSession = captureStateMachine.selectMode(state.captureSession, mode)
+            )
+        }
+    }
+
+    fun setIncludeVideoAudio(include: Boolean) {
+        updateDerivedState { state ->
+            state.copy(
+                captureSession = state.captureSession.copy(includeVideoAudio = include)
+            )
+        }
+    }
+
+    fun requestStartCameraSession() {
+        val next = captureStateMachine.requestStartCameraSession(_uiState.value.captureSession)
+        updateDerivedState { it.copy(captureSession = next) }
+        if (next.isCameraSessionOpen) {
+            diagnostics.record(
+                severity = DiagnosticSeverity.INFO,
+                component = "capture.session",
+                message = "Opened explicit foreground camera session (${next.lensFacing.label})."
+            )
+            viewModelScope.launch {
+                val identity = identityStore.loadExistingIdentity() ?: return@launch
+                val signed = captureProtocolSigner.signRequestCameraSession(
+                    identity = identity,
+                    lensFacing = next.lensFacing,
+                    referenceTag = latestPreferences.companionReferenceTag
+                )
+                updateDerivedState {
+                    it.copy(captureSession = it.captureSession.copy(lastSignedCaptureEnvelope = signed))
+                }
+            }
+        }
+    }
+
+    fun closeCameraSession(reason: String = "Camera session ended by owner.") {
+        val wasTorch = _uiState.value.captureSession.torchEnabled
+        val next = captureStateMachine.closeCameraSession(_uiState.value.captureSession, reason)
+        if (wasTorch && !_uiState.value.captureSession.isCameraSessionOpen) {
+            captureMediaRepository.setStandaloneTorch(false)
+        }
+        updateDerivedState { it.copy(captureSession = next) }
+        diagnostics.record(
+            severity = DiagnosticSeverity.INFO,
+            component = "capture.session",
+            message = reason
+        )
+        viewModelScope.launch {
+            val identity = identityStore.loadExistingIdentity() ?: return@launch
+            val signed = captureProtocolSigner.signCameraSessionState(
+                identity = identity,
+                phase = next.phase,
+                lensFacing = next.lensFacing,
+                torchEnabled = false,
+                reason = reason,
+                referenceTag = latestPreferences.companionReferenceTag
+            )
+            updateDerivedState {
+                it.copy(captureSession = it.captureSession.copy(lastSignedCaptureEnvelope = signed))
+            }
+        }
+    }
+
+    fun toggleCameraLens() {
+        updateDerivedState { state ->
+            state.copy(
+                captureSession = captureStateMachine.toggleLens(state.captureSession)
+            )
+        }
+    }
+
+    fun toggleStandaloneTorch() {
+        val current = _uiState.value.captureSession
+        val desired = !current.torchEnabled
+        if (current.isCameraSessionOpen) {
+            val next = captureStateMachine.setTorchEnabled(current, desired)
+            updateDerivedState { it.copy(captureSession = next) }
+            return
+        }
+        val checked = captureStateMachine.setTorchEnabled(current, desired)
+        if (checked.errorMessage != null) {
+            updateDerivedState { it.copy(captureSession = checked) }
+            return
+        }
+        val result = captureMediaRepository.setStandaloneTorch(desired)
+        result.fold(
+            onSuccess = { enabled ->
+                updateDerivedState {
+                    it.copy(captureSession = captureStateMachine.setTorchEnabled(it.captureSession, enabled))
+                }
+            },
+            onFailure = { err ->
+                updateDerivedState {
+                    it.copy(
+                        captureSession = captureStateMachine.onCaptureError(
+                            it.captureSession,
+                            err.message ?: "Unable to toggle flashlight torch."
+                        )
+                    )
+                }
+            }
+        )
+    }
+
+    fun createCaptureOutputFile(kind: CaptureMode): File =
+        captureMediaRepository.createCaptureFile(kind)
+
+    fun onPhotoCaptureTriggered() {
+        val current = _uiState.value.captureSession
+        updateDerivedState {
+            it.copy(
+                captureSession = it.captureSession.copy(
+                    isFinalizing = true,
+                    errorMessage = null,
+                    statusMessage = "Capturing photo…"
+                )
+            )
+        }
+        viewModelScope.launch {
+            val identity = identityStore.loadExistingIdentity() ?: return@launch
+            val signed = captureProtocolSigner.signCapturePhoto(
+                identity = identity,
+                lensFacing = current.lensFacing,
+                torchEnabled = current.torchEnabled,
+                referenceTag = latestPreferences.companionReferenceTag
+            )
+            updateDerivedState {
+                it.copy(captureSession = it.captureSession.copy(lastSignedCaptureEnvelope = signed))
+            }
+        }
+    }
+
+    fun onVideoRecordingStarted() {
+        val next = captureStateMachine.startVideoRecording(_uiState.value.captureSession)
+        updateDerivedState { it.copy(captureSession = next) }
+        if (next.phase == CaptureSessionPhase.RECORDING_VIDEO) {
+            val withAudio = next.includeVideoAudio && next.audioPermissionGranted
+            diagnostics.record(
+                severity = DiagnosticSeverity.INFO,
+                component = "capture.video",
+                message = "Started foreground video recording (lens=${next.lensFacing.wireValue}, withAudio=$withAudio)."
+            )
+            viewModelScope.launch {
+                val identity = identityStore.loadExistingIdentity() ?: return@launch
+                val signed = captureProtocolSigner.signStartVideo(
+                    identity = identity,
+                    lensFacing = next.lensFacing,
+                    withAudio = withAudio,
+                    referenceTag = latestPreferences.companionReferenceTag
+                )
+                updateDerivedState {
+                    it.copy(captureSession = it.captureSession.copy(lastSignedCaptureEnvelope = signed))
+                }
+            }
+        }
+    }
+
+    fun onVideoRecordingTick(elapsedSeconds: Int) {
+        _uiState.update { state ->
+            if (state.captureSession.phase == CaptureSessionPhase.RECORDING_VIDEO) {
+                state.copy(
+                    captureSession = state.captureSession.copy(recordingElapsedSeconds = elapsedSeconds)
+                )
+            } else {
+                state
+            }
+        }
+    }
+
+    fun onAudioRecordingStarted(): Boolean {
+        val next = captureStateMachine.startAudioRecording(_uiState.value.captureSession)
+        updateDerivedState { it.copy(captureSession = next) }
+        val started = next.phase == CaptureSessionPhase.RECORDING_AUDIO
+        if (started) {
+            diagnostics.record(
+                severity = DiagnosticSeverity.INFO,
+                component = "capture.audio",
+                message = "Started foreground microphone audio recording."
+            )
+            viewModelScope.launch {
+                val identity = identityStore.loadExistingIdentity() ?: return@launch
+                val signed = captureProtocolSigner.signStartAudio(
+                    identity = identity,
+                    referenceTag = latestPreferences.companionReferenceTag
+                )
+                updateDerivedState {
+                    it.copy(captureSession = it.captureSession.copy(lastSignedCaptureEnvelope = signed))
+                }
+            }
+        }
+        return started
+    }
+
+    fun onAudioRecordingTick(elapsedSeconds: Int, amplitudePercent: Int) {
+        _uiState.update { state ->
+            if (state.captureSession.phase == CaptureSessionPhase.RECORDING_AUDIO) {
+                state.copy(
+                    captureSession = state.captureSession.copy(
+                        recordingElapsedSeconds = elapsedSeconds,
+                        audioAmplitudePercent = amplitudePercent.coerceIn(0, 100)
+                    )
+                )
+            } else {
+                state
+            }
+        }
+    }
+
+    fun onCaptureFinalized(file: File, kind: CaptureMode, durationMs: Long? = null) {
+        viewModelScope.launch {
+            updateDerivedState { state ->
+                val stopped = when (kind) {
+                    CaptureMode.VIDEO -> captureStateMachine.stopVideoRecording(state.captureSession)
+                    CaptureMode.AUDIO -> captureStateMachine.stopAudioRecording(state.captureSession)
+                    CaptureMode.PHOTO -> state.captureSession
+                }
+                state.copy(captureSession = stopped.copy(isFinalizing = true, errorMessage = null))
+            }
+            try {
+                val finalized = captureMediaRepository.finalizeCapturedFile(
+                    file = file,
+                    kind = kind,
+                    durationMs = durationMs
+                )
+                val identity = identityStore.loadExistingIdentity()
+                val signedMediaReady = if (identity != null) {
+                    if (kind == CaptureMode.VIDEO) {
+                        captureProtocolSigner.signStopVideo(identity, durationMs, latestPreferences.companionReferenceTag)
+                    } else if (kind == CaptureMode.AUDIO) {
+                        captureProtocolSigner.signStopAudio(identity, durationMs, latestPreferences.companionReferenceTag)
+                    }
+                    captureProtocolSigner.signMediaReady(
+                        identity = identity,
+                        mediaKind = kind,
+                        fileName = finalized.fileName,
+                        mimeType = finalized.mimeType,
+                        sizeBytes = finalized.sizeBytes,
+                        durationMs = durationMs,
+                        checksum = finalized.checksum,
+                        referenceTag = latestPreferences.companionReferenceTag
+                    )
+                } else {
+                    null
+                }
+
+                val asset = finalized.toAsset(
+                    signedJson = signedMediaReady?.prettyJson,
+                    verifiedLocally = signedMediaReady?.verifiedLocally ?: false,
+                    integrityPassed = true
+                )
+                val shortSha = FileTransferIntegrity.formatHexShort(finalized.checksum.sha256Hex)
+                diagnostics.record(
+                    severity = DiagnosticSeverity.INFO,
+                    component = "capture.media_ready",
+                    message = "Captured ${kind.label} '${finalized.fileName}' (${TimeFormatting.formatBytes(finalized.sizeBytes)}, SHA-256 $shortSha, signed=${signedMediaReady != null})."
+                )
+                updateDerivedState { state ->
+                    val updatedList = listOf(asset) +
+                        state.captureSession.capturedAssets.filterNot { it.filePath == asset.filePath }
+                    state.copy(
+                        captureSession = state.captureSession.copy(
+                            isFinalizing = false,
+                            capturedAssets = updatedList,
+                            lastSignedCaptureEnvelope = signedMediaReady ?: state.captureSession.lastSignedCaptureEnvelope,
+                            statusMessage = "Saved ${kind.label} '${finalized.fileName}' (SHA-256 $shortSha)."
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                val detail = e.message ?: e.javaClass.simpleName
+                diagnostics.toMark33Error(
+                    code = "CAPTURE_FINALIZE_FAILED",
+                    component = "capture.media_ready",
+                    userMessage = "Could not finalize captured ${kind.label}.",
+                    diagnosticDetail = detail,
+                    retryable = true,
+                    requiredAction = "Retry capture and verify device storage space."
+                )
+                updateDerivedState { state ->
+                    state.copy(
+                        captureSession = captureStateMachine.onCaptureError(state.captureSession, detail)
+                    )
+                }
+            }
+        }
+    }
+
+    fun onCaptureError(message: String) {
+        diagnostics.record(
+            severity = DiagnosticSeverity.ERROR,
+            component = "capture.error",
+            message = message,
+            repairHint = "Close and reopen the capture session or check Android camera/mic permissions."
+        )
+        updateDerivedState { state ->
+            state.copy(
+                captureSession = captureStateMachine.onCaptureError(state.captureSession, message)
+            )
+        }
+    }
+
+    fun onCaptureAppBackgrounded() {
+        val before = _uiState.value.captureSession
+        val after = captureStateMachine.onAppBackgrounded(before)
+        if (after == before) return
+        if (before.torchEnabled && !before.isCameraSessionOpen) {
+            captureMediaRepository.setStandaloneTorch(false)
+        }
+        diagnostics.record(
+            severity = DiagnosticSeverity.WARNING,
+            component = "capture.lifecycle",
+            message = "Auto-stopped active capture/torch when Coconut left foreground (zero covert capture policy)."
+        )
+        updateDerivedState { it.copy(captureSession = after) }
+        viewModelScope.launch {
+            val identity = identityStore.loadExistingIdentity() ?: return@launch
+            val signed = captureProtocolSigner.signCameraSessionState(
+                identity = identity,
+                phase = CaptureSessionPhase.BACKGROUND_STOPPED,
+                lensFacing = after.lensFacing,
+                torchEnabled = false,
+                reason = "Stopped automatically on background lifecycle event.",
+                referenceTag = latestPreferences.companionReferenceTag
+            )
+            updateDerivedState {
+                it.copy(captureSession = it.captureSession.copy(lastSignedCaptureEnvelope = signed))
+            }
+        }
+    }
+
+    fun verifyCapturedAssetIntegrity(asset: CapturedMediaAsset) {
+        viewModelScope.launch {
+            val intact = captureMediaRepository.verifyFileIntegrity(asset.filePath, asset.sha256Hex)
+            diagnostics.record(
+                severity = if (intact) DiagnosticSeverity.INFO else DiagnosticSeverity.ERROR,
+                component = "capture.integrity",
+                message = "SHA-256 verification ${if (intact) "PASSED" else "FAILED"} for '${asset.fileName}'.",
+                repairHint = if (intact) "No action required." else "File on disk no longer matches original capture checksum."
+            )
+            updateDerivedState { state ->
+                val updatedList = state.captureSession.capturedAssets.map { item ->
+                    if (item.id == asset.id) item.copy(lastIntegrityCheckPassed = intact) else item
+                }
+                state.copy(
+                    captureSession = state.captureSession.copy(
+                        capturedAssets = updatedList,
+                        statusMessage = if (intact) {
+                            "Integrity verified: '${asset.fileName}' matches original SHA-256."
+                        } else {
+                            "Integrity check FAILED for '${asset.fileName}'!"
+                        }
+                    )
+                )
+            }
+        }
+    }
+
+    fun deleteCapturedAsset(asset: CapturedMediaAsset) {
+        viewModelScope.launch {
+            val deleted = captureMediaRepository.deleteCapturedFile(asset.filePath)
+            if (deleted) {
+                diagnostics.record(
+                    severity = DiagnosticSeverity.WARNING,
+                    component = "capture.vault",
+                    message = "Deleted captured ${asset.kind.label} '${asset.fileName}' from Coconut vault."
+                )
+                updateDerivedState { state ->
+                    state.copy(
+                        captureSession = state.captureSession.copy(
+                            capturedAssets = state.captureSession.capturedAssets.filterNot { it.id == asset.id },
+                            statusMessage = "Deleted '${asset.fileName}' from Capture Vault."
+                        )
+                    )
+                }
+            } else {
+                updateDerivedState { state ->
+                    state.copy(
+                        captureSession = state.captureSession.copy(
+                            errorMessage = "Could not delete '${asset.fileName}'."
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    private fun FinalizedCaptureFile.toAsset(
+        signedJson: String?,
+        verifiedLocally: Boolean,
+        integrityPassed: Boolean?
+    ): CapturedMediaAsset = CapturedMediaAsset(
+        id = id,
+        kind = kind,
+        fileName = fileName,
+        filePath = filePath,
+        mimeType = mimeType,
+        sizeBytes = sizeBytes,
+        durationMs = durationMs,
+        sha256Hex = checksum.sha256Hex,
+        chunkSizeBytes = checksum.chunkSizeBytes,
+        totalChunks = checksum.totalChunks,
+        capturedAtUtc = capturedAtUtc,
+        signedMediaReadyJson = signedJson,
+        verifiedLocally = verifiedLocally,
+        lastIntegrityCheckPassed = integrityPassed
+    )
+
     private fun updateDerivedState(transform: (CoconutUiState) -> CoconutUiState) {
         _uiState.update { current ->
             val updated = transform(current)
+            val allowlistCount = latestPreferences.allowlistedApps.size
+            val hasWakeMac = WakeOnLanMagicPacket.normalizeMac(latestPreferences.wakeProfile.macAddress) != null
+            val grantedFolder = latestPreferences.grantedFolder
             val capabilities = CapabilityRegistry.buildCapabilities(
                 setupStatus = updated.setupStatus,
-                telemetry = updated.telemetry
+                telemetry = updated.telemetry,
+                sessionState = updated.persistentSession,
+                allowlistedAppCount = allowlistCount,
+                hasWakeMac = hasWakeMac,
+                grantedFolder = grantedFolder,
+                hasStagedTransferOffer = updated.scopedFiles.stagedOffer != null,
+                captureState = updated.captureSession,
+                screenSessionState = updated.screenSessionState
             )
             val checks = ReadinessAuditBuilder.buildChecks(
                 keystoreAvailable = updated.keystoreAvailable,
                 setupStatus = updated.setupStatus,
                 connectionState = updated.connectionState,
                 telemetry = updated.telemetry,
-                androidVersionLabel = updated.telemetry.androidVersionLabel.ifBlank { "Android" }
+                androidVersionLabel = updated.telemetry.androidVersionLabel.ifBlank { "Android" },
+                sessionState = updated.persistentSession,
+                batteryOptimization = updated.batteryOptimization,
+                allowlistedAppCount = allowlistCount,
+                hasWakeMac = hasWakeMac,
+                grantedFolder = grantedFolder,
+                captureState = updated.captureSession,
+                screenSessionState = updated.screenSessionState
+            )
+            val releaseGates = ClassHubReleaseGateEvaluator.evaluateAll(
+                artifact = updated.releaseArtifact,
+                completedDeviceQaIds = latestPreferences.completedDeviceQaIds,
+                ownerConfirmedGateIds = latestPreferences.completedReleaseGateIds,
+                urlCheckState = updated.distributionUrlCheck
             )
             updated.copy(
                 capabilities = capabilities,
-                readinessChecks = checks
+                readinessChecks = checks,
+                releaseGates = releaseGates
             )
         }
     }
@@ -580,7 +2081,15 @@ class CoconutViewModel(
         private val telemetryProvider: TelemetryProvider,
         private val debuggingAuditProvider: DebuggingAuditProvider,
         private val preferencesRepository: PreferencesRepository,
-        private val diagnostics: DiagnosticsRecorder
+        private val diagnostics: DiagnosticsRecorder,
+        private val sessionController: SessionServiceController,
+        private val batteryOptimizationProvider: BatteryOptimizationAuditProvider,
+        private val wakeOnLanDispatcher: WakeOnLanDispatcher,
+        private val scopedFileRepository: ScopedFileRepository,
+        private val captureMediaRepository: CaptureMediaRepository,
+        private val mediaProjectionController: MediaProjectionController = NoOpMediaProjectionController(),
+        private val releaseArtifactInspector: ReleaseArtifactInspector = NoOpReleaseArtifactInspector(),
+        private val distributionUrlVerifier: DistributionUrlVerifier = AndroidDistributionUrlVerifier()
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -589,7 +2098,15 @@ class CoconutViewModel(
                 telemetryProvider = telemetryProvider,
                 debuggingAuditProvider = debuggingAuditProvider,
                 preferencesRepository = preferencesRepository,
-                diagnostics = diagnostics
+                diagnostics = diagnostics,
+                sessionController = sessionController,
+                batteryOptimizationProvider = batteryOptimizationProvider,
+                wakeOnLanDispatcher = wakeOnLanDispatcher,
+                scopedFileRepository = scopedFileRepository,
+                captureMediaRepository = captureMediaRepository,
+                mediaProjectionController = mediaProjectionController,
+                releaseArtifactInspector = releaseArtifactInspector,
+                distributionUrlVerifier = distributionUrlVerifier
             ) as T
         }
     }

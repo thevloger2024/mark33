@@ -21,23 +21,46 @@ object RemoteControlContract {
         "ConfirmedPowerAction"
     )
 
-    fun asCapabilityItem(): CapabilityItem = CapabilityItem(
+    fun asCapabilityItem(hasLocalIdentity: Boolean = false): CapabilityItem = CapabilityItem(
         id = "cap_remote_input",
         domain = CapabilityDomain.REMOTE_INPUT,
         title = "Remote Keyboard & Touchpad",
-        summary = "Control active Windows pointer, text input, and media keys.",
-        state = ReadinessState.NOT_CONFIGURED,
-        phaseLabel = "Phase 4 · Not Configured",
-        detailNote = "Requires paired mTLS LAN session with Windows MARK 33 Companion. Arbitrary shell execution is explicitly disallowed."
+        summary = if (hasLocalIdentity) {
+            "Phase 4 console ready (touchpad, keyboard, media keys, Protocol v1 signer); awaiting Windows companion."
+        } else {
+            "Phase 4 console available; generate Keystore identity to sign input requests."
+        },
+        state = if (hasLocalIdentity) ReadinessState.ACTION_REQUIRED else ReadinessState.NOT_CONFIGURED,
+        phaseLabel = "Phase 4 · Android Ready",
+        detailNote = "Signs PointerMove, PointerButton, Scroll, TextInput, MediaKey, LockLaptop, and ConfirmedPowerAction envelopes locally. Arbitrary shell execution is explicitly disallowed."
     )
 
-    fun appLauncherCapabilityItem(): CapabilityItem = CapabilityItem(
-        id = "cap_app_launcher",
-        domain = CapabilityDomain.APP_LAUNCHER,
-        title = "Allowlisted PC Apps & Wake",
-        summary = "Launch owner-allowlisted Windows apps and send verified Wake packets.",
-        state = ReadinessState.PLANNED,
-        phaseLabel = "Phase 4 · Planned",
-        detailNote = "Only owner-approved Windows apps may launch; Wake-on-LAN depends on ASUS ExpertBook BIOS/adapter support."
-    )
+    fun appLauncherCapabilityItem(
+        allowlistedCount: Int = 0,
+        hasWakeMac: Boolean = false
+    ): CapabilityItem {
+        val state = when {
+            allowlistedCount > 0 || hasWakeMac -> ReadinessState.ACTION_REQUIRED
+            else -> ReadinessState.NOT_CONFIGURED
+        }
+        val summary = when {
+            allowlistedCount > 0 && hasWakeMac ->
+                "$allowlistedCount allowlisted app(s) + WoL target configured; local Wi-Fi Magic Packet ready, Windows companion offline."
+            allowlistedCount > 0 ->
+                "$allowlistedCount allowlisted app(s) saved; add laptop MAC in PC Control to enable WoL."
+            hasWakeMac ->
+                "ASUS ExpertBook P1 Wake-on-LAN profile configured; add allowlisted Windows app IDs in PC Control."
+            else ->
+                "Configure owner-allowlisted Windows app IDs and ASUS ExpertBook P1 Wake-on-LAN MAC in PC Control."
+        }
+        return CapabilityItem(
+            id = "cap_app_launcher",
+            domain = CapabilityDomain.APP_LAUNCHER,
+            title = "Allowlisted PC Apps & Wake",
+            summary = summary,
+            state = state,
+            phaseLabel = "Phase 4 · Android Ready",
+            detailNote = "Only owner-approved Windows app IDs may be requested; local Wi-Fi WoL sends standard 102-byte IEEE 802.3 Magic Packets strictly to private LAN / broadcast targets."
+        )
+    }
 }

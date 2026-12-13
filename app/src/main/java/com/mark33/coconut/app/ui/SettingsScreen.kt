@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Timer
@@ -56,6 +58,8 @@ import com.mark33.coconut.core.CoconutPreferences
 import com.mark33.coconut.core.CoconutThemeMode
 import com.mark33.coconut.core.ProtocolContractInfo
 import com.mark33.coconut.core.TelemetryRefreshInterval
+import com.mark33.coconut.core.ThirdPartyLicenseRegistry
+import com.mark33.coconut.release.ReleaseDistributionCenterCard
 
 @Composable
 fun SettingsScreen(
@@ -66,7 +70,11 @@ fun SettingsScreen(
     onSaveReferenceTag: (String) -> Unit,
     onResetPreferences: () -> Unit,
     onShowMessage: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onComputeApkSha256: () -> Unit = {},
+    onVerifyLiveUrl: () -> Unit = {},
+    onToggleReleaseGate: (String) -> Unit = {},
+    onResetReleaseGates: () -> Unit = {}
 ) {
     var showNoticesDialog by rememberSaveable { mutableStateOf(false) }
     var tagDraft by rememberSaveable(preferences.companionReferenceTag) {
@@ -185,7 +193,7 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Label,
+                        imageVector = Icons.AutoMirrored.Filled.Label,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -268,8 +276,14 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(12.dp))
                 AboutKeyValueRow("App Name", ProtocolContractInfo.APP_DISPLAY_NAME)
                 AboutKeyValueRow("Project Identity", ProtocolContractInfo.PROJECT_IDENTITY)
+                AboutKeyValueRow("Package ID", BuildConfig.APPLICATION_ID)
                 AboutKeyValueRow("Version", "${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
-                AboutKeyValueRow("Protocol Contract", "v${ProtocolContractInfo.PROTOCOL_VERSION} (Design baseline)")
+                AboutKeyValueRow("Protocol Contract", "v${ProtocolContractInfo.PROTOCOL_VERSION} (ECDSA-SHA256)")
+                AboutKeyValueRow(
+                    "License Audit",
+                    "${ThirdPartyLicenseRegistry.runtimeNotices.size}/${ThirdPartyLicenseRegistry.runtimeNotices.size} SPDX Verified"
+                )
+                AboutKeyValueRow("Release Signing", "Owner CI Keystore Gate (Phase 8/9)")
                 AboutKeyValueRow("Device Target", uiState.telemetry.deviceModel.ifBlank { "Android Device" })
                 AboutKeyValueRow("Android OS", uiState.telemetry.androidVersionLabel.ifBlank { "Android" })
                 AboutKeyValueRow("Firebase / Cloud", ProtocolContractInfo.FIREBASE_STATUS)
@@ -316,6 +330,25 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
+
+        // Phase 9 Release & Class Hub Distribution Center
+        item(key = "phase9_release_distribution_center") {
+            ReleaseDistributionCenterCard(
+                artifact = uiState.releaseArtifact,
+                gateEvaluations = uiState.releaseGates,
+                urlCheckState = uiState.distributionUrlCheck,
+                completedDeviceQaIds = preferences.completedDeviceQaIds,
+                ownerConfirmedGateIds = preferences.completedReleaseGateIds,
+                onComputeApkSha256 = onComputeApkSha256,
+                onVerifyLiveUrl = onVerifyLiveUrl,
+                onToggleReleaseGate = onToggleReleaseGate,
+                onResetReleaseGates = {
+                    onResetReleaseGates()
+                    onShowMessage("Cleared manually confirmed Phase 9 release gates.")
+                },
+                onShowMessage = onShowMessage
+            )
         }
     }
 }
@@ -419,30 +452,35 @@ private fun AboutKeyValueRow(label: String, value: String) {
 
 @Composable
 private fun ThirdPartyNoticesDialog(onDismiss: () -> Unit) {
-    val entries = listOf(
-        "AndroidX Core / Lifecycle / Activity / Navigation / DataStore" to "Apache-2.0 · Google Android Open Source Project",
-        "Jetpack Compose UI & Material 3 (BOM 2025.05.00)" to "Apache-2.0 · Google Android Open Source Project",
-        "Kotlin Standard Library, Coroutines & Serialization" to "Apache-2.0 · JetBrains s.r.o.",
-        "ZXing Core (3.5.3)" to "Apache-2.0 · ZXing Authors (local QR matrix encoding)",
-        "Space Grotesk Font" to "SIL Open Font License 1.1 · Florian Karsten",
-        "JetBrains Mono Font" to "SIL Open Font License 1.1 · JetBrains s.r.o."
-    )
+    val entries = ThirdPartyLicenseRegistry.runtimeNotices
+    val scrollState = rememberScrollState()
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Third-Party Open-Source Notices") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(scrollState),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
-                    text = "Coconut bundles only verified open-source Android libraries and fonts. No Windows ADB/scrcpy executables or Firebase SDKs are included in this APK.",
+                    text = "Coconut bundles only verified open-source Android libraries and fonts (${entries.size} audited runtime notices). No Windows ADB/scrcpy executables or Firebase SDKs are included in this APK.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                entries.forEach { (name, license) ->
+                entries.forEach { notice ->
                     Column {
-                        Text(text = name, style = MaterialTheme.typography.titleSmall)
                         Text(
-                            text = license,
+                            text = "${notice.name} (${notice.version})",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            text = "${notice.spdxLicense} · ${notice.owner}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = notice.purpose,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

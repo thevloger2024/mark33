@@ -45,6 +45,7 @@ enum class ReadinessState(val label: String) {
 
 enum class CapabilityDomain {
     PAIRING,
+    PERSISTENT_SESSION,
     TELEMETRY,
     SCREEN_MIRROR,
     REMOTE_INPUT,

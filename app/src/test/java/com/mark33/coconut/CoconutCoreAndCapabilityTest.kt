@@ -51,7 +51,7 @@ class CoconutCoreAndCapabilityTest {
         assertEquals(ReadinessState.ACTION_REQUIRED, pairing.state)
         assertEquals(ReadinessState.ACTION_REQUIRED, screenMirror.state)
         assertEquals(ReadinessState.NOT_CONFIGURED, remoteInput.state)
-        assertEquals(ReadinessState.PLANNED, cameraAudio.state)
+        assertEquals(ReadinessState.ACTION_REQUIRED, cameraAudio.state)
         assertEquals(ReadinessState.NOT_CONFIGURED, telemetry.state)
     }
 

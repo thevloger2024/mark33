@@ -20,6 +20,7 @@ data class DebuggingReadinessSnapshot(
     val usbDebuggingEnabled: MetricReading<Boolean> = MetricReading.Loading,
     val usbCableConnected: MetricReading<Boolean> = MetricReading.Loading,
     val wifiTransportActive: MetricReading<Boolean> = MetricReading.Loading,
+    val localWifiIpv4: MetricReading<String> = MetricReading.Loading,
     val sampledAtUtc: String? = null
 ) {
     fun overallReadiness(preferredTransport: PreferredScreenTransport): ReadinessState {
@@ -49,6 +50,12 @@ class AndroidDebuggingAuditProvider(
 
     override suspend fun inspectReadiness(): DebuggingReadinessSnapshot = withContext(Dispatchers.IO) {
         val sampledAt = nowUtcProvider()
+        val wifiTransport = readWifiTransport(sampledAt)
+        val wifiIp = if ((wifiTransport as? MetricReading.Available)?.value == true) {
+            readLocalWifiIpv4(sampledAt)
+        } else {
+            MetricReading.Unavailable("Connect to local Wi-Fi for Wireless ADB IP", sampledAt)
+        }
         DebuggingReadinessSnapshot(
             developerOptionsEnabled = readGlobalFlag(
                 key = Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,
@@ -61,7 +68,8 @@ class AndroidDebuggingAuditProvider(
                 sampledAt = sampledAt
             ),
             usbCableConnected = readUsbPlugged(sampledAt),
-            wifiTransportActive = readWifiTransport(sampledAt),
+            wifiTransportActive = wifiTransport,
+            localWifiIpv4 = wifiIp,
             sampledAtUtc = sampledAt
         )
     }
@@ -126,6 +134,36 @@ class AndroidDebuggingAuditProvider(
                 repairHint = "Verify local Wi-Fi connectivity for Wireless Debugging."
             )
             MetricReading.Error("Unable to inspect Wi-Fi status", sampledAt)
+        }
+    }
+
+    private fun readLocalWifiIpv4(sampledAt: String): MetricReading<String> {
+        return try {
+            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                ?: return MetricReading.Unavailable("ConnectivityManager unavailable", sampledAt)
+            val activeNetwork = cm.activeNetwork
+                ?: return MetricReading.Unavailable("No active Wi-Fi network", sampledAt)
+            val linkProps = cm.getLinkProperties(activeNetwork)
+                ?: return MetricReading.Unavailable("Wi-Fi link properties unavailable", sampledAt)
+            val ipv4 = linkProps.linkAddresses
+                .mapNotNull { it.address }
+                .firstOrNull { addr ->
+                    !addr.isLoopbackAddress && addr is java.net.Inet4Address
+                }
+                ?.hostAddress
+            if (!ipv4.isNullOrBlank()) {
+                MetricReading.Available(ipv4, sampledAt)
+            } else {
+                MetricReading.Unavailable("No local IPv4 address assigned", sampledAt)
+            }
+        } catch (e: Exception) {
+            diagnostics.record(
+                severity = DiagnosticSeverity.WARNING,
+                component = "screen.audit.ip",
+                message = "Unable to inspect Wi-Fi IPv4: ${e.javaClass.simpleName}",
+                repairHint = "Inspect IP address inside Android Settings -> Wireless Debugging."
+            )
+            MetricReading.Unavailable("Wi-Fi IPv4 inspection restricted", sampledAt)
         }
     }
 }

@@ -91,6 +91,11 @@ class CoconutReadinessAndProtocolTest {
         val permissions = PermissionAuditRegistry.currentAudit()
         assertEquals(ReadinessState.READY, permissions[0].state)
         assertEquals(ReadinessState.READY, permissions[1].state)
-        assertTrue(permissions.drop(2).all { it.state == ReadinessState.PLANNED })
+        assertEquals(ReadinessState.READY, permissions[2].state)
+        assertEquals(ReadinessState.ACTION_REQUIRED, permissions[3].state)
+        assertEquals(ReadinessState.READY, permissions[4].state)
+        assertEquals(ReadinessState.ACTION_REQUIRED, permissions[5].state)
+        assertEquals(ReadinessState.ACTION_REQUIRED, permissions[6].state)
+        assertEquals(ReadinessState.READY, permissions[7].state)
     }
 }

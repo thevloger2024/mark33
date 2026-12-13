@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Dashboard
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -61,7 +63,11 @@ import com.mark33.coconut.app.ui.theme.CoconutTheme
 import com.mark33.coconut.connection.ScreenControlScreen
 import com.mark33.coconut.dashboard.DashboardScreen
 import com.mark33.coconut.diagnostics.DiagnosticsScreen
+import com.mark33.coconut.files.DeviceFilesScreen
+import com.mark33.coconut.media.CaptureStudioScreen
 import com.mark33.coconut.pairing.PairingScreen
+import com.mark33.coconut.remotecontrol.PcControlScreen
+import com.mark33.coconut.remotecontrol.WakeOnLanMagicPacket
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -71,6 +77,15 @@ data object DashboardRoute
 
 @Serializable
 data object ScreenControlRoute
+
+@Serializable
+data object PcControlRoute
+
+@Serializable
+data object FilesRoute
+
+@Serializable
+data object CaptureRoute
 
 @Serializable
 data object PairingRoute
@@ -176,17 +191,46 @@ fun CoconutApp(viewModel: CoconutViewModel) {
         }
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val useNavigationRail = maxWidth >= 600.dp
+            val isPcControlRoute = currentDestination?.hasRoute(PcControlRoute::class) == true
+            val isFilesRoute = currentDestination?.hasRoute(FilesRoute::class) == true
+            val isCaptureRoute = currentDestination?.hasRoute(CaptureRoute::class) == true
+            val isSubWorkspaceRoute = isPcControlRoute || isFilesRoute || isCaptureRoute
+            val useNavigationRail = maxWidth >= 600.dp && !isSubWorkspaceRoute
 
             Scaffold(
                 contentWindowInsets = WindowInsets.safeDrawing,
                 topBar = {
                     CenterAlignedTopAppBar(
                         title = {
+                            val titleRes = when {
+                                isPcControlRoute -> R.string.title_pc_control
+                                isFilesRoute -> R.string.title_device_files
+                                isCaptureRoute -> R.string.title_capture_studio
+                                else -> R.string.app_name
+                            }
                             Text(
-                                text = stringResource(R.string.app_name),
+                                text = stringResource(titleRes),
                                 style = MaterialTheme.typography.titleLarge
                             )
+                        },
+                        navigationIcon = {
+                            if (isSubWorkspaceRoute) {
+                                IconButton(
+                                    onClick = { navController.popBackStack() },
+                                    modifier = Modifier.testTag(
+                                        when {
+                                            isFilesRoute -> "files_back_button"
+                                            isCaptureRoute -> "capture_back_button"
+                                            else -> "pc_control_back_button"
+                                        }
+                                    )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = stringResource(R.string.cd_navigate_back)
+                                    )
+                                }
+                            }
                         },
                         colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                             containerColor = MaterialTheme.colorScheme.background,
@@ -196,7 +240,7 @@ fun CoconutApp(viewModel: CoconutViewModel) {
                 },
                 snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                 bottomBar = {
-                    if (!useNavigationRail) {
+                    if (!useNavigationRail && !isSubWorkspaceRoute) {
                         NavigationBar(
                             windowInsets = WindowInsets.navigationBars,
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -262,11 +306,104 @@ fun CoconutApp(viewModel: CoconutViewModel) {
                             composable<DashboardRoute> {
                                 DashboardScreen(
                                     uiState = uiState,
+                                    allowlistedAppCount = preferences.allowlistedApps.size,
+                                    hasWakeMac = WakeOnLanMagicPacket.normalizeMac(preferences.wakeProfile.macAddress) != null,
+                                    grantedFolder = preferences.grantedFolder,
                                     onNavigateToPairing = { navigateTopLevel(PairingRoute) },
+                                    onOpenPcControl = {
+                                        navController.navigate(PcControlRoute) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                    onOpenDeviceFiles = {
+                                        navController.navigate(FilesRoute) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                    onOpenCaptureStudio = {
+                                        navController.navigate(CaptureRoute) {
+                                            launchSingleTop = true
+                                        }
+                                    },
                                     onRefreshTelemetry = {
                                         viewModel.refreshTelemetry(logEvent = true)
                                         showMessage("Hardware telemetry refreshed.")
-                                    }
+                                    },
+                                    onSignDeviceSnapshot = {
+                                        viewModel.signDeviceTelemetrySnapshot()
+                                    },
+                                    onStartSession = { viewModel.startPersistentSession() },
+                                    onReconnectSession = { viewModel.reconnectPersistentSession() },
+                                    onDisconnectSession = { viewModel.disconnectPersistentSession() },
+                                    onShowMessage = ::showMessage
+                                )
+                            }
+                            composable<CaptureRoute> {
+                                CaptureStudioScreen(
+                                    uiState = uiState,
+                                    onSyncPermissions = { cam, mic ->
+                                        viewModel.syncCapturePermissions(cam, mic)
+                                    },
+                                    onSelectMode = { viewModel.selectCaptureMode(it) },
+                                    onSetIncludeVideoAudio = { viewModel.setIncludeVideoAudio(it) },
+                                    onRequestStartCameraSession = { viewModel.requestStartCameraSession() },
+                                    onCloseCameraSession = { viewModel.closeCameraSession() },
+                                    onToggleLens = { viewModel.toggleCameraLens() },
+                                    onToggleTorch = { viewModel.toggleStandaloneTorch() },
+                                    onCreateOutputFile = { viewModel.createCaptureOutputFile(it) },
+                                    onPhotoTriggered = { viewModel.onPhotoCaptureTriggered() },
+                                    onVideoStarted = { viewModel.onVideoRecordingStarted() },
+                                    onVideoTick = { viewModel.onVideoRecordingTick(it) },
+                                    onAudioStarted = { viewModel.onAudioRecordingStarted() },
+                                    onAudioTick = { sec, amp -> viewModel.onAudioRecordingTick(sec, amp) },
+                                    onCaptureFinalized = { file, kind, duration ->
+                                        viewModel.onCaptureFinalized(file, kind, duration)
+                                    },
+                                    onCaptureError = { viewModel.onCaptureError(it) },
+                                    onAppBackgrounded = { viewModel.onCaptureAppBackgrounded() },
+                                    onVerifyAssetIntegrity = { viewModel.verifyCapturedAssetIntegrity(it) },
+                                    onDeleteAsset = { viewModel.deleteCapturedAsset(it) },
+                                    onShowMessage = ::showMessage
+                                )
+                            }
+                            composable<FilesRoute> {
+                                DeviceFilesScreen(
+                                    uiState = uiState,
+                                    preferences = preferences,
+                                    onFolderTreeGranted = { viewModel.onFolderTreeGranted(it) },
+                                    onLoadFolderRoot = { viewModel.loadGrantedFolderRoot() },
+                                    onOpenSubfolder = { viewModel.openSubfolder(it) },
+                                    onNavigateUp = { viewModel.navigateFolderUp() },
+                                    onNavigateBreadcrumb = { viewModel.navigateToBreadcrumb(it) },
+                                    onRefreshFolder = { viewModel.refreshCurrentFolder() },
+                                    onRevokeFolder = { viewModel.revokeGrantedFolder() },
+                                    onStageTransferOffer = { viewModel.stageTransferOffer(it) },
+                                    onConfirmDeleteFile = { item, confirmed ->
+                                        viewModel.confirmAndDeleteFile(item, confirmed)
+                                    },
+                                    onShowMessage = ::showMessage
+                                )
+                            }
+                            composable<PcControlRoute> {
+                                PcControlScreen(
+                                    uiState = uiState,
+                                    preferences = preferences,
+                                    onSignPcControlAction = { viewModel.signPcControlAction(it) },
+                                    onAddAllowlistedApp = { appId, displayName, category ->
+                                        viewModel.addAllowlistedApp(appId, displayName, category)
+                                    },
+                                    onRemoveAllowlistedApp = { viewModel.removeAllowlistedApp(it) },
+                                    onSaveWakeProfile = { host, mac, ip, port ->
+                                        viewModel.saveWakeTargetProfile(host, mac, ip, port)
+                                    },
+                                    onToggleWakeChecklist = { viewModel.toggleWakeChecklistItem(it) },
+                                    onRefreshNetworkAudit = { viewModel.refreshDebuggingReadiness(logEvent = false) },
+                                    onSendMagicPacket = { viewModel.sendWakeOnLanMagicPacket() },
+                                    onNavigateToPairing = {
+                                        navController.popBackStack()
+                                        navigateTopLevel(PairingRoute)
+                                    },
+                                    onShowMessage = ::showMessage
                                 )
                             }
                             composable<ScreenControlRoute> {
@@ -278,12 +415,23 @@ fun CoconutApp(viewModel: CoconutViewModel) {
                                         viewModel.signScreenCommand(it)
                                         showMessage("Signed ${it.messageType} locally (Windows companion offline).")
                                     },
+                                    onSignFallbackEnvelope = { viewModel.signScreenFallbackEnvelope(it) },
+                                    onMediaProjectionConsentGranted = { resultCode, data ->
+                                        viewModel.startMediaProjectionFallback(resultCode, data)
+                                    },
+                                    onMediaProjectionConsentDenied = { reason ->
+                                        viewModel.onMediaProjectionConsentDenied(reason)
+                                    },
+                                    onStopMediaProjection = {
+                                        viewModel.stopMediaProjectionFallback("Stopped by owner in Screen tab")
+                                    },
                                     onNavigateToPairing = { navigateTopLevel(PairingRoute) },
                                     onInspectScrcpyFailover = { viewModel.inspectScrcpyFailoverStep() },
+                                    onInspectConsentGate = { viewModel.inspectConsentGatePreview() },
                                     onInspectConsentDenied = { viewModel.inspectDegradedRecoveryPreview() },
                                     onResetFailoverState = {
                                         viewModel.resetScreenFailoverState()
-                                        showMessage("Screen failover preview reset to Idle.")
+                                        showMessage("Screen failover state reset to Idle.")
                                     },
                                     onShowMessage = ::showMessage
                                 )
@@ -302,14 +450,22 @@ fun CoconutApp(viewModel: CoconutViewModel) {
                                 DiagnosticsScreen(
                                     uiState = uiState,
                                     events = diagnosticEvents,
+                                    completedDeviceQaIds = preferences.completedDeviceQaIds,
                                     onRunSelfCheck = {
                                         viewModel.runDiagnosticsSelfCheck()
                                         showMessage("Diagnostics self-check complete.")
                                     },
+                                    onRefreshBatteryAudit = {
+                                        viewModel.refreshBatteryOptimization(logEvent = false)
+                                    },
+                                    onToggleDeviceQaItem = { viewModel.toggleDeviceQaItem(it) },
+                                    onResetDeviceQaChecklist = { viewModel.resetDeviceQaChecklist() },
+                                    onOpenSettingsReleaseCenter = { navigateTopLevel(SettingsRoute) },
                                     onClearLogs = {
                                         viewModel.clearDiagnosticsLog()
                                         showMessage("Local diagnostic log cleared.")
-                                    }
+                                    },
+                                    onShowMessage = ::showMessage
                                 )
                             }
                             composable<SettingsRoute> {
@@ -320,7 +476,11 @@ fun CoconutApp(viewModel: CoconutViewModel) {
                                     onSelectRefreshInterval = { viewModel.setRefreshInterval(it) },
                                     onSaveReferenceTag = { viewModel.setCompanionReferenceTag(it) },
                                     onResetPreferences = { viewModel.resetPreferences() },
-                                    onShowMessage = ::showMessage
+                                    onShowMessage = ::showMessage,
+                                    onComputeApkSha256 = { viewModel.computeInstalledApkSha256() },
+                                    onVerifyLiveUrl = { viewModel.verifyClassHubDownloadUrl() },
+                                    onToggleReleaseGate = { viewModel.toggleReleaseGateConfirmation(it) },
+                                    onResetReleaseGates = { viewModel.resetReleaseGateConfirmations() }
                                 )
                             }
                         }

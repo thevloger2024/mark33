@@ -17,6 +17,7 @@ import java.security.Signature
 import java.security.spec.ECGenParameterSpec
 import java.time.Instant
 import java.util.Base64
+import java.util.Locale
 
 interface DeviceIdentityStore {
     suspend fun loadExistingIdentity(): DeviceIdentitySummary?
@@ -92,7 +93,7 @@ class KeystoreIdentityManager(
         ttlSeconds: Int
     ): PairingOffer = withContext(Dispatchers.Default) {
         val codeInt = secureRandom.nextInt(1_000_000)
-        val verificationCode = String.format("%06d", codeInt)
+        val verificationCode = String.format(Locale.US, "%06d", codeInt)
         val nonceBytes = ByteArray(16).also { secureRandom.nextBytes(it) }
         val nonce = Base64.getUrlEncoder().withoutPadding().encodeToString(nonceBytes)
 
