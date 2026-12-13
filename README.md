@@ -33,3 +33,6 @@ Personal-use Android + Windows control ecosystem.
 - Never bypass Android permissions, camera/microphone privacy indicators, Windows UAC or secure desktop.
 - Do not add arbitrary remote shell execution, hidden capture, secrets or private signing keys.
 - A zero-crash guarantee is impossible; use defensive engineering, process isolation, recovery and release-blocking tests.
+
+## Mandatory project safety
+Read PROJECT_SAFETY_RULES.md before any change. Every new idea/decision must be recorded in the correct plan before implementation, and every work batch must be appended to docs/AI_CHANGELOG.md.
