@@ -546,6 +546,18 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - MARK 1, 3, 4, 16, 31 and 32 policy branches also received root PROJECT_SAFETY_RULES.md plus contributor instructions and project plan/changelog references appropriate to each repo. These are review branches, not yet merged.
 - Verification: read-back of MARK 33 documents and GitHub metadata. No Android/Windows source, shared protocol v1, Firebase/Auth, signing files, APK, dependencies, CI settings or deployments changed. Gradle, unit/UI tests, Windows build/tests and physical-device tests: **NOT RUN**.
 - Remaining risks: review/merge policy PRs for all seven canonical MARK repos; Google AI Studio must execute MD0 audit first; Windows W0 hosted runner issue must be resolved before release-bound W1; protocol V2 remains proposal only.
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 PR #34 test-harness static correction
+
+- Request: continue MARK 33 work while preserving existing app identity and ownership boundaries.
+- Baseline: branch created from `main` at `2657157dfb49c25b11993e084ad4dc041cfce996`; main Actions run #65 and failed-jobs retry attempt 2 both failed before runner allocation. Latest retry jobs `151175899159` and `151175899421` each reported `runner_id=0`, empty `steps`, and `logs_url=null`; log retrieval returned 404. No source test command is evidenced.
+- Static finding: `ExitNotificationHandlerFailureAsync` contained an unnecessary opening `ProcessExited` lambda with a second subscription nested inside it; the counter was declared in the wrong scope. The runner also printed both stale `22/22` and current `23/23` summaries.
+- Files changed: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (scoped plan added before source edit), `windows/tests/Mark33.Windows.Tests/Program.cs` (single subscriber + counter in correct scope; removed obsolete 22/22 output), and this append-only changelog.
+- Source read-back: confirmed 23 registered regression scenarios, one correctly placed throwing `ProcessExited` subscriber in the new scenario, and only the 23/23 summary remains. This is static inspection only.
+- Tests/builds: .NET build and all 23 fake-core/WPF scenarios **NOT RUN**; Rust formatting/tests/Clippy/Release **NOT RUN**; PowerShell gate and ASUS laptop smoke tests **NOT RUN**. The current execution environment has no `cargo`, `rustc`, `dotnet`, or `pwsh` executable.
+- Branch/source commit: `agent/chatgpt/w0-pr34-test-fix`; source correction commit `912fb265d701f31041bafee9250afdf467b7efb2` (plan commit `bea0bb3efd9fd97b7b2b8f2af748111d43ad66bd`).
+- Scope: Windows test harness and its plan/changelog only. No Android/Coconut files or APK, shared protocol, runtime behavior, authentication/login, Firebase, signing material, dependencies, workflow YAML/settings, Class Hub files or deployments changed. No installer or release artifact produced.
+- Remaining risks: source correction still requires Windows/.NET execution; W0 remains verification-pending until every required check and ASUS target-device gate has evidence. W1 device discovery remains gated on W0 verification.
 ## 2026-12-13 — ChatGPT (GPT-6) — Windows W0 documentation reconciliation after PR #34
 
 - Read-back found multiple duplicate top-level W0 status lines and duplicate W0-D/W0-E/W0-F/W0-G rows introduced by overlapping documentation updates. Replaced the active status header and active W0 status snapshot with one current, deduplicated table; preserved dated historical checkpoint entries.
