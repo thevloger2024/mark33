@@ -596,3 +596,14 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Tests/builds: .NET/Rust builds, all 23 scenarios, PowerShell verification and ASUS device checks remain **NOT RUN**. Static source read-back only.
 - Scope: no additional application source changes; Android/Coconut and APK, shared protocol, Windows runtime, auth/login, Firebase, signing material, dependencies, workflow YAML/settings, Class Hub or deployment untouched. No installer or production release.
 - Remaining gate: obtain a successful hosted or owner-local Windows x64 run with actual steps/logs; verify Rust fmt/tests/Clippy/Release, .NET build and all 23 fake-core/WPF scenarios; then run ASUS smoke tests before W1.
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 runner-allocation evidence refresh through run #72
+
+- Baseline: `main` commit `60c3b5b334110d689910707a363a4ada31556cee`; merged W0 test correction PR #40 remains in main.
+- New CI evidence: PR run #70 (`49144761093`) jobs `151177709311` and `151177709625`, and PR run #72 (`49144882763`) jobs `151178103755` and `151178104106`, both failed before any recorded step/log. The job APIs return `steps: null` and `logs_url: null`; no build or test command is evidenced.
+- Existing comparison: main run #71 and PR runs #68/#69 showed the same failure pattern. A query of the 100 most recent Actions runs found no successful run in that returned set. The committed workflow is active and declares standard hosted runners `ubuntu-latest` and `windows-2022`.
+- Root cause: pre-runner dispatch is established by runner ID 0, empty steps and absent logs, but billing, payment, budget, account policy or a transient GitHub-side dispatch issue are all still possible. The annotation itself could not be read through the available GitHub connector; its count is present on the check-run metadata. Do not change paid budgets or Actions settings without explicit owner approval.
+- Docs updated: `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/PROJECT_PLAN.md`, `README.md`, and this append-only `docs/AI_CHANGELOG.md`.
+- Build/test results: Rust, .NET, all 23 W0 regression scenarios, PowerShell verification and ASUS device checks remain **NOT RUN**. Static source audit is unchanged.
+- Scope: docs-only refresh. No Windows or Android source/APK, shared protocol, login/auth, Firebase, signing material, dependencies, GitHub Actions workflow/settings, Class Hub or deployment changed.
+- Next gate: owner shares the run-summary annotation text or screenshot; then identify billing vs account-policy vs platform failure. If billing-related, inspect without changing spending controls. If unclear, contact GitHub Support with run/job IDs.
