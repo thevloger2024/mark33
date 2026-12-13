@@ -28,7 +28,7 @@ The first successful Cargo dependency resolution creates `windows/core/Cargo.loc
 - Standard output and standard error are continuously drained; stderr is consumed in bounded byte chunks and is not logged verbatim.
 - Shutdown attempts the explicit core command, closes stdin, waits to a deadline and then terminates the helper process tree if necessary.
 
-The automated test runner uses itself as a deterministic fake child process. It contains 17 scenarios covering framing, UTF-8, inbound/outbound size limits, concurrent start and request correlation, child exit, malformed helper output, stderr pressure, timeout recovery, cancelled stop and forced shutdown. It does not require a real phone or ADB. The scenarios are implemented but remain NOT RUN until the Windows verification script succeeds on Windows x64.
+The automated test runner uses itself as a deterministic fake child process. It contains 18 scenarios covering framing, UTF-8, inbound/outbound size limits, concurrent start and request correlation, child exit, malformed helper output, stderr pressure, timeout recovery, cancelled stop and forced shutdown. It does not require a real phone or ADB. The scenarios are implemented but remain NOT RUN until the Windows verification script succeeds on Windows x64. The `.github/workflows/windows-w0.yml` workflow runs this same gate on a Windows x64 GitHub-hosted runner for Windows-source pull requests and pushes to `main`.
 
 Unhandled desktop/task exceptions are recorded locally under `%LOCALAPPDATA%\\MARK33\\Logs`. Fault records intentionally contain only a timestamp, internal source label and exception type; exception messages, stack traces, device data and request payloads are not written.
 
