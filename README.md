@@ -15,12 +15,9 @@ Personal-use Android + Windows control ecosystem.
 - Read `AGENTS.md` and `docs/AI_OWNERSHIP.md` before changing files.
 
 ## Current status — 2026-12-13
-- **Android:** Google AI Studio's changelog reports a debug build and 12 local JVM unit tests passing in its workspace. Android lint, instrumentation/UI tests and physical POCO Android 15 checks remain NOT RUN. No stable signed release APK is available.
-- **Windows:** W0/W0.1 plus the deadline-aware outbound IPC write fix are merged to `main` (PR #9 and PR #12). The Windows source contains the WPF dashboard/tray shell, Rust core, bounded JSONL IPC and 20 regression scenarios, including blocked-write cancellation/helper termination and a WPF tray lifecycle smoke test. The 20 scenarios are present in source but have NOT RUN successfully.
-- **Latest CI evidence:** main run #30 (`49125366153`) failed in both Ubuntu and Windows jobs. A retry (attempt 2) also failed; latest jobs `151117305877` and `151117306197` expose no step records, and log downloads returned 404. No Cargo, .NET, PowerShell or WPF test result is available from these attempts. The underlying runner/dispatch cause remains unconfirmed.
-- **Earlier source feedback:** an earlier assigned Windows run reached Rust formatting and failed; formatting corrections were merged, but no successful complete rerun has confirmed the full gate.
-- **Release:** no verified Windows EXE/installer or signed Coconut APK has been released. Source presence must not be reported as a passing build or device test.
-
+- **Android / Coconut:** Android-to-Android phone/tablet control is now in the approved roadmap, alongside Android-to-Windows. The architecture and Google AI Studio handoff are documented; neither new end-to-end connection mode is claimed implemented yet. The committed Gradle config is `com.aistudio.coconut.m33kvt`, `versionName = 0.8.0-rc1`, `versionCode = 2`, `minSdk = 26`, `targetSdk = 36`. The repository contains the 23 MB experimental debug APK at `app/coconut.apk` (SHA-256: `610f582980df299b8383892b37cf203229978d40c6156394fe909c5ae13d59a0`; signer subject: `CN=Android Debug`). The owner-reported latest local check is Gradle debug build **PASS**, Android Lint **0 errors**, **46/46 JVM tests PASS**, and `apksigner verify` **PASS**; this documentation refresh did not rerun those commands. Instrumentation/UI tests and physical POCO M6 5G / Android 15 QA remain **NOT RUN**. The current Gradle file also assigns `debugConfig` to the release build type, so this is not a production-signed APK.
+- **Windows / MARK 33 Companion:** PRs #24, #25 and #28 are merged. The Windows fake-core/WPF regression harness currently contains **23 scenarios**, including unexpected process-exit notification, subscriber exception containment and safe diagnostics-summary redaction/bounds. Latest main push run #57 and PR #30 run #61 (`49141383288`) failed in both jobs with `steps: null` and `logs_url: null`; no build/test command is evidenced. W0 remains verification-pending. Owner-reported `cargo fmt --all -- --check` previously **PASS**ed, while `cargo test --all-targets` previously stopped before tests because MSVC `link.exe` was unavailable. Clippy, Rust Release, .NET Release build, all 23 scenarios and ASUS UI smoke tests remain **NOT RUN**.
+- **Release / distribution:** No production-signed Coconut APK, verified Windows installer/EXE, or Class Hub Coconut download has been released. The debug APK is for owner testing only. Public distribution stays blocked by stable signing, clean CI and physical-device QA gates.
 ## Start here
 1. Read [AGENTS.md](AGENTS.md) and [docs/AI_OWNERSHIP.md](docs/AI_OWNERSHIP.md).
 2. Read [docs/MASTER_BLUEPRINT.md](docs/MASTER_BLUEPRINT.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/SHARED_PROTOCOL.md](docs/SHARED_PROTOCOL.md).
@@ -36,3 +33,12 @@ Personal-use Android + Windows control ecosystem.
 - Never bypass Android permissions, camera/microphone privacy indicators, Windows UAC or secure desktop.
 - Do not add arbitrary remote shell execution, hidden capture, secrets or private signing keys.
 - A zero-crash guarantee is impossible; use defensive engineering, process isolation, recovery and release-blocking tests.
+
+## Mandatory project safety
+Read PROJECT_SAFETY_RULES.md before any change. Every new idea/decision must be recorded in the correct plan before implementation, and every work batch must be appended to docs/AI_CHANGELOG.md.
+## Multi-device roadmap
+- Android Controller → Windows Target via MARK 33 Companion.
+- Android Controller → Android phone/tablet Target via Coconut Target/Host mode.
+- Both workflows share semantic tool IDs but use platform adapters and per-target capability/permission checks.
+- Current status: design and AI Studio handoff prompt documented; Android-to-Android transport and Windows device transport are NOT IMPLEMENTED / NOT VERIFIED.
+- See `docs/MULTI_DEVICE_ARCHITECTURE_PLAN.md`, `docs/NINE_PHASE_IMPLEMENTATION_AUDIT.md` and `docs/GOOGLE_AI_STUDIO_MULTI_DEVICE_UPGRADE_PROMPT.md`.

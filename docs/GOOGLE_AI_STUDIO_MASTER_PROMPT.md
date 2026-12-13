@@ -154,3 +154,7 @@ Report:
 - Confirm no Windows/shared/governance ownership violation.
 
 Start by inspecting the repository. Do not claim work is complete until the checks actually pass.
+
+## Multi-device extension handoff
+
+For the owner-approved Android-to-Android and shared Android-to-Windows upgrade, read and follow docs/MULTI_DEVICE_ARCHITECTURE_PLAN.md, docs/NINE_PHASE_IMPLEMENTATION_AUDIT.md and docs/GOOGLE_AI_STUDIO_MULTI_DEVICE_UPGRADE_PROMPT.md. The detailed task prompt governs the next Android implementation batch; this file remains the permanent general Android ownership/safety prompt.

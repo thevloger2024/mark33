@@ -48,3 +48,18 @@ MARK 33
 ~~~
 
 Dependencies: P0 precedes all phases; P1 precedes remote control; P2 precedes P7; P3 precedes hands-free reconnect; P4/P5/P6 can proceed in separately tested increments once pairing exists; P8 gates P9. Public distribution is blocked until P8 passes.
+
+
+Multi-device expansion track (MD0–MD8; staged after source audit)
+
+MD0 Read-only nine-phase implementation audit
+MD1 Shared capability IDs, device roles and target selection
+MD2 Android Target/Host lifecycle and visible permission readiness
+MD3 Android-to-Android LAN discovery, QR pairing and authenticated session
+MD4 Optional Wi-Fi Direct / Wi-Fi Aware / BLE discovery adapters
+MD5 Android screen streaming and explicit Accessibility/HID input adapters
+MD6 Shared tools through Android/Windows target adapters
+MD7 Complete Windows host pairing, transport, ADB/scrcpy and WPF workflows
+MD8 Cross-device soak, device QA, security/licensing, packaging and release gates
+
+Dependencies: MD0 before source work; MD1 before either target workflow; MD2 before Android-to-Android host; MD3 before Android-to-Android tools; MD7 depends on Windows W0 verification and coordinated protocol work; MD8 gates all releases.

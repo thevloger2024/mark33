@@ -30,6 +30,7 @@ internal static class Program
         await Run("process-exit notification subscriber exceptions are contained", ExitNotificationHandlerFailureAsync, failures);
         await Run("stdout EOF with living child is terminated", StdoutEofProcessAsync, failures);
         await Run("WPF launch/minimize/restore/tray/exit lifecycle", WpfLifecycleSmokeAsync, failures);
+        await Run("safe diagnostics summary redacts paths and bounds fields", SafeDiagnosticsReportAsync, failures);
         await Run("malformed child JSON fails startup promptly", MalformedProcessAsync, failures);
         await Run("invalid child UTF-8 fails startup promptly", InvalidUtf8ProcessAsync, failures);
         await Run("oversized child frame fails startup promptly", OversizedProcessAsync, failures);
@@ -40,6 +41,7 @@ internal static class Program
 
         Console.WriteLine();
         Console.WriteLine($"MARK 33 W0.1/W0 tests: {22 - failures.Count}/22 passed.");
+        Console.WriteLine($"MARK 33 W0.1/W0 tests: {23 - failures.Count}/23 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
@@ -237,6 +239,11 @@ internal static class Program
 
         client.ProcessExited += message =>
         {
+        var notificationCount = 0;
+
+        client.ProcessExited += message =>
+        {
+            Interlocked.Increment(ref notificationCount);
             notificationObserved.TrySetResult(message);
             throw new InvalidOperationException("Simulated notification subscriber failure.");
         };
@@ -258,6 +265,9 @@ internal static class Program
             $"The process-exit notification did not include the child exit code: {message}");
 
         await Task.Delay(TimeSpan.FromMilliseconds(100));
+        Assert(
+            Volatile.Read(ref notificationCount) == 1,
+            "The process-exit subscriber should be invoked exactly once.");
         Assert(!client.IsRunning, "The helper remained running after the notification subscriber failed.");
         await client.StopAsync(TimeSpan.FromSeconds(1));
     }
@@ -274,6 +284,39 @@ internal static class Program
         Assert(timer.Elapsed < TimeSpan.FromSeconds(5), "Stdout EOF recovery was not bounded.");
     }
 
+
+    private static Task SafeDiagnosticsReportAsync()
+    {
+        var snapshot = new DiagnosticSnapshot(
+            "Core engine ready",
+            "0.1.0\nInjected: yes",
+            "disconnected",
+            "not_paired",
+            "not_configured",
+            "0",
+            "not_configured",
+            [
+                "core.health",
+                "C:\\Users\\Owner\\private"
+            ]);
+
+        var report = DiagnosticReportFormatter.Format(
+            snapshot,
+            new DateTimeOffset(2026, 12, 13, 16, 0, 0, TimeSpan.Zero));
+
+        Assert(report.Contains("Core status: Core engine ready", StringComparison.Ordinal),
+            "The report omitted the core status.");
+        Assert(report.Contains("core.health", StringComparison.Ordinal),
+            "The report omitted a safe capability name.");
+        Assert(report.Contains("[redacted]", StringComparison.Ordinal),
+            "A path-like value was not redacted.");
+        Assert(!report.Contains("Owner", StringComparison.Ordinal),
+            "A user-specific path segment leaked into the report.");
+        Assert(!report.Contains("Injected:", StringComparison.Ordinal),
+            "A control character created an extra report field.");
+        Assert(report.Length < 2048, "The report exceeded its output size bound.");
+        return Task.CompletedTask;
+    }
 
     private static async Task WpfLifecycleSmokeAsync()
     {

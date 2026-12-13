@@ -53,3 +53,16 @@ Do not create a release APK/installer or call a phase complete when:
 
 ## Reporting language
 Use exact statements: "Build passed on [environment]", "Unit tests passed: N", "Windows build not run", "Device test not run", "Known issue: ...". Never state "100% crash-proof", "all bugs fixed" or "fully compatible" without evidence.
+
+## Android-to-Android and dual-target quality gates
+
+- Two physical Android devices: record model, Android API, OEM/firmware build and capability snapshot for each. Verify Controller, Target/Host and combined roles.
+- LAN discovery and session authentication: unknown target, duplicate name, fingerprint mismatch, expired offer, replayed sequence, unknown command and revoked trust must fail closed.
+- Wi-Fi Direct and Wi-Fi Aware are optional adapters: test permission denial, unsupported hardware, pairing prompt, network transition and fallback to LAN. Do not mark them universally supported.
+- Accessibility: service disabled/enabled/revoked states, gesture capability, target visible disclosure, secure text-field exclusion and stop/revoke cleanup.
+- MediaProjection: fresh consent on every new session, denial, stale token rejection, target lock, system stop, Android 15 foreground service restrictions, bounded frame queue and memory cleanup.
+- Camera/mic: separate permissions, target-side visible start/stop, foreground service compliance, permission revoke, background/lock/network loss and resource release.
+- Files: SAF grant/revoke, large file, interrupted/resumed transfer, SHA-256 integrity, duplicate name, low storage, explicit delete/overwrite confirmation and path traversal rejection.
+- Wake/lock: locked versus unlocked state, doze/battery saver, force-stop, reboot and OEM background restrictions. Confirm secure PIN/pattern/biometric is never bypassed.
+- Capability negotiation: different camera/flash/HID/Accessibility/radio support between devices; show Ready/Permission Required/Consent Required/Locked/Unsupported/Degraded accurately.
+- End-to-end matrix: POCO M6 5G → ASUS Windows host; POCO → Android tablet; Android tablet → POCO when tablet-controller mode is enabled. No phase completion from emulator-only tests.
