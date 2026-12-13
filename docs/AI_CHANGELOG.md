@@ -199,3 +199,17 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Results: source, regression coverage, docs and Windows CI workflow have been updated. No build or test is claimed to have passed; W0.1 remains **source implemented; Windows verification pending**.
 - Risks, known limitations and follow-up: review the follow-up diff, then use the Windows Actions run as the first compile/test evidence. Address every actual compiler/test error before marking W0.1 verified. The ASUS tray/exit smoke test remains a target-device gate.
 - Ownership check: PASS by path — app implementation changes only under `windows/**`; CI under `.github/workflows/**`; plan/changelog under `docs/**`. Android workspace, `shared/**`, Firebase, signing files and tracked root Gradle cache remain untouched.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — Windows CI SDK-selection correction
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner ordered W0 to continue immediately and fix issues step by step.
+- Task and reason: Respond to the first GitHub-hosted Windows verification result and correct .NET SDK selection without changing the root Google AI Studio workspace.
+- First CI result: Run 49117221032 / PR #9 successfully installed Rust 1.100.0 and .NET SDK 10.0.405, but the hosted runner had .NET SDK 11.0.100 as its default. The verification script correctly stopped because dotnet --version returned 11.0.100. No Rust or C# compile/test result was produced in that attempt.
+- Files created/modified: windows/global.json (new, scoped .NET 10 SDK resolution with latestFeature roll-forward); windows/scripts/verify.ps1 (runs Rust release build before WPF build, then resolves .NET SDK from the Windows subtree); windows/README.md (documents SDK selection); docs/WINDOWS_IMPLEMENTATION_PLAN.md (appends section 7.9); docs/AI_CHANGELOG.md (this entry appended).
+- Dependencies / Firebase / permissions changed: none. No application dependency, Android setting, shared contract, Firebase resource, login/auth file or secret changed.
+- Commands and tests run: Inspected GitHub Actions job 151090144113 decoded logs and confirmed the failure at windows/scripts/verify.ps1 line 32 because .NET 11.0.100 was selected despite .NET 10.0.405 being installed. The scoped SDK-resolution correction is committed; retry workflow has not yet completed.
+- Results: first workflow attempt FAIL (SDK selection only); source compile/tests NOT RUN in that attempt. Remediation added; follow-up workflow result PENDING.
+- Risks, known limitations and follow-up: confirm dotnet --version resolves to 10.x when running under windows/, then allow Rust and .NET compilation and 18 fake-core scenarios to execute. Do not mark W0.1 verified until all gates pass.
+- Ownership check: PASS — changes limited to windows/** and docs, not root Android workspace or shared/**.
