@@ -322,7 +322,7 @@ internal static class Program
 
         // Fill even a generously sized anonymous pipe. All calls use the same short
         // deadline; at least one must be cancelled while its frame is being written.
-        var requests = Enumerable.Range(0, 16)
+        var requests = Enumerable.Range(0, 64)
             .Select(async index =>
             {
                 try
