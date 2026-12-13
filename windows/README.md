@@ -35,7 +35,7 @@ Unhandled desktop/task exceptions are recorded locally under `%LOCALAPPDATA%\\MA
 
 ## Current capability status
 
-The foundation dashboard is intentionally disconnected. It starts the Rust core when its executable exists, checks core health, and provides a refreshable local diagnostics snapshot (connection, pairing, screen-engine configuration and active child-process count). This snapshot reports only what the Rust core currently knows; it does not discover a phone or read phone telemetry. Phone pairing, ADB, scrcpy, network commands and device access are not implemented in this phase.
+The foundation dashboard is intentionally disconnected. It starts the Rust core when its executable exists, checks core health, and provides a refreshable local diagnostics/capability snapshot (connection, pairing, screen-engine configuration, active child-process count, core-supported commands and device-control configuration). The snapshot reports only what the Rust core currently knows; it does not discover a phone or read phone telemetry. Phone pairing, ADB, scrcpy, network commands and device access are not implemented in this phase.
 
 ## Ownership
 

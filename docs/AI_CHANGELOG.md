@@ -392,3 +392,14 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Dependencies/services: none added. No Android/Coconut source, `shared/**`, Firebase, login/auth, signing material, secrets or GitHub settings changed. The W0 scope is preserved; no ADB, scrcpy, pairing, LAN listener or remote-control code was added.
 - Remaining risks: XAML/C# compilation and diagnostics-command UI behavior must be verified on Windows x64. W0 remains **verification pending**; W1 ADB/scrcpy and release-bound device control remain blocked by the documented prerequisite gates. No EXE/installer is built or released.
 - Ownership review: intended changes are limited to ChatGPT-owned `windows/**` plus the documentation maintainer's `docs/**`; Android workspace and shared protocol remain untouched.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 capability visibility for the three-hour MVP sprint
+
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- Owner request: focus on the Windows companion for a same-evening three-hour sprint; do not ask for more build-tool installation right now.
+- Implementation: expanded the Diagnostics card to query the existing `diagnostics` and `capabilities` commands in parallel with bounded 3-second request deadlines. The dashboard displays core-reported connection/pairing/screen-engine/child-process state, device-control configuration, and up to 12 reported core capability names. The WPF lifecycle smoke-test path asserts the disconnected/not-paired/not-configured state and `core.diagnostics` capability.
+- Files changed: `windows/src/Mark33.Windows.App/MainWindow.xaml`, `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`, `windows/README.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/PROJECT_PLAN.md`, and this append-only `docs/AI_CHANGELOG.md` entry.
+- Scope: W0 only. No ADB, scrcpy, phone discovery, pairing, network listener, remote control, Android/Coconut, shared protocol, Firebase, login/auth, signing material or dependencies changed.
+- Verification: source/static review only. C# / XAML compilation and WPF tests are **NOT RUN**. Latest owner-provided laptop output has `cargo fmt --all -- --check` **PASS**, but `cargo test --all-targets` stopped before Rust tests because `link.exe` was missing. Clippy, Rust Release, .NET build and 20 regression scenarios remain **NOT RUN**. Hosted Actions jobs have no runner step records.
+- Result: source proposal only; do not claim the sprint MVP is build-verified or packaged. The full three-hour target cannot include all blueprint features or bypass release gates.

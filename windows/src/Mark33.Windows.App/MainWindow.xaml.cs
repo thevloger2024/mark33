@@ -119,6 +119,12 @@ public partial class MainWindow : Window
                 throw new InvalidOperationException("The WPF smoke test could not verify the local core diagnostics snapshot.");
             }
 
+            if (!DeviceControlStatusText.Text.Contains("not_configured", StringComparison.OrdinalIgnoreCase)
+                || !DiagnosticsCapabilitiesText.Text.Contains("core.diagnostics", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("The WPF smoke test could not verify the core capability report.");
+            }
+
             WindowState = WindowState.Minimized;
             await Task.Delay(250);
             if (IsVisible || _trayIcon?.Visible != true)
@@ -168,16 +174,26 @@ public partial class MainWindow : Window
 
         try
         {
-            var response = await _core.SendCommandAsync(
+            var diagnosticsTask = _core.SendCommandAsync(
                 "diagnostics",
                 new { },
                 TimeSpan.FromSeconds(3));
+            var capabilitiesTask = _core.SendCommandAsync(
+                "capabilities",
+                new { },
+                TimeSpan.FromSeconds(3));
+
+            await Task.WhenAll(diagnosticsTask, capabilitiesTask);
+            var response = await diagnosticsTask;
+            var capabilitiesResponse = await capabilitiesTask;
 
             if (!response.Ok || response.Data is not JsonElement data)
             {
                 DiagnosticsStatusText.Text =
                     response.Error?.Message ?? "The core did not return a diagnostics snapshot.";
                 DiagnosticsDetailsText.Text = "No current diagnostics snapshot is available.";
+                DeviceControlStatusText.Text = "Device control: status unavailable";
+                DiagnosticsCapabilitiesText.Text = "Core commands: unavailable";
                 return;
             }
 
@@ -196,6 +212,37 @@ public partial class MainWindow : Window
                 $"Pairing: {pairing}",
                 $"Screen engine: {screenEngine}",
                 $"Active child processes: {activeChildren}");
+
+            if (capabilitiesResponse.Ok && capabilitiesResponse.Data is JsonElement capabilityData)
+            {
+                var deviceControl = ReadString(capabilityData, "deviceControl");
+                DeviceControlStatusText.Text = $"Device control: {deviceControl}";
+
+                var supportedCommands = new List<string>();
+                if (capabilityData.TryGetProperty("capabilities", out var capabilityArray)
+                    && capabilityArray.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in capabilityArray.EnumerateArray())
+                    {
+                        if (item.ValueKind == JsonValueKind.String
+                            && item.GetString() is { Length: > 0 and <= 64 } capability
+                            && supportedCommands.Count < 12)
+                        {
+                            supportedCommands.Add(capability);
+                        }
+                    }
+                }
+
+                DiagnosticsCapabilitiesText.Text = supportedCommands.Count > 0
+                    ? $"Core commands: {string.Join(", ", supportedCommands)}"
+                    : "Core commands: none reported";
+            }
+            else
+            {
+                DeviceControlStatusText.Text = "Device control: capability status unavailable";
+                DiagnosticsCapabilitiesText.Text = "Core commands: capability query failed";
+            }
+
             DiagnosticsStatusText.Text = $"Updated {DateTime.Now:HH:mm:ss} · local core only";
         }
         catch (Exception exception)
