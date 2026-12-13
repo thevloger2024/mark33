@@ -1,15 +1,15 @@
 # MARK 33 — Project Plan
 
-Status: **Coconut Android foundation exists; release hardening remains open. Windows W0/W0.1 source is merged to main, but full verification is blocked before runner allocation. No Windows EXE/installer is verified or released.**
+Status: **Coconut Android foundation exists; release hardening remains open. Windows W0/W0.1 plus the deadline-aware IPC write fix are merged to main, but the full verification gate remains unpassed. No Windows EXE/installer is verified or released.**
 
 ## Current verified baseline — 2026-12-13
 - A native Kotlin + Jetpack Compose Android module exists at repository root under `app/**`.
 - Google AI Studio's entry in `docs/AI_CHANGELOG.md` reports a debug APK build and 12 local JVM unit tests passing in its workspace.
 - Android Lint, instrumentation/UI tests and physical POCO M6 5G / Android 15 device checks are still NOT RUN.
 - No stable owner-controlled Android release-signing setup or signed public APK is available.
-- Windows W0/W0.1 source implementation is merged to `main` through PR #9. It includes bounded Rust/C# IPC, WPF tray lifecycle code and 19 regression scenarios. A separate Windows-owned branch now proposes a bounded-write cancellation fix and a 20th regression scenario; this addition is not yet merged or tested.
+- Windows W0/W0.1 source is merged through PR #9; the deadline-aware outbound IPC write correction and blocked-writer regression case were merged through PR #12 (merge commit `6649774643bac893147d50bcdda83a85cc72d7cb`). The main branch now contains 20 regression scenarios. All Windows build/test scenarios remain NOT RUN until a complete verification run passes.
 - PR #10 merged the CI documentation path-filter correction. It changed workflow trigger paths and Windows plan status text; it did not add Windows application source.
-- Latest audited Actions runs: PR-branch run #24 (`49122215806`) and main run #25 (`49122237482`). Both Ubuntu and Windows jobs failed before runner allocation with `runner_id=0`, an empty runner name and zero steps. Re-running the failed jobs from run #25 produced the same result. No test/build command executed in these attempts.
+- Latest audited Actions run: main run #30 (`49125366153`) failed in both Ubuntu and Windows jobs. Retrying the failed jobs produced attempt 2, which also failed; latest jobs `151117305877` and `151117306197` have no step records, and log downloads returned 404. No Cargo, .NET, PowerShell or WPF test command is evidenced in these attempts. The precise hosted-runner/dispatch cause remains unconfirmed; do not attribute it to billing or source compilation without evidence.
 - An earlier assigned Windows run reached `cargo fmt --all -- --check` and failed on formatting. The formatting corrections are merged, but no successful rerun has confirmed the full gate.
 - `windows/core/Cargo.lock` is not yet present. The first successful Cargo dependency resolution must generate and commit it before locked verification/release.
 - This execution environment has no `cargo`, `rustc`, `dotnet` or `pwsh`; local builds cannot be substituted here. The pinned verification script needs a working Windows x64 host or a GitHub-hosted runner.
@@ -21,8 +21,8 @@ Status: **Coconut Android foundation exists; release hardening remains open. Win
 - Inspect ASUS laptop BIOS/UEFI, network adapters and supported wake states.
 - Establish separate Android/Windows build pipelines and protocol compatibility tests.
 - Windows stack: WPF/.NET 10 LTS UI/tray shell + Rust 1.100.0 sidecar for typed logic and process supervision; bounded JSON Lines over redirected child-process stdio for local IPC.
-- Current Windows W0 source: WPF dashboard/tray shell with global exception hooks and bounded diagnostics; Rust health/capabilities/diagnostics/shutdown core; C# bounded UTF-8 JSONL supervisor with request correlation and bounded shutdown; a fake-core regression runner with 20 scenarios including a WPF tray lifecycle launch test; PowerShell verification and Windows/Linux CI workflows.
-- Exit: Windows shell and Rust core compile independently; Rust unit tests/Clippy pass; WPF lifecycle smoke test passes; no Android/shared ownership violation. Current result: source and workflow are present, but CI runner allocation has failed before the latest jobs could execute; no successful build/test or Windows installer yet.
+- Current Windows W0 source on `main`: WPF dashboard/tray shell with global exception hooks and bounded diagnostics; Rust health/capabilities/diagnostics/shutdown core; C# bounded UTF-8 JSONL supervisor with request correlation, bounded shutdown and deadline-aware outbound writes; a fake-core regression runner with 20 scenarios including blocked-write termination and WPF tray lifecycle coverage; PowerShell verification and Windows/Linux CI workflows.
+- Exit: Windows shell and Rust core compile independently; Rust unit tests/Clippy pass; WPF lifecycle smoke test passes; no Android/shared ownership violation. Current result: source and workflow are present, but main run #30 and its retry ended without usable step records/logs; no successful complete build/test or Windows installer is verified.
 
 ## Phase 1 — Secure identity and setup
 - Android Keystore + Windows DPAPI/CNG protected key storage.
