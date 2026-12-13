@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status:** Windows W0 dashboard diagnostics/capabilities and local core retry are merged through PRs #19–#21; main commit `a0dc9bb6991ff9cad7334179fd9a116cfbdee22f`. The 20-scenario suite source now includes WPF restart and tray lifecycle coverage. Full W0 gates remain unverified: latest main Actions run #43 failed with null steps/log URLs, and owner-reported Cargo tests stop before execution because MSVC `link.exe` is missing. Clippy, Rust Release, .NET Release build and ASUS target-laptop testing remain NOT RUN. `windows/core/Cargo.lock` is absent. No EXE/installer is verified or released.
+**Status:** Windows W0 diagnostics/capabilities, local core retry and unexpected process-exit dashboard recovery are merged through PRs #19–#21 and #23 (PR #23 merge commit `a976761e6471195b66f12bcc6f3d8a97435a666d`). The main regression suite has 20 scenarios; the current draft branch proposes the 21st scenario for unexpected helper-exit notification and pending-request failure. Full W0 gates remain unverified: hosted Actions jobs have failed without runner steps/logs, and owner-reported Cargo tests stop before execution because MSVC `link.exe` is missing. Clippy, Rust Release, .NET Release build and ASUS target-laptop testing remain NOT RUN. `windows/core/Cargo.lock` is absent. No EXE/installer is verified or released.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -289,7 +289,7 @@ The first Windows x64 GitHub Actions attempt successfully installed Rust 1.100.0
 Correction applied:
 - Added windows/global.json with minimum SDK 10.0.100 and rollForward: latestFeature, keeping the selection scoped to the Windows subtree rather than changing root Android/Google AI Studio workspace behavior.
 - Updated windows/scripts/verify.ps1 to run the Rust release build first (so the Rust core is available for WPF content-copy), then enter windows/** before selecting the .NET SDK and running restore/build/tests.
-- The next CI attempt must prove that SDK 10 is selected and continue through Rust fmt/tests/Clippy/Release, .NET Release build and all 20 combined fake-core/WPF scenarios.
+- The next CI attempt must prove that SDK 10 is selected and continue through Rust fmt/tests/Clippy/Release, .NET Release build and all 21 combined fake-core/WPF scenarios.
 
 **CI status:** first attempt failed at SDK selection; remediation committed to the implementation branch; rerun pending.
 
@@ -303,10 +303,10 @@ This status separates code presence from runtime verification. A source file or 
 | W0-A — toolchain and reproducibility | Rust 1.100.0 pin, Windows-scoped .NET 10 `global.json`, fail-fast PowerShell verification and Windows/Linux CI jobs are present. | `windows/core/Cargo.lock` is absent. First Cargo dependency resolution and all locked checks remain NOT RUN. |
 | W0-B — Rust IPC framing | 64 KiB bounded JSONL reader, UTF-8 handling, LF/CRLF/EOF handling and request validation are implemented. | Rust formatting, tests, Clippy and Release build have not passed in an available run after the formatting correction. |
 | W0-C — Rust core behavior | Allowlisted health/capabilities/diagnostics/shutdown, EOF exit and stderr error reporting are implemented. | Rust unit tests and actual helper startup/health/shutdown smoke checks remain NOT RUN. |
-| W0-D — WPF process supervisor | Bounded request/response frames, request correlation, cancellation, child-exit handling, stderr drain, process-tree shutdown and deadline-aware outbound writes are implemented on `main`. | .NET Release build and all 20 fake-core/WPF regression scenarios remain NOT RUN. |
+| W0-D — WPF process supervisor | Bounded request/response frames, request correlation, cancellation, child-exit handling, stderr drain, process-tree shutdown and deadline-aware outbound writes are implemented on `main`; main has 20 regression scenarios, with scenario 21 proposed on draft PR #24. | .NET Release build and the 21-scenario PR #24 suite remain NOT RUN. |
 | W0-E — desktop lifecycle and tray | Global exception hooks, startup/shutdown handling, minimize/close-to-tray and deterministic tray/menu disposal are implemented. | Automated WPF launch/minimize/restore/tray/exit smoke test and ASUS target-laptop smoke test remain NOT RUN. |
 | W0-F — diagnostics and truthful UI | Bounded redacted local fault log is implemented; dashboard reports Phone Not Paired / Not Configured without a trusted session. | Verify WPF build and inspect real UI behavior on the ASUS laptop. |
-| W0-G — automated verification | Single fail-fast PowerShell gate, 20-scenario regression runner and GitHub Actions workflow are present. | Main run #30 and retry attempt 2 both failed; latest Ubuntu/Windows jobs have no step records and log downloads returned 404. No successful full verification is recorded. |
+| W0-G — automated verification | Single fail-fast PowerShell gate and GitHub Actions workflow are present; draft PR #24 carries the 21-scenario suite while `main` still has 20. | PR #24 run #49 and its failed-jobs rerun both ended without recorded steps or job logs; no successful full verification is recorded. |
 | W0-H — audit trail | Windows README, implementation plan and append-only AI changelog are maintained. | Continue recording actual CI/test outcomes and residual risks. |
 
 **Overall W0 state:** all current W0 source changes, including deadline-aware outbound IPC writes, are merged to `main`; **verification remains pending** because the latest hosted workflow attempts did not produce usable step records/logs and this execution environment has no local build toolchains. The exact hosted-runner/dispatch cause is unconfirmed. No installer, EXE release or phone-control functionality is claimed by W0.
@@ -318,7 +318,7 @@ The first verification attempt after .NET SDK selection was corrected reached th
 Correction applied:
 - Re-formatted only the two Windows-owned Rust core files touched by W0.1, matching the pinned Rust 1.100.0 formatter output.
 - No behavior, protocol fields or dispatch semantics were changed in this formatting-only correction.
-- The updated Windows verification run must now continue through Rust tests, Clippy, Release build, .NET restore/build and all 20 fake-core/WPF scenarios.
+- The updated Windows verification run must now continue through Rust tests, Clippy, Release build, .NET restore/build and all 21 fake-core/WPF scenarios.
 
 **CI status:** formatting failure identified and corrected in PR #9; next Windows x64 run pending. W0.1 remains **verification pending** until the complete gate passes.
 
@@ -341,7 +341,7 @@ Earlier assigned Windows run `49117826510` did execute setup and reached `cargo 
 Next gates:
 1. Resolve hosted-runner availability or provide an accessible Windows x64 runner.
 2. Require the Ubuntu job to pass Rust tests/Clippy and Windows-targeted .NET compile.
-3. Require the Windows job to pass the full 20-scenario regression runner, including the WPF tray smoke test.
+3. Require the Windows job to pass the full 21-scenario regression runner, including the WPF tray smoke test.
 4. Run the same verification on the owner's ASUS Windows x64 machine and record the exact PASS/FAIL results.
 5. Only then continue the W1 ADB adapter and later pairing/screen-control phases as release-bound features; do not describe W0 as complete merely because source files exist.
 
@@ -486,3 +486,11 @@ Source/static review only for this proposal. Windows XAML/C# Release build, Rust
 - The WPF smoke flow stops the local helper while the app remains open, verifies the exit notification and retry UI, then starts the helper again and verifies health/diagnostics before tray lifecycle tests.
 - This remains W0 local process recovery only. It adds no ADB, scrcpy, pairing, network listener, device control or shared protocol change.
 - Verification remains **NOT RUN** until a Windows x64 runner/laptop executes the complete quality gate. Latest main Actions run #43 had no step/log records; local Cargo tests stopped before test execution because `link.exe` was unavailable.
+
+
+## W0 follow-up — unexpected exit event regression coverage — 2026-12-13
+
+- Added scenario 21 to `windows/tests/Mark33.Windows.Tests/Program.cs`: a fake helper passes startup health, then exits with code 17 after receiving a later command.
+- The test subscribes to `CoreEngineClient.ProcessExited`, verifies exactly one event carrying the child exit code, verifies the pending IPC request fails promptly, and verifies the stopped process is no longer reported as running.
+- README and active W0 suite-count statements are updated to 21 scenarios. Historic changelog entries retain their original counts because those counts were accurate when recorded.
+- Verification for this increment is **NOT RUN**. Windows x64 .NET build and fake-core suite still require an executable Windows runner; previous hosted jobs had null steps/logs, while owner-local Cargo tests stopped before tests because `link.exe` was unavailable.

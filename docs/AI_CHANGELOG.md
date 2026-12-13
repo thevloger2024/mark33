@@ -421,3 +421,41 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Labeling & release boundary: `app/coconut.apk` is an **experimental debug-signed APK** for owner download and POCO M6 5G QA testing only. It is **NOT** a production release artifact and must NOT be published to Class Hub (`/downloads/coconut.apk`) until rebuilt with an external owner-controlled release keystore and all Phase 8/9 gates pass.
 - Ownership check: PASS — only `app/coconut.apk` (under `app/**`) and this append-only `docs/AI_CHANGELOG.md` entry changed. `windows/**`, `shared/**`, Firebase, signing configs, and governance docs untouched.
 
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 unexpected process-exit event regression test
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Baseline: current main includes PR #23 process-exit recovery (merge commit `a976761e6471195b66f12bcc6f3d8a97435a666d`) and the separately owned Google AI Studio experimental APK update `a27e1aaecf10f5af2376b7918f2cd95bbf8f188a`. Work is based on the latest main and limited to a new `agent/chatgpt/w0-core-exit-event-test` branch.
+- Implementation: added a fake-core mode that exits with code 17 after it has successfully answered the startup health request. Added a regression test that requires exactly one `CoreEngineClient.ProcessExited` event, a prompt IOException for the pending command, and `IsRunning == false` after the child exits. The Windows regression suite source count is now 21.
+- Files changed: `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/README.md`, `docs/PROJECT_PLAN.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, and this append-only changelog entry.
+- Checks performed: inspected the ownership/architecture/shared-protocol/quality-gate documents, current test harness, CoreEngineClient process-exit callback, and latest main history; prepared and read back the source/doc patch. No local build or test command was available in this environment.
+- Verification status: new test **NOT RUN**; .NET Release build and 21 fake-core/WPF scenarios **NOT RUN**. Owner-reported prior `cargo fmt --all -- --check` PASS remains recorded; `cargo test --all-targets` previously stopped before tests because MSVC `link.exe` was missing. Clippy, Rust Release, .NET restore/build and ASUS smoke remain NOT RUN. PR #23 hosted jobs failed before runner steps with null step/log records; no source test result can be inferred from them.
+- Scope and safety: Windows test harness/documentation only. No Android/Coconut source or `app/coconut.apk`, `shared/**`, Firebase, login/auth, signing material, dependencies, GitHub settings, ADB, scrcpy, pairing, network listener or device-control implementation changed.
+- Next gate: run all 21 scenarios and the full Windows x64 quality gate on a runner that actually allocates and records job steps. Do not claim build/test pass or issue a Windows installer until that evidence exists.
+
+
+## 2026-12-13 — PR #24 hosted Windows verification dispatch retry checkpoint
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- Trigger: PR #24 (`test(windows): verify unexpected Rust core exit notification`) opened for the 21st W0 regression scenario.
+- Initial pull-request workflow run #47: `49135995375`. Both jobs failed with null step records and null log URLs.
+- Rerun: GitHub accepted a failed-jobs rerun and briefly reported both jobs queued; the rerun attempt then failed again. Latest job IDs `151149970294` (Rust tests + Windows-targeted .NET compile) and `151149970630` (Windows x64 full gate) both ended with `steps: null` and `logs_url: null`.
+- Result: no Rust, .NET, fake-core, WPF or PowerShell command is evidenced as having executed. Hosted runner/dispatch cause remains **UNCONFIRMED**; do not attribute this to billing, repository settings or source compilation without logs.
+- Verification state: new exit-event test and the full 21-scenario suite remain **NOT RUN**. PR #24 remains Draft; no merge or release verification is implied.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — PR #24 source audit and W0 status correction
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- Audit: reviewed the complete PR #24 patch and current `CoreEngineClient` process-exit callback. The new fake-core mode returns exit code 17 after the startup health response; the test registers one event handler, awaits the in-flight request's IOException, checks the exit message and stopped state, then performs bounded cleanup. Source-level review only; this is not a compile or runtime test.
+- Documentation correction: `main` still has 20 regression scenarios because PR #24 is unmerged. Corrected `docs/PROJECT_PLAN.md` and the active W0 verification table in this plan to distinguish the 20-scenario main branch from the 21-scenario PR #24 branch.
+- CI evidence: latest PR #24 run #48 (`49136114059`) ended in failure. Both jobs (`151150137892`, `151150138093`) have no recorded steps and no job log URLs. Direct job-log retrieval returned Azure `BlobNotFound` (404). No Rust, .NET, PowerShell or WPF command is evidenced as having run; the runner/dispatch cause remains **UNCONFIRMED**.
+- Verification remains **NOT RUN**: Cargo tests/Clippy/Release, .NET Release build, the 21-scenario suite and ASUS smoke test. The owner requested no further toolchain installation, so no install command was run.
+- Scope: docs corrections and Windows test/source review only. Android/Coconut workspace, `app/coconut.apk`, `shared/**`, auth/Firebase, signing material, dependencies, release settings, device discovery/control and ADB/scrcpy remain untouched.
+
+
+## 2026-12-13 — ChatGPT (GPT-6) — PR #24 Actions run #49 rerun checkpoint
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- Run #49 (`49136936263`) on PR #24 first failed with both jobs showing `steps: null` and `logs_url: null`: Windows x64 job `151152752803` and Rust/.NET compile job `151152752925`.
+- A failed-jobs rerun was accepted by GitHub. The rerun jobs `151152867797` and `151152868026` were reported queued, then both ended failed with null steps and null log URLs. No source compile or test command is evidenced in either attempt.
+- Result: the 21-scenario PR branch remains **NOT RUN**. The hosted-runner/dispatch cause remains **UNCONFIRMED**; there is no evidence of a source-code build failure.
+- No source files changed in this checkpoint. PR #24 remains Draft; Android/Coconut and all excluded ownership areas remain untouched.

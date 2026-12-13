@@ -1,13 +1,13 @@
 # MARK 33 — Project Plan
 
-Status: **Coconut Android foundation exists; release hardening remains open. Windows W0 dashboard diagnostics/capabilities, local core retry and process-exit recovery source are merged to main through PRs #19–#21. W0 verification remains unpassed; no Windows EXE/installer is verified or released.**
+Status: **Coconut Android foundation exists; release hardening remains open. Windows W0 diagnostics/capabilities, local core retry and unexpected process-exit dashboard recovery are merged through PRs #19–#21 and #23. The 21st exit-event regression test is proposed separately; W0 verification remains unpassed. No Windows EXE/installer is verified or released.**
 
 ## Current verified baseline — 2026-12-13
 - A native Kotlin + Jetpack Compose Android module exists at repository root under `app/**`.
 - Google AI Studio's entry in `docs/AI_CHANGELOG.md` reports a debug APK build and 12 local JVM unit tests passing in its workspace.
 - Android Lint, instrumentation/UI tests and physical POCO M6 5G / Android 15 device checks are still NOT RUN.
 - No stable owner-controlled Android release-signing setup or signed public APK is available.
-- Windows W0/W0.1 source is merged through PR #9; the deadline-aware outbound IPC write correction and blocked-writer regression case were merged through PR #12 (merge commit `6649774643bac893147d50bcdda83a85cc72d7cb`). The main branch contains 20 regression scenarios. On the owner's ASUS Windows environment, `cargo fmt --all -- --check` has now **PASS**ed. The subsequent `cargo test --all-targets` attempt exited 101 because the MSVC linker `link.exe` is unavailable; Rust dependency compilation stopped before unit tests executed. Clippy, Rust Release build, .NET restore/build, the 20 fake-core/WPF scenarios and ASUS UI smoke tests remain **NOT RUN**. The owner asked to defer any further build-tool installation while safe W0 dashboard work continues.
+- Windows W0/W0.1 source is merged through PR #9; the deadline-aware outbound IPC write correction and blocked-writer regression case were merged through PR #12 (merge commit `6649774643bac893147d50bcdda83a85cc72d7cb`). `main` currently contains 20 regression scenarios; draft PR #24 adds the 21st unexpected-exit notification scenario on its separate branch. On the owner's ASUS Windows environment, `cargo fmt --all -- --check` has **PASS**ed. The subsequent `cargo test --all-targets` attempt exited 101 because the MSVC linker `link.exe` is unavailable; Rust dependency compilation stopped before unit tests executed. Clippy, Rust Release build, .NET restore/build, the main-branch 20-scenario suite, the PR #24 21-scenario suite and ASUS UI smoke tests remain **NOT RUN**. The owner asked to defer any further build-tool installation while safe W0 dashboard work continues.
 - PR #10 merged the CI documentation path-filter correction. It changed workflow trigger paths and Windows plan status text; it did not add Windows application source.
 - Latest audited Actions run: main run #30 (`49125366153`) failed in both Ubuntu and Windows jobs. Retrying the failed jobs produced attempt 2, which also failed; latest jobs `151117305877` and `151117306197` have no step records, and log downloads returned 404. No Cargo, .NET, PowerShell or WPF test command is evidenced in these attempts. The precise hosted-runner/dispatch cause remains unconfirmed; do not attribute it to billing or source compilation without evidence.
 - An earlier assigned Windows run reached `cargo fmt --all -- --check` and failed on formatting. The formatting corrections are merged, but no successful rerun has confirmed the full gate.
@@ -21,7 +21,7 @@ Status: **Coconut Android foundation exists; release hardening remains open. Win
 - Inspect ASUS laptop BIOS/UEFI, network adapters and supported wake states.
 - Establish separate Android/Windows build pipelines and protocol compatibility tests.
 - Windows stack: WPF/.NET 10 LTS UI/tray shell + Rust 1.100.0 sidecar for typed logic and process supervision; bounded JSON Lines over redirected child-process stdio for local IPC.
-- Current Windows W0 source on `main`: WPF dashboard/tray shell with global exception hooks and bounded diagnostics; Rust health/capabilities/diagnostics/shutdown core; C# bounded UTF-8 JSONL supervisor with request correlation, bounded shutdown and deadline-aware outbound writes; a fake-core regression runner with 20 scenarios including blocked-write termination and WPF tray lifecycle coverage; PowerShell verification and Windows/Linux CI workflows.
+- Current Windows W0 source on `main`: WPF dashboard/tray shell with global exception hooks and bounded diagnostics; Rust health/capabilities/diagnostics/shutdown core; C# bounded UTF-8 JSONL supervisor with request correlation, bounded shutdown and deadline-aware outbound writes; a fake-core regression runner with 20 scenarios, including blocked-write termination and WPF tray lifecycle coverage. Draft PR #24 adds scenario 21 for unexpected process-exit notification; PowerShell verification and Windows/Linux CI workflows are present.
 - Exit: Windows shell and Rust core compile independently; Rust unit tests/Clippy pass; WPF lifecycle smoke test passes; no Android/shared ownership violation. Current result: source and workflow are present, but main run #30 and its retry ended without usable step records/logs; no successful complete build/test or Windows installer is verified.
 
 ## Phase 1 — Secure identity and setup
@@ -100,8 +100,16 @@ The owner requested a same-evening three-hour sprint. The achievable scope withi
 
 
 ## Latest Windows W0 checkpoint — 2026-12-13
-- Main commit `a0dc9bb6991ff9cad7334179fd9a116cfbdee22f` merged PR #21, which added the recoverable local core startup action and restart smoke coverage on top of the diagnostics/capabilities dashboard.
+- PR #23 merged on 2026-12-13; merge commit `a976761e6471195b66f12bcc6f3d8a97435a666d` added unexpected Rust helper process-exit recovery to the dashboard. The latest `main` also contains the Google AI Studio experimental debug APK bundle (`app/coconut.apk`); Windows work must not edit or reformat it.
 - A follow-up W0 source increment now observes unexpected Rust helper process exit. The dashboard will show **Core engine stopped**, clear stale core/diagnostics fields and expose **Retry core startup**; the WPF smoke flow exercises stop notification and retry recovery.
 - Latest main Actions run #43 (`49133133897`) failed. Both jobs (`151140682788`, `151140683020`) report `steps: null` and `logs_url: null`; no compiler or test command is evidenced. The runner/dispatch cause remains UNCONFIRMED.
 - Owner-reported local state remains: Rust formatting PASS; `cargo test --all-targets` stops before Rust tests because `link.exe` is missing. Clippy, Rust Release, .NET Release build, the 20 WPF/fake-core scenarios and ASUS target-laptop smoke test remain NOT RUN.
 - W0 stays verification pending. No installer or release is allowed until every mandatory quality gate passes.
+
+
+## Latest Windows W0 regression increment — 2026-12-13
+- Added a 21st fake-core/.NET regression scenario: the helper answers its initial health check, exits with code 17 after a later command, and the C# supervisor must raise exactly one `ProcessExited` notification while failing the pending request with an I/O error.
+- The scenario also checks that the client no longer reports the exited process as running and that cleanup remains safe after the exit.
+- Test source and Windows documentation are proposed on `agent/chatgpt/w0-core-exit-event-test`; not yet merged.
+- Verification is **NOT RUN** for this increment. Owner-reported Cargo tests still stop before test execution because MSVC `link.exe` is missing. Previous PR #23 Actions jobs had no runner step/log records, so they provide no compile/test result.
+- The latest Android workspace commit contains the experimental APK bundle; it is outside ChatGPT ownership and is intentionally untouched.
