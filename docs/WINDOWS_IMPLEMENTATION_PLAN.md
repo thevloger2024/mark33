@@ -66,7 +66,7 @@ The W0 dashboard must show Disconnected / Not Configured unless a real paired ph
 
 ## 6. W0 — Full execution plan (Windows foundation hardening)
 
-**Execution branch:** `agent/chatgpt/w0-full-plan`  
+**Execution branch:** `agent/chatgpt/w0-1-ipc-implementation`  
 **Scope:** Windows-only foundation. This phase does not discover or control an Android device and does not change the Android workspace, shared protocol, Firebase, or network listener configuration.
 
 ### W0 objective
@@ -118,7 +118,7 @@ W0 may be marked **verified** only after all of the following are PASS on Window
 
 ## 7. W0.1 — Bounded IPC and core-process supervision
 
-**Status:** Plan approved for implementation sequencing; source changes not yet made.  
+**Status:** Source implementation present on `agent/chatgpt/w0-1-ipc-implementation`; Windows execution verification pending.  
 **Execution branch:** `agent/chatgpt/w0-full-plan`  
 **Parent:** W0, specifically the first vertical slice of W0-D and W0-G.  
 **Purpose:** Make the WPF ↔ Rust process boundary safe under malformed, oversized, delayed, cancelled and abruptly terminated child-process behavior before adding device capabilities.
@@ -136,7 +136,7 @@ W0.1 is deliberately narrower than all of W0. It does not add device discovery, 
 | `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs` | Harden request writing, response dispatch, cancellation, child-exit and stop/dispose lifecycle | ChatGPT-owned |
 | `windows/src/Mark33.Windows.App/Services/BoundedJsonLineReader.cs` | Add a fixed-buffer, byte-limited JSONL reader; preserve buffered bytes between lines | New, ChatGPT-owned |
 | `windows/tests/Mark33.Windows.Tests/**` | Add focused unit/integration tests for framing and process supervision | New, ChatGPT-owned |
-| `windows/tests/Mark33.FakeCore/**` | Add a deterministic fake child process for failure-path tests | New, ChatGPT-owned |
+| `windows/tests/Mark33.Windows.Tests/Program.cs` | Self-host the deterministic fake child process and its regression scenarios | ChatGPT-owned |
 | `windows/Mark33.Windows.sln` | Register test/helper projects if required by the selected test layout | ChatGPT-owned |
 | `windows/scripts/verify.ps1` | Include test restore/run and keep fail-fast exit behavior | ChatGPT-owned |
 | `windows/README.md` | Document the W0.1 verification command and known limitations | ChatGPT-owned |
@@ -180,7 +180,7 @@ The fake helper must support controlled modes without a real phone or ADB:
 - malformed JSON and invalid UTF-8;
 - response line just below the limit and one byte above the limit;
 - LF, CRLF, EOF without a newline, split reads and split multibyte UTF-8;
-- child exit before a response;
+- child exit before a response and stdout EOF while the process is still alive;
 - stderr output larger than a typical pipe buffer;
 - graceful shutdown and a helper that ignores shutdown so the timeout/kill path is exercised.
 
@@ -229,7 +229,7 @@ W0.1 is accepted only when all applicable checks below pass:
 - Malformed JSON is currently ignored, leaving matching requests to fail later by timeout rather than reporting a protocol fault.
 - C# outgoing JSON is not currently checked against the Rust 64 KiB request limit before writing.
 - The process client does not yet expose an explicit child-exit event path that immediately fails outstanding requests.
-- The current solution contains only the WPF app project; a dedicated .NET test harness is not yet present in the inspected solution.
+- Before implementation, the solution contained only the WPF app project; the implementation branch now adds the console regression harness.
 - This planning pass did not run Rust, .NET, PowerShell or target-device tests. All such results remain **NOT RUN**.
 
 
@@ -241,12 +241,15 @@ Implemented in the current source batch:
 - Added `BoundedJsonLineReader`: fixed 4 KiB stream-read buffer; strict UTF-8 decoding; 64 KiB line-content cap; LF/CRLF handling; EOF final-line support; buffered-byte preservation.
 - Added `BoundedJsonBufferWriter`: fixed serialization capacity with a small bounded serializer scratch allowance; rejects any final request exceeding 64 KiB before the request is written to the child pipe.
 - Hardened `CoreEngineClient`: serialized writes; unique request correlation; malformed/invalid/oversized response failure; child-exit notifications; bounded raw stderr draining; cancellation-safe shutdown cleanup; bounded process-tree termination; serialized start/stop lifecycle; faulty stdout helper termination.
-- Added a no-third-party-package Windows x64 regression runner with 17 scenarios. It launches its own apphost as a fake core helper and covers framing, UTF-8, 64 KiB request/response limits, concurrent startup/request correlation, child exit, malformed output, stderr pressure, timeout recovery, cancelled stop and forced shutdown.
+- Added a no-third-party-package Windows x64 regression runner with 18 scenarios. It launches its own apphost as a fake core helper and covers framing, UTF-8, 64 KiB request/response limits, concurrent startup/request correlation, child exit, malformed output, stderr pressure, timeout recovery, cancelled stop and forced shutdown.
 - Updated the solution and `windows/scripts/verify.ps1` to restore/build the complete .NET solution and execute the regression runner after Rust fmt/test/Clippy/Release checks. The script checks Rust 1.100.0 and .NET 10, and uses `--locked` after the first Cargo lockfile is generated.
 - Added app-wide dispatcher/domain/task exception reporting and bounded local fault records that contain only timestamp, source and exception type. Hardened tray/menu disposal and the asynchronous startup/shutdown event paths.
 - Corrected Rust JSONL framing to allow a maximum-size request with CRLF while still rejecting a payload above the 64 KiB contract.
+- Added a one-second orderly process-exit grace period after stdout EOF, then fail/terminate a helper that closes stdout but remains alive. Added a corresponding fake-core scenario.
+- Added `.github/workflows/windows-w0.yml` to execute the same verification gate on a Windows x64 GitHub-hosted runner with Rust 1.100.0 and .NET 10.
 
 Files changed in this implementation batch:
+- `.github/workflows/windows-w0.yml`
 - `windows/src/Mark33.Windows.App/Services/BoundedJsonLineReader.cs`
 - `windows/src/Mark33.Windows.App/Services/BoundedJsonBufferWriter.cs`
 - `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`
@@ -265,7 +268,7 @@ Files changed in this implementation batch:
 Verification status:
 - Source and ownership review: in progress; no ownership violation is intended.
 - Rust formatting/tests/Clippy/release build: **NOT RUN** in this execution environment.
-- .NET restore/Release build and 17 fake-core scenarios: **NOT RUN** in this execution environment.
+- .NET restore/Release build and 18 fake-core scenarios: **NOT RUN** in this execution environment.
 - PowerShell script execution and ASUS laptop smoke test: **NOT RUN**.
 - POCO pairing/device tests: not in W0.1 scope and **NOT RUN**.
 - Dependency/package changes: none; the .NET regression runner uses no added NuGet packages.
