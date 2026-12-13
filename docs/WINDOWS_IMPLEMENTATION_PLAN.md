@@ -523,3 +523,10 @@ Give the owner a simple way to copy a bounded, shareable Windows-core support su
 - Latest main Actions run #51 (`49137428480`) ended with both jobs failing before any runner steps were recorded (`runner_id=0`, empty runner name, no steps). This provides no source-compilation or test result; the runner/dispatch cause remains unconfirmed.
 - No dependency, shared protocol, Android/Coconut source, ADB/scrcpy, pairing, LAN listener, Firebase, auth, signing material or release configuration changed.
 - W0 remains **source implemented; verification pending**. Do not begin release-bound W1 device discovery or claim an EXE/installer until the required Windows x64 gates pass.
+
+
+### PR #25 initial hosted verification dispatch — 2026-12-13
+
+- PR #25 workflow run #52 (`49138129289`) ended in failure before either job ran a step. The Ubuntu source-check job (`151156544591`) and Windows x64 job (`151156544871`) both reported `runner_id=0`, an empty runner name and no step records.
+- No compiler, formatter, unit test, Clippy, WPF smoke test or packaging command is evidenced as having executed. The hosted runner/dispatch cause remains **UNCONFIRMED**; this is not evidence of a source-code build failure.
+- PR #25 remains Draft. The 22-scenario suite and all W0 Windows x64 quality gates remain **NOT RUN**.
