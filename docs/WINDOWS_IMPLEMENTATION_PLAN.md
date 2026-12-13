@@ -430,3 +430,12 @@ Next gates:
 - The script checks both Rust/Cargo and .NET prerequisites before invoking cargo fmt; therefore no Rust formatting, Rust tests, Clippy, Rust Release build, .NET restore/build, or 20-scenario W0 fake-core/WPF tests ran in this attempt.
 - Next action: install the Microsoft .NET 10 SDK (not just the runtime). The project contains windows/global.json with SDK 10.0.100 and rollForward latestFeature; install a current .NET 10 SDK, reopen PowerShell so PATH refreshes, and confirm .NET 10 is selected from the windows directory before rerunning the verification script.
 - Result: Rust 1.100.0 command verification PASS; .NET 10 prerequisite MISSING; project verification and all build/tests NOT RUN.
+### 7.18 Owner laptop verification — .NET SDK installed but CLI not found in current shell
+
+- On 2026-12-13, the owner installed Microsoft .NET SDK package `Microsoft.DotNet.SDK.10` through WinGet. WinGet reported version `10.0.405`, successful hash verification, and `Successfully installed`.
+- In the same already-open Windows PowerShell process, `dotnet --list-sdks`, `dotnet --version` and the MARK 33 verification script could not discover the `dotnet` command.
+- The verification script therefore stopped at its .NET SDK prerequisite guard (line 27). No Rust formatting, Rust unit tests, Clippy, Rust Release build, .NET restore/build, or 20-scenario fake-core/WPF test ran in this attempt.
+- This is consistent with the current process having an old PATH snapshot from before the WinGet installation, but the actual executable location must still be checked. Microsoft documents the normal x64 Windows install location as `%ProgramFiles%\dotnet` and lists `dotnet.exe` and SDK folders there.
+- Next action: inspect `C:\Program Files\dotnet\dotnet.exe`; invoke that executable directly with `--list-sdks`; verify it lists SDK `10.0.405`; prepend its directory to the current PowerShell process PATH; from the repository `windows` directory, confirm `dotnet --version` resolves to .NET 10 under `windows/global.json`; then rerun the root `windows/scripts/verify.ps1`.
+- Avoid reinstalling the SDK or changing `windows/global.json` unless the expected executable or SDK is genuinely absent. Do not change system-wide PATH manually if a new PowerShell process already inherits the installer-updated PATH.
+- Result: WinGet SDK install report PASS; current PowerShell dotnet command discovery FAIL; actual SDK executable and .NET 10 CLI version NOT YET VERIFIED; application build/tests NOT RUN.

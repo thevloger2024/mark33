@@ -366,3 +366,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Application tests/builds: NOT RUN. .NET restore/build, the 20 fake-core/WPF scenarios and ASUS tray lifecycle smoke test remain NOT RUN.
 - Next gate: install Microsoft .NET SDK 10.0.x; reopen PowerShell; confirm dotnet --list-sdks; from windows/, confirm dotnet --version selects 10.x under windows/global.json; then rerun the complete verification script.
 - Ownership and safety: documentation-only; no Windows/Android application source, shared protocol, Firebase, authentication/login, signing material, dependencies or GitHub settings changed.
+## 2026-12-13 — ChatGPT (GPT-6) — .NET 10.0.405 installed; current PowerShell cannot resolve dotnet
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner provided output from `winget install --id Microsoft.DotNet.SDK.10 --exact --source winget`, SDK listing/version attempts, and the MARK 33 verification script.
+- Installation output: WinGet found Microsoft .NET SDK 10.0 version `10.0.405`, verified the installer hash, and reported `Successfully installed`.
+- Follow-up output: in the same PowerShell session, `dotnet --list-sdks` and `dotnet --version` returned command-not-found. The verification script stopped at line 27 with `.NET 10 SDK is required`.
+- Diagnosis: the current PowerShell process does not have a discoverable `dotnet` command. The SDK installation itself was reported successful by WinGet, but the actual executable path and SDK installation are not yet independently verified. An old process PATH snapshot is plausible; do not state it as confirmed.
+- Next step: check the standard x64 path `%ProgramFiles%\dotnet\dotnet.exe` using `Test-Path`, invoke it directly with `--list-sdks`, then add that folder to the current session PATH only if the executable exists. From `windows/`, check `dotnet --version` to prove that `windows/global.json` selected SDK 10.0.x. Rerun the full PowerShell verification script after both Rust and .NET commands are discoverable.
+- Repository files changed in this documentation batch: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` and this append-only `docs/AI_CHANGELOG.md` entry.
+- Tests/builds: NOT RUN. Rust format/tests/Clippy/Release, .NET restore/build, 20 fake-core/WPF scenarios and ASUS tray smoke test remain NOT RUN.
+- Remaining risk: the actual .NET executable/SDK path is not yet confirmed. Do not reinstall or mutate global PATH unnecessarily; first probe the standard install directory and use a fresh PowerShell process if needed.
+- Ownership and safety: documentation-only; no Windows/Android application source, shared protocol, Firebase, authentication/login, signing material, dependencies or GitHub settings changed.
