@@ -114,3 +114,120 @@ W0 may be marked **verified** only after all of the following are PASS on Window
 - Existing WPF tray behavior is present. Global exception reporting and a dedicated automated .NET test project are not yet evidenced by the inspected tree.
 - The repository currently contains a tracked root `.gradle/` cache directory. It is outside ChatGPT ownership and will not be edited or cleaned by this W0 task.
 - The current environment used for this plan has not run Rust/.NET/PowerShell builds; those results remain NOT RUN until executed on the Windows laptop.
+
+
+## 7. W0.1 — Bounded IPC and core-process supervision
+
+**Status:** Plan approved for implementation sequencing; source changes not yet made.  
+**Execution branch:** `agent/chatgpt/w0-full-plan`  
+**Parent:** W0, specifically the first vertical slice of W0-D and W0-G.  
+**Purpose:** Make the WPF ↔ Rust process boundary safe under malformed, oversized, delayed, cancelled and abruptly terminated child-process behavior before adding device capabilities.
+
+### 7.1 Outcome
+
+The Windows host must exchange bounded JSON Lines with the Rust sidecar without unbounded line allocation, silent protocol failures, permanently pending requests or orphaned helper processes. A Rust-core failure must leave the WPF UI alive and display an accurate degraded state.
+
+W0.1 is deliberately narrower than all of W0. It does not add device discovery, pairing, network transport or Android features.
+
+### 7.2 Files in scope
+
+| File / path | Planned action | Ownership |
+|---|---|---|
+| `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs` | Harden request writing, response dispatch, cancellation, child-exit and stop/dispose lifecycle | ChatGPT-owned |
+| `windows/src/Mark33.Windows.App/Services/BoundedJsonLineReader.cs` | Add a fixed-buffer, byte-limited JSONL reader; preserve buffered bytes between lines | New, ChatGPT-owned |
+| `windows/tests/Mark33.Windows.Tests/**` | Add focused unit/integration tests for framing and process supervision | New, ChatGPT-owned |
+| `windows/tests/Mark33.FakeCore/**` | Add a deterministic fake child process for failure-path tests | New, ChatGPT-owned |
+| `windows/Mark33.Windows.sln` | Register test/helper projects if required by the selected test layout | ChatGPT-owned |
+| `windows/scripts/verify.ps1` | Include test restore/run and keep fail-fast exit behavior | ChatGPT-owned |
+| `windows/README.md` | Document the W0.1 verification command and known limitations | ChatGPT-owned |
+| `docs/WINDOWS_IMPLEMENTATION_PLAN.md` | Maintain this plan and update status after implementation | Documentation maintainer |
+| `docs/AI_CHANGELOG.md` | Append the factual work record after each completed batch | Documentation maintainer |
+
+No Android-owned root file, `shared/**`, Firebase file/resource, installer, signing material or tracked root `.gradle/**` path is in scope.
+
+### 7.3 Implementation sequence
+
+**W0.1-A — Establish the IPC limits**
+- Use the same 64 KiB maximum line size as the Rust request contract; enforce it in UTF-8 bytes, not UTF-16 character count.
+- Serialize outgoing requests to UTF-8 bytes and reject oversized requests before writing to the child pipe.
+- Keep one request per line and one response per line. Preserve the existing JSON field names and command allowlist; do not alter the shared phone↔Windows protocol.
+
+**W0.1-B — Replace unbounded response-line reads**
+- Stop using `StreamReader.ReadLineAsync()` as the framing boundary.
+- Add a fixed-size buffered reader over the child stdout stream. It must retain bytes read beyond the current newline for the next call, without growing its internal buffer beyond the documented maximum plus delimiter handling.
+- Detect an oversized line at the point the byte limit is crossed, before creating a string or JSON object from it.
+- Support LF and CRLF, a final unterminated line at EOF, split reads, and valid multibyte UTF-8 characters that cross stream-read boundaries.
+- Decode UTF-8 strictly. Invalid UTF-8, malformed JSON and oversized responses are protocol failures, not responses to ignore.
+
+**W0.1-C — Make request completion deterministic**
+- Register a pending request before writing; preserve unique request IDs and the existing serialized-write lock.
+- Complete only the pending request whose response ID matches. A late response for an already-cancelled request must not complete a different request.
+- On malformed JSON, invalid UTF-8, oversized output or unexpected stdout closure, fail all currently pending requests promptly with a typed protocol/transport exception. Do not leave them waiting for their individual timeout.
+- On normal child exit, fail pending requests immediately and expose the real exit/transport state to the host.
+- On caller cancellation or timeout, remove only that request from the pending map and release all temporary resources.
+
+**W0.1-D — Close process lifecycle races**
+- Serialize Start/Stop/Dispose lifecycle transitions so two callers cannot create or dispose competing child-process instances.
+- Handle start failure and health-check failure with deterministic cleanup.
+- Keep shutdown bounded: send the explicit `shutdown` request, close stdin, wait to the configured deadline, then use the existing controlled process-tree termination fallback if the process does not exit.
+- Ensure cancellation during shutdown cannot silently skip cleanup. Disposal must be idempotent.
+- Keep stdout and stderr continuously drained so neither redirected pipe can deadlock the child. Do not add automatic restart loops in W0.1.
+
+**W0.1-E — Add a deterministic fake-core test harness**
+The fake helper must support controlled modes without a real phone or ADB:
+- normal request/response and request-ID correlation;
+- delayed response and no-response timeout;
+- malformed JSON and invalid UTF-8;
+- response line just below the limit and one byte above the limit;
+- LF, CRLF, EOF without a newline, split reads and split multibyte UTF-8;
+- child exit before a response;
+- stderr output larger than a typical pipe buffer;
+- graceful shutdown and a helper that ignores shutdown so the timeout/kill path is exercised.
+
+Tests must assert prompt failure, correct exception/state mapping, no cross-request completion, no pipe deadlock and no surviving helper process after shutdown. Avoid timing-only assertions where a deterministic synchronization signal can be used.
+
+**W0.1-F — Verification and review**
+- Add tests to the single Windows verification workflow.
+- Run Rust formatting, Rust tests, Clippy with warnings denied and Rust Release build to ensure the existing sidecar contract remains intact.
+- Run .NET restore, Release build and the new test suite.
+- Run the fake-core smoke scenarios on Windows x64; verify helper exit and process cleanup.
+- Inspect the final diff for ownership violations, unbounded reads, unbounded buffers, swallowed protocol errors, secrets and unrelated generated files.
+- Record exact tool versions, commands and PASS/FAIL/NOT RUN outcomes in the changelog. Do not claim Windows verification when only source inspection was possible.
+
+### 7.4 Acceptance criteria
+
+W0.1 is accepted only when all applicable checks below pass:
+
+1. Both inbound and outbound IPC lines are limited to 64 KiB in UTF-8 bytes before unbounded allocation or serialization output is written.
+2. The reader handles LF, CRLF, EOF, split reads and UTF-8 boundary cases deterministically.
+3. Malformed JSON, invalid UTF-8, oversized output, unexpected EOF and child exit fail pending requests promptly and visibly.
+4. Concurrent requests cannot receive another request's response; cancelled requests cannot poison later requests.
+5. Start, health-check failure, Stop and Dispose leave no orphaned Rust or fake-helper process.
+6. The fake helper proves stdout and stderr are drained and shutdown remains bounded.
+7. Rust and .NET build/test gates pass on Windows x64, and the diff passes ownership review.
+8. The UI continues to report the core state only. It must not report a phone as paired or connected.
+
+### 7.5 Explicit exclusions
+
+- No changes to Rust request/response field names or `docs/SHARED_PROTOCOL.md`.
+- No ADB, scrcpy, USB, Wireless Debugging, phone pairing, LAN listener or remote-control feature.
+- No Firebase, cloud relay, telemetry upload, auto-elevation or arbitrary command execution.
+- No Android app edits, root workspace cleanup, package-wide formatting or dependency upgrades unrelated to tests.
+- No installer/release claim and no assertion of crash-proof behavior.
+
+### 7.6 Failure containment and rollback
+
+- Keep the implementation in small commits on the dedicated ChatGPT branch.
+- If a test reveals a protocol incompatibility, stop and preserve the last known-good IPC contract; do not “fix” it by changing shared fields without coordinated approval.
+- If the new test harness or reader destabilizes the WPF app, revert only the W0.1 implementation commit(s), not the earlier W0 plan or unrelated Android work.
+- Keep the dashboard in a truthful degraded/disconnected state when the helper is unavailable.
+- Do not merge W0.1 until all required Windows checks are green and the final diff has been reviewed.
+
+### 7.7 Current baseline risks confirmed by source inspection
+
+- `CoreEngineClient` currently reads stdout with `ReadLineAsync()` and checks the length only after the entire line has been materialized.
+- Malformed JSON is currently ignored, leaving matching requests to fail later by timeout rather than reporting a protocol fault.
+- C# outgoing JSON is not currently checked against the Rust 64 KiB request limit before writing.
+- The process client does not yet expose an explicit child-exit event path that immediately fails outstanding requests.
+- The current solution contains only the WPF app project; a dedicated .NET test harness is not yet present in the inspected solution.
+- This planning pass did not run Rust, .NET, PowerShell or target-device tests. All such results remain **NOT RUN**.
