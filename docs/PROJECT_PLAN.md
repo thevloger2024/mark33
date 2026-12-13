@@ -40,7 +40,7 @@ Status: **Coconut is at experimental Android `0.8.0-rc1` (versionCode 2); stabil
 
 ### U2 — Phone/Windows integration upgrade (proposed 0.9.x)
 
-1. First pass the Windows W0 build/test gate; PR #24 being merged is source progress, not proof that its 22 tests pass.
+1. First pass the Windows W0 build/test gate; PRs #24, #25 and #28 being merged is source progress, not proof that the 23 regression scenarios pass.
 2. Coordinate against `docs/SHARED_PROTOCOL.md` before changing cross-platform message names, fields, protocol versions or security rules.
 3. Complete and test mutually authenticated pairing, trust revoke/forget, local USB/LAN connection state, truthful capability negotiation and bounded reconnect behavior.
 4. Integrate features only in small vertical slices: screen access/control through the approved ADB/scrcpy path; phone-to-PC allowlisted commands; safe local file transfer; then separately permission-gated camera/audio and fallback engines.
@@ -60,8 +60,8 @@ Status: **Coconut is at experimental Android `0.8.0-rc1` (versionCode 2); stabil
 - Inspect ASUS laptop BIOS/UEFI, network adapters and supported wake states.
 - Establish separate Android/Windows build pipelines and protocol compatibility tests.
 - Windows stack: WPF/.NET 10 LTS UI/tray shell + Rust 1.100.0 sidecar for typed logic and process supervision; bounded JSON Lines over redirected child-process stdio for local IPC.
-- Current Windows W0 source on `main`: WPF dashboard/tray shell with global exception hooks and bounded diagnostics; Rust health/capabilities/diagnostics/shutdown core; C# bounded UTF-8 JSONL supervisor with request correlation, bounded shutdown and deadline-aware outbound writes; a fake-core regression runner with 20 scenarios, including blocked-write termination and WPF tray lifecycle coverage. Draft PR #24 adds scenario 21 for unexpected process-exit notification; PowerShell verification and Windows/Linux CI workflows are present.
-- Exit: Windows shell and Rust core compile independently; Rust unit tests/Clippy pass; WPF lifecycle smoke test passes; no Android/shared ownership violation. Current result: source and workflow are present, but main run #30 and its retry ended without usable step records/logs; no successful complete build/test or Windows installer is verified.
+- Current Windows W0 source on `main`: WPF dashboard/tray shell with global exception hooks, bounded diagnostics and safe summary copy; Rust health/capabilities/diagnostics/shutdown core; C# bounded UTF-8 JSONL supervisor with request correlation, bounded shutdown and deadline-aware outbound writes; a fake-core/WPF regression runner with 23 scenarios, including blocked-write termination, process-exit notification/subscriber containment, diagnostics-summary redaction and tray lifecycle coverage. PRs #24, #25 and #28 are merged; PowerShell verification and Windows/Linux CI workflows are present.
+- Exit: Windows shell and Rust core compile independently; Rust unit tests/Clippy pass; WPF lifecycle smoke test passes; no Android/shared ownership violation. Current result: source and workflow are present, but the latest main run #57 (`49140639935`) ended without usable step records/logs; no successful complete build/test or Windows installer is verified.
 
 ## Phase 1 — Secure identity and setup
 - Android Keystore + Windows DPAPI/CNG protected key storage.
