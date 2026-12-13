@@ -84,3 +84,29 @@ Direct LAN/USB control, telemetry and media stay local. Firebase is an optional 
 - Validate payloads and file paths; prevent traversal and oversized messages.
 - Do not silently swallow exceptions; redact secrets in logs.
 - Use health states and recovery. Never fabricate telemetry or mark a device connected when heartbeat has expired.
+
+## 11. Multi-target topology and platform adapters
+
+### Common control plane
+- Coconut uses the same role/session UI for Controller and Android Target/Host mode. A Windows Target is hosted by MARK 33 Companion.
+- The controller connects to a selected target ID, authenticates the peer, fetches a fresh capability snapshot and constructs the tool UI from the target capability intersection.
+- Shared semantic command IDs are adapted by the target platform. Android and Windows implementations stay isolated behind platform adapters; platform-specific permissions and unsupported states remain explicit.
+- Target-side policy enforcement is authoritative. Every command is validated for target identity, session, capability scope, permission/consent, timestamp, sequence, payload bounds and confirmation.
+
+### Android-to-Android transport
+- Prefer trusted-LAN NSD/mDNS discovery then authenticated TLS to a target host endpoint.
+- Add Wi-Fi Direct as a separate optional adapter. Add Wi-Fi Aware only after runtime hardware/API capability checks. BLE is discovery/proximity/bootstrap or low-bandwidth control only, not a default media stream.
+- Discovery multicast never authenticates commands. No unauthenticated UDP command listener.
+- Target Host uses a user-visible service/notification and graceful stop/revoke lifecycle. A target may be both controller and host; avoid loopback command routing and identity collisions.
+
+### Target adapters
+- Android: public APIs, AccessibilityService for explicitly enabled gestures, MediaProjection for consented screen capture, CameraX/Camera2/MediaRecorder, CameraManager torch, Storage Access Framework, telemetry providers and allowlisted app intents.
+- Windows: Rust core + WPF host, authenticated LAN transport, ADB/scrcpy orchestration, allowlisted input/app/clipboard/file/power capabilities and protected DPAPI/CNG keys.
+- Optional Bluetooth HID/IME adapters must be independent capabilities with hardware/API checks; do not claim a simulated tap is a physical cursor.
+
+### Permissions and protected surfaces
+- Accessibility must be manually enabled by the target user; gesture support is not universal.
+- Android 14+ requires fresh MediaProjection consent for each capture session and the correct foreground service. Handle stop when the target locks or the system revokes projection.
+- Camera and microphone use separate permissions/foreground conditions and visible target-side actions. SAF folder grants are per-folder and revocable.
+- Do not bypass Keyguard/PIN/pattern/biometric, Windows sign-in, UAC or secure desktop. Wake is best-effort and screen-on does not imply unlock.
+- Read docs/MULTI_DEVICE_ARCHITECTURE_PLAN.md for the full transport/state/acceptance design.
