@@ -508,3 +508,7 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Commands/tests run by ChatGPT: GitHub repository/document/config/PR/workflow metadata inspection and documentation read-back only. No Gradle build, unit test, lint, Windows compile/test, device test or deployment was run by ChatGPT in this batch.
 - Scope/safety: documentation-only. No Android or Windows application source, shared protocol, Firebase resources, authentication/login, signing files/secrets, dependencies, GitHub Actions settings, Class Hub source or production deployment changed. Android source remains Google AI Studio-owned; Windows source remains ChatGPT-owned.
 - Remaining risks: production release signing, clean CI evidence, instrumentation/UI coverage, physical POCO QA, Windows W0 verification and end-to-end Android/Windows pairing remain open.
+## 2026-12-13 — ChatGPT (GPT-6) — MARK 33 W0 count synchronization correction
+
+- Follow-up read-back found two current-scope lines in docs/PROJECT_PLAN.md still referred to the old 20/21/22-scenario state and the pre-PR #24 dispatch run. Updated the Phase 0 Windows-source description and U2 prerequisite to the merged 23-scenario state (PRs #24/#25/#28) and latest main run #57.
+- Documentation-only correction; no application source, test source, shared protocol, Firebase, authentication, signing material, dependency or deployment changed. No tests/builds were run.
