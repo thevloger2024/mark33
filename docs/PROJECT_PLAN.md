@@ -1,20 +1,6 @@
 # MARK 33 — Project Plan
 
-Status: **Coconut Android foundation exists; release hardening remains open. Windows W0 diagnostics/capabilities, local core retry and unexpected process-exit dashboard recovery are merged through PRs #19–#21 and #23. The 21st unexpected-exit notification test and 22nd throwing-subscriber containment test are proposed separately; W0 verification remains unpassed. No Windows EXE/installer is verified or released.**
-
-## Current verified baseline — 2026-12-13
-- A native Kotlin + Jetpack Compose Android module exists at repository root under `app/**`.
-- Google AI Studio's entry in `docs/AI_CHANGELOG.md` reports a debug APK build and 12 local JVM unit tests passing in its workspace.
-- Android Lint, instrumentation/UI tests and physical POCO M6 5G / Android 15 device checks are still NOT RUN.
-- No stable owner-controlled Android release-signing setup or signed public APK is available.
-- Windows W0/W0.1 source is merged through PR #9; the deadline-aware outbound IPC write correction and blocked-writer regression case were merged through PR #12 (merge commit `6649774643bac893147d50bcdda83a85cc72d7cb`). `main` currently contains 20 regression scenarios; draft PR #24 adds scenario 21 for unexpected-exit notification and scenario 22 for notification-handler exception containment on its separate branch. On the owner's ASUS Windows environment, `cargo fmt --all -- --check` has **PASS**ed. The subsequent `cargo test --all-targets` attempt exited 101 because the MSVC linker `link.exe` is unavailable; Rust dependency compilation stopped before unit tests executed. Clippy, Rust Release build, .NET restore/build, the main-branch 20-scenario suite, the PR #24 22-scenario suite and ASUS UI smoke tests remain **NOT RUN**. The owner asked to defer any further build-tool installation while safe W0 dashboard work continues.
-- PR #10 merged the CI documentation path-filter correction. It changed workflow trigger paths and Windows plan status text; it did not add Windows application source.
-- Latest audited Actions run: main run #30 (`49125366153`) failed in both Ubuntu and Windows jobs. Retrying the failed jobs produced attempt 2, which also failed; latest jobs `151117305877` and `151117306197` have no step records, and log downloads returned 404. No Cargo, .NET, PowerShell or WPF test command is evidenced in these attempts. The precise hosted-runner/dispatch cause remains unconfirmed; do not attribute it to billing or source compilation without evidence.
-- An earlier assigned Windows run reached `cargo fmt --all -- --check` and failed on formatting. The formatting corrections are merged, but no successful rerun has confirmed the full gate.
-- The repository `main` tree still has no committed `windows/core/Cargo.lock`. The owner's latest Cargo output reported 11 packages resolved/locked; confirm the local lockfile exists and review it before committing. The first successful dependency resolution must be committed before locked verification/release.
-- This execution environment has no `cargo`, `rustc`, `dotnet` or `pwsh`; local builds cannot be substituted here. The pinned verification script needs a working Windows x64 host or a GitHub-hosted runner.
-- No Windows installer/EXE or verified Coconut release package exists. See [Coconut APK Release Plan](COCONUT_APK_RELEASE_PLAN.md) before any APK publication.
-Status: **Coconut remains experimental Android `0.8.0-rc1` (versionCode 2); production signing and POCO QA remain open. Android-to-Android and shared Android-to-Windows workflows are now planned, not implemented. Windows W0 source contains 23 scenarios, but main run #57 and PR #30 run #61 both failed before job steps/logs; W0 verification remains pending. No production APK or Windows installer is released.**
+Status: **Coconut remains experimental Android 0.8.0-rc1 (versionCode 2); production signing and POCO QA remain open. Android-to-Android phone/tablet and Android-to-Windows workflows are now planned, not implemented. Windows W0 source has 23 scenarios, but main Actions runs #57, #61 and #65 failed before recorded steps/logs; W0 verification remains pending. No production APK or Windows installer is released.**
 
 ## Current verified baseline — 2026-12-13 (latest repository audit)
 
@@ -23,7 +9,7 @@ Status: **Coconut remains experimental Android `0.8.0-rc1` (versionCode 2); prod
 - **Android verification evidence:** The owner-reported latest local check is `:app:assembleDebug` **PASS**, Android Lint **0 errors**, **46/46 JVM unit tests PASS**, and `apksigner verify` **PASS**. These owner-reported checks were not rerun by this documentation-only update.
 - **Android release blockers:** `app/build.gradle.kts` assigns `debugConfig` to both `debug` and `release`. No owner-controlled production release signing identity is established. Instrumentation/UI tests and physical POCO M6 5G / Android 15 checks remain **NOT RUN**. The current APK is for owner testing only.
 - **Windows source:** PR #24, #25 and #28 are merged to `main`. The current Windows fake-core/WPF regression harness contains **23 scenarios**, including process-exit notification/subscriber containment and safe diagnostics-summary redaction/bounds. Source presence does not establish test success.
-- **Latest Windows CI evidence:** main push run #57 (`49140639935`) failed in both jobs. Both job records have `steps: null` and `logs_url: null`; no compiler, formatter, test or packaging command is evidenced as having executed. Do not infer a source compilation failure or attribute the runner/dispatch cause without logs.
+- **Latest Windows CI evidence:** main push run #57 (`49140639935`), PR #30 run #61 (`49141383288`) and main push run #65 (`49143968248`) all failed in both jobs before recorded steps/logs. No compiler, formatter, test or packaging command is evidenced as having executed. Do not infer a source compilation failure or attribute the runner/dispatch cause without logs.
 - **Owner-reported Windows tooling:** `cargo fmt --all -- --check` previously **PASS**ed. `cargo test --all-targets` previously stopped before Rust tests because MSVC `link.exe` was unavailable. Clippy, Rust Release, .NET restore/Release build, all 23 Windows regression scenarios and ASUS UI smoke tests remain **NOT RUN**.
 - **Distribution:** No owner-signed production Coconut APK, Windows installer/EXE or Class Hub Coconut download is verified or released. Public distribution remains gated by stable signing, clean CI and physical-device QA.
 
@@ -217,3 +203,8 @@ Detailed workflow, role/state model, target adapter matrix, OS restrictions and 
 - PR #30 Actions run #61 (`49141383288`) failed in both Windows and Ubuntu jobs. Both job records have `steps: null` and `logs_url: null`; no source build or test command is evidenced.
 - W0 remains **source implemented; verification pending**. Do not start release-bound device-control work or claim a verified Windows build until a runner executes real steps and the complete quality gate passes.
 - The user-requested Android-to-Android target workflow is architecture/planning only. No Android source, shared protocol implementation, Windows transport or physical device connection was delivered in this documentation batch.
+## Latest Windows CI checkpoint — main run #65 — 2026-12-13
+
+- Main push run #65 (`49143968248`) failed in both Windows x64 and Rust/.NET jobs. Both job records returned `steps: null` and `logs_url: null`; no source build/test command is evidenced.
+- W0 remains **source implemented; verification pending**. The 23 Windows regression scenarios are present in source but have not run successfully in an available Windows x64 job.
+- Android-to-Android remains a planned workflow; do not describe it or the Windows connection flow as implemented until physical end-to-end tests pass.
