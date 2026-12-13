@@ -585,3 +585,14 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Commits: plan `9630398aa642d0fd7d0dc3c30e9f70cd55eea84f`; source `23d1bd72158b71de22330e6c386cdee3159e002b` (branch `agent/chatgpt/w0-pr34-test-fix-latest-main`).
 - Scope: Windows test harness and plan/changelog only. No Android/Coconut source or APK, shared protocol, runtime behavior, login/auth, Firebase, signing material, dependencies, Actions workflow/settings, Class Hub or production deployment changed. No installer/release artifact produced.
 - Remaining risks: Windows/.NET execution is still required; W0 remains verification-pending and W1 device discovery remains gated on W0 and ASUS checks.
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 PR #40 merge and runner-allocation checkpoint
+
+- Source correction: PR #40 is merged to `main` at `b96aa1663cf88971cb72fa78f6dcf7ef898bca50`. Static read-back confirms 23 registered W0 regression scenarios, a correctly scoped single `ProcessExited` subscriber in `ExitNotificationHandlerFailureAsync`, and only the `23/23` summary.
+- Duplicate handling: PR #38, which proposed the same correction from a later base, was closed as superseded by merged PR #40. No direct main-branch source push was performed in this batch.
+- Latest CI evidence: main run #71 (`49144785198`) failed before runner allocation. Jobs `151177790107` and `151177790564` both returned `runner_id=0`, empty `steps` and `logs_url=null`. PR run #68 (`49144523637`) and PR run #69 (`49144693566`) show the same pattern. No compiler or test command is evidenced.
+- Cause: the symptoms indicate failure before a runner starts, not a source compilation failure. GitHub's community guidance recommends checking run annotations and the owner account's Actions usage/payment/spending controls; GitHub's official billing documentation confirms private-repository hosted-runner usage draws from the account's included compute and additional use is billed. The specific cause for MARK 33 is **UNCONFIRMED**.
+- Documentation updated: `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/PROJECT_PLAN.md`, `README.md`, and this append-only changelog.
+- Tests/builds: .NET/Rust builds, all 23 scenarios, PowerShell verification and ASUS device checks remain **NOT RUN**. Static source read-back only.
+- Scope: no additional application source changes; Android/Coconut and APK, shared protocol, Windows runtime, auth/login, Firebase, signing material, dependencies, workflow YAML/settings, Class Hub or deployment untouched. No installer or production release.
+- Remaining gate: obtain a successful hosted or owner-local Windows x64 run with actual steps/logs; verify Rust fmt/tests/Clippy/Release, .NET build and all 23 fake-core/WPF scenarios; then run ASUS smoke tests before W1.
