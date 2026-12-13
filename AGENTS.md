@@ -3,7 +3,8 @@
 **Read this file before touching any repository file.** Then read docs/AI_OWNERSHIP.md, docs/MASTER_BLUEPRINT.md, docs/ARCHITECTURE.md, docs/SHARED_PROTOCOL.md, and docs/QUALITY_GATES.md. Android agents must additionally read docs/GOOGLE_AI_STUDIO_MASTER_PROMPT.md and docs/FIREBASE_GUIDANCE.md.
 
 ## Project identity
-- Project and Android app name: MARK 33.
+- Project name: MARK 33.
+- Android app/display name: Coconut.
 - Repository: thevloger2024/mark33.
 - Personal-use project for the owner's POCO M6 5G (Android 15) and ASUS ExpertBook P1 Windows laptop.
 - Not a public production/SaaS project unless the owner later changes this decision.
