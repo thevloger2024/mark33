@@ -329,3 +329,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Result: owner-provided failure output recorded; no application source changed; no test pass claimed.
 - Remaining risk / next gate: confirm Rustup/PATH, install the pinned compiler, then continue from the first actual verification command reached. Keep W0 unverified until the full gate passes.
 - Ownership and safety: documentation only; no Android/Coconut source, `windows/**`, `shared/**`, Firebase, login/auth, signing material, dependencies or GitHub settings changed by this documentation batch.
+
+## 2026-12-13 — ChatGPT (GPT-6) — Rustup WinGet installation failure and direct-installer recovery
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner supplied the full PowerShell output from the Rustup WinGet installation attempt and subsequent checks.
+- Observed result: WinGet found Rustup 1.29.3, downloaded the x64 MSVC `rustup-init.exe` and reported a successful installer hash verification, but the package installer exited with code 1. Subsequent `Get-Command rustup, cargo, rustc` calls failed; the pinned toolchain installation and verification script could not proceed.
+- Diagnosis: Rustup is not available in the reported PowerShell session. The precise reason for installer exit code 1 is **UNCONFIRMED**, because the installer output/diagnostics were not captured. Do not infer an MSVC linker problem or PATH-only problem at this stage.
+- Recovery: use the official Rustup Windows x64 installer directly with non-interactive bootstrap arguments and no default toolchain; then install only the repository-pinned Rust 1.100.0 MSVC toolchain plus rustfmt/clippy. Capture the installer exit code and complete console output. Never switch MARK 33 to a GNU toolchain.
+- Documentation changed: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` and this append-only `docs/AI_CHANGELOG.md` entry.
+- Tests/builds: none ran. Cargo fmt/tests/Clippy/build, .NET restore/build, 20 fake-core/WPF scenarios and ASUS tray smoke test remain **NOT RUN**.
+- Remaining risk / next gate: direct rustup bootstrap must succeed and `cargo +1.100.0 --version` / `rustc +1.100.0 --version` must be verified before rerunning the full Windows verification script.
+- Ownership and safety: documentation only; no application source, Android/Coconut source, `shared/**`, Firebase, authentication/login, signing material, dependencies or GitHub settings changed.
