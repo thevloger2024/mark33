@@ -607,3 +607,17 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Build/test results: Rust, .NET, all 23 W0 regression scenarios, PowerShell verification and ASUS device checks remain **NOT RUN**. Static source audit is unchanged.
 - Scope: docs-only refresh. No Windows or Android source/APK, shared protocol, login/auth, Firebase, signing material, dependencies, GitHub Actions workflow/settings, Class Hub or deployment changed.
 - Next gate: owner shares the run-summary annotation text or screenshot; then identify billing vs account-policy vs platform failure. If billing-related, inspect without changing spending controls. If unclear, contact GitHub Support with run/job IDs.
+
+
+## 2026-12-13 — approx. 23:50 IST — ChatGPT (GPT-6) — W0 runner evidence refresh and README scenario-count correction
+
+- Request: continue MARK 33 safely; preserve Coconut and current project workflows.
+- Baseline: `main` commit `8233dfe2d2fe5b7934cd53dca4edb945ebc5586c`; isolated branch `agent/chatgpt/w0-readme-23-scenario-doc-fix`.
+- Read-only status audit: `main` still points to `8233dfe2d2fe5b7934cd53dca4edb945ebc5586c`; no open PR was present at audit time. Workflow runs #71 (main push) and #72 (PR branch) both failed before runner allocation. Run #71 jobs `151177790107` / `151177790564` and run #72 jobs `151178103755` / `151178104106` all report `runner_id=0`, empty `steps`, and no `logs_url`. No compilation or test command is evidenced. The GitHub connector does not allow fetching the corresponding check-run annotation endpoint; the exact dispatch cause remains **UNCONFIRMED**.
+- Static documentation finding: `windows/README.md` contained consecutive duplicate W0.1 test descriptions, one obsolete at 22 scenarios and the next accurate at 23. `windows/tests/Mark33.Windows.Tests/Program.cs` was read back and contains 23 registered test invocations plus the `23/23` summary.
+- Planned before edit in `docs/WINDOWS_IMPLEMENTATION_PLAN.md`; removed only the obsolete 22-scenario paragraph from `windows/README.md`; this work record is appended here.
+- Files changed on this branch: `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `windows/README.md`, `docs/AI_CHANGELOG.md`.
+- Builds/tests: **NOT RUN**. Static read-back only; Rust formatting/tests/Clippy/Release, .NET Release build, all 23 scenarios, PowerShell gate and ASUS smoke remain NOT RUN.
+- Dependencies / Firebase / permissions / authentication / signing / workflow settings: none changed. No Android/Coconut source or APK, shared protocol, production deployment, or release artifact changed.
+- Outcome: documentation correction only; main remains unchanged pending PR review. W0 remains verification-pending; W1 device discovery stays gated on a real W0 pass.
+- Ownership check: PASS — only ChatGPT-owned Windows documentation and the designated project plan/changelog were changed.
