@@ -583,3 +583,9 @@ Give the owner a simple way to copy a bounded, shareable Windows-core support su
 - Run complete Rust/.NET/WPF suite and target hardware smoke tests before calling the Windows app complete or preparing an installer.
 
 All W1+ work is gated on W0 verification and coordinated protocol design. This plan does not authorise production installer release or Class Hub APK publication.
+## Latest CI checkpoint — PR #30 / run #61 — 2026-12-13
+
+- PR #30 merged the W0 run #57 runner-allocation audit and updated this plan. Its own Actions run #61 (`49141383288`) also failed before recorded steps/logs in both jobs.
+- Both job records returned `steps: null` and `logs_url: null`; no compiler, test or packaging command is evidenced. Root cause remains unconfirmed.
+- W0 remains **source implemented; verification pending**. The 23 regression scenarios are present in source but have not been run successfully.
+- The multi-device W1 plan is recorded above. Do not begin release-bound host transport/control implementation until W0 verification passes and the coordinated protocol proposal is approved.
