@@ -1,6 +1,6 @@
 # MARK 33 — Project Plan
 
-Status: **Coconut is at experimental Android `0.8.0-rc1` (versionCode 2); stabilization and production signing remain open. Windows W0 recovery, safe diagnostics summary and 23 regression scenarios are merged through PRs #24–#25 and #28, but W0 verification remains pending because the latest main Actions run #57 recorded no job steps/logs. No production APK or Windows installer is released.**
+Status: **Coconut remains experimental Android `0.8.0-rc1` (versionCode 2); production signing and POCO QA remain open. Android-to-Android and shared Android-to-Windows workflows are now planned, not implemented. Windows W0 source contains 23 scenarios, but main run #57 and PR #30 run #61 both failed before job steps/logs; W0 verification remains pending. No production APK or Windows installer is released.**
 
 ## Current verified baseline — 2026-12-13 (latest repository audit)
 
@@ -195,3 +195,9 @@ Detailed workflow, role/state model, target adapter matrix, OS restrictions and 
 - The next Windows work remains W0 verification and then W1 target host transport/ADB/scrcpy; current Windows W0 dashboard does not yet pair to a phone.
 - Do not change shared protocol v1 unilaterally. The V2 multi-target additions in docs/SHARED_PROTOCOL.md are a proposal only until coordinated review and compatibility tests.
 - This is an additive roadmap update. Existing U0–U3 Coconut release milestones and P0–P9 release gates remain in force.
+## Latest Windows CI checkpoint — PR #30 / run #61 — 2026-12-13
+
+- PR #30 is merged; it adds the runner-allocation audit and corrects active W0 status to the 23-scenario source baseline.
+- PR #30 Actions run #61 (`49141383288`) failed in both Windows and Ubuntu jobs. Both job records have `steps: null` and `logs_url: null`; no source build or test command is evidenced.
+- W0 remains **source implemented; verification pending**. Do not start release-bound device-control work or claim a verified Windows build until a runner executes real steps and the complete quality gate passes.
+- The user-requested Android-to-Android target workflow is architecture/planning only. No Android source, shared protocol implementation, Windows transport or physical device connection was delivered in this documentation batch.
