@@ -280,6 +280,18 @@
                                            FontSize="10"
                                            Foreground="{StaticResource MutedText}"
                                            TextWrapping="Wrap" />
+                                <TextBlock x:Name="DeviceControlStatusText"
+                                           Text="Device control: not checked"
+                                           FontSize="10"
+                                           Foreground="{StaticResource MutedText}"
+                                           Margin="0,8,0,0"
+                                           TextWrapping="Wrap" />
+                                <TextBlock x:Name="DiagnosticsCapabilitiesText"
+                                           Text="Core commands: not checked"
+                                           FontSize="10"
+                                           Foreground="{StaticResource MutedText}"
+                                           Margin="0,4,0,0"
+                                           TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
                     </UniformGrid>
