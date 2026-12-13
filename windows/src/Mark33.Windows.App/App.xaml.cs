@@ -15,6 +15,15 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
         base.OnStartup(e);
+
+        var mainWindow = new MainWindow();
+        MainWindow = mainWindow;
+        mainWindow.Show();
+
+        if (e.Args.Contains("--w0-smoke-test", StringComparer.OrdinalIgnoreCase))
+        {
+            _ = mainWindow.RunW0LifecycleSmokeTestAsync();
+        }
     }
 
     private void OnDispatcherUnhandledException(
