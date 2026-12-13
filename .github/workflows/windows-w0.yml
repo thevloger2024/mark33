@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "windows/**"
+      - "docs/WINDOWS_IMPLEMENTATION_PLAN.md"
+      - "docs/AI_CHANGELOG.md"
       - ".github/workflows/windows-w0.yml"
   push:
     branches:
