@@ -341,3 +341,16 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Tests/builds: none ran. Cargo fmt/tests/Clippy/build, .NET restore/build, 20 fake-core/WPF scenarios and ASUS tray smoke test remain **NOT RUN**.
 - Remaining risk / next gate: direct rustup bootstrap must succeed and `cargo +1.100.0 --version` / `rustc +1.100.0 --version` must be verified before rerunning the full Windows verification script.
 - Ownership and safety: documentation only; no application source, Android/Coconut source, `shared/**`, Firebase, authentication/login, signing material, dependencies or GitHub settings changed.
+
+## 2026-12-13 — ChatGPT (GPT-6) — Rustup default Cargo directory denied; custom user-local home recovery
+- Date/time (Asia/Kolkata): 2026-12-13; evening IST.
+- AI / agent: ChatGPT (GPT-6).
+- Human requester / approval: Owner supplied the complete PowerShell transcript from the direct Rustup installer attempt.
+- Observed installer output: warning \`installing msvc toolchain without its prerequisites\`, followed by \`could not create bin directory: 'C:\Users\amanp\.cargo\bin': Access is denied. (os error 5)\`; installer exit code was 1.
+- Follow-up result: \`rustup\`, \`cargo\`, and \`rustc\` remained unrecognized; the verification script again stopped at its Cargo prerequisite guard. No compiler/build/test command ran. A later echo saying installation completed was emitted despite prior caught/continued errors and must not be treated as a successful install.
+- Diagnosis: the installer could not create/write the default Cargo bin directory. The underlying Windows permission/path cause is not determined from the transcript; existing .cargo data/ACL must not be deleted or broadly reset.
+- Recovery proposed: create dedicated writable user-local directories under \`%LOCALAPPDATA%\MARK33\Rust\`; persist and set process-level \`CARGO_HOME\` and \`RUSTUP_HOME\` before launching the official installer from PowerShell; verify write access; install the MSVC host with no default toolchain; then install repository-pinned Rust 1.100.0 with \`rustfmt\` and \`clippy\`. Add the resulting \`CARGO_HOME\bin\` to PATH after success. This follows the rustup installation guide for custom home locations and accounts for the Windows environment-variable inheritance discussion.
+- Documentation changed in this batch: \`docs/WINDOWS_IMPLEMENTATION_PLAN.md\` and this append-only \`docs/AI_CHANGELOG.md\` entry.
+- Tests/builds: NOT RUN. Rust fmt/tests/Clippy/Release, .NET restore/build, the 20 fake-core/WPF scenarios and ASUS tray smoke test remain NOT RUN.
+- Remaining risk / next gate: custom directory must pass the explicit write test and Rustup must complete successfully before version checks and the W0 verification script can run.
+- Ownership and safety: documentation only; no application source, Android/Coconut source, shared protocol, Firebase, authentication/login, signing material, dependencies or GitHub settings changed.
