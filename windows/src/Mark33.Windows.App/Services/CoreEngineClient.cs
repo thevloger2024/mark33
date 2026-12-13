@@ -32,6 +32,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
     }
 
     public bool IsRunning => _process is { } process && !HasExited(process);
+    public event Action<string>? ProcessExited;
 
     public async Task<CoreStartResult> StartAsync(CancellationToken cancellationToken = default)
     {
@@ -92,6 +93,17 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 }
 
                 FailPending(new IOException(exitMessage));
+                try
+                {
+                    ProcessExited?.Invoke(exitMessage);
+                }
+                catch (Exception exception)
+                {
+                    // A UI notification failure must not escape the process-exit callback.
+                    Trace.TraceError(
+                        "MARK 33 core-exit notification handler failed: {0}",
+                        exception.GetType().Name);
+                }
             };
 
             try
