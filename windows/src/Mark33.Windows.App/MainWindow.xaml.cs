@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Mark33.Windows.App.Services;
 using WinForms = System.Windows.Forms;
 
@@ -10,12 +11,16 @@ namespace Mark33.Windows.App;
 public partial class MainWindow : Window
 {
     private readonly CoreEngineClient _core = new();
+    private readonly TaskCompletionSource<bool> _loadCompleted = new(
+        TaskCreationOptions.RunContinuationsAsynchronously);
     private WinForms.NotifyIcon? _trayIcon;
     private WinForms.ContextMenuStrip? _trayMenu;
     private bool _loadStarted;
     private bool _exitRequested;
     private bool _shutdownInProgress;
     private bool _shutdownComplete;
+    private bool _isSmokeTest;
+    private bool _smokeTestPassed;
 
     public MainWindow()
     {
@@ -80,6 +85,57 @@ public partial class MainWindow : Window
                 "Core communication failed",
                 DiagnosticLog.GetUserFacingMessage(exception),
                 "#E07A7A");
+        }
+        finally
+        {
+            _loadCompleted.TrySetResult(true);
+        }
+    }
+
+    internal async Task RunW0LifecycleSmokeTestAsync()
+    {
+        _isSmokeTest = true;
+        try
+        {
+            await _loadCompleted.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            if (!_core.IsRunning || !string.Equals(
+                    CoreStatusText.Text,
+                    "Core engine ready",
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("The WPF smoke test could not verify a ready Rust core.");
+            }
+
+            if (!IsVisible)
+            {
+                throw new InvalidOperationException("The WPF main window was not visible after startup.");
+            }
+
+            WindowState = WindowState.Minimized;
+            await Task.Delay(250);
+            if (IsVisible || _trayIcon?.Visible != true)
+            {
+                throw new InvalidOperationException("Minimize did not hide the window and show the tray icon.");
+            }
+
+            RestoreFromTray();
+            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle).Task;
+            if (!IsVisible || _trayIcon?.Visible != false)
+            {
+                throw new InvalidOperationException("Tray restore did not show the window and hide the tray icon.");
+            }
+
+            _smokeTestPassed = true;
+        }
+        catch (Exception exception)
+        {
+            _smokeTestPassed = false;
+            DiagnosticLog.RecordException(exception, "WpfLifecycleSmokeTest");
+        }
+        finally
+        {
+            _exitRequested = true;
+            Close();
         }
     }
 
@@ -196,12 +252,22 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             DiagnosticLog.RecordException(exception, "WindowShutdown");
+            if (_isSmokeTest)
+            {
+                _smokeTestPassed = false;
+            }
+
             // The window still exits after bounded helper cleanup has been attempted.
         }
         finally
         {
             DisposeTrayResources();
             _shutdownComplete = true;
+            if (_isSmokeTest)
+            {
+                Environment.ExitCode = _smokeTestPassed ? 0 : 1;
+            }
+
             Application.Current.Shutdown();
         }
     }
