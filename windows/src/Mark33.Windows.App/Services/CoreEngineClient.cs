@@ -32,6 +32,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
     }
 
     public bool IsRunning => _process is { } process && !HasExited(process);
+    public event Action<string>? ProcessExited;
 
     public async Task<CoreStartResult> StartAsync(CancellationToken cancellationToken = default)
     {
@@ -92,6 +93,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 }
 
                 FailPending(new IOException(exitMessage));
+                ProcessExited?.Invoke(exitMessage);
             };
 
             try
