@@ -76,3 +76,19 @@ Do not claim tests passed unless they were actually executed. Add a correction e
   - Windows MARK 33 Companion LAN/mTLS transport and scrcpy/ADB host remain unimplemented (owned by ChatGPT under `windows/`); Coconut truthfully stays `Disconnected` and `Not Paired` until real mutual pairing is wired in Phase 1–3.
   - Physical device verification on POCO M6 5G (Android 15) for AndroidKeyStore hardware backing, thermal sensor exposure, and HyperOS behavior is still required before calling any phase release-ready.
 - Ownership check: PASS (zero Windows, shared contract, or governance plan files modified; root Gradle placement explicitly approved by owner for AI Studio compatibility; only `docs/AI_CHANGELOG.md` appended).
+
+
+## 2026-12-13 — ChatGPT — Windows W0 foundation source
+- Date/time (Asia/Kolkata): 2026-12-13; approximately 18:30 IST.
+- Human request: start the Windows companion; use Python or Rust for logic; plan first; prioritize high quality and crash resistance.
+- Decision: C#/.NET 10 LTS + WPF for native Windows UI/tray; Rust 1.100.0 sidecar for core logic, state machines and process supervision. Python is not a shipped runtime. Internal IPC uses bounded JSON Lines over redirected child stdin/stdout; no local TCP listener for WPF-to-core IPC.
+- Windows files created: windows/Mark33.Windows.sln; windows/core/Cargo.toml; windows/core/rust-toolchain.toml; windows/core/src/main.rs; windows/core/src/protocol.rs; windows/core/src/service.rs; windows/src/Mark33.Windows.App/Mark33.Windows.App.csproj; App.xaml; App.xaml.cs; app.manifest; MainWindow.xaml; MainWindow.xaml.cs; Services/CoreProtocolModels.cs; Services/CoreEngineClient.cs; windows/scripts/verify.ps1; windows/.gitignore; windows/THIRD_PARTY_NOTICES.md; windows/README.md.
+- Code delivered: native dashboard with truthful Disconnected state; minimize-to-tray/Open/Exit behavior; Rust sidecar health/capabilities/diagnostics/shutdown; typed command allowlist; bounded IPC line parser and request IDs; C# child-process client with request correlation, timeouts, clean shutdown and stderr draining; initial Rust parser/dispatch/line-reader tests.
+- Documentation updated on this branch: README.md; docs/ARCHITECTURE.md; docs/MASTER_BLUEPRINT.md; docs/PROJECT_PLAN.md; docs/PLAN_TREE.md; docs/FILE_TREE.md; docs/DEPENDENCIES.md; docs/QUALITY_GATES.md; docs/WINDOWS_IMPLEMENTATION_PLAN.md.
+- Tests/checks: GitHub tree/file checks PASS. Current execution environment lacks rustc, cargo, dotnet and pwsh; cargo fmt/test/clippy, dotnet restore/build and PowerShell verification are therefore NOT RUN. ASUS laptop/runtime/device tests NOT RUN. Cargo.lock NOT GENERATED until Cargo can run on Windows.
+- Firebase: no SDK, configuration, resource or secret added.
+- Scope: W0 does not yet implement ADB discovery, scrcpy execution, pairing, LAN control, remote keyboard/mouse, media, file transfer or Wake-on-LAN. Buttons remain disabled until those phases are implemented and verified.
+- Branch: agent/chatgpt/windows-foundation-v2.
+- Commit history: Windows source commits from the first feature branch were re-applied to a branch based on the latest main, preserving the Google AI Studio Coconut files and its existing changelog entry.
+- Ownership: PASS — Windows source is only under windows/**; Google AI Studio Android source and shared protocol implementation are untouched. Root Android workspace files were preserved without edits.
+- Follow-up: run windows/scripts/verify.ps1 on the ASUS Windows laptop, fix all build/test failures, generate Cargo.lock, and only then begin W1 ADB discovery.
