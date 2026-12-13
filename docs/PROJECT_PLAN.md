@@ -1,15 +1,19 @@
 # MARK 33 — Project Plan
 
-Status: **Coconut Android foundation exists; release hardening remains open. MARK 33 Windows companion implementation has started under W0, but no Windows EXE/installer is verified or released yet.**
+Status: **Coconut Android foundation exists; release hardening remains open. Windows W0/W0.1 source is merged to main, but full verification is blocked before runner allocation. No Windows EXE/installer is verified or released.**
 
 ## Current verified baseline — 2026-12-13
-- A native Kotlin + Jetpack Compose Android module exists at repository root under app/.
-- The Google AI Studio entry in docs/AI_CHANGELOG.md reports a debug APK build and 12 local JVM unit tests passing in its workspace.
+- A native Kotlin + Jetpack Compose Android module exists at repository root under `app/**`.
+- Google AI Studio's entry in `docs/AI_CHANGELOG.md` reports a debug APK build and 12 local JVM unit tests passing in its workspace.
 - Android Lint, instrumentation/UI tests and physical POCO M6 5G / Android 15 device checks are still NOT RUN.
-- No successful MARK 33 GitHub Actions build or published GitHub Release is recorded on main. A feature-branch CI workflow exists, but hosted-runner allocation is currently blocking the newest jobs.
-- The current Gradle signing configuration points at a repository-root debug.keystore, which is not tracked in the repository. A stable owner-controlled release signing setup is still required.
-- See [Coconut APK Release Plan](COCONUT_APK_RELEASE_PLAN.md) before creating or publishing any APK.
-Status: **Windows W0 source hardening and tray smoke-test code are proposed in PR #9. The latest GitHub Actions attempt (run 49119238666) failed before runner assignment on both Ubuntu and Windows jobs (`runner_id: 0`, zero steps), so that run executed no compiler or test command. Earlier assigned Windows run reached Rust formatting and failed; the formatter corrections are in PR #9 but have not yet had a successful rerun. No Windows release artifact exists yet.**
+- No stable owner-controlled Android release-signing setup or signed public APK is available.
+- Windows W0/W0.1 source implementation is merged to `main` through PR #9. It includes bounded Rust/C# IPC, WPF tray lifecycle code and 19 regression scenarios.
+- PR #10 merged the CI documentation path-filter correction. It changed workflow trigger paths and Windows plan status text; it did not add Windows application source.
+- Latest audited Actions runs: PR-branch run #24 (`49122215806`) and main run #25 (`49122237482`). Both Ubuntu and Windows jobs failed before runner allocation with `runner_id=0`, an empty runner name and zero steps. Re-running the failed jobs from run #25 produced the same result. No test/build command executed in these attempts.
+- An earlier assigned Windows run reached `cargo fmt --all -- --check` and failed on formatting. The formatting corrections are merged, but no successful rerun has confirmed the full gate.
+- `windows/core/Cargo.lock` is not yet present. The first successful Cargo dependency resolution must generate and commit it before locked verification/release.
+- This execution environment has no `cargo`, `rustc`, `dotnet` or `pwsh`; local builds cannot be substituted here. The pinned verification script needs a working Windows x64 host or a GitHub-hosted runner.
+- No Windows installer/EXE or verified Coconut release package exists. See [Coconut APK Release Plan](COCONUT_APK_RELEASE_PLAN.md) before any APK publication.
 
 ## Phase 0 — Audit and foundation
 - Confirm repository ownership, branches, tools and Windows version.
