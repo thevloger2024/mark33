@@ -530,3 +530,11 @@ Give the owner a simple way to copy a bounded, shareable Windows-core support su
 - PR #25 workflow run #52 (`49138129289`) ended in failure before either job ran a step. The Ubuntu source-check job (`151156544591`) and Windows x64 job (`151156544871`) both reported `runner_id=0`, an empty runner name and no step records.
 - No compiler, formatter, unit test, Clippy, WPF smoke test or packaging command is evidenced as having executed. The hosted runner/dispatch cause remains **UNCONFIRMED**; this is not evidence of a source-code build failure.
 - PR #25 remains Draft. The 22-scenario suite and all W0 Windows x64 quality gates remain **NOT RUN**.
+## Post-merge checkpoint — PR #25 / main run #54 — 2026-12-13
+
+- PR #25 (feat(windows): add safe diagnostics summary) merged into main at b4c1d083233debb898da8f67c8f122ff682118a1. This supersedes the earlier PR #25 checkpoint above that described it as Draft.
+- The Windows dashboard now offers Copy safe summary. The report is bounded and limited to core/version, connection/pairing/screen-engine state, child-process count, device-control state and capability names. It redacts unsafe dynamic values and excludes raw logs, exception text, machine/user names, filesystem paths and device files.
+- windows/README.md records the main-branch harness as 22 regression scenarios, including diagnostics-summary redaction and size bounds. Scenario source is not a passing test result.
+- Main push Actions run #54 (49140184142) failed in both jobs. Both job records have steps: null and logs_url: null; no formatter, compiler, test or packaging command is evidenced as having executed.
+- W0 remains source implemented; verification pending. The hosted runner/dispatch cause remains UNCONFIRMED. Rust fmt/test/Clippy/Release, .NET/WPF Release build, all 22 scenarios and ASUS laptop smoke tests remain NOT RUN.
+- No Android/Coconut source, shared protocol, Firebase, authentication, signing material, dependencies, ADB/scrcpy integration, pairing, LAN listener or release configuration changed in PR #25.
