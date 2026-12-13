@@ -310,3 +310,15 @@ This status separates code presence from runtime verification. A source file or 
 | W0-H — audit trail | Windows README, implementation plan and append-only AI changelog have been updated. | Continue recording each actual CI/test result and any corrective batch. |
 
 **Overall W0 state:** source foundation and reliability implementation are present; **verification pending**. No installer, EXE release or phone-control functionality is claimed by W0.
+
+
+### 7.10 Windows CI result — Rust formatting gate
+
+The first verification attempt after .NET SDK selection was corrected reached the Rust formatting gate and failed at `cargo fmt --all -- --check`. The pinned Rust 1.100.0 formatter reported style-only differences in `windows/core/src/protocol.rs` and `windows/core/src/service.rs` (import ordering, line wrapping and one extra blank line); no compilation or unit-test stage was reached in that attempt.
+
+Correction applied:
+- Re-formatted only the two Windows-owned Rust core files touched by W0.1, matching the pinned Rust 1.100.0 formatter output.
+- No behavior, protocol fields or dispatch semantics were changed in this formatting-only correction.
+- The updated Windows verification run must now continue through Rust tests, Clippy, Release build, .NET restore/build and all 19 fake-core/WPF scenarios.
+
+**CI status:** formatting failure identified and corrected in PR #9; next Windows x64 run pending. W0.1 remains **verification pending** until the complete gate passes.
