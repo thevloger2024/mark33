@@ -8,14 +8,13 @@ MARK 33
 │   ├── ADB / scrcpy provenance and license audit
 │   └── Shared protocol contract
 ├── P1 Secure setup
-│   ├── Device keys and trusted pairing
-│   ├── ADB authorization
+│   ├── Android Keystore + Windows protected key storage
+│   ├── QR / short-lived pairing and revoke
 │   └── Setup wizard / diagnostics
-├── P2 Phone screen on Windows
+├── P2 Screen access
 │   ├── USB + Wireless Debugging
 │   ├── scrcpy primary engine
-│   ├── Input / clipboard
-│   └── One-click access
+│   └── Input / clipboard
 ├── P3 Persistence
 │   ├── Android foreground/companion service
 │   ├── Windows tray companion
@@ -26,21 +25,24 @@ MARK 33
 │   └── WoL / WoWLAN audit and wake
 ├── P5 Windows controls phone
 │   ├── files / transfer
-│   ├── battery / network / speed / brightness
-│   └── supported hardware metrics
+│   └── battery / network / speed / brightness
 ├── P6 Camera and audio
 │   ├── camera / flash / photo / video
 │   └── microphone / recording / media handoff
 ├── P7 Resilience
 │   ├── MediaProjection fallback
 │   ├── ADB degraded recovery
-│   ├── automatic failover
 │   └── diagnostics / repair hints
-└── P8 Private release
-    ├── security + permission audit
-    ├── crash / soak / device tests
-    ├── dependency and redistribution licenses
-    └── signed/private package and release record
+├── P8 Release hardening
+│   ├── security + permission audit
+│   ├── crash / soak / device tests
+│   ├── stable signing and release verification
+│   └── dependency and redistribution licenses
+└── P9 Public APK distribution via Class Hub
+    ├── Firebase Hosting-only static asset
+    ├── dedicated /downloads/coconut.apk URL
+    ├── separate from the Class Hub app APK
+    └── public download and POCO installation verification
 ~~~
 
-Dependencies: P0 precedes all phases; P1 precedes remote control; P2 precedes P7; P3 precedes hands-free reconnect; P4/P5/P6 can proceed in separately tested increments once pairing exists; P8 gates private release.
+Dependencies: P0 precedes all phases; P1 precedes remote control; P2 precedes P7; P3 precedes hands-free reconnect; P4/P5/P6 can proceed in separately tested increments once pairing exists; P8 gates P9. Public distribution is blocked until P8 passes.
