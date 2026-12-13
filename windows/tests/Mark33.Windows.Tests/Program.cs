@@ -26,6 +26,7 @@ internal static class Program
         await Run("cancelled stop still cleans up child", CancelledStopAsync, failures);
         await Run("oversized outbound request rejected before write", OversizedRequestAsync, failures);
         await Run("child exit before response fails startup", ChildExitProcessAsync, failures);
+        await Run("stdout EOF with living child is terminated", StdoutEofProcessAsync, failures);
         await Run("malformed child JSON fails startup promptly", MalformedProcessAsync, failures);
         await Run("invalid child UTF-8 fails startup promptly", InvalidUtf8ProcessAsync, failures);
         await Run("oversized child frame fails startup promptly", OversizedProcessAsync, failures);
@@ -34,7 +35,7 @@ internal static class Program
         await Run("ignored shutdown is bounded and terminates child", ForcedShutdownAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 W0.1 tests: {17 - failures.Count}/17 passed.");
+        Console.WriteLine($"MARK 33 W0.1 tests: {18 - failures.Count}/18 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
@@ -184,6 +185,19 @@ internal static class Program
         var result = await client.StartAsync();
         Assert(!result.Started, "A child that exited before answering passed health.");
         Assert(!client.IsRunning, "Exited child remained marked as running.");
+    }
+
+
+    private static async Task StdoutEofProcessAsync()
+    {
+        await using var client = CreateClient("close-output");
+        var timer = Stopwatch.StartNew();
+        var result = await client.StartAsync();
+        timer.Stop();
+
+        Assert(!result.Started, "A helper with a closed stdout pipe was accepted.");
+        Assert(!client.IsRunning, "A helper that closed stdout stayed alive.");
+        Assert(timer.Elapsed < TimeSpan.FromSeconds(5), "Stdout EOF recovery was not bounded.");
     }
 
     private static async Task MalformedProcessAsync()
@@ -379,6 +393,13 @@ internal static class Program
                 if (command == "health" && mode == "exit")
                 {
                     return 14;
+                }
+
+                if (command == "health" && mode == "close-output")
+                {
+                    await output.DisposeAsync();
+                    await Task.Delay(Timeout.InfiniteTimeSpan);
+                    return 15;
                 }
 
                 if (command == "hang")
