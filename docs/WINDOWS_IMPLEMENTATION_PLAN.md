@@ -461,3 +461,18 @@ Next gates:
 - The WPF lifecycle smoke path now asserts the expected `deviceControl: not_configured` state and the presence of `core.diagnostics` in the capability report.
 - No new Rust command, shared protocol field, external process, dependency, ADB, scrcpy, pairing, network listener or remote-control feature is introduced.
 - Verification remains **NOT RUN** for this increment because MSVC `link.exe` is absent on the owner laptop and hosted Actions jobs still fail before runner steps. XAML/C# compile and WPF smoke assertions are unverified.
+
+
+## W0 follow-up — recoverable core startup — 2026-12-13
+
+### Objective
+Let the owner recover the local Windows Rust helper from the desktop UI when the executable is absent, startup fails, or health reports a non-ready state, without asking them to close/reopen the app.
+
+### Implementation boundary
+- Add a retry action to the existing Windows Core Engine card.
+- Retry uses only the existing supervised local child process: bounded stop of an existing helper, a fresh start, health verification and diagnostics refresh.
+- Do not add device discovery, ADB, scrcpy, pairing, network listeners, Android changes or shared protocol changes.
+- Extend the WPF lifecycle smoke test to verify helper stop/start recovery and a fresh diagnostics snapshot before tray lifecycle assertions.
+
+### Verification
+Source/static review only for this proposal. Windows XAML/C# Release build, Rust tests/Clippy/build, WPF smoke tests and ASUS laptop test remain **NOT RUN** until a Windows x64 verification run reaches its steps. A new hosted Actions run must be inspected for actual runner step records; a failed job with null steps/logs is not a code test result.
