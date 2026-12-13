@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status:** W0/W0.1 source and 19 regression scenarios are merged through PR #9. The deadline-aware outbound IPC write fix and blocked-writer regression scenario were merged through PR #12 on 2026-12-13 15:04:31 UTC (20:34:31 IST), merge commit `6649774643bac893147d50bcdda83a85cc72d7cb`; `main` now contains 20 regression scenarios. The fix and all W0 gates remain unverified: main Actions run #30 and its retry both failed without usable step records/logs; local Rust/.NET/PowerShell tools are unavailable here. ASUS target-laptop testing remains NOT RUN. `windows/core/Cargo.lock` is absent. No EXE/installer is verified or released.
+**Status:** Windows W0 dashboard diagnostics/capabilities and local core retry are merged through PRs #19–#21; main commit `a0dc9bb6991ff9cad7334179fd9a116cfbdee22f`. The 20-scenario suite source now includes WPF restart and tray lifecycle coverage. Full W0 gates remain unverified: latest main Actions run #43 failed with null steps/log URLs, and owner-reported Cargo tests stop before execution because MSVC `link.exe` is missing. Clippy, Rust Release, .NET Release build and ASUS target-laptop testing remain NOT RUN. `windows/core/Cargo.lock` is absent. No EXE/installer is verified or released.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -476,3 +476,13 @@ Let the owner recover the local Windows Rust helper from the desktop UI when the
 
 ### Verification
 Source/static review only for this proposal. Windows XAML/C# Release build, Rust tests/Clippy/build, WPF smoke tests and ASUS laptop test remain **NOT RUN** until a Windows x64 verification run reaches its steps. A new hosted Actions run must be inspected for actual runner step records; a failed job with null steps/logs is not a code test result.
+
+
+## W0 follow-up — unexpected core process exit recovery — 2026-12-13
+
+- The C# core supervisor publishes a process-exit notification to the WPF host.
+- If the Rust helper exits outside an intentional retry/shutdown, the desktop dashboard clears stale version/diagnostics, reports **Core engine stopped**, disables diagnostics refresh and exposes **Retry core startup**.
+- Intentional retry and application shutdown suppress the stopped-state notification to avoid showing a false failure during normal lifecycle transitions.
+- The WPF smoke flow stops the local helper while the app remains open, verifies the exit notification and retry UI, then starts the helper again and verifies health/diagnostics before tray lifecycle tests.
+- This remains W0 local process recovery only. It adds no ADB, scrcpy, pairing, network listener, device control or shared protocol change.
+- Verification remains **NOT RUN** until a Windows x64 runner/laptop executes the complete quality gate. Latest main Actions run #43 had no step/log records; local Cargo tests stopped before test execution because `link.exe` was unavailable.
