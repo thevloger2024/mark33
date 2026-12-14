@@ -5,7 +5,7 @@
 
 
 ## Current repository layout decision
-The Coconut Android project was generated in the current Google AI Studio workspace layout at repository root. The owner-approved files remain there for now. This is a recorded workspace exception; it is not permission for ChatGPT to edit Android files or for Google AI Studio to edit Windows files.
+The Coconut Android project was generated in the current Google AI Studio workspace layout at repository root. The owner-approved files remain there for now. This is a recorded workspace exception, not permission for any AI to edit Android while the owner freeze is active. Google AI Studio and other agents may assist on Windows only through an explicitly assigned ticket in `AI_TEAM_HUB.md`.
 
 ## Assigned responsibilities
 
