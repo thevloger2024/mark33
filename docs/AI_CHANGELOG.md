@@ -960,6 +960,39 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Risks, known limitations and follow-up: External agent local workspaces, local branch names/status, authenticated identities and private unpushed files are not visible to the coordinator. The previous remote search found no WN-004…WN-007 branches or PRs. Agents must re-fetch live `origin/main` at report time; the checkpoint SHA may be superseded by another merge. PR #59 is open and has not been merged by the coordinator.
 - Ownership check: PASS — documentation-only coordinator changes on a dedicated branch and PR. Android/Coconut freeze respected: YES.
 
+
+## 2026-12-14 — ChatGPT (GPT-6) — WN-005 lifecycle review takeover after Claude Phase 0 blocker
+
+- **Requester:** project owner asked MARK 33 work to continue while external AI sessions have access/quota limitations.
+- **Task:** WN-005 — coordinator takeover of the WPF process-lifecycle review after Claude reported its private sandbox was behind current main and could not verify authenticated push access.
+- **Base main:** `142686fd189ca54b7059ee341066aaa641d2506d` (PR #59 merge).
+- **Claude's separate local work:** Claude reported private local commit `3ed151e` based on `e1c70cc`; no matching remote branch or WN-005 PR was found. This coordinator did not access, overwrite, reset or claim that local commit.
+- **Coordinator branch:** `agent/chatgpt/wn-005-claude-review-takeover`.
+- **Report created:** `agent-reviews/chatgpt/WN-005-wpf-lifecycle-review.md`.
+- **Exact source files reviewed:** `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs` (blob `4a1496fdb8bba1cb30ae54c379844d6d90e41bfe`) and `windows/src/Mark33.Windows.App/Services/CoreProtocolModels.cs` (blob `236592bc816e5868af948c1dc3a6c73effec3f93`). No other Windows source/caller files were read under this task.
+- **Files created/modified:**
+  - `AI_TEAM_HUB.md` — adds WN-005 coordinator takeover row, claim and MSG-20261214-17; updates W0 evidence pointer to run #101.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — appends §18 with WN-005 findings, scope and CI/test limitations.
+  - `agent-reviews/chatgpt/WN-005-wpf-lifecycle-review.md` — full lifecycle-state matrix, findings, race analysis, positive controls and test recommendations.
+  - `docs/AI_CHANGELOG.md` — this append-only record.
+- **Findings:** WN5-01 through WN5-03 are the highest priority static issues/risks; WN5-04 and WN5-05 are cleanup/deadline risks; old-generation callback poisoning after rapid restart remains POSSIBLE RISK and not reproduced. WN5-03 references the earlier coordinator cross-file intake for the writer exception declaration; the writer file was not reread as part of this two-file WN-005 scope.
+- **Verification:** GitHub connector/API read-back and source inspection; local Git, PowerShell, Rust/.NET builds and all runtime tests NOT RUN. Latest Actions run #101 (`49247681021`): Rust fmt PASS; Rust tests 13/13 PASS on Linux and Windows; Clippy FAIL on unread CoreRequest.payload under `-D warnings`; Release/.NET/WPF/ASUS gates NOT RUN.
+- **Dependencies / auth / Firebase / login / signing / permissions / workflow YAML / billing / deployment / production effects:** NONE.
+- **Android freeze respected:** YES.
+- **Rollback:** revert this documentation/report-only PR; no source/runtime rollback required.
+- **Remaining risk:** W0 remains NOT VERIFIED; all WN-005 findings require deterministic runtime reproduction and separate owner-approved implementation tasks before any code change.
+
+## 2026-12-14 — ChatGPT (GPT-6) — WN-005 lifecycle review PR submission
+
+- **Task:** WN-005 coordinator takeover; submit the read-only report after validating the exact source and documentation path allowlist.
+- **Branch:** `agent/chatgpt/wn-005-claude-review-takeover`.
+- **PR:** [#61](https://github.com/thevloger2024/mark33/pull/61), OPEN and not merged; base main `142686fd189ca54b7059ee341066aaa641d2506d`; head at creation `57e19f3f061eefe33f3d9d07dfa55db8650b6259`.
+- **Files updated in this submission follow-up:** `AI_TEAM_HUB.md` (WN-005 row + MSG-20261214-18); `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (PR #61 status); `docs/AI_CHANGELOG.md` (this append).
+- **Pre-PR validation:** PASS — exactly four paths in scope; report, Hub, plan and changelog read-back; branch zero commits behind main.
+- **Tests:** no new build/test execution. Run #101 evidence and all NOT RUN gates remain recorded in the report.
+- **Deployment / production / auth / Firebase / signing / permissions / dependencies / workflows:** NONE changed.
+- **Android/Coconut freeze respected:** YES.
+- **Merge:** not performed; owner/coordinator review remains pending.
 ## 2026-12-14 — Phase commands and chat-first AI handoff workflow
 
 - Date/time (Asia/Kolkata): 2026-12-14.

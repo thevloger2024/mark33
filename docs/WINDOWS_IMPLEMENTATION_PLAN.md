@@ -906,6 +906,21 @@ The owner reported that external AI sessions were unable to complete Git pull/pu
 - GitHub's remote WN-004…WN-007 branch search was empty at the previous checkpoint; private or unpushed agent workspace state remains unknown.
 - Android/Coconut remains FROZEN. No source, test, CI workflow, Firebase/Auth, signing, permission, deployment, billing or release changes were made in this documentation checkpoint.
 
+
+## 18. WN-005 WPF process-lifecycle review — coordinator takeover — 2026-12-14
+
+- Owner asked for MARK 33 progress to continue after Claude's Phase 0 found that its private clone was stale and had no GitHub credentials. Claude reported local commit `3ed151e` on old base `e1c70cc`; GitHub has no corresponding remote branch or WN-005 PR. The private commit is not modified or represented as pushed.
+- Current main base: `142686fd189ca54b7059ee341066aaa641d2506d`, the PR #59 merge commit. Coordinator branch: `agent/chatgpt/wn-005-claude-review-takeover`.
+- Exact source files read: `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs` (blob `4a1496fdb8bba1cb30ae54c379844d6d90e41bfe`) and `windows/src/Mark33.Windows.App/Services/CoreProtocolModels.cs` (blob `236592bc816e5868af948c1dc3a6c73effec3f93`). No additional Windows callers/source files were read.
+- Full static report: `agent-reviews/chatgpt/WN-005-wpf-lifecycle-review.md`.
+- Findings: WN5-01 successful health response can race with immediate process exit; WN5-02 SendCommandAsync can still admit calls while StopAsync is in progress; WN5-03 local oversized-request validation can be caught as transport IOException and trigger helper termination (corroborates the earlier cross-file source/test intake; runtime NOT RUN); WN5-04 DisposeAsync marks disposed even after cleanup failure; WN5-05 StopAsync timeout is composed of separate relative deadlines rather than one total deadline. A stale old-generation callback affecting restarted-process requests remains POSSIBLE RISK only, not reproduced.
+- Positive controls: direct no-shell process start via UseShellExecute=false/ArgumentList, separate redirected streams, bounded JSONL stdout, stderr drained without raw text logging, unique request IDs, serialized frame writes, interrupted-write helper termination and per-subscriber exit-event exception isolation.
+- Latest CI run #101 (`49247681021`): Rust fmt PASS, Rust unit tests 13/13 PASS on Linux and Windows, Clippy FAIL on unused CoreRequest.payload with -D warnings; Release/.NET/WPF/ASUS gates NOT RUN. This report does not claim runtime verification.
+- Local shell/Git/PowerShell/Rust/.NET commands: NOT RUN. No source/test/script/project/CI/dependency changes.
+- Android/Coconut freeze respected: YES. Firebase/Auth/login, signing, permissions, billing, deployment, production workflows: NONE changed.
+- Rollback: revert the documentation/report-only WN-005 coordinator PR; no runtime rollback is required.
+
+- **WN-005 submission status:** coordinator completed the read-only lifecycle audit on `agent/chatgpt/wn-005-claude-review-takeover`; PR [#61](https://github.com/thevloger2024/mark33/pull/61) is OPEN and unmerged. Exact four-path diff, report and governance read-back passed. No Windows source/test implementation is included.
 ## 17. External AI phase execution and no-Git delivery — owner instruction 2026-12-14
 
 ### Objective
