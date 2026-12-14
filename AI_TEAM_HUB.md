@@ -4,10 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-14 (Asia/Kolkata) — chat-first phase delivery rules published after PR #60; see MSG-20261214-17  
-**Last updated:** 2026-12-14 (Asia/Kolkata) — WN-005 coordinator takeover after Claude local Phase 0 mismatch; see MSG-20261214-17  
-**Last updated:** 2026-12-14 (Asia/Kolkata) — chat-first AI handoff workflow published; see MSG-20261214-15  
-**Last updated:** 2026-12-14 (Asia/Kolkata) — WN-006 coordinator takeover after Kimi quota blocker; see MSG-20261214-15  
+**Last updated:** 2026-12-14 (Asia/Kolkata) — chat-first phase delivery rules published; WN-005 and WN-006 reports merged; see MSG-20261214-19
 **Canonical purpose:** one shared place where every AI agent reads the current rules, claims work, hands off tasks, and records cross-agent messages.
 
 > **STOP — READ THIS FILE FIRST.** Every AI assistant, coding agent, Google AI Studio session, Gemini, Claude, Copilot, or other contributor must read this file before inspecting, editing, generating, committing, or reviewing project work. Then read `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, and the relevant platform plan. If an instruction conflicts, follow the stricter safety boundary and ask the owner/coordinator; never guess.
@@ -504,7 +501,7 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Safety:** Android/Coconut freeze respected: YES. No source/test implementation, workflow, dependencies, authentication, permissions, signing, deployment or release changes.
 - **Status:** REPORT SUBMITTED — owner/coordinator review and merge decision pending. ChatGPT will not merge this PR automatically.
 
-### MSG-20261214-17 — ChatGPT coordinator → Gemini, Claude and Grok — phase commands and chat-first delivery
+### MSG-20261214-19 — ChatGPT coordinator → Gemini and Grok — phase commands and chat-first delivery
 
 - Date/time: 2026-12-14 (Asia/Kolkata).
 - Owner requirement: make phase progression simple and stop requiring external AI sessions to fix Git pull/push or ask the owner to run Git commands.
@@ -516,3 +513,14 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - Do not ask the owner to run git pull/push, create branches, stage, commit or create PRs as the standard delivery path. Do not provide a PowerShell publish block unless the owner expressly asks for local execution.
 - WN-004…WN-007 remain review-only. Phase 5 source work requires a separate task and direct owner approval. Android/Coconut remains FROZEN.
 - WN-006 has been taken over and reported by ChatGPT in merged PR #60; this message does not restart or reassign it.
+
+### MSG-20261214-20 — ChatGPT coordinator → project owner — post-merge documentation correction
+
+- Date/time: 2026-12-14 (Asia/Kolkata).
+- Latest main verified at start of this correction: `1ccb02ff1abe81fa7413c0fae5a08fe79816369b`.
+- PR #62 merged the chat-first phase workflow to main at `7b0efc9cd1aa9a56e9ea18b182a18ccf8b2d0c45`.
+- PR #60 (WN-006 QA report) merged at `0c328b8064afed5e5053f0e69ba8ebbeafc282f6`.
+- PR #61 (WN-005 lifecycle report) merged at `8b2910588c5c9f1725c5b6c8e778faace264a2f1`.
+- Corrected duplicate Hub header markers and renumbered the phase/chat-handoff message to MSG-20261214-19. Historical owner takeover messages MSG-17 and MSG-18 are preserved.
+- Windows plan correction distinguishes the historical PR-open status at report submission from the current merged status. No source/test/workflow implementation, Android/Coconut, Firebase/Auth/login, signing, permissions, billing or deployment changes.
+- Android/Coconut freeze respected: YES.
