@@ -1131,3 +1131,21 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Android/Coconut freeze respected:** YES. No Android or Windows source/test files were changed.
 - **Branch:** `agent/chatgpt/wn-006-qa-redistribution-2026-12-14`.
 - **PR:** to be opened after file read-back and exact diff verification; no merge or production deployment performed.
+
+
+## 2026-12-14 — Transfer Claude's incomplete WN-006B review to Gemini and Grok
+
+- Requester: Project owner; Claude's usage limit ended and the previous combined prompt was not fully completed.
+- Coordinator: ChatGPT (GPT-6). Live base main SHA: `92ca9c15866c1b8781c6c68d6d12a665f2992ccb`.
+- Claude WN-005 is already covered by ChatGPT's completed report merged in PR #61; no Claude completion is claimed.
+- Claude WN-006B reached Phase 0 only; no Phase 1/2 report was delivered. Marked SUPERSEDED / INACTIVE.
+- Gemini receives WN-006B1: Program.cs scenarios 7/8 only; QA-01/QA-03; report `agent-reviews/gemini/WN-006B1-correlation-start-coverage-review.md`.
+- Grok receives WN-006B2: Program.cs scenarios 9/12/13/21 plus scoped WPF lifecycle cross-check; QA-02; report `agent-reviews/grok/WN-006B2-late-response-lifecycle-review.md`.
+- Existing assignments preserved: Gemini WN-004/WN-006A; Grok WN-007/WN-006C. Grok WN-006C Phase 1 handoff is received; Phase 2 report/changelog pending.
+- Created: `docs/AI_PROMPTS/GEMINI_WN-006A_SOURCE_BUNDLE.txt`, `docs/AI_PROMPTS/GEMINI_WN-004_SOURCE_BUNDLE.txt`, `docs/AI_PROMPTS/GEMINI_WN-006B1_PROMPT.md`, `docs/AI_PROMPTS/GROK_WN-006B2_PROMPT.md`.
+- Updated: `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/AI_PROMPTS/README.md`, `docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md`, `docs/AI_PROMPTS/UNIVERSAL_AGENT_PROMPT.md`, `docs/AI_PROMPTS/GEMINI_WN-006A_PROMPT.md`, `docs/AI_CHANGELOG.md`.
+- Validation: current main and merged PR #65/#66 checked; task IDs, exact source scopes and report paths cross-checked. Text bundles generated from current repository content. A stored file/link is not equivalent to an attachment in Gemini's separate chat.
+- Tests/builds: NOT RUN — docs and read-only source-bundle packaging only. W0 remains NOT VERIFIED.
+- Source/test/project/script/CI/Firebase/Auth/login/signing/permission/deployment/release/billing effects: NONE.
+- Android/Coconut freeze respected: YES.
+- Branch: `agent/chatgpt/wn-006-redistribute-gemini-grok-2026-12-14`; PR pending verification. No automatic merge.
