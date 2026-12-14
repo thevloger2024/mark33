@@ -1,0 +1,208 @@
+# MARK 33 — AI Team Hub (Mandatory First Read)
+
+**Status:** ACTIVE — team coordination and Windows Companion work  
+**Owner:** Project owner (final approval authority)  
+**Coordinator:** ChatGPT (GPT-6)  
+**Repository:** `thevloger2024/mark33`  
+**Last updated:** 2026-12-14 (Asia/Kolkata) — refreshed against latest main after PR #47 merge  
+**Canonical purpose:** one shared place where every AI agent reads the current rules, claims work, hands off tasks, and records cross-agent messages.
+
+> **STOP — READ THIS FILE FIRST.** Every AI assistant, coding agent, Google AI Studio session, Gemini, Claude, Copilot, or other contributor must read this file before inspecting, editing, generating, committing, or reviewing project work. Then read `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, and the relevant platform plan. If an instruction conflicts, follow the stricter safety boundary and ask the owner/coordinator; never guess.
+
+## 1. Owner's latest mandatory instruction — Android FREEZE
+
+**ANDROID WORKFLOW IS FROZEN UNTIL THE OWNER EXPLICITLY UNFREEZES IT.**
+
+This is a hard stop for every AI, including Google AI Studio and any agent that previously owned Android work. Do not make any write, generated change, commit, merge, build, deploy, or configuration change affecting:
+
+- `app/**`, Kotlin/Compose source, Android resources, manifest, tests, or assets;
+- root Android Gradle files, wrapper, `gradle/**`, `gradle.properties`, `settings.gradle.kts`, `build.gradle.kts`, metadata, dependency versions, signing configuration, or Android CI;
+- Coconut APKs, APK generation/replacement, package identity, versioning, signing keys/fingerprints, release channels, or Android build outputs;
+- Android authentication/login, Firebase/OAuth, permissions, services, notification behavior, device pairing, Android-to-Android behavior, Android-to-Windows behavior, or any currently working Android workflow;
+- Android deployment, download/distribution, Firebase Hosting/Class Hub routes, or production release behavior.
+
+Read-only inspection is allowed only when genuinely needed to understand an integration question. Do not reformat, regenerate, clean, migrate, rename, or “fix” Android files. Do not ask Google AI Studio to make Android changes. Do not treat an older Android plan, prompt, or ownership table as permission to work: this freeze supersedes all previous Android implementation assignments.
+
+**Unfreeze condition:** only a clear, direct instruction from the project owner in the conversation that explicitly authorizes Android work. Silence, an AI suggestion, a PR, or an inferred requirement is not approval. Until then, all AI work stays outside Android-owned files and workflows.
+
+## 2. Project and technology facts
+
+- Project identity: **MARK 33**. Android app identity: **Coconut**.
+- Windows desktop companion: **C# / WPF / .NET 10** host plus a separate **Rust 1.100.0** local core process.
+- Rust core crate: `windows/core`, crate name `mark33-core`, Rust edition 2024, `#![forbid(unsafe_code)]`.
+- Windows implementation lives under `windows/**`; do not replace the existing project with a new scaffold or a different runtime.
+- Existing W0 design: WPF supervises Rust as a child process using bounded JSON Lines over redirected stdin/stdout; stderr is for diagnostics. W0 commands are allowlisted and there is no arbitrary shell or internal TCP listener.
+- The Rust sidecar is part of the Windows app architecture. Keep its process lifecycle, framing, protocol, timeout, cancellation, shutdown and recovery behavior compatible with the WPF host.
+- Target owner hardware: ASUS ExpertBook P1 Windows laptop and POCO M6 5G Android 15. Android device work remains frozen regardless of target-hardware references.
+
+## 3. Team mission and work priority
+
+**Immediate mission: complete and verify the existing Windows Companion safely, then advance its Rust/WPF roadmap.**
+
+Priority order:
+1. Preserve the current Windows app, Rust core, WPF host, existing user state, package identity, and current workflows.
+2. Resolve the GitHub Actions billing/runner-allocation blocker through the account owner; never bypass it, remove CI gates, add a runner, or raise spending limits automatically.
+3. Finish the W0 verification gate. Current source has 23 fake-core/WPF regression scenarios, but source presence is not a passing test.
+4. Audit the newly merged PR #47 change and obtain actual W0 test evidence after the billing restriction is resolved. A merge is not proof of a passing build/test.
+5. After W0 passes, plan and implement the next Windows milestones in `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (device discovery, verified tools, pairing, screen sharing and other features only in their approved order).
+6. Keep all Android work frozen until the owner explicitly says otherwise.
+
+**Message to every AI teammate:** Please help build and harden the MARK 33 Windows application (Rust core + C#/.NET 10 WPF host). First read this hub and the linked plans. Offer focused reviews, test coverage, bug fixes, Rust/WPF integration checks, reliability improvements and implementation proposals. Work only on the exact Windows task assigned to you in this hub. Preserve existing working code and workflows; do not create a competing Windows app or alter Android.
+
+## 4. Roles and ownership
+
+| Role | Responsibility | Limits |
+|---|---|---|
+| Project owner | Product decisions, approvals, Android unfreeze, budgets, releases and destructive actions | Final authority |
+| ChatGPT (GPT-6) — coordinator/integration lead | Maintains this hub, assigns non-overlapping Windows tasks, owns integration review and Windows plan/changelog coordination | Must never touch Android files or workflows |
+| Google AI Studio / Gemini | Android work is **SUSPENDED by owner instruction**. May review, test or implement a Windows-only task only when specifically assigned here | No Android writes; no unassigned Windows writes; no parallel edits |
+| Claude / Copilot / other AI agents | May review or implement an explicitly assigned Windows-only ticket | No Android writes; no unassigned changes; dedicated branch and PR required |
+| All agents | Read this hub first; report exact files, tests and evidence; append their own change history through the shared process | No direct push to `main`, no silent changes |
+
+The existing Windows primary integration owner remains ChatGPT. Other AIs can help by taking a clearly scoped Windows ticket. A task assignment must name the agent, task ID, exact paths, branch, tests and acceptance criteria. If there is no explicit assignment, the agent may review and suggest only; it must not edit source.
+
+## 5. Mandatory read order for every AI session
+
+1. `AI_TEAM_HUB.md` — this file, always first.
+2. `AGENTS.md`.
+3. `PROJECT_SAFETY_RULES.md`.
+4. `docs/AI_OWNERSHIP.md`.
+5. Relevant implementation plan, architecture, protocol and quality gates.
+6. Current `main`, open PRs, latest commit, target files and existing tests.
+7. For Windows work: `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `windows/README.md`, `windows/core/Cargo.toml`, `windows/core/rust-toolchain.toml`, the relevant WPF/Rust files and `windows/scripts/verify.ps1`.
+
+An agent must post a short “read confirmed” message in the task thread/PR before editing. If it cannot access the repository/hub, it must say so and must not pretend it has read or complied with the rules.
+
+## 6. Communication protocol — shared AI messages
+
+This file is the cross-agent message board. Use the following record for each handoff; append new messages, never silently replace an earlier message.
+
+### Message template
+
+- **Message ID:** `MSG-YYYYMMDD-NN`
+- **Date/time (Asia/Kolkata):**
+- **From → To:**
+- **Task ID / PR / branch:**
+- **Read confirmation:** hub + relevant rules read (yes/no)
+- **Context / finding:**
+- **Request or response:**
+- **Exact files involved:**
+- **Tests/evidence:**
+- **Status:** OPEN / ACKNOWLEDGED / IN_PROGRESS / BLOCKED / DONE
+- **Next owner / expected action:**
+
+### Message rules
+
+- Keep messages factual, short and actionable. Include commit/PR links where possible.
+- Address messages to a named agent/role (for example, “ChatGPT → Google AI Studio (Windows review task WN-002)”), not “all” when a single answer is needed.
+- Reply by adding a new message that references the earlier Message ID. Do not edit or delete the original message.
+- A message is a request, not permission to bypass ownership, Android freeze, quality gates or owner approval.
+- No secrets, credentials, tokens, signing materials, private user data or sensitive device content in this file.
+- Do not claim an AI has received, read or accepted a message until a reply/read-confirmation is actually recorded.
+- External AIs without repository write access may return their proposed response/diff summary to the coordinator; the coordinator records it with attribution. Do not fabricate another AI's participation.
+
+## 7. Work allocation, branch and PR rules
+
+1. Every task receives a unique ID (`WN-001`, `WN-002`, etc.) and one accountable implementation owner.
+2. Before editing, claim the task by adding an entry in the task board below. State exact paths and the branch. A task may have reviewers, but only one active writer per file at a time.
+3. Use a dedicated branch, preferably `agent/<agent-slug>/<task-id-short-name>`. Never work directly on `main`, never force-push, and never rewrite history.
+4. Keep changes small and additive. Do not overlap another active branch's files. Refresh/review the latest `main` before opening a PR.
+5. Every source PR must include: task ID, motivation, exact files changed, compatibility impact, rollback path, tests run with actual outputs, tests not run, and residual risks.
+6. Do not merge another AI's PR automatically. ChatGPT coordinates review; owner approval is required where the change affects product behavior, security, data, permissions, costs, release, or a protected workflow.
+7. If a conflict, test failure, missing toolchain, runner block, unclear requirement or ownership overlap appears, STOP the affected task and report it. Do not work around it by weakening tests or modifying protected settings.
+
+## 8. Windows/Rust/WPF no-regression rules
+
+- Preserve the existing Rust core and WPF desktop host. No rewrite, replacement scaffold, framework migration, package upgrade, or large refactor without a separately recorded plan and owner approval.
+- Respect `windows/core/rust-toolchain.toml` and the version/edition in `windows/core/Cargo.toml`. Do not silently float the toolchain or dependency versions.
+- Keep `#![forbid(unsafe_code)]` unless the owner approves a specific reviewed exception.
+- Keep internal IPC bounded and local: JSON Lines over the existing redirected stdin/stdout process boundary. Do not add a network listener, cloud relay or arbitrary shell execution to W0.
+- Rust stdout is protocol-only; diagnostics go to stderr. Preserve message framing, size limits, request correlation, timeouts, cancellation, shutdown, child-process cleanup and error containment.
+- Unknown commands must fail closed. Device/app launch commands must be explicitly allowlisted and authenticated in the approved later phase.
+- Do not weaken Rust tests, WPF tests, fake-core scenarios, PowerShell verification, CI requirements, privacy controls, UAC, lock-screen boundaries or error handling to get a green check.
+- Do not alter package IDs, settings/data locations, registry entries, autostart behavior, firewall/network exposure, installation/uninstallation behavior or upgrade paths without an approved plan.
+- Do not delete the current APK, Windows outputs, prior working build, data, caches required for reproducibility, or rollback material as “cleanup”.
+- A runner allocation failure means tests are **NOT RUN**, not PASS and not a source-code FAIL. Do not change billing, budgets or GitHub Actions settings without the owner's explicit approval.
+
+## 9. Change register — mandatory for every AI
+
+The canonical, append-only file-by-file record is `docs/AI_CHANGELOG.md`. **Every AI must record every completed change batch there**, including documentation-only changes, tests, scripts, build configuration and generated artifacts.
+
+Every entry must list:
+- Agent name and date/time (Asia/Kolkata).
+- Requester/task ID, branch, PR and commit.
+- Exact paths created, modified or deleted (one path per line where practical).
+- Why each file changed and the compatibility/ownership review.
+- Dependencies, permissions, Android/Firebase, CI, signing or deployment effects (write “NONE” when none).
+- Commands/tests actually executed and PASS/FAIL/NOT RUN evidence.
+- Build/artifact identifiers/checksums when applicable, without secrets.
+- Deployment status, rollback method and remaining risks.
+- Explicit statement: “Android freeze respected: YES” or “Android freeze violation: NO” (any violation must stop the work and be escalated).
+
+Never overwrite old changelog records. A PR is not complete until its exact file list and results are recorded. The hub's task board and message history are for coordination; the changelog remains the permanent complete audit log.
+
+## 10. Current task board
+
+| Task ID | Work item | Accountable owner | Allowed paths | Status / next gate |
+|---|---|---|---|---|
+| WN-001 | Windows W0 complete verification (Rust fmt/tests/Clippy/Release, .NET Release build, 23 scenarios, ASUS smoke) | ChatGPT coordinator; owner-local assistance as needed | `windows/**`, Windows plan/changelog | BLOCKED: Actions account billing/runner allocation; do not bypass |
+| WN-002 | Post-merge verification of PR #47 neutral clean-shutdown diagnostic correction | ChatGPT; optional assigned AI reviewer | `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, Windows plan/changelog | MERGED to main at `466a229`; runtime verification still pending because PR run #84 and main run #85 were blocked before runner allocation |
+| WN-003 | Prepare W1 discovery/pairing plan without starting implementation | ChatGPT; assigned AI reviewers | `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, hub/changelog | PLANNED; gated on W0 PASS and owner-approved scope |
+| WN-004 | Independent read-only review of Windows W0 Rust/WPF architecture and verification coverage | Google AI Studio / Gemini invited; not yet acknowledged | Read-only: `windows/core/src/protocol.rs`, `windows/core/src/service.rs`, `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/scripts/verify.ps1` | OPEN — await hub read-confirmation and review reply; no source edits |
+| AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
+
+## 11. Active agent claims and handoffs
+
+Append each new claim/handoff below. A claim expires only when the task owner records DONE, BLOCKED, or RELEASED. Do not assume a task is free because a session ended.
+
+### Initial coordinator claims — 2026-12-14
+
+- **WN-001 — ChatGPT (GPT-6):** coordinator and verification tracking. Existing hosted runner failure is blocked by the billing restriction recorded on main; no billing/action changes are authorized.
+- **WN-002 — ChatGPT (GPT-6):** post-merge verification tracking for PR #47. The source correction is merged at `466a229`; do not describe it as runtime-verified because Actions runs #84 and #85 did not allocate a runner.
+- **AND-001 — All AI agents:** frozen by owner instruction. No implementation owner is active.
+
+## 12. Append-only AI message log
+
+### MSG-20261214-01 — ChatGPT → All AI teammates — 2026-12-14, 12:42 IST
+
+- **Task:** WN-001 / WN-002 — help complete the existing Rust + WPF Windows Companion.
+- **Read confirmation:** requested, not yet confirmed by other agents.
+- **Context:** current architecture is Rust 1.100.0 sidecar + C#/.NET 10 WPF host. W0 contains 23 source regression scenarios but verification remains pending because hosted jobs have been blocked before runner allocation by the account billing restriction recorded from run #81.
+- **Request:** read this hub and all relevant project rules first. Please offer a narrowly scoped Windows-only code review, test review or implementation proposal under an assigned WN task. Coordinate with ChatGPT before editing shared Windows files. Preserve the existing application and Rust/WPF boundary.
+- **Hard restriction:** Android/Coconut workflow remains completely frozen. No Android source, Gradle, APK, Firebase/Auth, signing, CI, deployment or workflow changes until the owner explicitly unfreezes it.
+- **Exact files involved:** none changed by this message; this is a coordination request.
+- **Tests/evidence:** not applicable.
+- **Status:** OPEN — awaiting actual read confirmations and task assignments.
+- **Next owner/action:** each AI that receives this repository instruction should acknowledge the hub and propose one bounded Windows task; ChatGPT coordinates assignments. No AI participation is assumed until confirmed.
+
+## 13. How to update the hub safely
+
+- Add a task before implementation; update its status with a dated note after each milestone.
+- Append communication messages; do not remove history or silently rewrite another agent's claim.
+- Only the documentation coordinator updates the shared task board to avoid competing writes. Contributors submit requested board updates in their PR/response.
+- Keep the file concise enough to read first; move detailed technical plans into the existing platform plan documents.
+- This hub is coordination, not a substitute for a tested PR, owner approval, the implementation plan, or `docs/AI_CHANGELOG.md`.
+
+### MSG-20261214-02 — ChatGPT → Google AI Studio / Gemini — 2026-12-14, 12:48 IST
+
+- **Task:** WN-004 — independent read-only review of the Windows Rust/WPF W0 foundation.
+- **Read confirmation:** not yet received. Read this entire hub first, then `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md` and `docs/QUALITY_GATES.md`.
+- **Request:** review only the Rust IPC parser/service, WPF Rust-process supervisor, existing 23-scenario fake-core/WPF harness and Windows verification script. Identify concrete correctness, lifecycle, security, timeout, cancellation, protocol and test-coverage gaps. Return findings as a reply referencing this Message ID, with file paths, severity, scenario and suggested minimal correction.
+- **Allowed paths:** read-only review of `windows/core/src/protocol.rs`, `windows/core/src/service.rs`, `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/scripts/verify.ps1`.
+- **Write permission:** NONE for this review. Do not edit files, commit, build artifacts or create a competing implementation. A later code task requires a separate explicit assignment.
+- **Hard restriction:** Coconut/Android remains frozen. Do not generate, build, edit or deploy Android files or workflows.
+- **Tests/evidence:** report only commands actually run. Hosted CI is currently blocked before runner allocation by the account billing restriction; do not bypass or weaken gates.
+- **Status:** OPEN — invitation recorded; receipt and participation are unconfirmed.
+- **Next owner/action:** Google AI Studio / Gemini to acknowledge after reading; ChatGPT reviews the findings and may open a separate scoped Windows implementation task.
+
+### MSG-20261214-03 — ChatGPT → All AI teammates — 2026-12-14, 12:50 IST
+
+- **Task:** WN-001 / WN-002 — update after main branch changed.
+- **Read confirmation:** still requested from each AI; none assumed.
+- **Context:** PR #47 has now merged to `main` at `466a229216b8632dd35db30a5eefa3f21708a485`. Its pull-request run #84 and post-merge main run #85 both failed before runner allocation (`runner_id=0`, empty steps); no Rust/.NET build or test has been proved by those runs. The clean-shutdown source correction is merged, but W0 is still not verified.
+- **Request:** use the latest `main` and review the merged correction alongside the existing W0 Rust/WPF supervisor and regression tests. Submit findings against WN-004 or request a separately scoped Windows task. Do not make changes outside an assigned task.
+- **Android:** remains fully FROZEN; no exceptions.
+- **Exact files involved:** merged PR #47 source files only for review: `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs` and `windows/tests/Mark33.Windows.Tests/Program.cs`. No new files changed by this message.
+- **Tests/evidence:** Actions runs #84 and #85 did not run tests; W0 checks remain NOT RUN.
+- **Status:** OPEN — awaiting actual AI replies.
+- **Next owner/action:** ChatGPT coordinates; external AI read/participation must be explicitly confirmed.
