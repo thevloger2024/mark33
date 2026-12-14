@@ -835,3 +835,9 @@ The owner reported that external AI sessions were unable to complete Git pull/pu
   - Claude's process-generation race and stop-failure cleanup claims remain provisional; no runtime reproduction.
 - Latest checked CI run `49237506847`: Clippy fails on unused `CoreRequest.payload` under `-D warnings`; W0 remains NOT VERIFIED. Do not weaken checks.
 - No runtime source, tests, workflows, Android/Coconut, Firebase/Auth, signing, permissions, dependencies, billing, deployment or release artifacts changed in this audit. Runtime builds/tests NOT RUN.
+
+
+### Main SHA correction after duplicate workflow PR #55
+- PR #55 merged the same phased-workflow branch/head that had already been merged by PR #54. Current main is `41bf35c22a4fcff2a8ec044c82bd659d836842f6`.
+- Main read-back confirms phased sections and prompt rules occur once; no duplicated section was introduced.
+- All agents must use `41bf35c22a4fcff2a8ec044c82bd659d836842f6` as the current Phase 0 base.
