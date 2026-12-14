@@ -836,3 +836,16 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Verification: repository docs fetched from latest main; task paths checked against the actual current directory/file tree; document edits are read-back pending after commit. Windows build/tests: NOT RUN. Android tests/build: NOT RUN.
 - Rollback: revert this documentation-only coordinator PR; no runtime code or user data affected.
 - Android freeze respected: YES. Windows source ownership preserved: YES. Main branch unchanged by this batch.
+
+
+## 2026-12-14 — approx. 13:05 IST — ChatGPT (GPT-6) — WN-008 Rust formatting gate correction
+
+- Task: respond to the first real runner-allocated W0 verification after the four-agent review allocation.
+- CI evidence: run [49236080890](https://github.com/thevloger2024/mark33/actions/runs/49236080890) allocated both Linux and Windows x64 runners. Both execution paths stopped at `cargo fmt --all -- --check` because the expression in `windows/core/src/protocol.rs` around line 60 did not match Rust 1.100.0 rustfmt output. Linux did not reach `cargo test`, Cargo.lock assertion, Clippy or Release build. Windows `verify.ps1` did not reach its later checks.
+- Task owner: ChatGPT. Branch: `agent/chatgpt/w0-rustfmt-parse-request`.
+- Files planned/modified in this batch: `AI_TEAM_HUB.md` (append run evidence and coordinator handoff), `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (record evidence and scope before source change), `windows/core/src/protocol.rs` (one rustfmt-only line-wrap correction), and this changelog.
+- Compatibility intent: no behavior, API, protocol, request validation, command handling, limits, dependencies or Android code changes.
+- Tests at commit preparation: NOT RUN locally. CI run before correction: format step FAIL on both Linux and Windows; tests and later checks NOT RUN. Verification after correction will be recorded in a separate append-only entry when a new workflow result exists.
+- Remaining gates: Rust tests, Clippy, Release build, Windows .NET build, 23 fake-core/WPF scenarios and ASUS smoke are not yet PASS.
+- Android freeze respected: YES. Workflow YAML, billing, permissions, Firebase/Auth, signing, APK and deployment unchanged.
+- Rollback: revert the single formatting-only hunk if any unexpected behavior or unrelated diff is detected.

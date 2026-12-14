@@ -60,8 +60,9 @@ pub fn parse_request(input: &str) -> Result<CoreRequest, CoreResponse> {
         ));
     }
 
-    let request: CoreRequest = serde_json::from_str(input)
-        .map_err(|_| CoreResponse::failure(None, "invalid_json", "The request is not valid JSON."))?;
+    let request: CoreRequest = serde_json::from_str(input).map_err(|_| {
+        CoreResponse::failure(None, "invalid_json", "The request is not valid JSON.")
+    })?;
 
     if request.request_id.trim().is_empty() || request.request_id.len() > MAX_REQUEST_ID_LENGTH {
         return Err(CoreResponse::failure(

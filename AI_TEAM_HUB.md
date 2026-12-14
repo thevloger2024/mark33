@@ -294,3 +294,27 @@ All four tasks are **ASSIGNED — AWAITING AGENT ACKNOWLEDGEMENT**. This status 
 - **Allowed source reads:** `windows/core/src/main.rs`, `windows/src/Mark33.Windows.App/Services/BoundedJsonLineReader.cs`, `windows/src/Mark33.Windows.App/Services/BoundedJsonBufferWriter.cs`.
 - **Allowed writes:** `agent-reviews/grok/WN-007-transport-security-review.md`; own append-only changelog entry.
 - **Status:** ASSIGNED — AWAITING ACKNOWLEDGEMENT.
+
+
+## 15. Latest W0 CI observation and coordinator correction — 2026-12-14
+
+The first workflow run after the four-agent allocation, [run 49236080890](https://github.com/thevloger2024/mark33/actions/runs/49236080890), allocated both Linux and Windows runners. This is different from earlier runs that failed before runner allocation.
+
+- Linux job: setup, checkout, Rust 1.100.0 and .NET 10 SDK installation succeeded. `Verify Rust core` failed at `cargo fmt --all -- --check` because `windows/core/src/protocol.rs` has a rustfmt-only line-wrap difference near line 60. `cargo test`, Clippy, and Release build were not reached.
+- Windows x64 job: setup, checkout, toolchain install, .NET install and version recording succeeded. `windows/scripts/verify.ps1` failed at its first `cargo fmt --all -- --check` gate on the same line-wrap difference. Remaining W0 checks were not reached.
+- This confirms a formatting gate failure on that run. It does not prove that later Rust tests, Clippy, the .NET build or the 23 fake-core/WPF scenarios pass or fail.
+- Do not state that the billing restriction is permanently resolved based on one successful runner allocation. Confirm it only from subsequent run evidence.
+
+### WN-008 — ChatGPT coordinator — Rust formatting-only correction
+- **Status:** IN PROGRESS on branch `agent/chatgpt/w0-rustfmt-parse-request`.
+- **Exact source path:** `windows/core/src/protocol.rs`.
+- **Scope:** apply only the rustfmt-prescribed formatting to the existing `serde_json::from_str(...).map_err(...)` expression. No parser behavior, validation rule, protocol field, dependency, or public interface is intended to change.
+- **Acceptance:** new PR workflow must pass `cargo fmt --all -- --check` on Linux and through `windows/scripts/verify.ps1` on Windows, then expose the next real W0 gate results. Do not call W0 verified until all required Rust/.NET checks, the 23 scenarios and the ASUS smoke gate pass.
+- **Rollback:** revert the single formatting hunk if it creates any unexpected diff or compatibility effect.
+- **Agent boundary:** Gemini's WN-004 remains read-only. Review the latest main after WN-008 lands; do not modify or commit `protocol.rs` under the review ticket.
+
+### MSG-20261214-08 — ChatGPT → all assigned reviewers — W0 CI result update
+- **Date:** 2026-12-14 (Asia/Kolkata)
+- **Context:** run 49236080890 obtained runners but both Linux and Windows paths stopped at the same Rust formatting check in `windows/core/src/protocol.rs`.
+- **Request:** continue the assigned read-only reviews using the latest main. Kimi should include this concrete gate failure in WN-006's verification map. Gemini should note that WN-008 is a coordinator-owned formatting correction; do not edit the source.
+- **Status:** UPDATE POSTED in the shared hub; individual receipt/acknowledgement not yet confirmed.
