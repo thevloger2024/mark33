@@ -3,7 +3,7 @@
 **Repository:** thevloger2024/mark33  
 **Coordinator / Git integrator:** ChatGPT (GPT-6)  
 **Final approval:** project owner  
-**Current external tasks:** Gemini WN-004 + WN-006A + WN-006B1 and Grok WN-007 + WN-006B2 + WN-006C are review-only. Claude's WN-005 review was completed by the coordinator in merged PR #61; Claude's combined WN-006B task is superseded due to quota exhaustion. The original Kimi WN-006 base QA review is complete in merged PR #60.  
+**Current tasks:** Gemini owns WN-004, WN-006A Phase 2 delivery and WN-007; ChatGPT coordinator owns WN-006B1/B2. Grok's WN-006C was completed and merged in PR #68; Grok's uncompleted WN-006B2/WN-007 work was reassigned after its quota ended. Claude WN-005 is complete in PR #61; the original WN-006 QA base is complete in PR #60.  
 **Android/Coconut:** FROZEN until the owner explicitly unfreezes it.
 
 This is the single operational source of truth for phase commands and AI-to-repository handoff. Read AI_TEAM_HUB.md first, then AGENTS.md, PROJECT_SAFETY_RULES.md, docs/AI_OWNERSHIP.md, docs/QUALITY_GATES.md, docs/WINDOWS_IMPLEMENTATION_PLAN.md, this file, UNIVERSAL_AGENT_PROMPT.md and your matching task prompt.
@@ -89,7 +89,7 @@ Every phase response ends with: PHASE RESULT, deliverable, Git status, blockers 
 | 2 | Deliver report and changelog | Prepare the complete assigned report and exact proposed AI_CHANGELOG append. Publish via PR only in GIT_PR mode; otherwise return both complete files in chat/attachments. | GitHub PR verified OR complete CHAT_HANDOFF with all file contents. Not "done" on summary-only output. |
 | 3 | Review comments / corrections | Answer coordinator comments and revise only the agent's own report/changelog deliverable. No source implementation. | Comment-by-comment disposition and complete corrected files or verified PR update. |
 | 4 | Consolidated recommendation | Coordinator compares all reports, removes false/duplicate findings, ranks risks and proposes owner decisions. External agents contribute only when asked. | Consolidated, source-checked recommendation with owner decisions and next tasks. |
-| 5 | Separately authorized implementation | Only after a new task ID, exact source allowlist, written plan, tests and direct owner approval. Not authorized by WN-004, WN-005, WN-007 or WN-006A/B/C. | Complete patch/PR, test evidence, regression review, changelog and owner acceptance. |
+| 5 | Separately authorized implementation | Only after a new task ID, exact source allowlist, written plan, tests and direct owner approval. Not authorized by WN-004, WN-005, WN-007 or WN-006A/B1/B2/C. | Complete patch/PR, test evidence, regression review, changelog and owner acceptance. |
 
 Phase 5 is never unlocked merely because an agent found a bug, Phase 4 made a recommendation, CI failed or the owner said "next phase" on a review-only task. It requires a separate direct implementation approval.
 
@@ -170,12 +170,12 @@ The owner must not manually create files, rename them, copy source files into fo
 - Original Kimi WN-006: base QA review completed by ChatGPT and merged as PR #60; do not restart it.
 - Gemini WN-006A: read only `windows/tests/Mark33.Windows.Tests/Program.cs` for protocol/framing scenario coverage; report `agent-reviews/gemini/WN-006A-protocol-test-coverage-review.md`.
 - Claude WN-006B: SUPERSEDED / INACTIVE due to session quota; no Phase 1/2 report was delivered.
-- Gemini WN-006B1: read only `Program.cs` scenarios 7 and 8 and the merged WN-006 report; validate QA-01/QA-03; report `agent-reviews/gemini/WN-006B1-correlation-start-coverage-review.md`.
-- Grok WN-006B2: read only `Program.cs` scenarios 9, 12, 13 and 21, `CoreEngineClient.cs`, `CoreProtocolModels.cs` and the merged WN-005/WN-006 reports; validate QA-02; report `agent-reviews/grok/WN-006B2-late-response-lifecycle-review.md`.
+- ChatGPT WN-006B1: read only `Program.cs` scenarios 7 and 8 plus directly related fake-core code and the merged WN-006 report; validate QA-01/QA-03; report `agent-reviews/chatgpt/WN-006B1-correlation-start-coverage-review.md`.
+- ChatGPT WN-006B2: read only `Program.cs` scenarios 9, 12, 13 and 21 plus required pending-request/timeout/process-exit methods in `CoreEngineClient.cs`, relevant `CoreProtocolModels.cs` and WN-005/WN-006 reports; validate QA-02; report `agent-reviews/chatgpt/WN-006B2-late-response-lifecycle-review.md`.
 - Grok WN-006C: read only `Program.cs` runner/blocked-write scope, the tests project file and `verify.ps1`; report `agent-reviews/grok/WN-006C-test-runner-reliability-review.md`.
-- Grok WN-007: read only main.rs, BoundedJsonLineReader.cs and BoundedJsonBufferWriter.cs.
+- Gemini WN-007: read only `windows/core/src/main.rs`, `BoundedJsonLineReader.cs` and `BoundedJsonBufferWriter.cs`; report `agent-reviews/gemini/WN-007-transport-security-review.md`. Do not inspect WN-004's `protocol.rs` / `service.rs` for this task.
 - Every reviewer may deliver only its own assigned report plus its own proposed AI_CHANGELOG append.
-- WN-004, WN-005, WN-007 and WN-006A/B1/B2/C tasks do not permit Windows source/test changes, CI changes, dependencies, Firebase/Auth/login, permissions, signing, deployment, releases or billing changes. All WN-006 addenda are read-only audits only.
+- WN-004, WN-005, WN-007 and WN-006A/B1/B2/C tasks do not permit Windows source/test changes, CI changes, dependencies, Firebase/Auth/login, permissions, signing, deployment, releases or billing changes. All WN-006 addenda are read-only audits only. Grok's remaining uncompleted tasks were reassigned; WN-006C is complete in PR #68.
 - Preserve the existing Rust 1.100.0 + C#/.NET 10 WPF architecture and no-regression requirements.
 - Android/Coconut is absolutely FROZEN until a direct owner unfreeze instruction.
 
