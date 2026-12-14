@@ -60,3 +60,19 @@ The owner has assigned Gemini, Claude, Kimi and Grok four separate first-stage W
 ## AI prompt kit — mandatory use
 
 Before each agent task, use `docs/AI_PROMPTS/UNIVERSAL_AGENT_PROMPT.md` followed by that agent's matching task prompt from `docs/AI_PROMPTS/README.md`. The prompt does not supersede a newer owner instruction or the current `AI_TEAM_HUB.md`. Acknowledgement must reference the latest `main` SHA. Current Gemini, Claude, Kimi and Grok assignments remain review-only until the coordinator opens a separate implementation ticket.
+
+
+## Phased execution and Git handoff — mandatory owner rule (2026-12-14)
+
+Read `docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md` before any Git operation. Use only the phase explicitly authorized by the owner:
+
+- Phase 0: verify repo root, origin, latest main SHA, working tree, assigned branch and actual access. No edits.
+- Phase 1: assigned read-only review.
+- Phase 2: own report + own changelog append + commit + assigned-branch push + PR.
+- Phase 3: respond to review comments in own report/changelog only.
+- Phase 4: consolidated recommendations only.
+- Phase 5: implementation requires a separate WN ticket, exact allowlist, plan and direct owner approval; current review tickets do not authorize it.
+
+Do not auto-advance phases. Do not assume cloud workspaces sync with VS Code. If the owner must run Git commands, provide one complete, populated PowerShell block with exact branch and paths, preflight, allowlist, diff check, commit, push and PR creation. First confirm changed files are present in the owner's workspace or supply the complete patch. Never say that a plain `git push` uploads files from another AI workspace.
+
+No force push, hard reset, destructive clean, blanket `git add .`, token/password sharing, direct-main push or automatic stash/discard. Stop on dirty workspace, authentication/permission failures, diverged branches or conflicts. Follow the literal stop/error rules in the phased workflow.
