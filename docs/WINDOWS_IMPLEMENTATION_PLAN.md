@@ -1043,3 +1043,34 @@ This is an additive review-only plan. It does not re-open the base report, autho
 - W0 remains **NOT VERIFIED**. Do not infer a passing build or execution from documentation review.
 - Android/Coconut remains FROZEN. Firebase/Auth/login, signing, permissions, deployment, billing and releases are outside this assignment.
 - Baseline main SHA when this redistribution branch was created: `040bf98bced130ac87fee194e633db534a52edfc`; re-fetch latest main before starting any phase.
+
+
+## 23. Transfer Claude's incomplete WN-006B review to Gemini and Grok — 2026-12-14
+
+### Prior work and honest status
+- Kimi's original WN-006 base QA report is complete and merged in PR #60.
+- ChatGPT completed the WN-005 lifecycle report after Claude's local sandbox work could not be delivered; PR #61 is merged. No Claude completion is claimed.
+- Claude supplied WN-006B Phase 0 readiness but no Phase 1/2 report. The combined WN-006B task is SUPERSEDED due to quota exhaustion.
+- Grok supplied its WN-006C Phase 1 static-review handoff in chat and classified QA-04/QA-05 as VERIFIED (LOW). The complete Phase 2 report/changelog remains pending.
+
+### Current Gemini/Grok allocation
+
+| Task | Agent | Scope | Report | State |
+|---|---|---|---|---|
+| WN-004 | Gemini | Existing Rust protocol/service read-only review | `agent-reviews/gemini/WN-004-rust-ipc-review.md` | Original assignment; plain-text source attachment prepared |
+| WN-006A | Gemini | Protocol/framing tests and QA-06 | `agent-reviews/gemini/WN-006A-protocol-test-coverage-review.md` | Phase 0 blocked until actual .txt attachment is visible |
+| WN-006B1 | Gemini | Program.cs scenarios 7/8; QA-01 and QA-03 only | `agent-reviews/gemini/WN-006B1-correlation-start-coverage-review.md` | New; Phase 0 pending |
+| WN-007 | Grok | Existing local IPC transport/security read-only review | `agent-reviews/grok/WN-007-transport-security-review.md` | Original assignment retained |
+| WN-006B2 | Grok | Program.cs scenarios 9/12/13/21 plus relevant CoreEngineClient/CoreProtocolModels; QA-02 | `agent-reviews/grok/WN-006B2-late-response-lifecycle-review.md` | New; Phase 0 pending |
+| WN-006C | Grok | Runner/watchdog, blocked-write scenario 23, scenario count, project and verify.ps1; QA-04/QA-05 | `agent-reviews/grok/WN-006C-test-runner-reliability-review.md` | Phase 1 received; Phase 2 full report + changelog pending |
+
+### Gemini's actual attachment requirement
+- `docs/AI_PROMPTS/GEMINI_WN-006A_SOURCE_BUNDLE.txt` contains mandatory rules, exact WN-006A prompt, WN-006B1 prompt, Program.cs and the original WN-006 report.
+- `docs/AI_PROMPTS/GEMINI_WN-004_SOURCE_BUNDLE.txt` contains mandatory governance rules, WN-004 task prompt and exact Rust source files.
+- The owner must download and attach the actual .txt to the Gemini chat. A GitHub link alone does not mean Gemini received an attachment. Gemini must confirm visibility/readability before passing Phase 0.
+
+### Boundaries
+- QA-01/QA-03 belongs only to Gemini WN-006B1; QA-02 belongs only to Grok WN-006B2; QA-04/QA-05 remains Grok WN-006C; QA-06 remains Gemini WN-006A.
+- WN-004 and WN-007 retain their original Rust protocol/security review roles.
+- Every active task is read-only. No source/test/project/script/CI/Firebase/Auth/login/signing/permission/deployment/release change is authorized.
+- W0 remains **NOT VERIFIED**. Android/Coconut remains **FROZEN**.
