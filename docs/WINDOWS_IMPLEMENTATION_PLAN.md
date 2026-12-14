@@ -1109,3 +1109,31 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
 - W0 remains **NOT VERIFIED**. This report does not resolve the previously documented Clippy blocker or assert that the overall Windows gate passed.
 - The coordinator changed documentation/report files only. No files under `windows/**`, no CI/dependencies, no Firebase/Auth/login, signing, permissions, deployment, releases or billing were changed.
 - Android/Coconut remains **FROZEN** and untouched.
+
+
+## 25. Redistribute Grok's unfinished review work to ChatGPT and Gemini — 2026-12-15
+
+### Owner request and preserved completed work
+- Grok's usage limit ended before delivery of WN-006B2 and WN-007. Those incomplete assignments are closed under Grok and redistributed.
+- Grok's WN-006C Phase 2 report was delivered before quota exhaustion and is integrated in merged PR #68 at `f43b5a422a69d740ab6060fcca7050bd56907cd9`. Preserve Grok attribution; do not redo QA-04/QA-05.
+- Gemini delivered WN-006A Phase 1 as a full read-only CHAT_HANDOFF. QA-06 is VERIFIED as a test-coverage gap, not a product defect. Phase 2 report + changelog remains pending.
+- Gemini's WN-004 assignment remains active. Its `protocol.rs` and `service.rs` contents match the earlier attached bundle exactly.
+
+### Active allocation
+| Task | Owner | Exact read-only scope | Report | Status |
+|---|---|---|---|---|
+| WN-004 | Gemini | `windows/core/src/protocol.rs`, `windows/core/src/service.rs` only | `agent-reviews/gemini/WN-004-rust-ipc-review.md` | Existing Gemini assignment |
+| WN-006A | Gemini | Program.cs protocol/framing scenarios and QA-06 | `agent-reviews/gemini/WN-006A-protocol-test-coverage-review.md` | Phase 1 received; Phase 2 pending |
+| WN-006B1 | ChatGPT | Program.cs scenario 7/8 and related fake-core only; QA-01/QA-03 | `agent-reviews/chatgpt/WN-006B1-correlation-start-coverage-review.md` | Phase 0 source access confirmed; Phase 1 pending |
+| WN-006B2 | ChatGPT | Program.cs scenarios 9/12/13/21; bounded CoreEngineClient/CoreProtocolModels cross-check; QA-02 | `agent-reviews/chatgpt/WN-006B2-late-response-lifecycle-review.md` | Phase 0 source access confirmed; Phase 1 pending |
+| WN-006C | Grok (complete) | Runner, scenario 23, test project and verify.ps1; QA-04/05 | `agent-reviews/grok/WN-006C-test-runner-reliability-review.md` | Complete; PR #68 merged |
+| WN-007 | Gemini | main.rs, BoundedJsonLineReader.cs and BoundedJsonBufferWriter.cs only | `agent-reviews/gemini/WN-007-transport-security-review.md` | Reassigned from Grok; Phase 0 awaits actual bundle attachment |
+
+### Non-overlap and safety
+- ChatGPT owns WN-006B1/B2. WN-006B1 excludes scenarios 9/12/13/21; WN-006B2 excludes scenarios 7/8.
+- Gemini owns WN-004 (protocol.rs/service.rs) and WN-007 (main.rs/reader/writer). Do not cross-read the other task's source files under either ticket.
+- Gemini WN-006A Phase 2 is separate; no implementation is authorized.
+- Grok's earlier WN-006B2 and WN-007 prompts remain historical. No Grok Phase 0/1/2 delivery is claimed for those tasks.
+- Current Gemini WN-007 source bundle: `docs/AI_PROMPTS/GEMINI_WN-007_SOURCE_BUNDLE.txt`, snapshot `f43b5a422a69d740ab6060fcca7050bd56907cd9`. Blob SHAs: main.rs `a1a450308b2868d537d95626722d804cef55b066`; BoundedJsonLineReader.cs `d250c6efa892804861cc745e261763879cc05de8`; BoundedJsonBufferWriter.cs `580579087d60e0599e01fae1808e13555dd78901`.
+- Gemini must confirm that the actual .txt attachment is visible/readable before WN-007 Phase 0 is READY.
+- All tasks are read-only. W0 remains **NOT VERIFIED**; the known Clippy blocker remains. Android/Coconut remains **FROZEN** and untouched.
