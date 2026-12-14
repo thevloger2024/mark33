@@ -841,3 +841,19 @@ The owner reported that external AI sessions were unable to complete Git pull/pu
 - PR #55 merged the same phased-workflow branch/head that had already been merged by PR #54. Current main is `41bf35c22a4fcff2a8ec044c82bd659d836842f6`.
 - Main read-back confirms phased sections and prompt rules occur once; no duplicated section was introduced.
 - All agents must use `41bf35c22a4fcff2a8ec044c82bd659d836842f6` as the current Phase 0 base.
+
+
+---
+
+## 2026-12-14 — Reopened WN-004…WN-007 handoff evidence and corrected intake
+
+- The owner resumed the previously stopped external-review intake and supplied the actual Claude WN-005 report/patch, complete Kimi WN-006 report/changelog, Gemini's export script and Grok's full pasted WN-007 draft.
+- Current main is ba9fc2ec596af9265f2ddd3bd89e4dbacc18703b. Comparison from e1c70ccb0de052af01db07064b229ba53099c640 shows 24 commits ahead and no Windows source changes; all external output headers still need the current base recorded.
+- **Correction to the earlier intake statement:** Claude M2 is confirmed by static source inspection. CoreEngineClient evaluates BoundedJsonBufferWriter.WrittenMemory inside the transport-write try; CoreProtocolException derives from IOException, so the IOException catch terminates the healthy helper and fails pending requests. The existing oversized-request scenario expects the opposite behavior. This is a source/test contradiction, runtime NOT RUN, and requires a separate owner-approved WN source task. No implementation is made here.
+- Claude M1 generation isolation and M4 failure cleanup remain plausible but unreproduced. M3 synchronous process discovery/Process.Start on the WPF dispatcher is a confirmed code path with unmeasured user impact. The remaining LOW findings have been reclassified in docs/AI_AGENT_OUTPUT_INTAKE_2026-12-14.md; several are trade-offs or future hardening, not proven W0 defects.
+- Kimi's 23 registrations and verify.ps1 command order/fail-fast behavior are correct. The scenario 10 claim of a strong passing size-rejection recovery test is contradicted by the current CoreEngineClient path above. Reported missing coverage items are test recommendations. The separate changelog's F-8 note (hard-coded denominator) is not clearly expanded in the full report.
+- Grok M1 (Rust str length unit) is false because it is byte length; M2 (CRLF delimiter allowance) is bounded and intentional. Its other listed items are a positive control, scope fact or known Clippy build gate. Grok disclosed an out-of-scope read of protocol.rs.
+- Gemini delivered only an unexecuted export script, not a technical report. It does not check git fetch exit status or canonical origin. WN-004 remains blocked.
+- The newest concrete CI logs available here are run 49237506847: rustfmt completed, Rust unit tests 13/13 passed, Clippy failed on unread CoreRequest.payload; Release, .NET build, 23 fake-core/WPF scenarios and ASUS smoke did not run. This is not claimed as a new run on commit ba9fc2ec. Cargo.lock is absent from root/windows/windows-core on main and must be committed after successful resolution.
+- Phase control: ask each agent for Phase 0 only against ba9fc2ec596af9265f2ddd3bd89e4dbacc18703b, then stop. No new phase is auto-authorized. WN-004…WN-007 remain review-only; source fixes require a separate ticket, exact file allowlist, plan and direct owner approval.
+- Scope and verification: documentation only. No Windows/Rust source, tests, CI workflow, Android/Coconut, Firebase/Auth, permissions, signing, dependencies, billing, deployment or release artifacts changed. Runtime builds/tests NOT RUN. Android freeze respected: YES.
