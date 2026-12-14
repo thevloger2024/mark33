@@ -1,3 +1,5 @@
+> HISTORICAL / NOT AN ACTIVE ASSIGNMENT (2026-12-15): Grok did not complete this task before its quota ended. This scope is now assigned to Gemini. See AI_TEAM_HUB.md and docs/AI_PROMPTS/README.md. Do not start this historical prompt.
+
 # Grok Task Prompt — WN-007 Local IPC / Security Review
 
 **Paste the Universal Agent Prompt first, then this task prompt.**

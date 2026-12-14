@@ -1166,3 +1166,20 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **W0 status:** NOT VERIFIED. Static review does not resolve the previously recorded Clippy blocker.
 - **Android/Coconut:** FROZEN and untouched. Firebase/Auth/login, signing, permissions, deployment, release and billing effects: NONE.
 - **Residual risks:** QA-04 is a low-severity test-runner hang risk; QA-05 is reporting-only. Both are recommendations, not approved implementation work.
+
+
+## 2026-12-15 — ChatGPT coordinator — redistribute Grok's unfinished reviews to ChatGPT and Gemini
+
+- **Owner request:** Grok's usage limit ended and its WN-006B2 / WN-007 work was not completed. Divide the remaining work between ChatGPT and Gemini.
+- **Coordinator:** ChatGPT (GPT-6). Current main SHA: `f43b5a422a69d740ab6060fcca7050bd56907cd9`; PR #68 verified MERGED.
+- **Preserved completed work:** Grok WN-006C Phase 2 remains complete and credited to Grok in `agent-reviews/grok/WN-006C-test-runner-reliability-review.md`, merged by PR #68. WN-005 (PR #61) and original WN-006 (PR #60) remain complete.
+- **ChatGPT WN-006B1:** QA-01/QA-03, `Program.cs` scenarios 7 and 8 only; report `agent-reviews/chatgpt/WN-006B1-correlation-start-coverage-review.md`; prompt `docs/AI_PROMPTS/CHATGPT_WN-006B1_PROMPT.md`.
+- **ChatGPT WN-006B2:** QA-02, `Program.cs` scenarios 9/12/13/21 plus bounded `CoreEngineClient.cs` and `CoreProtocolModels.cs); report `agent-reviews/chatgpt/WN-006B2-late-response-lifecycle-review.md`; prompt `docs/AI_PROMPTS/CHATGPT_WN-006B2_PROMPT.md`.
+- **Gemini WN-007:** local IPC security review limited to `main.rs`, `BoundedJsonLineReader.cs` and `BoundedJsonBufferWriter.cs); report `agent-reviews/gemini/WN-007-transport-security-review.md`; prompt and bundle `docs/AI_PROMPTS/GEMINI_WN-007_PROMPT.md` and `docs/AI_PROMPTS/GEMINI_WN-007_SOURCE_BUNDLE.txt`.
+- **Gemini existing tasks:** WN-004 remains assigned; current `protocol.rs` and `service.rs) matched the earlier source bundle. Gemini WN-006A Phase 1 handoff was received; Phase 2 report/changelog remains pending.
+- **Grok status:** no WN-006B2 or WN-007 Phase 0/1 report is claimed. Old prompts are retained as historical only.
+- **Current WN-007 source SHAs:** `main.rs` `a1a450308b2868d537d95626722d804cef55b066`; `BoundedJsonLineReader.cs` `d250c6efa892804861cc745e261763879cc05de8`; `BoundedJsonBufferWriter.cs` `580579087d60e0599e01fae1808e13555dd78901`.
+- **Validation:** current Hub, plan, prompts and source availability checked. Runtime tests/builds NOT RUN. W0 remains NOT VERIFIED.
+- **Files created:** `docs/AI_PROMPTS/CHATGPT_WN-006B1_PROMPT.md`, `docs/AI_PROMPTS/CHATGPT_WN-006B2_PROMPT.md`, `docs/AI_PROMPTS/GEMINI_WN-007_PROMPT.md`, `docs/AI_PROMPTS/GEMINI_WN-007_SOURCE_BUNDLE.txt`.
+- **Files updated:** `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/AI_PROMPTS/README.md`, `docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md`, `docs/AI_PROMPTS/UNIVERSAL_AGENT_PROMPT.md`, `docs/AI_PROMPTS/GEMINI_WN-006B1_PROMPT.md`, `docs/AI_PROMPTS/GROK_WN-006B2_PROMPT.md`, `docs/AI_PROMPTS/GROK_WN-007_PROMPT.md`, `docs/AI_CHANGELOG.md`.
+- **Source/code changes:** NONE. Windows source/test/project/script/CI and Android/Coconut untouched. Android remains FROZEN.

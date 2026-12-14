@@ -1,3 +1,5 @@
+> HISTORICAL / NOT AN ACTIVE ASSIGNMENT (2026-12-15): Grok did not complete this task before its quota ended. This scope is now assigned to ChatGPT. See AI_TEAM_HUB.md and docs/AI_PROMPTS/README.md. Do not start this historical prompt.
+
 # Grok Task Prompt — WN-006B2 Late-Response and Process-Lifecycle Test Review
 
 Task: WN-006B2. Report: agent-reviews/grok/WN-006B2-late-response-lifecycle-review.md. Delivery: CHAT_HANDOFF.
