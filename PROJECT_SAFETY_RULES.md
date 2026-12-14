@@ -24,8 +24,8 @@ Before every work batch:
 
 ## 2. Protected ownership boundaries
 
-- Google AI Studio exclusively owns the existing repository-root Android workspace: app/**, root Gradle files, wrapper, Android metadata and Android notices.
-- ChatGPT exclusively owns Windows implementation source under windows/**.
+- Google AI Studio is the historical Android workspace owner, but all Android implementation and workflows are currently FROZEN by the owner; no AI may write there until explicit unfreeze.
+- ChatGPT is the default Windows implementation/integration lead under `windows/**`. Other AIs may contribute only to the exact Windows files explicitly assigned in `AI_TEAM_HUB.md`, using separate branches and PR review.
 - shared/** is a coordinated, versioned interface. No unilateral schema or message changes; write a compatibility proposal and tests first.
 - docs/** is project governance. The designated documentation maintainer owns plans/rules; every agent appends its own factual work entry to docs/AI_CHANGELOG.md.
 - Do not move, rename, format or broadly refactor another agent workspace. Never mix MARK 32/Class Hub source into MARK 33.
