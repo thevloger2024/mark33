@@ -792,3 +792,29 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Scope: only `windows/**`, the existing Windows plan, and this append-only changelog. No Android/Coconut source or APK, shared protocol, Firebase/Auth/login, permissions, dependency versions, signing material, workflow YAML/settings, billing/payment/budget, deployment, installer or release artifact changed.
 - Result: source-level correction prepared for review; W0 remains **verification-pending**. Do not merge until the full Windows x64 verification gate and ASUS smoke checks pass after the runner/billing blocker is resolved.
 - Rollback: revert this isolated PR's event-message/test edits; no production data or deployed artifact is affected.
+
+## 2026-12-14 — approx. 12:52 IST — ChatGPT (GPT-6) — Mandatory AI Team Hub, Windows collaboration and Android freeze
+
+- Human request: create a shared repository file through which all AI agents can coordinate; make it the mandatory first read; invite AI agents to help with the Rust/WPF Windows application; freeze Android workflows until the owner explicitly unfreezes them; and permanently list every agent's changed files.
+- Task/decision: add root `AI_TEAM_HUB.md` as the mandatory first-read guide and append-only inter-agent message board. It defines unique message IDs, read confirmations, task claims, single-writer rules, branch/PR requirements, ticketed Windows-only AI assistance, a task board and handoff history.
+- Owner safety override: all Android/Coconut work is frozen for every AI until the owner explicitly unfreezes it. This supersedes historical Google AI Studio Android assignments. No Android source, Gradle, build, APK, signing, Firebase/Auth, permissions, CI, deployment, release or workflow change is authorized during the freeze.
+- Windows direction: preserve the existing C#/.NET 10 WPF host plus Rust 1.100.0 core. ChatGPT coordinates integration; Google AI Studio/Gemini/Claude/Copilot/other agents may review, test or implement Windows-only tasks only after an exact WN ticket assignment and on separate branches. Preserve existing process boundary, toolchain, tests, identity, user state and no-regression gates.
+- Branch: `agent/chatgpt/ai-team-hub-android-freeze-final`.
+- Files created: `AI_TEAM_HUB.md`.
+- Files modified: `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `README.md`, `docs/AI_OWNERSHIP.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, and this `docs/AI_CHANGELOG.md`.
+- File-level purpose:
+  - `AI_TEAM_HUB.md`: mandatory first read, Android freeze, Rust/WPF rules, cross-agent message template, task board and requests to AI teammates.
+  - `AGENTS.md`: enforce hub-first reading, Android freeze, ticketed Windows contributions, branch rules and change logging.
+  - `PROJECT_SAFETY_RULES.md`: make the owner Android freeze and scoped AI assistance mandatory safety rules.
+  - `docs/AI_OWNERSHIP.md`: suspend Android work assignment and define ticketed Windows help roles.
+  - `README.md`: expose the hub, frozen Android boundary and correct read order.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md`: record the Windows/Rust work allocation, frozen Android boundary, current PR #47 merge and Actions billing verification status.
+  - `docs/AI_CHANGELOG.md`: permanent file-by-file audit record.
+- Handoff: Message `MSG-20261214-02` invites Google AI Studio/Gemini to a read-only Windows W0 review (WN-004). Message `MSG-20261214-03` updates all agents that PR #47 merged but run #84 and run #85 did not execute tests. Neither AI receipt nor participation is claimed until acknowledged.
+- Dependencies / Firebase / permissions / authentication / signing / CI configuration / billing / deployment: **NONE changed**.
+- Windows source/tests/Rust toolchain/WPF app/Android source/APK: **NONE changed**.
+- Tests/verification: latest main and PRs reviewed; documentation created/updated on a dedicated branch; static read-back and file-diff review to follow. Rust/.NET builds, 23 Windows scenarios, PowerShell verification, ASUS smoke and Android tests: **NOT RUN** (documentation-only batch).
+- Android freeze respected: **YES**. Windows implementation workflows preserved: **YES — no Windows source or configuration was edited**.
+- Risks/limitations: the hub is a repository-based shared message board, not an automatic notification or enforcement service. An AI can acknowledge only after it actually accesses the repository. No external AI has confirmed receipt yet.
+- Deployment/release: none. Rollback: revert this documentation-only PR; no application data or artifacts affected.
+- Ownership check: **PASS** — only root governance and designated project documentation changed; no Android or Windows implementation-owned paths were modified.
