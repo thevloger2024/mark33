@@ -1,3 +1,5 @@
+> HISTORICAL / NOT AN ACTIVE ASSIGNMENT (2026-12-15): This task was reassigned to ChatGPT. See AI_TEAM_HUB.md and docs/AI_PROMPTS/README.md. Do not start this historical prompt.
+
 # Gemini Supplemental Task — WN-006B1 Correlation and Concurrent-Start Test Review
 
 - Task ID: WN-006B1
