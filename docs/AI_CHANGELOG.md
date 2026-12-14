@@ -959,3 +959,43 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Results: PR #59 was created against latest main `82857c1472a8edc18fa27fec8458a094e50769f9` with exactly three documentation files before this changelog append; PR now includes this changelog entry. Latest run #99 (`49247197753`) allocated Linux and Windows runners; Rust formatting passed, Rust tests passed 13/13 in each job, and Clippy failed on unused `CoreRequest.payload` under `-D warnings`. Rust Release, .NET build, the 23 WPF fake-core scenarios and ASUS smoke remain NOT RUN. W0 remains NOT VERIFIED.
 - Risks, known limitations and follow-up: External agent local workspaces, local branch names/status, authenticated identities and private unpushed files are not visible to the coordinator. The previous remote search found no WN-004…WN-007 branches or PRs. Agents must re-fetch live `origin/main` at report time; the checkpoint SHA may be superseded by another merge. PR #59 is open and has not been merged by the coordinator.
 - Ownership check: PASS — documentation-only coordinator changes on a dedicated branch and PR. Android/Coconut freeze respected: YES.
+
+
+## 2026-12-14 — ChatGPT (GPT-6) — WN-006 QA review takeover and report
+
+- **Date/time (Asia/Kolkata):** 2026-12-14, afternoon.
+- **Requester:** project owner asked work to continue because Kimi's session usage limit was exhausted.
+- **Task:** WN-006 — take over the Windows W0 regression/QA coverage review, inspect the exact three assigned test/project/script files, document the 23-scenario map, test-quality gaps, verification-script sequence and latest real CI evidence.
+- **Base main:** `142686fd189ca54b7059ee341066aaa641d2506d` (PR #59 merge).
+- **Branch:** `agent/chatgpt/wn-006-kimi-qa-takeover`.
+- **Report:** `agent-reviews/chatgpt/WN-006-w0-test-coverage-review.md` (created on the dedicated branch; commit `83ec7a8f175c8297c5d5eca0c80db883df582e1c`).
+- **Files modified/created:**
+  - `AI_TEAM_HUB.md` — records the coordinator takeover, exact branch/report scope and WN-006 progress in MSG-20261214-15; refreshes the task board's W0 CI reference.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — refreshes the W0 evidence summary to run #101 and appends §17 with the QA review outcome and limitations.
+  - `agent-reviews/chatgpt/WN-006-w0-test-coverage-review.md` — new full QA report mapping all 23 scenarios, verification script commands, CI evidence and recommendations.
+  - `docs/AI_CHANGELOG.md` — this append-only record.
+- **Findings:** 23 registrations confirmed. QA-01 (permutation-invariant correlation assertion) and QA-02 (no late-response simulation) are the highest-value gaps; QA-03 through QA-06 are lower-priority coverage/maintainability recommendations. These are test-quality gaps, not confirmed production defects.
+- **Exact source paths reviewed (read-only):** `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/tests/Mark33.Windows.Tests/Mark33.Windows.Tests.csproj`, `windows/scripts/verify.ps1`. No other implementation paths were read as part of WN-006.
+- **CI evidence:** run #101 (`49247681021`) on PR #59's documentation-only head: Rust fmt PASS; Rust tests 13/13 PASS on Linux and Windows; Clippy FAIL on unused `CoreRequest.payload` under `-D warnings`. Rust Release, .NET build/compile, all 23 WPF scenarios and ASUS physical smoke NOT RUN. W0 remains NOT VERIFIED.
+- **Commands/tests executed:** GitHub connector file reads; repository/PR/branch metadata and permissions checks; Actions run #101 job/step/log inspection; GitHub API branch creation and report creation. Local Git/PowerShell/Rust/.NET commands and tests: NOT RUN because this execution environment has no local clone or shell.
+- **Workspace limitation disclosed:** GitHub connector/API used; local repository root, `git status --short --branch` and local origin config are unavailable. Authenticated connector profile is `thevloger2024`; repository metadata reports `admin=true`, `push=true`; remote branch creation succeeded.
+- **Compatibility / dependency / settings impact:** NONE. No Windows source, test code, .csproj, PowerShell script, CI workflow YAML, shared protocol, dependency, Firebase/Auth/login, signing, permission, billing, deployment or release change.
+- **Android freeze respected:** YES. Coconut paths and workflows were not inspected or changed.
+- **Deployment:** NONE. No build artifact or release produced.
+- **Rollback:** revert this documentation/report-only PR; no runtime or user data rollback is required.
+- **Remaining risk:** W0 remains NOT VERIFIED until Clippy and all downstream gates pass and the physical ASUS smoke evidence is recorded. The proposed test additions require a separately approved implementation task.
+
+## 2026-12-14 — ChatGPT (GPT-6) — WN-006 QA report PR submission
+
+- **Task:** WN-006 coordinator takeover; submit the read-only QA review after the report and source-path allowlist were validated.
+- **Branch:** `agent/chatgpt/wn-006-kimi-qa-takeover`.
+- **PR:** [#60](https://github.com/thevloger2024/mark33/pull/60), OPEN and not merged; head SHA at creation `81acba5cece5a96251121cb671891d06e7bf3ad0`; base main SHA `142686fd189ca54b7059ee341066aaa641d2506d`.
+- **Files updated in this follow-up:**
+  - `AI_TEAM_HUB.md` — marks WN-006 report submitted and appends MSG-20261214-16 with PR, commit and validation evidence.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — adds PR #60 submission status and report link.
+  - `docs/AI_CHANGELOG.md` — this append-only submission record.
+- **Diff validation before PR creation:** PASS — exactly four files (`AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `agent-reviews/chatgpt/WN-006-w0-test-coverage-review.md`, `docs/AI_CHANGELOG.md`); branch was zero commits behind main.
+- **Tests:** no new test execution; all local builds/tests remain NOT RUN. CI run #101 evidence remains as recorded in the WN-006 report.
+- **Deployment / production / dependency / login / Firebase/Auth / signing / permissions / workflows:** NONE changed.
+- **Android freeze respected:** YES.
+- **Merge:** not performed. Owner/coordinator review is pending.
