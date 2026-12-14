@@ -1,43 +1,55 @@
-# MARK 33 — AI Agent Copy/Paste Prompt Kit
+# MARK 33 — AI Agent Prompt Kit
 
-**Repository:** [thevloger2024/mark33](https://github.com/thevloger2024/mark33)  
-**Project:** MARK 33 Windows Companion + Coconut Android (Android currently frozen)  
-**Prompt owner:** ChatGPT coordinator  
-**Status:** Active — first-stage Windows review assignments
+**Repository:** `thevloger2024/mark33`  
+**Project:** MARK 33 Windows Companion + Coconut Android (Android frozen).  
+**Coordinator:** ChatGPT (GPT-6).  
+**Owner:** final authority.
 
-## How to use
+## Mandatory usage order
 
-For each AI session:
-1. Paste `UNIVERSAL_AGENT_PROMPT.md` first.
-2. Paste only that AI's matching task prompt below.
-3. Ask the agent to acknowledge the repository rules and start its assigned review.
-4. Do not give an agent another AI's task prompt or report path.
+1. Paste/read `UNIVERSAL_AGENT_PROMPT.md`.
+2. Paste/read exactly one matching task prompt below.
+3. Read `PHASED_AGENT_WORKFLOW.md`.
+4. Tell the agent: **START PHASE 0 — <TASK-ID>**.
+5. Wait for evidence and completion report. Only then say **START NEXT PHASE — <TASK-ID>**.
+
+Do not ask an agent to do every phase in one prompt. Each phase has a separate gate and completion evidence. No phase automatically authorizes the next.
+
+## Agent task prompts
 
 | Agent | Task | Prompt | Assigned report |
 |---|---|---|---|
 | Gemini | WN-004 — Rust core / IPC review | [GEMINI_WN-004_PROMPT.md](GEMINI_WN-004_PROMPT.md) | `agent-reviews/gemini/WN-004-rust-ipc-review.md` |
 | Claude | WN-005 — WPF process lifecycle review | [CLAUDE_WN-005_PROMPT.md](CLAUDE_WN-005_PROMPT.md) | `agent-reviews/claude/WN-005-wpf-lifecycle-review.md` |
-| Kimi | WN-006 — W0 test / QA review | [KIMI_WN-006_PROMPT.md](KIMI_WN-006_PROMPT.md) | `agent-reviews/kimi/WN-006-w0-test-coverage-review.md` |
-| Grok | WN-007 — IPC security review | [GROK_WN-007_PROMPT.md](GROK_WN-007_PROMPT.md) | `agent-reviews/grok/WN-007-transport-security-review.md` |
+| Kimi | WN-006 — W0 test / QA coverage review | [KIMI_WN-006_PROMPT.md](KIMI_WN-006_PROMPT.md) | `agent-reviews/kimi/WN-006-w0-test-coverage-review.md` |
+| Grok | WN-007 — IPC transport/security review | [GROK_WN-007_PROMPT.md](GROK_WN-007_PROMPT.md) | `agent-reviews/grok/WN-007-transport-security-review.md` |
 
-Universal prompt: [UNIVERSAL_AGENT_PROMPT.md](UNIVERSAL_AGENT_PROMPT.md)
+## The phases
 
-## Current execution boundary
+Read [PHASED_AGENT_WORKFLOW.md](PHASED_AGENT_WORKFLOW.md) before work:
 
-These four assignments are **review-and-report only**. They permit reading their exact source scope and writing only the unique report plus an append-only entry in `docs/AI_CHANGELOG.md`. They do **not** permit edits to Windows source or tests, shared protocol, CI/workflow, dependencies, Android/Coconut, Firebase/Auth, signing, permissions, installation, deployment or releases.
+- **Phase 0 — Repository/Git readiness:** confirm correct workspace, origin, main SHA, clean status, assigned branch and real access. No source/report edits.
+- **Phase 1 — Bounded review:** inspect only that agent's allowed source files. No implementation.
+- **Phase 2 — Report + changelog + PR:** create only own report and own changelog append, then push the assigned branch and open PR. If the agent cannot push, it must give one fully populated PowerShell block and complete patch for the owner to run once in VS Code.
+- **Phase 3 — Review comments:** respond to coordinator feedback in own report/changelog only.
+- **Phase 4 — Consolidated recommendation:** compare all four reports, prioritize findings and propose safe actions. No source edits.
+- **Phase 5 — Implementation:** requires a new task, exact path allowlist, written plan and direct owner approval. Current four prompts do not authorize it.
 
-The owner-controlled Android freeze remains absolute until a direct owner instruction unfreezes it.
+## Git rules — read before asking the owner to run commands
 
-## Current W0 CI evidence (2026-12-14)
+- Separate AI/cloud workspaces do not automatically sync with the owner's VS Code folder.
+- `git pull` downloads remote commits to the current local branch; `git push` uploads commits already present in that local branch.
+- Public repo access is not the same as push access. Each AI uses its own authenticated identity.
+- Never request tokens/passwords, force push, hard reset, destructive clean, blanket `git add .` or direct-main push.
+- When the owner needs to run commands, send **one complete PowerShell block**, with exact branch and paths, preflight checks, commit, push and PR creation—not fragments.
+- If changes exist only in the agent's cloud workspace, transfer a complete patch first. A plain `git push` from an unchanged VS Code folder will not transfer cloud-only files.
 
-- Run [49236839244](https://github.com/thevloger2024/mark33/actions/runs/49236839244) allocated Linux and Windows runners.
-- Rust formatting check passed after PR #52.
-- Linux Rust unit tests: **13 passed, 0 failed**.
-- Clippy then failed because `CoreRequest.payload` is not read (`windows/core/src/protocol.rs:13`), and the workflow uses `-D warnings`.
-- Windows verification stopped at the corresponding Rust Clippy gate for the same issue.
-- The .NET build, Rust release build and WPF fake-core regression scenarios were not reached in that run. W0 is still **NOT VERIFIED**.
-- No AI may silence the warning, weaken Clippy, skip the test or modify the workflow to obtain a green status. Any proposed source fix needs a separate task and coordinator/owner approval.
+## Current permission boundary
 
-## Acknowledgement rule
+These four agents are assigned review-only work. Each may read only its listed source scope and write only its own unique review report plus its own append-only `docs/AI_CHANGELOG.md` entry. No Windows source/tests, CI, dependencies, auth, Firebase, signing, permission, deployment or release changes.
 
-An assignment is not started merely because this prompt was pasted. The agent must actually read the hub/rules, provide an accurate read-confirmation and submit its own report PR. Never claim another AI has read or accepted a task without observable evidence.
+**Android/Coconut remains frozen for all AIs until the owner explicitly unfreezes it.**
+
+## Latest technical gate
+
+Latest main CI run: [49237506847](https://github.com/thevloger2024/mark33/actions/runs/49237506847). Linux and Windows jobs failed at Clippy because `CoreRequest.payload` is unused and `-D warnings` treats the warning as an error. Rust unit tests were 13/13 PASS in the preceding run, but W0 remains **NOT VERIFIED**. Rust Release, .NET build, 23 fake-core scenarios and ASUS smoke remain NOT RUN in the latest failed run.
