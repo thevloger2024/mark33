@@ -30,7 +30,7 @@
 | Grok | WN-006C — test-runner/verification reliability addendum | [GROK_WN-006C_PROMPT.md](GROK_WN-006C_PROMPT.md) | agent-reviews/grok/WN-006C-test-runner-reliability-review.md |
 | Grok | WN-007 — IPC transport/security review | [GROK_WN-007_PROMPT.md](GROK_WN-007_PROMPT.md) | agent-reviews/grok/WN-007-transport-security-review.md |
 
-The original WN-006 base report is complete and merged in PR #60. Claude's combined WN-006B task is superseded because its session limit ended before Phase 1/2 delivery. Its remaining scope is split between Gemini WN-006B1 (QA-01/QA-03) and Grok WN-006B2 (QA-02). WN-006A remains Gemini; WN-006C remains Grok with Phase 1 complete and Phase 2 pending.
+The original WN-006 base report is complete and merged in PR #60. Claude's combined WN-006B task is superseded. Its remaining scope is split between Gemini WN-006B1 (QA-01/QA-03) and Grok WN-006B2 (QA-02). Gemini WN-006A Phase 0 is READY FOR PHASE 1. Grok WN-006C Phase 2 handoff is complete; QA-04/QA-05 are VERIFIED (LOW) by static review only. W0 remains NOT VERIFIED.
 
 ## Canonical workflow docs
 
