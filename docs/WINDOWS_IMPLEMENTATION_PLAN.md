@@ -906,6 +906,34 @@ The owner reported that external AI sessions were unable to complete Git pull/pu
 - GitHub's remote WN-004…WN-007 branch search was empty at the previous checkpoint; private or unpushed agent workspace state remains unknown.
 - Android/Coconut remains FROZEN. No source, test, CI workflow, Firebase/Auth, signing, permission, deployment, billing or release changes were made in this documentation checkpoint.
 
+## 17. External AI phase execution and no-Git delivery — owner instruction 2026-12-14
+
+### Objective
+External AI reviewers must complete their assigned work without requiring the owner to troubleshoot Git, create files manually or run Git pull/push. ChatGPT remains the Windows integration lead and repository integrator.
+
+### Canonical prompt files
+- docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md defines phase commands and gates.
+- docs/AI_PROMPTS/UNIVERSAL_AGENT_PROMPT.md is pasted before each role prompt.
+- docs/AI_PROMPTS/CHAT_HANDOFF_TEMPLATE.md defines the full report/changelog transfer when an external AI cannot push.
+- docs/AI_PROMPTS/README.md lists the four task prompts and exact owner commands.
+
+### Operating procedure
+1. Owner sends START PHASE 0 — WN-00X.
+2. AI reads the rules, verifies source access/base SHA if possible, and selects GIT_PR, CHAT_HANDOFF or SOURCE_REQUEST. No Phase 0 push test or branch creation.
+3. Owner sends START NEXT PHASE — WN-00X only after the current phase result is complete.
+4. Phase 1 is the bounded read-only review.
+5. Phase 2 produces the full unique report and exact proposed AI_CHANGELOG append. An AI with a genuine checkout/write permission may submit a PR; all others return complete files in chat/attachments.
+6. Owner forwards the complete chat output/attachments to ChatGPT. ChatGPT re-checks source findings, validates file paths and changelog content, integrates on a coordinator branch and opens a PR.
+7. No external AI may advance itself, change source under a review ticket, or treat a chat handoff as a Git commit.
+
+### Explicit owner convenience rule
+- The owner is a messenger and approver, not the Git operator for external AI workspaces.
+- Do not ask the owner to run git pull/push, stage files, create branches, resolve conflicts, or recreate a report by hand as the standard process.
+- If actual local build/test commands are needed, the AI may supply one complete safe PowerShell block only when the owner explicitly asks for local execution.
+- If source files cannot be accessed, ask only for the exact assigned files. Do not ask for an entire repository export when a narrow file set is sufficient.
+
+### Permission boundary
+WN-004…WN-007 remain read-only review tasks. Phase 5 implementation requires a new task, exact path allowlist, an updated plan and direct owner approval. Android/Coconut remains FROZEN.
 
 ## 17. WN-006 QA review — coordinator takeover after Kimi quota exhaustion — 2026-12-14
 

@@ -14,15 +14,7 @@ You are assigned as **Kimi — Windows QA and regression-coverage reviewer** for
   - `windows/scripts/verify.ps1`
 
 ## Current verified CI evidence
-Latest run [49236839244](https://github.com/thevloger2024/mark33/actions/runs/49236839244):
-- Formatter passed.
-- Linux Rust tests: **13 passed, 0 failed**.
-- Clippy failed because `CoreRequest.payload` at `windows/core/src/protocol.rs:13` is not read and `-D warnings` is enabled.
-- Windows `verify.ps1` stopped at that Clippy failure.
-- Later Rust release build, .NET solution build and WPF fake-core scenarios were not reached in that run.
-- Overall W0 remains **NOT VERIFIED**.
-
-Do not describe 13 passing Rust tests as the whole project test suite passing.
+Read the latest results from AI_TEAM_HUB.md and docs/WINDOWS_IMPLEMENTATION_PLAN.md at the start of Phase 1. Old Actions run numbers in earlier chat messages or this prompt are historical only. Separate each result into PASS / FAIL / NOT RUN, and never describe 13 Rust unit tests as the complete W0 suite.
 
 ## Review objective
 Audit the current 23 fake-core/WPF regression scenarios and the Windows verification script. Inspect:
@@ -45,17 +37,51 @@ Write a report with:
 6. Release gate checklist and required ASUS manual smoke evidence.
 7. Commands/tests you actually executed; otherwise NOT RUN.
 
-This is a read-only QA review. Do not change tests or scripts, do not disable any gate, and do not edit CI. Your only writes are your report and your own appended changelog entry. Push your assigned branch and open a PR; do not merge.
+This is a read-only QA review. Do not change tests or scripts, do not disable any gate, and do not edit CI. Your only writes are your report and your own appended changelog entry. Use GIT_PR only when genuine write access exists; otherwise deliver the complete report and changelog in CHAT_HANDOFF. The coordinator handles GitHub integration.
 
 
-## Phase-gated execution — mandatory
-Read `PHASED_AGENT_WORKFLOW.md`. Do not start QA analysis merely because this prompt was pasted.
+## Phase controls and delivery — mandatory
 
-- **Phase 0:** verify repository/workspace, origin, latest `origin/main` SHA, clean status, your exact branch `agent/kimi/wn-006-w0-test-coverage-review`, and your own fetch/write capability. No file edits.
-- **Phase 1:** audit only `Program.cs`, `Mark33.Windows.Tests.csproj` and `verify.ps1` listed above. Map the current 23 scenarios, command gates and missing coverage. No test/script edits and no claim that blocked checks passed.
-- **Phase 2:** create only `agent-reviews/kimi/WN-006-w0-test-coverage-review.md` and append only your own `docs/AI_CHANGELOG.md` entry; commit, push the assigned branch and open a PR. If you cannot push, hand over the full patch and one complete PowerShell block for the owner's VS Code terminal.
-- **Phase 3:** answer coordinator PR comments by editing only your report and own changelog append.
-- **Phase 4:** contribute the gate/QA matrix to cross-agent findings comparison when asked; no implementation.
-- **Phase 5:** implementation is NOT AUTHORIZED by this prompt. Requires a separate WN ticket and direct owner approval.
+Follow docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md and docs/AI_PROMPTS/CHAT_HANDOFF_TEMPLATE.md.
 
-Wait after each phase. The owner will explicitly say `START PHASE 0 — WN-006`, `START NEXT PHASE — WN-006`, etc. Do not advance yourself.
+The owner controls phases with these exact commands:
+- START PHASE 0 — WN-006
+- START PHASE 1 — WN-006
+- START PHASE 2 — WN-006 — CHAT HANDOFF
+- START NEXT PHASE — WN-006
+- REVISE PHASE 2 — WN-006
+
+Use your own task ID in place of WN-006. START NEXT PHASE advances only one phase and only after the previous phase has a complete deliverable. Never auto-advance.
+
+### Phase 0 — readiness/source access only
+- Read the mandatory repository rules and identify your workspace type.
+- Verify current main SHA and assigned files if accessible. If not, mark SHA UNKNOWN and explain why.
+- Choose GIT_PR, CHAT_HANDOFF or SOURCE_REQUEST.
+- No branch creation, no push test, no report/source edits, and no repeated git pull/push attempts.
+- Push permission is not a condition for starting the review.
+
+### Phase 1 — your assigned review only
+- Inspect only the exact source paths named in this task.
+- Produce the complete finding matrix/report content as private analysis.
+- Do not edit source/tests or start implementation.
+- Mark every unrun command/test NOT RUN.
+
+### Phase 2 — complete report delivery
+- Deliver the full report at the exact assigned report path and a complete proposed append-only docs/AI_CHANGELOG.md section.
+- Use GIT_PR only if you genuinely have a working MARK 33 checkout and your own authorized push access.
+- Otherwise use CHAT_HANDOFF: include the complete report and changelog contents in chat or attach the actual files. Label NOT COMMITTED / NOT PUSHED / NO PR.
+- Do not ask the owner to run git pull, git push, create a branch, stage files or create a PR. The owner forwards your full output to ChatGPT; the coordinator handles repository integration.
+
+### Phase 3 — report corrections only
+- Map every coordinator/owner comment to VERIFIED / POSSIBLE RISK / DISPROVEN / NOT VERIFIED and state what changed.
+- Revise only your own report and your own proposed changelog entry.
+- Use the same GIT_PR or CHAT_HANDOFF delivery rule. No source implementation.
+
+### Phase 4 and Phase 5
+- Phase 4 consolidation is coordinated by ChatGPT and starts only when requested.
+- Phase 5 implementation is NOT AUTHORIZED by this review prompt. It needs a new task ID, exact source allowlist, written plan and direct owner approval.
+
+### Hard delivery rule
+A push failure must not erase completed work. Switch to CHAT_HANDOFF and return both complete files. Do not give a summary instead of the actual report, do not use ellipses, and do not make the owner solve Git setup. If the source itself is inaccessible, list only the exact missing paths and use SOURCE_REQUEST.
+
+After this phase, stop and wait for the owner's next command.
