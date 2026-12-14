@@ -55,7 +55,7 @@ Priority order:
 |---|---|---|
 | Project owner | Product decisions, approvals, Android unfreeze, budgets, releases and destructive actions | Final authority |
 | ChatGPT (GPT-6) — coordinator/integration lead | Maintains this hub, assigns non-overlapping Windows tasks, owns integration review and Windows plan/changelog coordination | Must never touch Android files or workflows |
-| Google AI Studio / Gemini | Android work is **SUSPENDED by owner instruction**. May provide a Windows review/proposal only when a specific task is explicitly assigned here | No Android writes; no unsolicited Windows writes; no parallel edits |
+| Google AI Studio / Gemini | Android work is **SUSPENDED by owner instruction**. May review, test or implement a Windows-only task only when specifically assigned here | No Android writes; no unassigned Windows writes; no parallel edits |
 | Claude / Copilot / other AI agents | May review or implement an explicitly assigned Windows-only ticket | No Android writes; no unassigned changes; dedicated branch and PR required |
 | All agents | Read this hub first; report exact files, tests and evidence; append their own change history through the shared process | No direct push to `main`, no silent changes |
 
