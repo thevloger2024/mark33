@@ -817,3 +817,27 @@ The owner reported that external AI sessions were unable to complete Git pull/pu
 - Scope: documentation and agent prompts only.
 - Windows/Rust/Android source, tests, project configuration, workflows, dependencies, Firebase/Auth, signing, permissions, billing, deployment and release artifacts: NONE changed.
 - Runtime builds/tests: NOT RUN (documentation-only).
+
+
+---
+
+## 2026-12-14 — External AI review-output intake and correction checkpoint
+
+- Owner supplied first response outputs from Gemini WN-004, Claude WN-005, Kimi WN-006 and Grok WN-007.
+- A coordinator audit is recorded in `docs/AI_AGENT_OUTPUT_INTAKE_2026-12-14.md`; summaries are not treated as committed reports.
+- Gemini remains blocked without live repository/file access. Claude says its report and patch exist locally and a local commit was made, but push failed; the actual file bytes still need to be supplied. Kimi's full report is missing; only the summary and proposed changelog excerpt were received. Grok's report is a pasted draft and contains two false findings that must be corrected.
+- Current main after PR #54 is `0fe07f218acd3ea233d6d4f5dde7a95f044432b1`. All agents must revalidate Phase 0 against this SHA before any later phase.
+- Source cross-check:
+  - Grok's Rust string-length concern is incorrect because Rust `str::len()` returns UTF-8 byte length.
+  - Grok's C# CRLF +1 byte allowance is intentional and bounded; not a defect.
+  - Claude's oversized outbound request claim is contradicted by the fixed-capacity writer and the existing oversized-request recovery test.
+  - Kimi's 23 scenario count and PowerShell gate order are accurate; F-2…F-5 are plausible test gaps; F-1 lacks a dedicated timing assertion but current startup/cleanup timeouts already bound the code path.
+  - Claude's process-generation race and stop-failure cleanup claims remain provisional; no runtime reproduction.
+- Latest checked CI run `49237506847`: Clippy fails on unused `CoreRequest.payload` under `-D warnings`; W0 remains NOT VERIFIED. Do not weaken checks.
+- No runtime source, tests, workflows, Android/Coconut, Firebase/Auth, signing, permissions, dependencies, billing, deployment or release artifacts changed in this audit. Runtime builds/tests NOT RUN.
+
+
+### Main SHA correction after duplicate workflow PR #55
+- PR #55 merged the same phased-workflow branch/head that had already been merged by PR #54. Current main is `41bf35c22a4fcff2a8ec044c82bd659d836842f6`.
+- Main read-back confirms phased sections and prompt rules occur once; no duplicated section was introduced.
+- All agents must use `41bf35c22a4fcff2a8ec044c82bd659d836842f6` as the current Phase 0 base.

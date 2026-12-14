@@ -897,3 +897,29 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Latest CI evidence: run #49237506847 failed in both Linux and Windows jobs at Clippy due to unused `CoreRequest.payload` under `-D warnings`. Rust tests 13/13 were PASS in prior run #49236839244; Rust Release, .NET build, 23 WPF scenarios and ASUS smoke remain NOT RUN in the latest failed run. W0 NOT VERIFIED.
 - Verification: documentation changes read back from the dedicated branch; runtime builds/tests NOT RUN. No owner files were staged or altered by this documentation-only branch.
 - Ownership check: PASS — coordinator documentation ownership only; Android freeze respected: YES.
+
+
+## 2026-12-14 — ChatGPT (GPT-6) — External AI output intake and technical triage
+
+- Human request: collect and evaluate the first outputs from Gemini, Claude, Kimi and Grok before authorizing their next work.
+- Baseline: latest main after PR #54, `0fe07f218acd3ea233d6d4f5dde7a95f044432b1`.
+- Files created:
+  - `docs/AI_AGENT_OUTPUT_INTAKE_2026-12-14.md` — status of each handoff, current-source cross-check, corrected/disproven findings, missing artifacts and next evidence needed.
+- Files updated:
+  - `AI_TEAM_HUB.md` — §18 records the four first output statuses and current phase-0 requirement.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — records the external review intake/correction checkpoint.
+  - `docs/AI_CHANGELOG.md` — this append-only audit record.
+- Source checks performed against current main: `windows/core/src/protocol.rs`, `windows/core/src/service.rs`, `windows/core/src/main.rs`, `BoundedJsonLineReader.cs`, `BoundedJsonBufferWriter.cs`, `CoreEngineClient.cs`, `Program.cs`, `Mark33.Windows.Tests.csproj`, `verify.ps1`, and the WPF startup caller `MainWindow.xaml.cs`.
+- Key corrections: Grok M-1 and M-2 are false/non-defects; Claude's oversized outbound request claim is disproved by the current writer/test; Kimi's 23 scenario count and script order verified; some QA gaps are valid recommendations, not product defects. Claude's process-generation/stop-failure claims remain provisional pending full report and reproduction. Exact detail is in the intake audit.
+- Delivery status: Gemini has not started the review; Claude only reports local commit `3ed151e` and push failure; Kimi supplied summary but not full report; Grok supplied pasted draft only. No agent report/PR is marked committed or merged.
+- Latest CI: run `49237506847` failed in Linux and Windows Clippy because `CoreRequest.payload` is unused under `-D warnings`. W0 NOT VERIFIED. Other required full gates remain unverified/not run.
+- Tests/builds executed by coordinator for this intake: GitHub source read-back and static code/test review only; Rust/.NET/PowerShell runtime tests NOT RUN.
+- Safety: docs-only. No source/tests/workflows, shared contract, Android/Coconut, Firebase/Auth/login, signing, permissions, dependencies, billing, deployment or release artifact changed. Android freeze respected: YES.
+
+
+## 2026-12-14 — ChatGPT (GPT-6) — Corrected main SHA after PR #55 merge
+- PR #55 merged the same branch/head as PR #54; current main advanced from `0fe07f218acd3ea233d6d4f5dde7a95f044432b1` to `41bf35c22a4fcff2a8ec044c82bd659d836842f6`.
+- Read-back of hub, AGENTS, changelog, Windows plan and prompt kit confirms the phased workflow sections/entries are not duplicated in the file contents.
+- Intake PR #56 is based on current main `41bf35c22a4fcff2a8ec044c82bd659d836842f6`; it is zero commits behind.
+- Correction: all external agents must use `41bf35c22a4fcff2a8ec044c82bd659d836842f6` for Phase 0, replacing earlier intake SHA references.
+- No runtime/source changes; tests NOT RUN. Android freeze respected: YES.
