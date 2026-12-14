@@ -84,10 +84,14 @@ pub fn parse_request(input: &str) -> Result<CoreRequest, CoreResponse> {
 }
 
 pub fn dispatch(request: CoreRequest) -> (CoreResponse, bool) {
+    // W0 commands do not consume command-specific input yet. Explicitly read
+    // and drop the envelope field so the JSON contract stays intact without
+    // inventing command semantics or suppressing the unused-field warning.
+    let _payload = request.payload;
     let CoreRequest {
         request_id,
         command,
-        payload: _,
+        ..
     } = request;
 
     match command.as_str() {
@@ -213,6 +217,21 @@ mod tests {
     #[test]
     fn health_reports_real_core_state_not_phone_connection() {
         let (response, should_exit) = dispatch(request("health"));
+        let data = response.data.expect("health payload");
+
+        assert!(response.ok);
+        assert!(!should_exit);
+        assert_eq!(data["service"], "mark33-core");
+        assert_eq!(data["status"], "ready");
+    }
+
+    #[test]
+    fn health_accepts_the_existing_non_null_payload_envelope() {
+        let parsed = parse_request(
+            r#"{"requestId":"abc-123","command":"health","payload":{"futureOption":true}}"#,
+        )
+        .expect("the established payload envelope should remain accepted");
+        let (response, should_exit) = dispatch(parsed);
         let data = response.data.expect("health payload");
 
         assert!(response.ok);
