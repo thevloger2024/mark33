@@ -802,3 +802,13 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Risks/limitations: the hub is a shared repository communication board, not an automatic notification or permission system. An AI agent can only acknowledge/read it after it accesses the repository. No other AI has confirmed receipt or accepted a task yet; do not claim otherwise.
 - Deployment/release: none. Rollback: revert this documentation-only PR; no application data or artifacts affected.
 - Ownership check: **PASS** — only root governance and designated project documentation were modified; no Android or Windows implementation-owned paths were changed.
+
+## 2026-12-14 — approx. 12:49 IST — ChatGPT (GPT-6) — AI collaboration permissions consistency pass
+
+- Task: reconcile contributor instructions so the historical Google AI Studio Android assignment does not conflict with the owner's active Android freeze or the newly approved ticketed Windows assistance model.
+- Files modified: `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, `README.md`, `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, and this changelog.
+- Changes: made the Google AI Studio Android assignment explicitly suspended; allowed it and other AI agents to review/test/implement Windows work only through an exact WN ticket, dedicated branch and PR; clarified branch naming; corrected README's Android prompt as read-only reference during the freeze; added WN-004 read-only invitation to Google AI Studio/Gemini for a Windows W0 review (receipt not yet confirmed).
+- Verification: static read-back confirmed the mandatory first-read link, Android freeze wording, ticketed Windows assistance and append-only change register. No external AI acknowledgement has been received. Runtime tests/builds remain NOT RUN.
+- Protected systems: no Android source/workflow/APK/Gradle/Firebase/Auth/signing change; no Windows source/test/Rust/WPF change; no workflow YAML, billing, spending, deployment or release change.
+- Android freeze respected: YES. Ownership policy consistency pass: PASS (static documentation review).
+- Remaining risk: hub participation depends on each AI actually reading the repository; this file cannot automatically deliver notifications or force an external agent to comply.
