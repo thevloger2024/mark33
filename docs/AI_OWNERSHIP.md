@@ -73,3 +73,12 @@ The following first-stage role assignments are now recorded in `AI_TEAM_HUB.md` 
 
 These four tasks authorize reading the listed source files only. They do not grant implementation rights under `windows/**`. Each agent's only permitted writes are its exact report path and an append-only entry in `docs/AI_CHANGELOG.md`; branch and PR requirements remain mandatory. Source implementation is a later, separately approved phase after W0 verification. ChatGPT remains the Windows integration lead. Android/Coconut is still frozen for all agents.
 
+## Chat-first delivery fallback — owner instruction 2026-12-14
+
+- Git branch/PR is the preferred publication path only for an AI that has its own actual MARK 33 checkout and authorized write access.
+- A separate AI chat/cloud workspace must not be forced to use git pull/push or be treated as blocked because it cannot push.
+- For review tasks, the fallback deliverable is the complete assigned report plus the exact proposed append-only AI_CHANGELOG section, returned as attachments or full chat content using docs/AI_PROMPTS/CHAT_HANDOFF_TEMPLATE.md.
+- For a separately approved implementation task, the fallback is the complete patch or exact changed-file contents plus test evidence; source changes remain prohibited until the direct owner-approved task exists.
+- The owner forwards the output to ChatGPT. ChatGPT verifies it, integrates the files on a dedicated coordinator branch, updates the canonical changelog and opens a PR.
+- No AI may claim a commit, push, PR or merge in CHAT_HANDOFF mode. The output remains NOT COMMITTED / NOT PUSHED / NO PR until coordinator integration is verified.
+- The owner must not be asked to run git pull/push, create branches, stage files, resolve conflicts or manually reconstruct an AI report as the normal delivery process.
