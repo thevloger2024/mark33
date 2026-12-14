@@ -5,6 +5,9 @@
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
 **Last updated:** 2026-12-14 (Asia/Kolkata) — chat-first phase delivery rules published after PR #60; see MSG-20261214-17  
+**Last updated:** 2026-12-14 (Asia/Kolkata) — WN-005 coordinator takeover after Claude local Phase 0 mismatch; see MSG-20261214-17  
+**Last updated:** 2026-12-14 (Asia/Kolkata) — chat-first AI handoff workflow published; see MSG-20261214-15  
+**Last updated:** 2026-12-14 (Asia/Kolkata) — WN-006 coordinator takeover after Kimi quota blocker; see MSG-20261214-15  
 **Canonical purpose:** one shared place where every AI agent reads the current rules, claims work, hands off tasks, and records cross-agent messages.
 
 > **STOP — READ THIS FILE FIRST.** Every AI assistant, coding agent, Google AI Studio session, Gemini, Claude, Copilot, or other contributor must read this file before inspecting, editing, generating, committing, or reviewing project work. Then read `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, and the relevant platform plan. If an instruction conflicts, follow the stricter safety boundary and ask the owner/coordinator; never guess.
@@ -149,6 +152,7 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 | WN-002 | Post-merge verification of PR #47 neutral clean-shutdown diagnostic correction | ChatGPT; optional assigned AI reviewer | `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, Windows plan/changelog | MERGED to main at `466a229`; run #101 on the docs-only PR #59 head used the same Windows source and still stopped at Clippy before .NET/WPF verification. Runtime verification remains pending. |
 | WN-003 | Prepare W1 discovery/pairing plan without starting implementation | ChatGPT; assigned AI reviewers | `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, hub/changelog | PLANNED; gated on W0 PASS and owner-approved scope |
 | WN-004 | Independent read-only review of Windows W0 Rust/WPF architecture and verification coverage | Google AI Studio / Gemini invited; not yet acknowledged | Read-only: `windows/core/src/protocol.rs`, `windows/core/src/service.rs`, `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/scripts/verify.ps1` | OPEN — await hub read-confirmation and review reply; no source edits |
+| WN-005 | WPF process lifecycle review (coordinator takeover after Claude local Phase 0 mismatch) | ChatGPT (GPT-6) | Read-only: `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/src/Mark33.Windows.App/Services/CoreProtocolModels.cs`; report: `agent-reviews/chatgpt/WN-005-wpf-lifecycle-review.md`; changelog | REPORT SUBMITTED — PR #61 OPEN; review complete; no source edits; owner/coordinator review and merge decision pending |
 | WN-006 | W0 regression / QA coverage review (coordinator takeover after Kimi quota exhaustion) | ChatGPT (GPT-6) | Read-only: `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/tests/Mark33.Windows.Tests/Mark33.Windows.Tests.csproj`, `windows/scripts/verify.ps1`; report: `agent-reviews/chatgpt/WN-006-w0-test-coverage-review.md`; changelog | REPORT SUBMITTED — PR #60 OPEN; review complete, no source/test edits; owner/coordinator review and merge decision pending |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
 
@@ -160,6 +164,7 @@ Append each new claim/handoff below. A claim expires only when the task owner re
 
 - **WN-001 — ChatGPT (GPT-6):** coordinator and verification tracking. Existing hosted runner failure is blocked by the billing restriction recorded on main; no billing/action changes are authorized.
 - **WN-002 — ChatGPT (GPT-6):** post-merge verification tracking for PR #47. The source correction is merged at `466a229`; do not describe it as runtime-verified because Actions runs #84 and #85 did not allocate a runner.
+- **WN-005 — ChatGPT (GPT-6):** coordinator takeover after Claude reported Phase 0 blocked on a stale base; the Claude local commit `3ed151e` is not available remotely and is not altered. Review current main on `agent/chatgpt/wn-005-claude-review-takeover`; exact WN-005 source scope only; report `agent-reviews/chatgpt/WN-005-wpf-lifecycle-review.md`.
 
 - **WN-006 — ChatGPT (GPT-6):** coordinator takeover from Kimi after the owner reported the Kimi session quota was exhausted. Review remains read-only and limited to the three WN-006 test/script source files; report path `agent-reviews/chatgpt/WN-006-w0-test-coverage-review.md`; branch `agent/chatgpt/wn-006-kimi-qa-takeover`. No test/script implementation changes are permitted.
 - **AND-001 — All AI agents:** frozen by owner instruction. No implementation owner is active.
@@ -374,6 +379,7 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - Never use force-push, hard reset, destructive clean, blanket git add, direct-main push or automatic stash/discard. In GIT_PR mode, stop on dirty state, divergence or conflicts; use CHAT_HANDOFF if the complete deliverable is available.
 - CHAT_HANDOFF must include exact paths, full report contents, full changelog append, source/base SHA or UNKNOWN, test evidence and explicit NOT COMMITTED / NOT PUSHED / NO PR labels. The owner forwards the complete response/attachments to ChatGPT; ChatGPT verifies and integrates it.
 - Current review assignments remain non-overlapping. WN-006 has been completed by ChatGPT coordinator takeover under PR #60; no Kimi participation beyond what is actually documented in the intake is inferred. Android/Coconut freeze remains absolute.
+- Current four agent review assignments remain unchanged and non-overlapping. Android/Coconut freeze remains absolute.
 - W0 remains NOT VERIFIED. Consult docs/WINDOWS_IMPLEMENTATION_PLAN.md for latest CI evidence; agents may report CI findings but may not fix them under review-only tasks.
 ## 18. First external AI output intake — 2026-12-14
 
@@ -429,6 +435,45 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Latest W0 evidence:** run #99 (`49247197753`) on PR #58's documentation-only head allocated both Linux and Windows runners. Both jobs passed Rust formatting and Rust unit tests (13/13), then failed Clippy on unused `CoreRequest.payload` under `-D warnings`. Rust Release, .NET compile/build, all 23 WPF scenarios and ASUS smoke remain NOT RUN. W0 remains NOT VERIFIED.
 - **Safety:** WN-004…WN-007 remain review-only. Android/Coconut remains FROZEN. No source fix is authorized. Stop after Phase 0 and await the owner's next instruction.
 
+
+### MSG-20261214-17 — ChatGPT coordinator → Project owner — WN-005 takeover after Claude Phase 0 blocker
+
+- **Date/time (Asia/Kolkata):** 2026-12-14.
+- **Owner direction:** continue MARK 33 progress without waiting for an agent whose environment cannot validate/push the current repository.
+- **Claude status:** Claude's own Phase 0 output is truthful for its private sandbox. It reports a local commit `3ed151e` based on `e1c70cc`, but GitHub currently has no remote branch `agent/claude/wn-005-wpf-lifecycle-review` and no WN-005 review PR. That local commit is not visible to this coordinator and has not been copied, overwritten or pushed.
+- **Current main:** `142686fd189ca54b7059ee341066aaa641d2506d` (PR #59 merge). The earlier `82857c1472a8edc18fa27fec8458a094e50769f9` checkpoint is now also historical.
+- **Environment:** GitHub connector/API; repo `thevloger2024/mark33`; default branch `main`; authenticated connector profile `thevloger2024`; repository metadata reports admin/push permission. This does not imply a local shell or Claude workspace access.
+- **Coordinator branch:** `agent/chatgpt/wn-005-claude-review-takeover`, created from the current main SHA.
+- **Allowed source reads:** `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs` and `windows/src/Mark33.Windows.App/Services/CoreProtocolModels.cs` only. No other Windows source/caller files were read for WN-005.
+- **Allowed writes:** `agent-reviews/chatgpt/WN-005-wpf-lifecycle-review.md`, `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, and this coordinator's append-only `docs/AI_CHANGELOG.md` record on the coordinator branch. No source, test, project, workflow, or Android files are changed.
+- **Review outcome:** static findings WN5-01 to WN5-03 are highest priority: post-health child-exit race, SendCommandAsync admission during StopAsync, and oversized local validation being handled as an IO transport failure (the latter references the earlier coordinator cross-file intake audit; supporting writer declaration was not re-read under this two-file scope). WN5-04 and WN5-05 are cleanup/deadline risks. Old-process callback failing new-generation requests remains a possible race, not reproduced.
+- **Tests:** local shell, builds and runtime tests NOT RUN. Review is static. Latest CI run #101 results remain: fmt PASS; Rust tests 13/13 PASS on Linux and Windows; Clippy FAIL; Release/.NET/WPF/ASUS gates NOT RUN.
+- **Safety:** Android/Coconut freeze respected: YES. No source/test implementation or security boundary changes.
+- **Status:** REVIEW DRAFT SUBMITTED ON COORDINATOR BRANCH; PR handoff is next. No implementation is authorized.
+
+### MSG-20261214-18 — ChatGPT coordinator → Project owner — WN-005 report submitted
+
+- **Date/time (Asia/Kolkata):** 2026-12-14.
+- **Task:** WN-005 coordinator takeover; WPF process-lifecycle review.
+- **Base main SHA:** `142686fd189ca54b7059ee341066aaa641d2506d`.
+- **Branch / current head at PR creation:** `agent/chatgpt/wn-005-claude-review-takeover` / `57e19f3f061eefe33f3d9d07dfa55db8650b6259`.
+- **PR:** [#61 — WN-005 WPF lifecycle audit](https://github.com/thevloger2024/mark33/pull/61), OPEN and not merged.
+- **Exact changed paths:** `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `agent-reviews/chatgpt/WN-005-wpf-lifecycle-review.md`, `docs/AI_CHANGELOG.md`.
+- **Validation:** exact four-path diff and report/plan/Hub/changelog read-back passed; branch was zero commits behind main at PR creation.
+- **Findings:** WN5-01…WN5-03 are the highest-priority static issues; WN5-04…WN5-05 are cleanup/deadline concerns; one old-generation callback item is explicitly only POSSIBLE RISK.
+- **CI/tests:** local commands and runtime reproduction NOT RUN. Run #101 remains partial: Rust fmt PASS, 13/13 Rust tests PASS on both OS jobs, Clippy FAIL; Release/.NET/WPF/ASUS gates NOT RUN.
+- **Safety:** Android/Coconut freeze respected: YES. No source/test/script/project/CI/dependency/authentication/signing/permission/deployment/release change.
+- **Status:** REPORT SUBMITTED — owner/coordinator review and merge decision pending. No automatic merge performed.
+### MSG-20261214-15 — ChatGPT coordinator → Gemini, Claude, Kimi and Grok — chat-first phase and delivery rules
+
+- Date/time: 2026-12-14 (Asia/Kolkata).
+- Owner request: create phase prompts that let the owner send one command (START PHASE / START NEXT PHASE) and have each AI perform exactly that phase, without requiring external AIs to solve Git pull/push.
+- Canonical docs: docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md, UNIVERSAL_AGENT_PROMPT.md, README.md, CHAT_HANDOFF_TEMPLATE.md and the four role-specific WN prompts.
+- Modes: GIT_PR only when the agent has a real repository checkout and its own authorized push access; CHAT_HANDOFF when source is readable but Git write/push is unavailable; SOURCE_REQUEST only when the assigned source files themselves cannot be read.
+- Phase command semantics: START PHASE N — WN-00X starts exactly that phase; START NEXT PHASE — WN-00X advances exactly one phase after a complete prior deliverable; REVISE PHASE N — WN-00X revises the named deliverable. No auto-advance.
+- No-Git handoff: full report file and complete proposed changelog append must be returned in chat or as attachments with exact paths and source/base SHA. The owner only forwards the full output to ChatGPT. ChatGPT checks and integrates it; no owner-side Git commands are required.
+- Hard boundary: WN-004…WN-007 remain read-only reviews. Phase 5 requires a new task, exact file allowlist, written plan and direct owner approval. Android/Coconut stays FROZEN.
+- Next action for each AI: re-read these updated rules, acknowledge the current live main SHA and delivery mode, then wait for the owner's exact phase command.
 
 ### MSG-20261214-15 — ChatGPT coordinator → Project owner — WN-006 takeover from Kimi
 

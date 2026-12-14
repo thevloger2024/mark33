@@ -961,6 +961,65 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Ownership check: PASS — documentation-only coordinator changes on a dedicated branch and PR. Android/Coconut freeze respected: YES.
 
 
+## 2026-12-14 — ChatGPT (GPT-6) — WN-005 lifecycle review takeover after Claude Phase 0 blocker
+
+- **Requester:** project owner asked MARK 33 work to continue while external AI sessions have access/quota limitations.
+- **Task:** WN-005 — coordinator takeover of the WPF process-lifecycle review after Claude reported its private sandbox was behind current main and could not verify authenticated push access.
+- **Base main:** `142686fd189ca54b7059ee341066aaa641d2506d` (PR #59 merge).
+- **Claude's separate local work:** Claude reported private local commit `3ed151e` based on `e1c70cc`; no matching remote branch or WN-005 PR was found. This coordinator did not access, overwrite, reset or claim that local commit.
+- **Coordinator branch:** `agent/chatgpt/wn-005-claude-review-takeover`.
+- **Report created:** `agent-reviews/chatgpt/WN-005-wpf-lifecycle-review.md`.
+- **Exact source files reviewed:** `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs` (blob `4a1496fdb8bba1cb30ae54c379844d6d90e41bfe`) and `windows/src/Mark33.Windows.App/Services/CoreProtocolModels.cs` (blob `236592bc816e5868af948c1dc3a6c73effec3f93`). No other Windows source/caller files were read under this task.
+- **Files created/modified:**
+  - `AI_TEAM_HUB.md` — adds WN-005 coordinator takeover row, claim and MSG-20261214-17; updates W0 evidence pointer to run #101.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — appends §18 with WN-005 findings, scope and CI/test limitations.
+  - `agent-reviews/chatgpt/WN-005-wpf-lifecycle-review.md` — full lifecycle-state matrix, findings, race analysis, positive controls and test recommendations.
+  - `docs/AI_CHANGELOG.md` — this append-only record.
+- **Findings:** WN5-01 through WN5-03 are the highest priority static issues/risks; WN5-04 and WN5-05 are cleanup/deadline risks; old-generation callback poisoning after rapid restart remains POSSIBLE RISK and not reproduced. WN5-03 references the earlier coordinator cross-file intake for the writer exception declaration; the writer file was not reread as part of this two-file WN-005 scope.
+- **Verification:** GitHub connector/API read-back and source inspection; local Git, PowerShell, Rust/.NET builds and all runtime tests NOT RUN. Latest Actions run #101 (`49247681021`): Rust fmt PASS; Rust tests 13/13 PASS on Linux and Windows; Clippy FAIL on unread CoreRequest.payload under `-D warnings`; Release/.NET/WPF/ASUS gates NOT RUN.
+- **Dependencies / auth / Firebase / login / signing / permissions / workflow YAML / billing / deployment / production effects:** NONE.
+- **Android freeze respected:** YES.
+- **Rollback:** revert this documentation/report-only PR; no source/runtime rollback required.
+- **Remaining risk:** W0 remains NOT VERIFIED; all WN-005 findings require deterministic runtime reproduction and separate owner-approved implementation tasks before any code change.
+
+## 2026-12-14 — ChatGPT (GPT-6) — WN-005 lifecycle review PR submission
+
+- **Task:** WN-005 coordinator takeover; submit the read-only report after validating the exact source and documentation path allowlist.
+- **Branch:** `agent/chatgpt/wn-005-claude-review-takeover`.
+- **PR:** [#61](https://github.com/thevloger2024/mark33/pull/61), OPEN and not merged; base main `142686fd189ca54b7059ee341066aaa641d2506d`; head at creation `57e19f3f061eefe33f3d9d07dfa55db8650b6259`.
+- **Files updated in this submission follow-up:** `AI_TEAM_HUB.md` (WN-005 row + MSG-20261214-18); `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (PR #61 status); `docs/AI_CHANGELOG.md` (this append).
+- **Pre-PR validation:** PASS — exactly four paths in scope; report, Hub, plan and changelog read-back; branch zero commits behind main.
+- **Tests:** no new build/test execution. Run #101 evidence and all NOT RUN gates remain recorded in the report.
+- **Deployment / production / auth / Firebase / signing / permissions / dependencies / workflows:** NONE changed.
+- **Android/Coconut freeze respected:** YES.
+- **Merge:** not performed; owner/coordinator review remains pending.
+## 2026-12-14 — Phase commands and chat-first AI handoff workflow
+
+- Date/time (Asia/Kolkata): 2026-12-14.
+- AI / agent: ChatGPT (GPT-6), MARK 33 coordinator and documentation maintainer.
+- Human requester / approval: Owner requested a phase prompt system that lets them tell each AI “next phase” while avoiding external AI Git pull/push failures; the owner wants complete files/patches returned through chat when Git is unavailable.
+- Task and reason: Replace the prior Git-blocked fallback (owner-side PowerShell publish block) with a reliable three-mode delivery system: GIT_PR, CHAT_HANDOFF and SOURCE_REQUEST. Define predictable START PHASE / START NEXT PHASE / REVISE PHASE commands; require complete report and changelog content in chat/attachments when an external AI cannot push; keep ChatGPT responsible for repository integration.
+- Branch and commit / PR: agent/chatgpt/phase-chat-handoff-workflow-2026-12-14; base main 142686fd189ca54b7059ee341066aaa641d2506d; documentation branch. PR pending creation after final diff validation.
+- Files created/modified:
+  - docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md — replaced mandatory external Git/owner PowerShell fallback with phase commands, source access modes, chat-first handoff and acceptance criteria.
+  - docs/AI_PROMPTS/UNIVERSAL_AGENT_PROMPT.md — made Git optional and required complete CHAT_HANDOFF files if unavailable.
+  - docs/AI_PROMPTS/README.md — updated owner command reference and linked no-Git handoff template.
+  - docs/AI_PROMPTS/CHAT_HANDOFF_TEMPLATE.md — new full-content report/changelog handoff template.
+  - docs/AI_PROMPTS/GEMINI_WN-004_PROMPT.md — aligned Gemini task prompt with phase commands and chat fallback; refreshed CI instruction to consult current Hub/plan.
+  - docs/AI_PROMPTS/CLAUDE_WN-005_PROMPT.md — aligned Claude task prompt with phase commands and chat fallback.
+  - docs/AI_PROMPTS/KIMI_WN-006_PROMPT.md — aligned Kimi task prompt with phase commands, chat fallback and dynamic CI evidence reference.
+  - docs/AI_PROMPTS/GROK_WN-007_PROMPT.md — aligned Grok task prompt with phase commands and chat fallback.
+  - AI_TEAM_HUB.md — updated multi-agent publication rules, replaced §17 owner-PowerShell fallback and appended MSG-20261214-15.
+  - AGENTS.md — made task branch/PR conditional on GIT_PR and required complete chat handoff otherwise.
+  - docs/AI_OWNERSHIP.md — recorded ChatGPT integration for CHAT_HANDOFF deliveries.
+  - docs/WINDOWS_IMPLEMENTATION_PLAN.md — appended §17 describing external AI phase and delivery procedure.
+  - docs/AI_CHANGELOG.md — this append-only entry.
+- Dependencies / Firebase / permissions changed: NONE. No source code, tests, dependencies, workflow YAML, Firebase/Auth/login, signing, permission, CI billing/budgets, deployment, release or Android/Coconut files changed.
+- Commands and tests run: fetched live main SHA and all existing policy/prompt files from GitHub; verified task scopes and current mandatory read order; created a dedicated documentation branch from main; updated files sequentially through GitHub contents API. Runtime tests/builds NOT RUN (documentation-only change).
+- Results: all prompt/policy changes are present on a dedicated coordinator branch. Exact changed-file allowlist will be rechecked before PR creation. W0 remains NOT VERIFIED and current Windows source work remains governed by existing owner approvals.
+- Risks, known limitations and follow-up: External AI workspaces still may not expose attachments/files or repository read access. In that case the agent must request only the exact missing source files; it must not invent results. After the PR merges, the owner should repaste Universal + matching task prompt or send the exact phase command together with the updated workflow link. ChatGPT can only integrate an external report after the complete contents/attachments are actually received.
+- Ownership check: PASS — documentation-only coordinator changes within governance/prompt ownership. Android/Coconut freeze respected: YES.
+
 ## 2026-12-14 — ChatGPT (GPT-6) — WN-006 QA review takeover and report
 
 - **Date/time (Asia/Kolkata):** 2026-12-14, afternoon.
