@@ -849,3 +849,26 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Remaining gates: Rust tests, Clippy, Release build, Windows .NET build, 23 fake-core/WPF scenarios and ASUS smoke are not yet PASS.
 - Android freeze respected: YES. Workflow YAML, billing, permissions, Firebase/Auth, signing, APK and deployment unchanged.
 - Rollback: revert the single formatting-only hunk if any unexpected behavior or unrelated diff is detected.
+
+
+## 2026-12-14 — approx. 13:10 IST — ChatGPT (GPT-6) — Universal and agent-specific prompt kit
+
+- Human request: create a universal copy/paste prompt for all AI agents plus individual task prompts for Gemini, Claude, Kimi and Grok, save them in the repository, and make it easy for the owner to start each AI session.
+- Files created:
+  - `docs/AI_PROMPTS/README.md` — prompt index, task map and use instructions.
+  - `docs/AI_PROMPTS/UNIVERSAL_AGENT_PROMPT.md` — mandatory read order, ownership and freeze rules, no-regression constraints, current CI evidence, report requirements, branch/push/PR workflow and stop conditions.
+  - `docs/AI_PROMPTS/GEMINI_WN-004_PROMPT.md` — Rust parser/JSONL IPC review scope.
+  - `docs/AI_PROMPTS/CLAUDE_WN-005_PROMPT.md` — WPF process lifecycle review scope.
+  - `docs/AI_PROMPTS/KIMI_WN-006_PROMPT.md` — W0 QA and regression coverage review scope.
+  - `docs/AI_PROMPTS/GROK_WN-007_PROMPT.md` — local IPC transport/security review scope.
+- Files updated:
+  - `AI_TEAM_HUB.md` — prompt links, use order, current W0 evidence and message MSG-20261214-09.
+  - `AGENTS.md` — requires universal + matching task prompt before each agent task.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — records prompt kit and latest CI outcome.
+  - `docs/AI_CHANGELOG.md` — this append-only entry.
+- Assignment scope remains review-only. Each AI may read only its allocated source paths and write only its unique report plus own changelog entry. Each must use its own authorized GitHub identity, push its assigned branch and open a PR. No direct-main push, force-push or self-merge.
+- Latest CI evidence: [run 49236839244](https://github.com/thevloger2024/mark33/actions/runs/49236839244). Rust formatter PASS; Rust tests 13/13 PASS; Clippy FAIL because `CoreRequest.payload` at `windows/core/src/protocol.rs:13` is unused and `-D warnings` is enabled. Windows verification failed at the same Clippy gate. Release build, .NET build, WPF fake-core scenarios and ASUS smoke remain NOT RUN. W0 NOT VERIFIED.
+- Tests for this documentation batch: repository-file read-back and static link/task-content checks to follow; runtime builds/tests NOT RUN.
+- No Android/Coconut, Windows source/tests, shared protocol, CI YAML/settings, dependencies, Firebase/Auth, signing, permissions, billing, deployment or release files changed.
+- Rollback: revert this isolated documentation/prompt-kit PR; no runtime behavior or user data affected.
+- Android freeze respected: YES. Windows source ownership preserved: YES.
