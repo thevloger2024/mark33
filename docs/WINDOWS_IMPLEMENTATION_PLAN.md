@@ -1011,3 +1011,35 @@ WN-004, WN-005 and WN-007 remain read-only review tasks. WN-006 QA review is rec
 - Current phase workflow: an AI with a real checkout and its own authorized write access may use GIT_PR. Otherwise CHAT_HANDOFF is the valid fallback: provide the complete report and complete changelog append in chat/attachments; the owner forwards them to ChatGPT; ChatGPT checks and integrates them. SOURCE_REQUEST is used only when the assigned source files themselves are inaccessible.
 - No source/test implementation is authorized by the completed reviews. Android/Coconut stays FROZEN.
 - Main SHA at the time this correction branch was created: `1ccb02ff1abe81fa7413c0fae5a08fe79816369b`. Re-fetch live main before any subsequent work.
+
+
+## 22. Kimi WN-006 QA follow-up redistribution — 2026-12-14
+
+### Status and purpose
+
+The original WN-006 base QA audit is **COMPLETE** and merged in PR [#60](https://github.com/thevloger2024/mark33/pull/60) at `0c328b8064afed5e5053f0e69ba8ebbeafc282f6`. It mapped the existing 23 test scenarios and recorded six test-coverage recommendations (QA-01…QA-06). Kimi's session limit is exhausted, so the owner requested that the remaining independent validation be distributed across Gemini, Claude and Grok.
+
+This is an additive review-only plan. It does not re-open the base report, authorize implementation, or imply that any agent has acknowledged or completed a task.
+
+### Three non-overlapping addenda
+
+| Task / reviewer | QA scope | Exact read-only paths | Report path |
+|---|---|---|---|
+| WN-006A / Gemini | Protocol/framing scenario groups 1–6, 10–11, 14, 17–20 and 22; validate QA-06 (mid-session malformed/invalid/oversized frames and EOF) | `windows/tests/Mark33.Windows.Tests/Program.cs`; base report `agent-reviews/chatgpt/WN-006-w0-test-coverage-review.md` | `agent-reviews/gemini/WN-006A-protocol-test-coverage-review.md` |
+| WN-006B / Claude | Request correlation, concurrent start, lifecycle cleanup, unexpected exit, subscriber exceptions and timeout/late reply; validate QA-01…QA-03 | `Program.cs` scenarios 7–9, 12–13, 21; `CoreEngineClient.cs`; `CoreProtocolModels.cs`; WN-005/WN-006 reports | `agent-reviews/claude/WN-006B-lifecycle-test-coverage-review.md` |
+| WN-006C / Grok | Runner watchdog, blocked-write scenario 23, scenario-count reporting, project runner model and verification gate/exit-code path; validate QA-04…QA-05 | `Program.cs` runner and scenario 23; `windows/tests/Mark33.Windows.Tests/Mark33.Windows.Tests.csproj`; `windows/scripts/verify.ps1`; base WN-006 report | `agent-reviews/grok/WN-006C-test-runner-reliability-review.md` |
+
+### Execution and acceptance
+
+1. Each reviewer starts with Phase 0 using its own WN-006A/B/C task ID, verifies the latest main SHA and its exact source access, and chooses GIT_PR, CHAT_HANDOFF or SOURCE_REQUEST. Phase 0 does not create a branch or test push permission.
+2. Phase 1 performs only that addendum's bounded read-only review. All claims must be classified VERIFIED / POSSIBLE RISK / DISPROVEN / NOT VERIFIED.
+3. Phase 2 returns the complete report and its own proposed append-only changelog text. No source, test, project, script, workflow, CI or configuration change is allowed.
+4. ChatGPT checks each handoff and consolidates the three independent addenda against the merged WN-006 base report. Any implementation requires a separate task, exact allowlist, updated plan and direct owner approval.
+
+### Boundaries
+
+- QA-01…QA-03 belong only to WN-006B; QA-04…QA-05 belong only to WN-006C; QA-06 belongs only to WN-006A.
+- WN-006A/B/C are review-only. They do not authorize changes under `windows/**`, even to tests or scripts.
+- W0 remains **NOT VERIFIED**. Do not infer a passing build or execution from documentation review.
+- Android/Coconut remains FROZEN. Firebase/Auth/login, signing, permissions, deployment, billing and releases are outside this assignment.
+- Baseline main SHA when this redistribution branch was created: `040bf98bced130ac87fee194e633db534a52edfc`; re-fetch latest main before starting any phase.
