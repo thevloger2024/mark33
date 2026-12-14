@@ -55,3 +55,8 @@ The owner has assigned Gemini, Claude, Kimi and Grok four separate first-stage W
 - A public repository gives everyone read access but does not grant everyone write access. If an agent cannot push, it must stop and hand the report to the coordinator; no credentials or access workaround is allowed.
 - The agent is not considered active until it posts a real read-confirmation. Assignments do not imply that any external AI was notified or has accepted.
 - After the reviews are integrated, ChatGPT will propose separate, path-limited source tasks. No source task starts until the Windows W0 verification gate and owner approval are satisfied. The Android freeze remains absolute.
+
+
+## AI prompt kit — mandatory use
+
+Before each agent task, use `docs/AI_PROMPTS/UNIVERSAL_AGENT_PROMPT.md` followed by that agent's matching task prompt from `docs/AI_PROMPTS/README.md`. The prompt does not supersede a newer owner instruction or the current `AI_TEAM_HUB.md`. Acknowledgement must reference the latest `main` SHA. Current Gemini, Claude, Kimi and Grok assignments remain review-only until the coordinator opens a separate implementation ticket.

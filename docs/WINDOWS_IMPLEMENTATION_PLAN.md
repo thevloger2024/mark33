@@ -750,3 +750,28 @@ All W1+ work is gated on W0 verification and coordinated protocol design. This p
 
 ### Current W0 state
 W0 remains **NOT VERIFIED**. This task addresses only the first formatting check that prevented later gates from executing. A passing formatter does not imply that tests or builds pass.
+
+
+---
+
+## 2026-12-14 — Agent prompt kit and latest W0 gate evidence
+
+### Copy/paste prompts published
+- Universal instructions: `docs/AI_PROMPTS/UNIVERSAL_AGENT_PROMPT.md`.
+- Gemini WN-004: `docs/AI_PROMPTS/GEMINI_WN-004_PROMPT.md`.
+- Claude WN-005: `docs/AI_PROMPTS/CLAUDE_WN-005_PROMPT.md`.
+- Kimi WN-006: `docs/AI_PROMPTS/KIMI_WN-006_PROMPT.md`.
+- Grok WN-007: `docs/AI_PROMPTS/GROK_WN-007_PROMPT.md`.
+- Index and usage: `docs/AI_PROMPTS/README.md`.
+- Workflow: paste universal prompt first, then only the matching agent prompt. Each AI must read the latest Hub/rules, acknowledge the base SHA, perform only the assigned review, commit its unique report + changelog, push its own branch and open a PR. No direct push to main and no self-merge.
+
+### Latest W0 evidence
+- Run: [49236839244](https://github.com/thevloger2024/mark33/actions/runs/49236839244), following PR #52 merge at `e3ecc3a`.
+- Rust formatting: PASS.
+- Linux Rust tests: **13 passed, 0 failed**.
+- Clippy: FAIL on unused `CoreRequest.payload` field at `windows/core/src/protocol.rs:13`, promoted by `-D warnings`.
+- Windows verification failed at its corresponding Rust Clippy command for the same reason.
+- Rust release build, .NET solution build and 23 WPF fake-core regression scenarios: NOT RUN in this run. ASUS smoke: NOT RUN.
+- Overall W0 remains **NOT VERIFIED**. Do not suppress the warning or weaken checks. Any code change requires a separate coordinator-assigned ticket after review and owner approval.
+
+The prompt kit is documentation-only; it grants no source implementation, Android, workflow, signing, Firebase/Auth, permission, billing, deployment or release rights.
