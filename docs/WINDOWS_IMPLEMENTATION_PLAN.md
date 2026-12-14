@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status (2026-12-14):** Windows W0 source (dashboard, Rust core, bounded IPC, diagnostics/recovery and 23 regression scenarios) is merged. PR #40 corrected the process-exit test structure/counter; PR #42 removed the stale 22-scenario README paragraph; PR #43 merged per-subscriber `ProcessExited` notification isolation; docs PR #44 refreshed status. W0 remains **NOT verified**. Run #81 (`49225889733`) has owner-visible annotations explicitly stating that both jobs were blocked because recent account payments may have failed or the spending limit needs review. Rust/.NET job `151438085381` and Windows x64 job `151438084999` both have `runner_id=0`, no steps and no logs. This confirms an account billing restriction before runner allocation, not a source compile/test failure. The annotation does not establish whether the specific subcause is a failed/past-due payment or a spending-limit/budget setting. Rust Clippy/Release, .NET Release build, all 23 scenarios and ASUS smoke remain **NOT RUN**. No phone pairing, ADB/scrcpy orchestration, Windows remote-control session, EXE/installer or production release is complete.
+**Status (2026-12-14):** Windows W0 source (Rust core, bounded IPC, WPF host, diagnostics/recovery and 23 fake-core regression scenarios) is present on main, but W0 remains **NOT VERIFIED**. The latest concrete workflow evidence is run #98 (`49243434191`) on PR #57's documentation-only head `0ce92ca66b89bb202975405409c532933960254f`, which was subsequently merged to main at `5137ac3b54664f6c7cea071c6b1fe4bbe6c9450a`. Both Linux and Windows x64 runners started; Rust unit tests passed 13/13 in each job; Clippy failed because `CoreRequest.payload` is unused and `-D warnings` promotes it to an error. Rust Release, .NET Release build, all 23 WPF fake-core scenarios and ASUS laptop smoke were not reached / remain NOT RUN. Earlier billing-related runner-allocation failures (including run #81) are historical; the latest run did allocate runners, so the current observed blocker is Clippy, not runner allocation. No phone pairing, ADB/scrcpy orchestration, remote-control session, EXE/installer or production release is complete.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -857,3 +857,26 @@ The owner reported that external AI sessions were unable to complete Git pull/pu
 - The newest concrete CI logs available here are run 49237506847: rustfmt completed, Rust unit tests 13/13 passed, Clippy failed on unread CoreRequest.payload; Release, .NET build, 23 fake-core/WPF scenarios and ASUS smoke did not run. This is not claimed as a new run on commit ba9fc2ec. Cargo.lock is absent from root/windows/windows-core on main and must be committed after successful resolution.
 - Phase control: ask each agent for Phase 0 only against ba9fc2ec596af9265f2ddd3bd89e4dbacc18703b, then stop. No new phase is auto-authorized. WN-004…WN-007 remain review-only; source fixes require a separate ticket, exact file allowlist, plan and direct owner approval.
 - Scope and verification: documentation only. No Windows/Rust source, tests, CI workflow, Android/Coconut, Firebase/Auth, permissions, signing, dependencies, billing, deployment or release artifacts changed. Runtime builds/tests NOT RUN. Android freeze respected: YES.
+
+## 15. Coordinator checkpoint after PR #57 — 2026-12-14
+
+### Current repository and CI evidence
+- Current main at the checkpoint: `5137ac3b54664f6c7cea071c6b1fe4bbe6c9450a`.
+- PR #57 (`0ce92ca66b89bb202975405409c532933960254f`) merged at `5137ac3b54664f6c7cea071c6b1fe4bbe6c9450a`. Its diff contains governance/intake/plan/changelog documentation only; no Windows source or test files changed. Therefore its CI run exercised the same Windows source/test snapshot now present on main, although the run itself was triggered from the PR head rather than a post-merge main push.
+- Latest concrete workflow run: [#98 / 49243434191](https://github.com/thevloger2024/mark33/actions/runs/49243434191).
+  - Linux and Windows x64 runners were allocated and started.
+  - Rust tests: 13 passed, 0 failed in each job.
+  - Clippy: FAIL in both jobs because `CoreRequest.payload` in `windows/core/src/protocol.rs:13` is never read and `-D warnings` promotes the warning to an error.
+  - Rust Release build, .NET compile/Release build and all 23 WPF fake-core scenarios: NOT RUN because the Clippy gate failed first.
+  - ASUS ExpertBook P1 smoke: NOT RUN.
+- Earlier GitHub billing/runner-allocation failures remain part of the history, but must not be described as the latest blocker. Run #98 is evidence that both hosted runners did start.
+
+### Outstanding source/test contradiction (review-only)
+- Static inspection recorded in `docs/AI_AGENT_OUTPUT_INTAKE_2026-12-14.md` identifies a mismatch between the oversized outbound request path in `CoreEngineClient.SendCommandAsync` and the expected recovery in `OversizedRequestAsync`: `WrittenMemory` can throw `CoreProtocolException` (an `IOException`) inside the write-error catch boundary, which then treats local validation as transport failure and terminates the helper. This is a source-level finding, not a runtime-confirmed failure; scenario execution remains NOT RUN.
+- Do not patch this under WN-004…WN-007. A separate owner-approved WN task with an exact path allowlist and tests is required.
+
+### Phase and safety gate
+- PR #57 is merged; current main advanced to `5137ac3b54664f6c7cea071c6b1fe4bbe6c9450a`. All agents must fetch current live `origin/main` again rather than relying on the previous `ba9fc2e…` instruction.
+- Phase 0 only: agents must report their actual workspace, origin, current branch/working-tree status, assigned-branch existence, their own push permission evidence or CANNOT VERIFY, and exact Git errors. No push test or file edits are permitted in Phase 0.
+- Remote GitHub searches at this checkpoint found no assigned WN-004…WN-007 branches and no open PRs. Private/unpushed agent workspace state remains unknown.
+- Android/Coconut remains FROZEN. No source, tests, workflow, Firebase/Auth, signing, permission, deployment, billing or release changes were made by this documentation checkpoint.
