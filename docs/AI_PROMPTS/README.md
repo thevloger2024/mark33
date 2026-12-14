@@ -25,10 +25,10 @@
 | Kimi (historical; no active assignment) | Original WN-006 base QA audit — completed by ChatGPT in merged PR #60 | [KIMI_WN-006_PROMPT.md](KIMI_WN-006_PROMPT.md) (historical only) | agent-reviews/chatgpt/WN-006-w0-test-coverage-review.md |
 | Gemini | WN-006A — protocol/framing test-coverage addendum | [GEMINI_WN-006A_PROMPT.md](GEMINI_WN-006A_PROMPT.md) | agent-reviews/gemini/WN-006A-protocol-test-coverage-review.md |
 | Claude (inactive; quota exhausted) | WN-006B combined assignment — superseded/incomplete | [CLAUDE_WN-006B_PROMPT.md](CLAUDE_WN-006B_PROMPT.md) (historical only) | no active report |
-| Gemini | WN-006B1 — correlation/concurrent-start QA-01 and QA-03 | [GEMINI_WN-006B1_PROMPT.md](GEMINI_WN-006B1_PROMPT.md) | `agent-reviews/gemini/WN-006B1-correlation-start-coverage-review.md` |
-| Grok | WN-006B2 — late-response/process-lifecycle QA-02 | [GROK_WN-006B2_PROMPT.md](GROK_WN-006B2_PROMPT.md) | `agent-reviews/grok/WN-006B2-late-response-lifecycle-review.md` |
-| Grok | WN-006C — test-runner/verification reliability addendum | [GROK_WN-006C_PROMPT.md](GROK_WN-006C_PROMPT.md) | agent-reviews/grok/WN-006C-test-runner-reliability-review.md |
-| Grok | WN-007 — IPC transport/security review | [GROK_WN-007_PROMPT.md](GROK_WN-007_PROMPT.md) | agent-reviews/grok/WN-007-transport-security-review.md |
+| ChatGPT (coordinator) | WN-006B1 — correlation/concurrent-start QA-01 and QA-03 | [CHATGPT_WN-006B1_PROMPT.md](CHATGPT_WN-006B1_PROMPT.md) | `agent-reviews/chatgpt/WN-006B1-correlation-start-coverage-review.md` |
+| ChatGPT (coordinator) | WN-006B2 — late-response/process-lifecycle QA-02 | [CHATGPT_WN-006B2_PROMPT.md](CHATGPT_WN-006B2_PROMPT.md) | `agent-reviews/chatgpt/WN-006B2-late-response-lifecycle-review.md` |
+| Grok (completed; historical) | WN-006C — test-runner/verification reliability addendum | [GROK_WN-006C_PROMPT.md](GROK_WN-006C_PROMPT.md) | agent-reviews/grok/WN-006C-test-runner-reliability-review.md (PR #68 merged) |
+| Gemini | WN-007 — local IPC transport/security review | [GEMINI_WN-007_PROMPT.md](GEMINI_WN-007_PROMPT.md) | `agent-reviews/gemini/WN-007-transport-security-review.md` (attach `GEMINI_WN-007_SOURCE_BUNDLE.txt`) |
 
 The original WN-006 base report is complete and merged in PR #60. Claude's combined WN-006B task is superseded. Its remaining scope is split between Gemini WN-006B1 (QA-01/QA-03) and Grok WN-006B2 (QA-02). Gemini WN-006A Phase 0 is READY FOR PHASE 1. Grok WN-006C Phase 2 handoff is complete; QA-04/QA-05 are VERIFIED (LOW) by static review only. W0 remains NOT VERIFIED.
 
@@ -45,11 +45,11 @@ The original WN-006 base report is complete and merged in PR #60. Claude's combi
 START PHASE 0 — WN-004
 START NEXT PHASE — WN-004
 START PHASE 0 — WN-006A
-START PHASE 0 — WN-006B1
-START PHASE 0 — WN-006B2
 START NEXT PHASE — WN-006A
 START NEXT PHASE — WN-006B1
 START NEXT PHASE — WN-006B2
+START PHASE 0 — WN-007
+START NEXT PHASE — WN-004
 START PHASE 2 — WN-006C — CHAT HANDOFF
 START PHASE 2 — WN-004 — CHAT HANDOFF
 REVISE PHASE 2 — WN-004
@@ -68,7 +68,7 @@ Use the matching task ID. START NEXT PHASE advances exactly one phase for the na
 
 ## Permission boundaries
 
-WN-004, WN-005, WN-007 and WN-006A/B/C are read-only reviewers. The original Kimi WN-006 base audit is complete in merged PR #60. Their only deliverables are their own reports and proposed changelog sections. They cannot edit Windows source/tests, shared contracts, workflows, dependencies, Firebase/Auth/login, signing, permissions, deployment, release or billing configuration.
+WN-004, WN-005, WN-007 and WN-006A/B1/B2/C are read-only reviews. ChatGPT coordinates WN-006B1/B2; Gemini owns WN-004, WN-006A completion and WN-007. Grok's WN-006C is complete in merged PR #68. No review task authorizes source/test, CI, dependency, Firebase/Auth/login, signing, permission, deployment, release or billing changes.
 
 **Android/Coconut is frozen for every AI until the owner explicitly unfreezes it.**
 
