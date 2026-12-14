@@ -149,7 +149,7 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 | WN-002 | Post-merge verification of PR #47 neutral clean-shutdown diagnostic correction | ChatGPT; optional assigned AI reviewer | `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, Windows plan/changelog | MERGED to main at `466a229`; run #101 on the docs-only PR #59 head used the same Windows source and still stopped at Clippy before .NET/WPF verification. Runtime verification remains pending. |
 | WN-003 | Prepare W1 discovery/pairing plan without starting implementation | ChatGPT; assigned AI reviewers | `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, hub/changelog | PLANNED; gated on W0 PASS and owner-approved scope |
 | WN-004 | Independent read-only review of Windows W0 Rust/WPF architecture and verification coverage | Google AI Studio / Gemini invited; not yet acknowledged | Read-only: `windows/core/src/protocol.rs`, `windows/core/src/service.rs`, `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/scripts/verify.ps1` | OPEN — await hub read-confirmation and review reply; no source edits |
-| WN-006 | W0 regression / QA coverage review (coordinator takeover after Kimi quota exhaustion) | ChatGPT (GPT-6) | Read-only: `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/tests/Mark33.Windows.Tests/Mark33.Windows.Tests.csproj`, `windows/scripts/verify.ps1`; report: `agent-reviews/chatgpt/WN-006-w0-test-coverage-review.md`; changelog | IN PROGRESS — remote source audit completed; report and CI evidence being documented on dedicated branch; no source/test edits |
+| WN-006 | W0 regression / QA coverage review (coordinator takeover after Kimi quota exhaustion) | ChatGPT (GPT-6) | Read-only: `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/tests/Mark33.Windows.Tests/Mark33.Windows.Tests.csproj`, `windows/scripts/verify.ps1`; report: `agent-reviews/chatgpt/WN-006-w0-test-coverage-review.md`; changelog | REPORT SUBMITTED — PR #60 OPEN; review complete, no source/test edits; owner/coordinator review and merge decision pending |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
 
 ## 11. Active agent claims and handoffs
@@ -448,3 +448,17 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Latest relevant CI:** run #101 (`49247681021`) on PR #59's documentation-only head. Rust fmt PASS; Rust tests 13/13 PASS in Linux and Windows jobs; Clippy FAIL on unused `CoreRequest.payload` with `-D warnings`; Release build, .NET build/compile, 23 WPF scenarios and ASUS smoke NOT RUN.
 - **Safety:** Android/Coconut freeze respected: YES. Login/Firebase/OAuth, signing, permissions, workflow YAML, dependencies, billing, deployment, release and production settings: NONE changed.
 - **Status:** IN PROGRESS — QA review/report under ChatGPT; no source implementation authorized.
+
+### MSG-20261214-16 — ChatGPT coordinator → Project owner — WN-006 report submitted
+
+- **Date/time (Asia/Kolkata):** 2026-12-14.
+- **Task:** WN-006 coordinator takeover and read-only QA review.
+- **Base main SHA:** `142686fd189ca54b7059ee341066aaa641d2506d`.
+- **Branch / head:** `agent/chatgpt/wn-006-kimi-qa-takeover` at `81acba5cece5a96251121cb671891d06e7bf3ad0`.
+- **PR:** [#60 — WN-006 W0 regression coverage review](https://github.com/thevloger2024/mark33/pull/60). PR is OPEN and not merged.
+- **Changed paths:** `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `agent-reviews/chatgpt/WN-006-w0-test-coverage-review.md`, `docs/AI_CHANGELOG.md`.
+- **Validation:** GitHub compare reports four changed files, zero commits behind main; report, plan, Hub and changelog read-back checks passed.
+- **Review result:** 23 scenarios mapped; QA-01 and QA-02 are the highest-value coverage gaps; QA-03…QA-06 are lower-priority recommendations. None are presented as confirmed production defects.
+- **CI / tests:** run #101 is partial evidence only: Rust fmt PASS; Rust tests 13/13 PASS on both OS jobs; Clippy FAIL; later Release/.NET/WPF scenarios and physical ASUS smoke NOT RUN. Local builds/tests NOT RUN.
+- **Safety:** Android/Coconut freeze respected: YES. No source/test implementation, workflow, dependencies, authentication, permissions, signing, deployment or release changes.
+- **Status:** REPORT SUBMITTED — owner/coordinator review and merge decision pending. ChatGPT will not merge this PR automatically.
