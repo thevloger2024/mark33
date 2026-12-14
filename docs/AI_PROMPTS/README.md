@@ -30,7 +30,7 @@
 | Grok (completed; historical) | WN-006C — test-runner/verification reliability addendum | [GROK_WN-006C_PROMPT.md](GROK_WN-006C_PROMPT.md) | agent-reviews/grok/WN-006C-test-runner-reliability-review.md (PR #68 merged) |
 | Gemini | WN-007 — local IPC transport/security review | [GEMINI_WN-007_PROMPT.md](GEMINI_WN-007_PROMPT.md) | `agent-reviews/gemini/WN-007-transport-security-review.md` (attach `GEMINI_WN-007_SOURCE_BUNDLE.txt`) |
 
-The original WN-006 base report is complete and merged in PR #60. Claude's combined WN-006B task is superseded; ChatGPT now owns WN-006B1 (QA-01/QA-03) and WN-006B2 (QA-02). Gemini WN-006A Phase 2 is complete: QA-06 and WN6A-GAP-01…04 are verified test-coverage gaps only, with no confirmed production defect. Gemini WN-007 Phase 0 is READY FOR PHASE 1 after its actual source bundle attachment and all three source-file blobs were reconciled with current main. Grok WN-006C Phase 2 handoff is complete; QA-04/QA-05 are VERIFIED (LOW) by static review only. W0 remains NOT VERIFIED.
+The original WN-006 base report is complete and merged in PR #60. Claude's combined WN-006B task is superseded; ChatGPT owns WN-006B1 (QA-01/QA-03) and WN-006B2 (QA-02). Gemini WN-006A Phase 2 is complete: QA-06 and WN6A-GAP-01…04 are verified test-coverage gaps only. Gemini WN-007 Phase 1 read-only report is complete and source-reconciled against current main; report handoff is in PR #71 (OPEN / NOT MERGED). Phase 2 has NOT STARTED because the owner instructed Gemini to stop after Phase 1. Grok WN-006C is complete; QA-04/QA-05 are VERIFIED (LOW) by static review only. W0 remains NOT VERIFIED.
 
 ## Canonical workflow docs
 
