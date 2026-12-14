@@ -58,3 +58,18 @@ The only approved cross-platform code interface is shared/contracts/ plus docs/S
 
 ## No interference
 Google AI Studio and all other non-coordinator agents must not generate, rewrite, format or delete Windows projects, installers, scripts or Windows dependencies without an explicit ticket in `AI_TEAM_HUB.md`. ChatGPT and all other AIs must not rewrite, format, move, build or delete Android app source or the current Android root workspace while the owner freeze is active. No agent may clean up another area.
+
+
+## Multi-agent allocation — 2026-12-14 owner request
+
+The following first-stage role assignments are now recorded in `AI_TEAM_HUB.md` (§14). They are deliberately non-overlapping and review-only:
+
+| Agent | Responsibility | Source paths allowed for review | Unique report write path |
+|---|---|---|---|
+| Gemini | Rust core / IPC | `windows/core/src/protocol.rs`, `windows/core/src/service.rs` | `agent-reviews/gemini/WN-004-rust-ipc-review.md` |
+| Claude | WPF process lifecycle | `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/src/Mark33.Windows.App/Services/CoreProtocolModels.cs` | `agent-reviews/claude/WN-005-wpf-lifecycle-review.md` |
+| Kimi | W0 test / QA coverage | `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/tests/Mark33.Windows.Tests/Mark33.Windows.Tests.csproj`, `windows/scripts/verify.ps1` | `agent-reviews/kimi/WN-006-w0-test-coverage-review.md` |
+| Grok | IPC transport / security | `windows/core/src/main.rs`, `windows/src/Mark33.Windows.App/Services/BoundedJsonLineReader.cs`, `windows/src/Mark33.Windows.App/Services/BoundedJsonBufferWriter.cs` | `agent-reviews/grok/WN-007-transport-security-review.md` |
+
+These four tasks authorize reading the listed source files only. They do not grant implementation rights under `windows/**`. Each agent's only permitted writes are its exact report path and an append-only entry in `docs/AI_CHANGELOG.md`; branch and PR requirements remain mandatory. Source implementation is a later, separately approved phase after W0 verification. ChatGPT remains the Windows integration lead. Android/Coconut is still frozen for all agents.
+
