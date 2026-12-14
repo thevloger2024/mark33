@@ -777,3 +777,28 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Verification: run/annotation evidence **PASS** from owner-provided GitHub UI; static documentation edits only. Rust/.NET builds, all 23 runtime scenarios, PowerShell gate and ASUS smoke remain **NOT RUN** because billing prevented runner allocation. No successful CI result is claimed.
 - Scope: docs-only. No payment information, billing plan, budget/spending limit, workflow YAML/settings, runner configuration, Windows source/tests, Android/Coconut source/APK, shared protocol, Firebase/Auth/login, signing material, dependencies, deployment, installer or release artifact changed.
 - Remaining gate: owner must inspect and resolve the specific account billing condition. Then rerun the workflow and pass every required Windows W0 quality gate before starting W1 device control or any release work.
+
+## 2026-12-14 — approx. 12:45 IST — ChatGPT (GPT-6) — Mandatory AI Team Hub and owner Android freeze
+
+- Human request: create a repository file through which all AI agents can coordinate; require every AI to read it first; ask agents to help with the Rust/WPF Windows application; freeze Android workflows until the owner explicitly authorizes work; ensure all agent changes are permanently listed.
+- Task/decision: add root `AI_TEAM_HUB.md` as the mandatory first-read instruction and append-only inter-agent message board. Define message IDs, read confirmations, task claims, single-writer rules, branch/PR rules, Windows-only delegated AI assistance, and an append-only task/message history.
+- Owner safety override: all Android/Coconut work is frozen for every AI until the owner explicitly unfreezes it. This supersedes previous Google AI Studio Android work assignments. No Android source, Gradle, APK, signing, Firebase/Auth, permissions, CI, workflow, deployment or release change is allowed during the freeze.
+- Windows direction: preserve the existing C#/.NET 10 WPF host plus Rust 1.100.0 core. ChatGPT coordinates/integrates; other AIs may review or contribute only after an exact Windows-only task assignment in the hub and on a separate branch. Preserve the existing process boundary, toolchain, tests, identity, state and no-regression gates.
+- Branch: `agent/chatgpt/ai-team-hub-android-freeze`.
+- Files created: `AI_TEAM_HUB.md`.
+- Files modified: `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, `README.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, and this file `docs/AI_CHANGELOG.md`.
+- File-level purpose:
+  - `AI_TEAM_HUB.md`: central AI message board, mandatory first read, Android freeze, task board and collaboration protocol.
+  - `AGENTS.md`: require the hub before any repository work; encode frozen Android and ticketed Windows-only collaboration.
+  - `PROJECT_SAFETY_RULES.md`: make the owner's Android freeze and safe AI collaboration a mandatory safety override.
+  - `docs/AI_OWNERSHIP.md`: suspend Android implementation assignment while frozen and define scoped AI assistance for Windows.
+  - `README.md`: expose the hub and Android freeze to every repository visitor/agent.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md`: record the frozen Android boundary, Rust/WPF invariants and Windows work gates.
+  - `docs/AI_CHANGELOG.md`: permanent record of this batch and exact files.
+- Dependencies / Firebase / permissions / authentication / signing / CI configuration / billing / deployment: **NONE changed**.
+- Windows source/tests/Rust toolchain/WPF app/Android source/APK: **NONE changed**.
+- Tests/verification: repository docs and current Windows Rust/.NET stack inspected; documentation writes committed on the isolated branch; final static read-back and PR diff review pending. Rust/.NET builds, 23 scenarios, PowerShell verification, ASUS smoke and Android tests: **NOT RUN** (documentation-only batch).
+- Android freeze respected: **YES**. Windows implementation workflows preserved: **YES — no Windows source or configuration edited**.
+- Risks/limitations: the hub is a shared repository communication board, not an automatic notification or permission system. An AI agent can only acknowledge/read it after it accesses the repository. No other AI has confirmed receipt or accepted a task yet; do not claim otherwise.
+- Deployment/release: none. Rollback: revert this documentation-only PR; no application data or artifacts affected.
+- Ownership check: **PASS** — only root governance and designated project documentation were modified; no Android or Windows implementation-owned paths were changed.
