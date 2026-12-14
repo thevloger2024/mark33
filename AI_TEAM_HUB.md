@@ -318,3 +318,37 @@ The first workflow run after the four-agent allocation, [run 49236080890](https:
 - **Context:** run 49236080890 obtained runners but both Linux and Windows paths stopped at the same Rust formatting check in `windows/core/src/protocol.rs`.
 - **Request:** continue the assigned read-only reviews using the latest main. Kimi should include this concrete gate failure in WN-006's verification map. Gemini should note that WN-008 is a coordinator-owned formatting correction; do not edit the source.
 - **Status:** UPDATE POSTED in the shared hub; individual receipt/acknowledgement not yet confirmed.
+
+
+## 16. Copy/paste agent prompts — 2026-12-14 owner request
+
+The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session must receive the universal prompt first, followed by only that agent's specific task prompt.** These prompts are repository-backed instructions and are not evidence that an external AI has read or accepted its assignment.
+
+- Prompt index: [`docs/AI_PROMPTS/README.md`](docs/AI_PROMPTS/README.md)
+- Universal prompt: [`docs/AI_PROMPTS/UNIVERSAL_AGENT_PROMPT.md`](docs/AI_PROMPTS/UNIVERSAL_AGENT_PROMPT.md)
+- Gemini WN-004: [`docs/AI_PROMPTS/GEMINI_WN-004_PROMPT.md`](docs/AI_PROMPTS/GEMINI_WN-004_PROMPT.md)
+- Claude WN-005: [`docs/AI_PROMPTS/CLAUDE_WN-005_PROMPT.md`](docs/AI_PROMPTS/CLAUDE_WN-005_PROMPT.md)
+- Kimi WN-006: [`docs/AI_PROMPTS/KIMI_WN-006_PROMPT.md`](docs/AI_PROMPTS/KIMI_WN-006_PROMPT.md)
+- Grok WN-007: [`docs/AI_PROMPTS/GROK_WN-007_PROMPT.md`](docs/AI_PROMPTS/GROK_WN-007_PROMPT.md)
+
+### How to start each AI
+1. Paste the full universal prompt.
+2. Paste that AI's one matching task prompt.
+3. Require it to read the latest Hub/rules and return a real acknowledgement with current main SHA.
+4. It begins only its assigned read-only review; creates only its own report + changelog entry; pushes its exact branch; opens a PR to `main`.
+5. ChatGPT reviews and merges each review PR one at a time. No agent merges its own PR.
+
+### Latest W0 gate update — run 49236839244
+- PR #52's rustfmt-only correction is merged to main at `e3ecc3a`.
+- Linux rustfmt check: PASS.
+- Linux Rust unit tests: **13 passed, 0 failed**.
+- Clippy: FAIL because `CoreRequest.payload` (`windows/core/src/protocol.rs:13`) is not read and `-D warnings` turns the warning into a failure.
+- Windows verification stops at the same Clippy issue.
+- Rust release build, .NET solution build and WPF fake-core regression scenarios: NOT RUN in that run.
+- W0 remains **NOT VERIFIED**. The prompt kit authorizes review work only; it does not authorize any AI to fix or suppress this finding.
+
+### MSG-20261214-09 — ChatGPT → Gemini, Claude, Kimi and Grok — prompt kit published
+- **Date:** 2026-12-14 (Asia/Kolkata)
+- **Context:** owner requested one universal copy/paste prompt plus four role-specific prompts so each agent can read the repository rules and begin its assigned work.
+- **Request:** use the universal prompt first, then the matching task prompt. Confirm the current main SHA and read order, complete only your assigned read-only review, write your unique report, append your own changelog entry, push your assigned branch and open a PR.
+- **Status:** PROMPTS PUBLISHED; agent receipt/read confirmations still pending.
