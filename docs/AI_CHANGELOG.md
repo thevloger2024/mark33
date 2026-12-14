@@ -1274,3 +1274,17 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Phase boundary:** Phase 1 handoff integrated; Phase 2 NOT STARTED per explicit owner instruction. No merge performed.
 - **Effects:** documentation/report only; no Firebase/Auth/login, signing, permissions, deployment, release or billing changes. Android/Coconut remains FROZEN.
 
+
+
+## 2026-12-15 01:12 IST — ChatGPT — WN-008 owner-authorized W0 Clippy correction (in progress)
+
+- **Human requester / approval:** Project owner directly ordered continuous work on the Windows app, authorized fixes, tests and PR submission; merge remains owner-controlled.
+- **Task and reason:** WN-008 — fix the current `CoreRequest.payload` dead-code/Clippy failure without suppressing warnings; preserve the request-envelope contract and obtain the exact Cargo-generated lock file.
+- **Base / branch:** main `5ea306301b5c5b6f15a4fca82cf40dc9dc5c9f6e`; `agent/chatgpt/wn-008-clippy-lockfile-2026-12-15`. PR submission pending.
+- **Files created/modified:** `windows/core/src/protocol.rs` (explicitly read/drop the existing payload field and add a non-null payload compatibility test); `.github/workflows/windows-w0.yml` (upload exact generated Cargo.lock as a short-retention artifact after the Linux Rust step, with read-only workflow permissions); `AI_TEAM_HUB.md`; `docs/WINDOWS_IMPLEMENTATION_PLAN.md`; `docs/AI_PROMPTS/README.md`; `docs/AI_PROMPTS/CHATGPT_WN-008_PROMPT.md`; `docs/AI_CHANGELOG.md` (this entry). `windows/core/Cargo.lock` will be added only after extracting the exact CI-generated artifact.
+- **Compatibility / ownership:** `payload` remains the same JSON key with `serde(default)`; no command semantics or protocol size/validation rules are intentionally changed. WN-004 read-only review is paused until the new source snapshot exists.
+- **Dependencies / Firebase / permissions:** NONE. No dependencies/toolchain pins, Firebase/Auth/login, application identity, signing, Windows permissions, deployment, billing or repository settings changed. CI uses only its existing read-only contents permission; the new artifact upload does not grant repository write access.
+- **Commands/tests run:** read-only GitHub source/PR/Actions inspection; local toolchain availability check. Local `cargo`, `rustc`, `dotnet`, `pwsh` are unavailable. CI run #122 evidence: Rust fmt PASS, 13/13 Rust tests PASS, Clippy FAIL on the unused payload field; downstream checks NOT RUN. WN-008 PR CI: PENDING.
+- **Results:** implementation submitted for CI validation only after the branch is committed; no local compile or test is claimed PASS. W0 remains NOT VERIFIED.
+- **Risks / follow-up:** capture and commit the exact CI-generated `Cargo.lock`; require all Rust, .NET, WPF scenario and ASUS smoke gates before W0 completion; no installer/release from this task.
+- **Android freeze respected:** YES. Android/Coconut untouched.

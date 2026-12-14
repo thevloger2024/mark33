@@ -28,9 +28,10 @@
 | ChatGPT (coordinator) | WN-006B1 — correlation/concurrent-start QA-01 and QA-03 | [CHATGPT_WN-006B1_PROMPT.md](CHATGPT_WN-006B1_PROMPT.md) | `agent-reviews/chatgpt/WN-006B1-correlation-start-coverage-review.md` |
 | ChatGPT (coordinator) | WN-006B2 — late-response/process-lifecycle QA-02 | [CHATGPT_WN-006B2_PROMPT.md](CHATGPT_WN-006B2_PROMPT.md) | `agent-reviews/chatgpt/WN-006B2-late-response-lifecycle-review.md` |
 | Grok (completed; historical) | WN-006C — test-runner/verification reliability addendum | [GROK_WN-006C_PROMPT.md](GROK_WN-006C_PROMPT.md) | agent-reviews/grok/WN-006C-test-runner-reliability-review.md (PR #68 merged) |
-| Gemini | WN-007 — local IPC transport/security review | [GEMINI_WN-007_PROMPT.md](GEMINI_WN-007_PROMPT.md) | `agent-reviews/gemini/WN-007-transport-security-review.md` (attach `GEMINI_WN-007_SOURCE_BUNDLE.txt`) |
+| Gemini | WN-007 — local IPC transport/security review | [GEMINI_WN-007_PROMPT.md](GEMINI_WN-007_PROMPT.md) | `agent-reviews/gemini/WN-007-transport-security-review.md` (PR #71 merged) |
+| ChatGPT | WN-008 — resolve W0 Rust Clippy blocker and capture exact Cargo.lock | [CHATGPT_WN-008_PROMPT.md](CHATGPT_WN-008_PROMPT.md) | `windows/core/src/protocol.rs`, exact CI-generated `windows/core/Cargo.lock`, implementation verification evidence |
 
-The original WN-006 base report is complete and merged in PR #60. Claude's combined WN-006B task is superseded; ChatGPT owns WN-006B1 (QA-01/QA-03) and WN-006B2 (QA-02). Gemini WN-006A Phase 2 is complete: QA-06 and WN6A-GAP-01…04 are verified test-coverage gaps only. Gemini WN-007 Phase 1 read-only report is complete and source-reconciled against current main; report handoff is in PR #71 (OPEN / NOT MERGED). Phase 2 has NOT STARTED because the owner instructed Gemini to stop after Phase 1. Grok WN-006C is complete; QA-04/QA-05 are VERIFIED (LOW) by static review only. W0 remains NOT VERIFIED.
+The original WN-006 base report is complete and merged in PR #60. Claude's combined WN-006B task is superseded; ChatGPT owns WN-006B1 (QA-01/QA-03) and WN-006B2 (QA-02). Gemini WN-006A Phase 2 is complete: QA-06 and WN6A-GAP-01…04 are verified test-coverage gaps only. Gemini WN-007 Phase 1 read-only report is complete and source-reconciled; PR #71 is MERGED at 5ea306301b5c5b6f15a4fca82cf40dc9dc5c9f6e. Phase 2 has NOT STARTED because the owner instructed Gemini to stop after Phase 1. ChatGPT is implementing WN-008 under direct owner authorization to clear the W0 Clippy blocker; W0 remains NOT VERIFIED. Grok WN-006C is complete; QA-04/QA-05 are VERIFIED (LOW) by static review only. W0 remains NOT VERIFIED.
 
 ## Canonical workflow docs
 
@@ -49,6 +50,7 @@ START NEXT PHASE — WN-006A
 START NEXT PHASE — WN-006B1
 START NEXT PHASE — WN-006B2
 START NEXT PHASE — WN-007
+START PHASE 5 — WN-008
 START NEXT PHASE — WN-004
 START PHASE 2 — WN-006C — CHAT HANDOFF
 START PHASE 2 — WN-004 — CHAT HANDOFF
@@ -68,7 +70,7 @@ Use the matching task ID. START NEXT PHASE advances exactly one phase for the na
 
 ## Permission boundaries
 
-WN-004, WN-005, WN-007 and WN-006A/B1/B2/C are read-only reviews. ChatGPT coordinates WN-006B1/B2; Gemini owns WN-004, WN-006A completion and WN-007. Grok's WN-006C is complete in merged PR #68. No review task authorizes source/test, CI, dependency, Firebase/Auth/login, signing, permission, deployment, release or billing changes.
+WN-004, WN-005, WN-007 and WN-006A/B1/B2/C are read-only reviews. WN-008 is the separately owner-authorized Windows-only implementation task. ChatGPT coordinates WN-006B1/B2; Gemini owns WN-004, WN-006A completion and WN-007. Grok's WN-006C is complete in merged PR #68. No review task authorizes source/test, CI, dependency, Firebase/Auth/login, signing, permission, deployment, release or billing changes.
 
 **Android/Coconut is frozen for every AI until the owner explicitly unfreezes it.**
 

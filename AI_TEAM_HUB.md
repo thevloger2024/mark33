@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-15 (Asia/Kolkata) — Gemini WN-007 Phase 1 report received and source-reconciled; see MSG-20261215-27
+**Last updated:** 2026-12-15 (Asia/Kolkata) — owner-authorized WN-008 Clippy correction in progress; PR #71 merged at 5ea306301b5c5b6f15a4fca82cf40dc9dc5c9f6e; see MSG-20261215-29
 **Canonical purpose:** one shared place where every AI agent reads the current rules, claims work, hands off tasks, and records cross-agent messages.
 
 > **STOP — READ THIS FILE FIRST.** Every AI assistant, coding agent, Google AI Studio session, Gemini, Claude, Copilot, or other contributor must read this file before inspecting, editing, generating, committing, or reviewing project work. Then read `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, and the relevant platform plan. If an instruction conflicts, follow the stricter safety boundary and ask the owner/coordinator; never guess.
@@ -143,14 +143,14 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 
 ## 10. Current task board
 
-**Status correction (2026-12-15):** PR #60, #61, #67, #68, #69 and #70 are MERGED. PR #71 is OPEN / NOT MERGED. Claude's combined WN-006B assignment is SUPERSEDED. ChatGPT owns WN-006B1 and WN-006B2 (QA-01/02/03); Gemini owns WN-007 and completed WN-006A Phase 2; Grok WN-006C remains complete in PR #68. Gemini WN-007 Phase 1 report is received and source-reconciled; Phase 2 is NOT STARTED per owner instruction to stop after Phase 1. Grok has no remaining active tasks.
+**Status correction (2026-12-15):** PRs #60, #61, #67, #68, #69, #70 and #71 are MERGED; PR #71 merged at `5ea306301b5c5b6f15a4fca82cf40dc9dc5c9f6e`. Claude's combined WN-006B assignment is SUPERSEDED. ChatGPT owns WN-006B1 and WN-006B2 (QA-01/02/03); Gemini's WN-007 Phase 1 report is complete and merged, with Phase 2 still NOT STARTED; Gemini WN-006A Phase 2 and Grok WN-006C remain complete. ChatGPT owns WN-008 under direct owner authorization to unblock W0 Clippy and capture the exact Cargo.lock. W0 remains NOT VERIFIED. Android/Coconut remains FROZEN.
 
 | Task ID | Work item | Accountable owner | Allowed paths | Status / next gate |
 |---|---|---|---|---|
-| WN-001 | Windows W0 complete verification (Rust fmt/tests/Clippy/Release, .NET Release build, 23 scenarios, ASUS smoke) | ChatGPT coordinator; owner-local assistance as needed | `windows/**`, Windows plan/changelog | BLOCKED AT CLIPPY: latest concrete run #101 (`49247681021`) allocated Linux and Windows runners; Rust tests passed 13/13 on both; Clippy fails on unused `CoreRequest.payload` under `-D warnings`. Rust Release, .NET build, 23 WPF scenarios and ASUS smoke remain NOT RUN. |
+| WN-001 | Windows W0 complete verification (Rust fmt/tests/Clippy/Release, .NET Release build, 23 scenarios, ASUS smoke) | ChatGPT coordinator; owner-local assistance as needed | `windows/**`, Windows plan/changelog | IN PROGRESS — WN-008 targets the exact Clippy blocker. Rust fmt and 13/13 Rust tests passed in run #122; Clippy fails on unused CoreRequest.payload. Rust Release, .NET build, 23 WPF scenarios and ASUS smoke remain NOT RUN. |
 | WN-002 | Post-merge verification of PR #47 neutral clean-shutdown diagnostic correction | ChatGPT; optional assigned AI reviewer | `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, Windows plan/changelog | MERGED to main at `466a229`; run #101 on the docs-only PR #59 head used the same Windows source and still stopped at Clippy before .NET/WPF verification. Runtime verification remains pending. |
 | WN-003 | Prepare W1 discovery/pairing plan without starting implementation | ChatGPT; assigned AI reviewers | `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, hub/changelog | PLANNED; gated on W0 PASS and owner-approved scope |
-| WN-004 | Independent read-only review of Windows W0 Rust/WPF architecture and verification coverage | Google AI Studio / Gemini invited; not yet acknowledged | Read-only: `windows/core/src/protocol.rs`, `windows/core/src/service.rs`, `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/scripts/verify.ps1` | OPEN — await hub read-confirmation and review reply; no source edits |
+| WN-004 | Independent read-only review of Windows W0 Rust/WPF architecture and verification coverage | Google AI Studio / Gemini invited; not yet acknowledged | Read-only: `windows/core/src/protocol.rs`, `windows/core/src/service.rs`, `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/scripts/verify.ps1` | PAUSED — Gemini has not acknowledged the read-only review; WN-008 is updating protocol.rs under direct owner authorization. Resume any review only against the post-WN-008 source snapshot. |
 | WN-005 | WPF process lifecycle review (coordinator takeover after Claude local Phase 0 mismatch) | ChatGPT (GPT-6) | Read-only: `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/src/Mark33.Windows.App/Services/CoreProtocolModels.cs`; report: `agent-reviews/chatgpt/WN-005-wpf-lifecycle-review.md`; changelog | COMPLETE — PR #61 merged at `8b2910588c5c9f1725c5b6c8e778faace264a2f1`; review only; no source edits |
 | WN-006 | Original W0 regression / QA coverage base review (Kimi quota takeover) | ChatGPT (GPT-6) | Read-only: `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/tests/Mark33.Windows.Tests/Mark33.Windows.Tests.csproj`, `windows/scripts/verify.ps1`; report: `agent-reviews/chatgpt/WN-006-w0-test-coverage-review.md` | COMPLETE — PR #60 merged at `0c328b8064afed5e5053f0e69ba8ebbeafc282f6`; 23 scenarios mapped; QA-01…QA-06 follow-up validation split into WN-006A/B1/B2/C |
 | WN-006A | Protocol/framing test-coverage addendum | Gemini | Read-only: `windows/tests/Mark33.Windows.Tests/Program.cs` (scenarios 1–6, 10–11, 14, 17–20, 22); report: `agent-reviews/gemini/WN-006A-protocol-test-coverage-review.md` | PHASE 2 COMPLETE — Gemini's full QA-06 report and append-only changelog handoff received. Bundle snapshot `92ca9c15866c1b8781c6c68d6d12a665f2992ccb`; current main `56fdc191389368ef05692df61c9b67a6457d958e` has the identical `Program.cs` blob `f2a7f25c2aad218afb2866164af4f5ec1e88b56d`. QA-06 and WN6A-GAP-01…04 are verified test-coverage gaps only; runtime tests NOT RUN. PR #70 MERGED at f35183ce75166da56511b49ce8788c4b52e22cee; WN-006A Phase 2 report and changelog are integrated. |
@@ -158,8 +158,9 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 | WN-006B1 | Correlation / concurrent-start assertion addendum | ChatGPT (GPT-6 coordinator) | Read-only: `Program.cs` scenario 7 (`NormalProcessAsync`) and scenario 8 (`ConcurrentStartAsync`) with only related fake-core code; QA-01/QA-03. Report: `agent-reviews/chatgpt/WN-006B1-correlation-start-coverage-review.md` | REASSIGNED FROM GEMINI — Phase 0 source access confirmed on current main `f43b5a422a69d740ab6060fcca7050bd56907cd9`; Phase 1 awaits owner command. Review-only; no source edits |
 | WN-006B2 | Late-response / process-lifecycle assertion addendum | ChatGPT (GPT-6 coordinator) | Read-only: `Program.cs` scenarios 9, 12, 13 and 21 plus bounded `CoreEngineClient.cs` / `CoreProtocolModels.cs` cross-check; QA-02. Report: `agent-reviews/chatgpt/WN-006B2-late-response-lifecycle-review.md` | REASSIGNED FROM GROK — Phase 0 source access confirmed on current main `f43b5a422a69d740ab6060fcca7050bd56907cd9`; Phase 1 awaits owner command. Review-only; no source edits |
 | WN-006C | Test-runner/verification reliability addendum | Grok (completed; quota later exhausted) | Read-only: `Program.cs` runner and scenario 23, test `.csproj`, `windows/scripts/verify.ps1`; report: `agent-reviews/grok/WN-006C-test-runner-reliability-review.md` | COMPLETE — PR #68 merged at `f43b5a422a69d740ab6060fcca7050bd56907cd9`; QA-04/QA-05 VERIFIED (LOW), static review only. Runtime tests NOT RUN; W0 remains NOT VERIFIED |
-| WN-007 | Local IPC transport/security review | Gemini | Read-only: windows/core/src/main.rs, BoundedJsonLineReader.cs, BoundedJsonBufferWriter.cs; report: agent-reviews/gemini/WN-007-transport-security-review.md; prompt: docs/AI_PROMPTS/GEMINI_WN-007_PROMPT.md; bundle: docs/AI_PROMPTS/GEMINI_WN-007_SOURCE_BUNDLE.txt | PHASE 1 COMPLETE — Gemini's full read-only report and changelog handoff received; all three source blobs match bundle snapshot f43b5a422a69d740ab6060fcca7050bd56907cd9 and current main f35183ce75166da56511b49ce8788c4b52e22cee. Report integrated in PR #71 OPEN / NOT MERGED. Phase 2 NOT STARTED per owner instruction; tests NOT RUN; W0 remains NOT VERIFIED. |
+| WN-007 | Local IPC transport/security review | Gemini | Read-only: windows/core/src/main.rs, BoundedJsonLineReader.cs, BoundedJsonBufferWriter.cs; report: agent-reviews/gemini/WN-007-transport-security-review.md; prompt: docs/AI_PROMPTS/GEMINI_WN-007_PROMPT.md; bundle: docs/AI_PROMPTS/GEMINI_WN-007_SOURCE_BUNDLE.txt | PHASE 1 COMPLETE — PR #71 MERGED at 5ea306301b5c5b6f15a4fca82cf40dc9dc5c9f6e; Phase 2 NOT STARTED per owner direction. W0 remains NOT VERIFIED. |
 
+| WN-008 | Resolve W0 Rust Clippy blocker without suppressions; test payload-envelope compatibility; capture exact generated Cargo.lock | ChatGPT (GPT-6) | `windows/core/src/protocol.rs`, `windows/core/Cargo.lock` (exact CI artifact only), `.github/workflows/windows-w0.yml` (artifact upload only), `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/AI_CHANGELOG.md`, `docs/AI_PROMPTS/README.md`, `docs/AI_PROMPTS/CHATGPT_WN-008_PROMPT.md` | IN PROGRESS — direct owner authorization for Phase 5 received 2026-12-15; dedicated branch created; CI evidence pending. No lint suppression, toolchain/dependency change or Android work. |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
 
 ## 11. Active agent claims and handoffs
@@ -174,6 +175,16 @@ Append each new claim/handoff below. A claim expires only when the task owner re
 
 - **WN-006 — ChatGPT (GPT-6):** coordinator takeover from Kimi after the owner reported the Kimi session quota was exhausted. Review remains read-only and limited to the three WN-006 test/script source files; report path `agent-reviews/chatgpt/WN-006-w0-test-coverage-review.md`; branch `agent/chatgpt/wn-006-kimi-qa-takeover`. No test/script implementation changes are permitted.
 - **AND-001 — All AI agents:** frozen by owner instruction. No implementation owner is active.
+
+### WN-008 — ChatGPT (GPT-6) implementation claim
+
+- **Date/time (Asia/Kolkata):** 2026-12-15 01:12 IST.
+- **Owner authorization:** direct instruction received to complete the Windows app work, fix blockers, execute checks and submit reviewable PRs; no merge requested.
+- **Base main SHA:** `5ea306301b5c5b6f15a4fca82cf40dc9dc5c9f6e`.
+- **Exact initial write scope:** `windows/core/src/protocol.rs` (payload field read + compatibility test); `.github/workflows/windows-w0.yml` (one read-only Cargo.lock artifact upload step); `windows/core/Cargo.lock` (exact generated artifact only); relevant plan, hub, prompt index, WN-008 prompt and changelog.
+- **Ownership:** WN-004 Gemini review is paused because it is unacknowledged and WN-008 is changing protocol.rs. Resume only on the new source snapshot.
+- **Local toolchain:** cargo/rustc/dotnet/pwsh are absent in this execution environment; CI is the test path.
+- **Android/Coconut:** FROZEN; no Android write or build.
 
 ## 12. Append-only AI message log
 
@@ -636,3 +647,18 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Phase boundary:** WN-007 Phase 1 is complete and integrated for review. Phase 2 remains NOT STARTED as directed by the owner. No source implementation or runtime test was performed.
 - **W0:** NOT VERIFIED; existing Clippy failure remains unresolved. Android/Coconut remains FROZEN and untouched.
 
+
+
+### MSG-20261215-29 — Project owner → ChatGPT — WN-008 Windows implementation authorization
+
+- **Date/time (Asia/Kolkata):** 2026-12-15 01:12 IST.
+- **Read confirmation:** ChatGPT re-read the current Hub, AGENTS.md, PROJECT_SAFETY_RULES.md, docs/AI_OWNERSHIP.md, docs/QUALITY_GATES.md, docs/WINDOWS_IMPLEMENTATION_PLAN.md, docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md and the Universal Agent Prompt.
+- **Owner instruction:** continue Windows companion work, fix the Clippy blocker, run every available verification gate and submit any required commits/PRs for owner review. The owner will review/merge; ChatGPT must not merge.
+- **Verified base:** main `5ea306301b5c5b6f15a4fca82cf40dc9dc5c9f6e`; PR #71 (WN-007 Phase 1 documentation/report) is MERGED.
+- **Task:** WN-008 — owner-authorized Phase 5 implementation to clear the W0 Clippy blocker and capture the exact generated Cargo.lock.
+- **Source finding:** `dispatch()` wildcard-discards `CoreRequest.payload`; Clippy rejects the unread field under `-D warnings`. The intended correction must explicitly consume/drop the field without changing the JSON envelope or current W0 semantics; no lint suppression is allowed.
+- **Exact initial files:** `windows/core/src/protocol.rs`; `.github/workflows/windows-w0.yml`; `windows/core/Cargo.lock` (only exact CI-generated bytes); `AI_TEAM_HUB.md`; `docs/WINDOWS_IMPLEMENTATION_PLAN.md`; `docs/AI_CHANGELOG.md`; `docs/AI_PROMPTS/README.md`; `docs/AI_PROMPTS/CHATGPT_WN-008_PROMPT.md`.
+- **Tests:** existing run #122 Rust fmt PASS, Rust 13/13 tests PASS, Clippy FAIL; downstream Release/.NET/WPF/ASUS NOT RUN. Local toolchains unavailable in this execution environment; CI will run against the PR.
+- **Status:** IN PROGRESS; dedicated branch `agent/chatgpt/wn-008-clippy-lockfile-2026-12-15`; PR not yet created.
+- **Safety:** no Android/Coconut, Auth/login, Firebase, signing, permissions, production deployment, release, billing or repository settings changes. Android freeze respected: YES.
+- **Next:** complete minimal source+test patch, run the PR workflow, capture/commit exact Cargo.lock, then continue through all Windows W0 gates. No claim of W0 completion until gates pass.
