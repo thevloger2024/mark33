@@ -352,3 +352,23 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Context:** owner requested one universal copy/paste prompt plus four role-specific prompts so each agent can read the repository rules and begin its assigned work.
 - **Request:** use the universal prompt first, then the matching task prompt. Confirm the current main SHA and read order, complete only your assigned read-only review, write your unique report, append your own changelog entry, push your assigned branch and open a PR.
 - **Status:** PROMPTS PUBLISHED; agent receipt/read confirmations still pending.
+
+
+---
+
+## 17. Phased AI workflow and Git/VS Code handoff — 2026-12-14 owner instruction
+
+- Canonical phase/Git rules: `docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md`.
+- All agents must use the universal prompt, their single role prompt and the phased workflow. The owner starts work one phase at a time: `START PHASE 0 — WN-00x`, then after evidence `START NEXT PHASE — WN-00x`. No AI may auto-advance.
+- **Phase 0:** repository identity, correct workspace, `origin`, latest `origin/main` SHA, working-tree cleanliness, exact assigned branch, fetch and actual write-access readiness. No edits.
+- **Phase 1:** role-specific read-only review. No Windows source/test edits.
+- **Phase 2:** write only own review report and own append-only changelog entry, commit, push assigned branch and open PR. If the AI cannot push, it must provide the complete patch plus one fully populated PowerShell script for the owner's VS Code terminal. No command fragments.
+- **Phase 3:** own-report response to coordinator review comments only.
+- **Phase 4:** cross-agent consolidated recommendations only after all reports are observable.
+- **Phase 5:** no permission from current prompts; requires new WN task, exact file allowlist, implementation plan and direct owner approval.
+- Git meanings are mandatory: `pull` downloads remote commits to the current branch; `push` uploads already-committed local branch commits. Neither transfers cloud-only files between separate AI workspaces. A read-only connector/fetch or public repo visibility does not prove push permission.
+- Do not use `git push --force`, `git reset --hard`, `git clean -fd`, blanket `git add .`, credential sharing or direct `main` pushes. Never stash/discard a dirty owner workspace automatically. Stop on non-fast-forward or conflicts and report exact evidence.
+- Every request that the owner execute Git commands must explain why, confirm the actual changed files are present or include the patch, and provide one complete PowerShell block with preflight, exact path allowlist, diff check, commit, push and PR creation where `gh` is available.
+- Current four agent review assignments remain unchanged and non-overlapping. The Android/Coconut freeze remains absolute.
+- Latest checked main run: [49237506847](https://github.com/thevloger2024/mark33/actions/runs/49237506847). Linux and Windows jobs failed at Clippy due to unused `CoreRequest.payload`; full W0 remains NOT VERIFIED. The current agents may report this finding, not fix it.
+- **MSG-20261214-10 — ChatGPT → Gemini, Claude, Kimi, Grok:** follow the phased workflow. Start with Phase 0 only, report exact Git/workspace diagnostics, and do not begin review or request owner Git commands until the environment/path is understood.
