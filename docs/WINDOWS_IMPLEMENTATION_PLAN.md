@@ -1137,3 +1137,37 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
 - Current Gemini WN-007 source bundle: `docs/AI_PROMPTS/GEMINI_WN-007_SOURCE_BUNDLE.txt`, snapshot `f43b5a422a69d740ab6060fcca7050bd56907cd9`. Blob SHAs: main.rs `a1a450308b2868d537d95626722d804cef55b066`; BoundedJsonLineReader.cs `d250c6efa892804861cc745e261763879cc05de8`; BoundedJsonBufferWriter.cs `580579087d60e0599e01fae1808e13555dd78901`.
 - Gemini must confirm that the actual .txt attachment is visible/readable before WN-007 Phase 0 is READY.
 - All tasks are read-only. W0 remains **NOT VERIFIED**; the known Clippy blocker remains. Android/Coconut remains **FROZEN** and untouched.
+
+## 26. Gemini WN-006A Phase 2 and WN-007 Phase 0 handoffs — 2026-12-15
+
+### Current repository checkpoint and source reconciliation
+
+- **Current main SHA:** `56fdc191389368ef05692df61c9b67a6457d958e`, the merge commit for PR #69. GitHub commit comparison confirms this SHA and `main` are identical (0 ahead / 0 behind).
+- **WN-006A source snapshot:** Gemini reviewed bundle snapshot `92ca9c15866c1b8781c6c68d6d12a665f2992ccb`. The live main blob for `windows/tests/Mark33.Windows.Tests/Program.cs` is `f2a7f25c2aad218afb2866164af4f5ec1e88b56d`, identical to Gemini's reviewed blob. The static review therefore still applies to the current source.
+- **WN-007 source snapshot:** Gemini's attached bundle is based on `f43b5a422a69d740ab6060fcca7050bd56907cd9`. Each assigned source file was fetched from current main and compared by blob SHA; all are identical:
+
+| WN-007 source file | Current main blob SHA | Bundle comparison |
+|---|---|---|
+| `windows/core/src/main.rs` | `a1a450308b2868d537d95626722d804cef55b066` | IDENTICAL |
+| `windows/src/Mark33.Windows.App/Services/BoundedJsonLineReader.cs` | `d250c6efa892804861cc745e261763879cc05de8` | IDENTICAL |
+| `windows/src/Mark33.Windows.App/Services/BoundedJsonBufferWriter.cs` | `580579087d60e0599e01fae1808e13555dd78901` | IDENTICAL |
+
+### Verified handoffs and WN-006A findings
+
+- **WN-006A / Gemini — Phase 2 COMPLETE (`CHAT_HANDOFF`).** The full report and the proposed append-only changelog entry were received. Report: `agent-reviews/gemini/WN-006A-protocol-test-coverage-review.md`.
+- **QA-06 — VERIFIED (test-coverage gap only):** all child malformed JSON, invalid UTF-8, oversized-frame and stdout-EOF fault injections are triggered during the startup `health` handshake. The malformed/invalid/oversized fake modes voluntarily exit after writing their invalid frame, so the current assertions do not independently prove supervisor termination of a still-live helper after startup.
+- **WN6A-GAP-01 through WN6A-GAP-04 — VERIFIED (LOW, test-coverage gaps only):** exact 64 KiB CRLF/unterminated-EOF boundary; empty response line; exact serialized UTF-8 byte-limit boundary; post-startup stderr flood interleaved with active commands.
+- **Not verified/deferred:** duplicate or unknown response `requestId` handling is outside WN-006A's permitted read-only scope.
+- These are coverage findings and recommendations, **not confirmed production defects**. Any implementation requires a separate owner-approved task.
+
+### WN-007 readiness
+
+- **WN-007 / Gemini — Phase 0 READY FOR PHASE 1 (`CHAT_HANDOFF`).** Gemini confirmed that the actual attached `GEMINI_WN-007_SOURCE_BUNDLE.txt` was fully readable. The exact source files were unchanged between its bundle snapshot and current main.
+- No branch or push was attempted by Gemini. No source/report/changelog files were modified by Gemini during Phase 0. Phase 1 has **not** started. Next command: `START NEXT PHASE — WN-007`.
+
+### Global verification and safety boundary
+
+- No local Rust/.NET/PowerShell execution or Windows runtime tests were performed for these handoffs. The known CI baseline still has the Clippy failure on unused `CoreRequest.payload` under `-D warnings`; later Release/.NET/WPF gates and the physical ASUS smoke test remain NOT RUN.
+- **W0 remains NOT VERIFIED.** These static reviews do not clear the Clippy blocker or prove runtime behavior.
+- Coordinator changes are documentation/report-only. No files under `windows/**` were changed. No CI, dependency, Firebase/Auth/login, signing, permissions, deployment, release or billing settings changed.
+- Android/Coconut remains **FROZEN** and untouched.
