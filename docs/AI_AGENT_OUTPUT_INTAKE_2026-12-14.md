@@ -177,3 +177,11 @@ None of the supplied outputs demonstrates a reproducible CRITICAL or HIGH securi
 - Android/Coconut freeze respected: YES.
 - No agent credentials were requested or used. No local owner file, local branch or user working tree was touched.
 - Builds/runtime tests for this intake: NOT RUN.
+
+
+## 10. Post-intake main advancement — 2026-12-14 08:04 UTC
+
+- After this intake was drafted, PR #55 was merged from the same branch/head as PR #54 (`agent/chatgpt/phased-agent-git-workflow-2026-12-14`, head `1637b55892dbfcb6719bbd3b7f6eadf783c009ba`). It produced main commit `41bf35c22a4fcff2a8ec044c82bd659d836842f6` after PR #54's `0fe07f218acd3ea233d6d4f5dde7a95f044432b1`.
+- Main read-back of `AI_TEAM_HUB.md`, `AGENTS.md`, `docs/AI_CHANGELOG.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, and the prompt kit shows the phased workflow sections/entries occur once; no duplicate section was introduced by the second merge.
+- PR #56 was opened against the then-current main base `41bf35c22a4fcff2a8ec044c82bd659d836842f6` and the audit branch is not behind main.
+- **Current Phase 0 base for all four external agents must now be `41bf35c22a4fcff2a8ec044c82bd659d836842f6`, not `0fe07f...` or `e1c70cc`.**
