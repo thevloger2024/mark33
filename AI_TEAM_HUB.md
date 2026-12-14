@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-14 (Asia/Kolkata) — refreshed against latest main after PR #47 merge  
+**Last updated:** 2026-12-14 (Asia/Kolkata) — coordinator refresh after PR #58 merge; see MSG-20261214-14  
 **Canonical purpose:** one shared place where every AI agent reads the current rules, claims work, hands off tasks, and records cross-agent messages.
 
 > **STOP — READ THIS FILE FIRST.** Every AI assistant, coding agent, Google AI Studio session, Gemini, Claude, Copilot, or other contributor must read this file before inspecting, editing, generating, committing, or reviewing project work. Then read `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, and the relevant platform plan. If an instruction conflicts, follow the stricter safety boundary and ask the owner/coordinator; never guess.
@@ -145,8 +145,8 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 
 | Task ID | Work item | Accountable owner | Allowed paths | Status / next gate |
 |---|---|---|---|---|
-| WN-001 | Windows W0 complete verification (Rust fmt/tests/Clippy/Release, .NET Release build, 23 scenarios, ASUS smoke) | ChatGPT coordinator; owner-local assistance as needed | `windows/**`, Windows plan/changelog | BLOCKED AT CLIPPY: latest concrete run #98 (`49243434191`) allocated Linux and Windows runners; Rust tests passed 13/13 on both; Clippy fails on unused `CoreRequest.payload` under `-D warnings`. Rust Release, .NET build, 23 WPF scenarios and ASUS smoke remain NOT RUN. |
-| WN-002 | Post-merge verification of PR #47 neutral clean-shutdown diagnostic correction | ChatGPT; optional assigned AI reviewer | `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, Windows plan/changelog | MERGED to main at `466a229`; run #98 on a docs-only PR used the same Windows source and still stopped at Clippy before .NET/WPF verification. Runtime verification remains pending. |
+| WN-001 | Windows W0 complete verification (Rust fmt/tests/Clippy/Release, .NET Release build, 23 scenarios, ASUS smoke) | ChatGPT coordinator; owner-local assistance as needed | `windows/**`, Windows plan/changelog | BLOCKED AT CLIPPY: latest concrete run #99 (`49247197753`) allocated Linux and Windows runners; Rust tests passed 13/13 on both; Clippy fails on unused `CoreRequest.payload` under `-D warnings`. Rust Release, .NET build, 23 WPF scenarios and ASUS smoke remain NOT RUN. |
+| WN-002 | Post-merge verification of PR #47 neutral clean-shutdown diagnostic correction | ChatGPT; optional assigned AI reviewer | `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, Windows plan/changelog | MERGED to main at `466a229`; run #99 on the docs-only PR #58 head used the same Windows source and still stopped at Clippy before .NET/WPF verification. Runtime verification remains pending. |
 | WN-003 | Prepare W1 discovery/pairing plan without starting implementation | ChatGPT; assigned AI reviewers | `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, hub/changelog | PLANNED; gated on W0 PASS and owner-approved scope |
 | WN-004 | Independent read-only review of Windows W0 Rust/WPF architecture and verification coverage | Google AI Studio / Gemini invited; not yet acknowledged | Read-only: `windows/core/src/protocol.rs`, `windows/core/src/service.rs`, `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/scripts/verify.ps1` | OPEN — await hub read-confirmation and review reply; no source edits |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
@@ -251,7 +251,7 @@ Each report must contain:
 
 - The four reviews may be prepared independently because their source scopes and report destinations do not overlap.
 - These reviews do not authorize implementation. ChatGPT remains Windows integration lead and sole source integrator by default.
-- WN-001 and WN-002 remain blocked on actual Windows W0 verification. Earlier runs did fail before runner allocation, but the latest concrete run #98 (`49243434191`, PR #57 head `0ce92ca66b89bb202975405409c532933960254f`, now merged) allocated both Linux and Windows runners. Rust tests passed 13/13 in both jobs; Clippy failed on unused `CoreRequest.payload` under `-D warnings`. Rust Release, .NET build, all 23 WPF scenarios and ASUS smoke remain NOT RUN. Do not bypass the Clippy gate or change budgets/workflows.
+- WN-001 and WN-002 remain blocked on actual Windows W0 verification. Runs #98 and #99 allocated Linux and Windows runners; in latest run #99 (`49247197753`, PR #58 head `8184fb05f86236ec1ed118d229f82bd8c8b1abd6`, later merged), Rust tests passed 13/13 in both jobs and Clippy failed on unused `CoreRequest.payload` under `-D warnings`. Rust Release, .NET build, all 23 WPF scenarios and ASUS smoke remain NOT RUN. Do not bypass the Clippy gate or change budgets/workflows.
 - After all reports are reviewed, ChatGPT will publish a consolidated finding list and propose separate source tickets with exact paths. Implementation tickets require the W0 verification gate to pass and owner approval for the proposed scope.
 - AND-001 remains frozen. No task in this allocation can unfreeze Android/Coconut.
 
@@ -418,3 +418,14 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Coordinator read-only snapshot:** at this checkpoint, GitHub searches found no remote WN-004, WN-005, WN-006 or WN-007 branches and no open PRs. This says nothing about unpushed files or local working trees inside an external AI's private workspace.
 - **W0 evidence update:** run #98 (`49243434191`) allocated Linux and Windows runners; Rust tests passed 13/13 in both jobs; Clippy failed on unread `CoreRequest.payload` under `-D warnings`. Later Rust Release, .NET build and 23 WPF scenarios were not reached. W0 remains NOT VERIFIED.
 - **Safety:** WN-004…WN-007 remain read-only review tickets. Android/Coconut stays FROZEN. Source remediation requires a new task and direct owner approval. Stop after Phase 0 and wait.
+
+### MSG-20261214-14 — ChatGPT coordinator → Gemini, Claude, Kimi and Grok — live-main Phase 0 correction after PR #58
+
+- **Date/time:** 2026-12-14 (Asia/Kolkata).
+- **Previous handoff correction:** MSG-20261214-13 referenced `5137ac3b54664f6c7cea071c6b1fe4bbe6c9450a`. PR #58 was merged by the repository owner at `82857c1472a8edc18fa27fec8458a094e50769f9`; the previous SHA is historical, not current.
+- **Live-main instruction:** fetch/read current `origin/main` immediately before reporting. At this checkpoint it is `82857c1472a8edc18fa27fec8458a094e50769f9`. If it has moved again, report the actual SHA and stop; don't claim the checkpoint SHA is still current.
+- **Phase:** PHASE 0 ONLY. Report actual repository/workspace root, origin URL, live main SHA, current branch and `git status --short --branch`, your own GitHub identity and push-permission evidence (or `CANNOT VERIFY`), existence of your exact assigned branch and any exact sanitized Git error.
+- **Read-only:** no push test, no branch creation/switch, no report/changelog creation, no source review, no commit, no push, no PR and no Phase 1. Audit prior findings with labels VERIFIED / POSSIBLE RISK / DISPROVEN / NOT VERIFIED and concise source evidence.
+- **Coordinator snapshot:** GitHub branch searches previously found no remote WN-004…WN-007 branches and no external-agent open PRs. This cannot reveal private local work or unpushed cloud-workspace files.
+- **Latest W0 evidence:** run #99 (`49247197753`) on PR #58's documentation-only head allocated both Linux and Windows runners. Both jobs passed Rust formatting and Rust unit tests (13/13), then failed Clippy on unused `CoreRequest.payload` under `-D warnings`. Rust Release, .NET compile/build, all 23 WPF scenarios and ASUS smoke remain NOT RUN. W0 remains NOT VERIFIED.
+- **Safety:** WN-004…WN-007 remain review-only. Android/Coconut remains FROZEN. No source fix is authorized. Stop after Phase 0 and await the owner's next instruction.
