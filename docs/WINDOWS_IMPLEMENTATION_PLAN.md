@@ -1177,3 +1177,47 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
 - The documentation/report integration is submitted as [PR #70](https://github.com/thevloger2024/mark33/pull/70), currently **OPEN / NOT MERGED**.
 - The PR changes exactly the five files listed in the task handoff and contains no Windows source/test/project/script/CI or Android/Coconut files. No merge has been performed.
 
+## 27. Gemini WN-007 Phase 1 local IPC transport/security review — 2026-12-15
+
+### Source snapshot reconciliation
+
+- **Gemini bundle snapshot:** f43b5a422a69d740ab6060fcca7050bd56907cd9.
+- **Current main:** f35183ce75166da56511b49ce8788c4b52e22cee (PR #70 merge commit).
+- The exact blobs for all three files in the WN-007 allowlist were re-fetched from current main and match Gemini's bundle exactly:
+
+| File | Current main blob SHA | Result |
+|---|---|---|
+| windows/core/src/main.rs | a1a450308b2868d537d95626722d804cef55b066 | IDENTICAL |
+| windows/src/Mark33.Windows.App/Services/BoundedJsonLineReader.cs | d250c6efa892804861cc745e261763879cc05de8 | IDENTICAL |
+| windows/src/Mark33.Windows.App/Services/BoundedJsonBufferWriter.cs | 580579087d60e0599e01fae1808e13555dd78901 | IDENTICAL |
+
+### Phase 1 handoff and findings
+
+- **WN-007 / Gemini — Phase 1 COMPLETE (CHAT_HANDOFF).** The full read-only report and proposed append-only changelog entry were received and integrated at agent-reviews/gemini/WN-007-transport-security-review.md. Gemini did not start Phase 2; the owner explicitly instructed it to stop after Phase 1.
+- **Scoped positive controls:** crate-level forbid(unsafe_code); fatal entry-point error to stderr with non-zero exit; 64 KiB inbound payload bound with one-byte CRLF allowance; strict UTF-8 decoding; fixed 4 KiB stream reads; checked fixed-capacity outbound serialization and WrittenMemory payload enforcement.
+- **WN7-01 — LOW:** a new 65,537-byte line buffer is allocated per ReadLineAsync call. The 10,000-call illustration is cumulative transient allocation traffic, not peak live memory.
+- **WN7-02 — LOW / conditional:** after a mid-frame protocol exception, unread buffered tail bytes may remain; a future caller reusing the same reader instance could desynchronize framing. Whether current CoreEngineClient reuses the reader after an exception is outside WN-007 scope and remains NOT VERIFIED.
+- **WN7-03 — LOW / conditional contract question:** writer capacity bounds serialized JSON payload bytes; the class does not append LF/CRLF. The reader's 64 KiB content bound excludes delimiters. Since caller delimiter writing and Rust-side byte limit are outside this allowlist, end-to-end delimiter accounting is NOT VERIFIED, not a confirmed off-by-one defect. The question belongs to WN-004.
+- **WN7-04 — LOW / informational future-phase note:** writer allocates maximumCapacity + 4096 bytes per instance and exposes no reset/zeroization method. This is not a current W0 sensitive-data vulnerability; reconsider only before future sensitive-payload or high-frequency use.
+- No CRITICAL, HIGH or MEDIUM vulnerability was identified in the three reviewed files. The report does not certify the complete IPC architecture.
+
+### Explicitly out of scope
+
+- Rust service loop, stdin EOF, stdout framing/flush and stderr diagnostics in service.rs.
+- Rust protocol schema, request IDs, allowlisting and unknown-command rejection in protocol.rs.
+- WPF process creation, stderr handling, timeouts, cancellation and process-tree cleanup in CoreEngineClient.cs.
+- All Android/Coconut files.
+
+### Verification and safety boundary
+
+- Static source reads and exact blob comparisons: PASS.
+- Gemini local tests/builds and coordinator local tests/builds: NOT RUN.
+- CI baseline cited by the report: Rust fmt PASS; Rust tests 13/13 PASS; Clippy FAIL on unused CoreRequest.payload; subsequent Release/.NET/WPF/ASUS checks NOT RUN.
+- **W0 remains NOT VERIFIED.** This review does not prove runtime behavior or clear the Clippy blocker.
+- No source, test, project, script, CI, dependency, Firebase/Auth/login, signing, permission, deployment, release or billing files changed. Android/Coconut remains FROZEN.
+
+### PR submission status
+
+- Integrated in PR #71, OPEN / NOT MERGED.
+- Phase 2 remains NOT STARTED; no later phase is assumed or auto-advanced.
+
