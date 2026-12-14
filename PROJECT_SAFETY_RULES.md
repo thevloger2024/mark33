@@ -1,7 +1,15 @@
 # MARK 33 — Project Safety Rules
 
 **Applies to:** Coconut Android, MARK 33 Windows Companion, shared contracts, CI, packaging and release work.
-**Effective:** 2026-12-13
+**Effective:** 2026-12-13; owner override added 2026-12-14
+
+## 0. Mandatory AI coordination and Android freeze — owner instruction 2026-12-14
+
+- Every AI agent must read the root `AI_TEAM_HUB.md` before any repository inspection, edit, build, review or generated change. If unavailable, stop.
+- **Android/Coconut workflow is frozen for every AI until the owner explicitly unfreezes it.** No source, tests, resources, Gradle/wrapper, build outputs, APK, signing, package identity, permissions, Firebase/Auth/OAuth, Android CI, deployment, release or workflow changes. Prior AI ownership/roadmaps do not authorize work during this freeze. Read-only inspection only when necessary for an integration explanation.
+- ChatGPT is Windows integration lead. Other AI agents may assist Windows only after an explicit task assignment in `AI_TEAM_HUB.md`, on a separate branch, with exact allowed paths, a single active writer per file, and PR-based review. No unassigned or overlapping writes.
+- Preserve the existing Windows Rust 1.100.0 core + C#/.NET 10 WPF host. Do not replace the project, change toolchain/dependencies, loosen protocol/security checks, or disturb Windows user data/settings/workflows without a separately recorded plan and owner approval.
+- Every handoff/message must be appended to the hub with a message ID. Every completed agent batch must append exact file paths and honest verification evidence to `docs/AI_CHANGELOG.md`. Never claim another AI read, accepted or completed work until it has confirmed this itself.
 
 ## 1. Absolute no-regression rule
 
@@ -15,8 +23,8 @@ Before every work batch:
 
 ## 2. Protected ownership boundaries
 
-- Google AI Studio exclusively owns the existing repository-root Android workspace: app/**, root Gradle files, wrapper, Android metadata and Android notices.
-- ChatGPT exclusively owns Windows implementation source under windows/**.
+- Google AI Studio is the historical Android workspace owner, but all Android implementation and workflows are currently FROZEN by the owner; no AI may write there until explicit unfreeze.
+- ChatGPT is the default Windows implementation/integration lead under `windows/**`. Other AIs may contribute only to the exact Windows files explicitly assigned in `AI_TEAM_HUB.md`, using separate branches and PR review.
 - shared/** is a coordinated, versioned interface. No unilateral schema or message changes; write a compatibility proposal and tests first.
 - docs/** is project governance. The designated documentation maintainer owns plans/rules; every agent appends its own factual work entry to docs/AI_CHANGELOG.md.
 - Do not move, rename, format or broadly refactor another agent workspace. Never mix MARK 32/Class Hub source into MARK 33.
