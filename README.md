@@ -13,7 +13,7 @@ Personal-use Android + Windows control ecosystem.
 - Every completed AI change is listed in [`docs/AI_CHANGELOG.md`](docs/AI_CHANGELOG.md) with exact files and test evidence.
 
 ## Implementation ownership
-- **Google AI Studio:** current Android workspace at repository root under `app/**` and its root Gradle configuration.
+- **Google AI Studio:** historical Android workspace owner; Android work is currently FROZEN for every AI until the owner unfreezes it.
 - **ChatGPT:** Windows Companion integration lead under `windows/**`; other AIs may assist only on a ticket assigned in `AI_TEAM_HUB.md`.
 - **Shared contracts:** `shared/**`; changes require explicit coordination.
 - Read `AGENTS.md` and `docs/AI_OWNERSHIP.md` before changing files.
@@ -27,7 +27,7 @@ Personal-use Android + Windows control ecosystem.
 1. Read [AI_TEAM_HUB.md](AI_TEAM_HUB.md) first, then [AGENTS.md](AGENTS.md), [PROJECT_SAFETY_RULES.md](PROJECT_SAFETY_RULES.md), and [docs/AI_OWNERSHIP.md](docs/AI_OWNERSHIP.md).
 2. Read [docs/MASTER_BLUEPRINT.md](docs/MASTER_BLUEPRINT.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/SHARED_PROTOCOL.md](docs/SHARED_PROTOCOL.md).
 3. Follow [docs/WINDOWS_IMPLEMENTATION_PLAN.md](docs/WINDOWS_IMPLEMENTATION_PLAN.md) for Windows work.
-4. Follow [docs/GOOGLE_AI_STUDIO_MASTER_PROMPT.md](docs/GOOGLE_AI_STUDIO_MASTER_PROMPT.md) for Android work.
+4. Android is FROZEN. Treat [docs/GOOGLE_AI_STUDIO_MASTER_PROMPT.md](docs/GOOGLE_AI_STUDIO_MASTER_PROMPT.md) as a read-only historical reference; do not start Android work until the owner unfreezes it.
 5. Follow [docs/QUALITY_GATES.md](docs/QUALITY_GATES.md) and [docs/COCONUT_APK_RELEASE_PLAN.md](docs/COCONUT_APK_RELEASE_PLAN.md).
 6. Append every completed AI work batch to [docs/AI_CHANGELOG.md](docs/AI_CHANGELOG.md).
 
