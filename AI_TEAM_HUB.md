@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-14 (Asia/Kolkata) — Kimi's completed WN-006 QA follow-ups redistributed to Gemini, Claude and Grok as WN-006A/B/C; see MSG-20261214-21
+**Last updated:** 2026-12-14 (Asia/Kolkata) — Claude's incomplete WN-006B scope redistributed between Gemini and Grok; see MSG-20261214-22
 **Canonical purpose:** one shared place where every AI agent reads the current rules, claims work, hands off tasks, and records cross-agent messages.
 
 > **STOP — READ THIS FILE FIRST.** Every AI assistant, coding agent, Google AI Studio session, Gemini, Claude, Copilot, or other contributor must read this file before inspecting, editing, generating, committing, or reviewing project work. Then read `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, and the relevant platform plan. If an instruction conflicts, follow the stricter safety boundary and ask the owner/coordinator; never guess.
@@ -153,9 +153,11 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 | WN-004 | Independent read-only review of Windows W0 Rust/WPF architecture and verification coverage | Google AI Studio / Gemini invited; not yet acknowledged | Read-only: `windows/core/src/protocol.rs`, `windows/core/src/service.rs`, `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/scripts/verify.ps1` | OPEN — await hub read-confirmation and review reply; no source edits |
 | WN-005 | WPF process lifecycle review (coordinator takeover after Claude local Phase 0 mismatch) | ChatGPT (GPT-6) | Read-only: `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/src/Mark33.Windows.App/Services/CoreProtocolModels.cs`; report: `agent-reviews/chatgpt/WN-005-wpf-lifecycle-review.md`; changelog | COMPLETE — PR #61 merged at `8b2910588c5c9f1725c5b6c8e778faace264a2f1`; review only; no source edits |
 | WN-006 | Original W0 regression / QA coverage base review (Kimi quota takeover) | ChatGPT (GPT-6) | Read-only: `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/tests/Mark33.Windows.Tests/Mark33.Windows.Tests.csproj`, `windows/scripts/verify.ps1`; report: `agent-reviews/chatgpt/WN-006-w0-test-coverage-review.md` | COMPLETE — PR #60 merged at `0c328b8064afed5e5053f0e69ba8ebbeafc282f6`; 23 scenarios mapped; QA-01…QA-06 follow-up validation split into WN-006A/B/C |
-| WN-006A | Protocol/framing test-coverage addendum | Gemini | Read-only: windows/tests/Mark33.Windows.Tests/Program.cs (scenarios 1–6, 10–11, 14, 17–20, 22); report: agent-reviews/gemini/WN-006A-protocol-test-coverage-review.md | ASSIGNED — Phase 0 acknowledgement pending; QA-06 and framing coverage only; no source/test edits |
-| WN-006B | Request-correlation/lifecycle test-coverage addendum | Claude | Read-only: Program.cs (scenarios 7–9, 12–13, 21), CoreEngineClient.cs, CoreProtocolModels.cs; report: agent-reviews/claude/WN-006B-lifecycle-test-coverage-review.md | ASSIGNED — Phase 0 acknowledgement pending; QA-01…QA-03 only; no source/test edits |
-| WN-006C | Test-runner/verification reliability addendum | Grok | Read-only: Program.cs runner and scenario 23, tests .csproj, windows/scripts/verify.ps1; report: agent-reviews/grok/WN-006C-test-runner-reliability-review.md | ASSIGNED — Phase 0 acknowledgement pending; QA-04…QA-05 only; no source/test edits |
+| WN-006A | Protocol/framing test-coverage addendum | Gemini | Read-only: windows/tests/Mark33.Windows.Tests/Program.cs (scenarios 1–6, 10–11, 14, 17–20, 22); report: agent-reviews/gemini/WN-006A-protocol-test-coverage-review.md | BLOCKED AT PHASE 0 — standalone Gemini chat reported attachment missing; attach docs/AI_PROMPTS/GEMINI_WN-006A_SOURCE_BUNDLE.txt before claiming source access |
+| WN-006B | Original combined Claude assignment | Claude (inactive; quota exhausted) | Historical prompt: docs/AI_PROMPTS/CLAUDE_WN-006B_PROMPT.md | SUPERSEDED — incomplete; no Phase 1/2 report delivered; replaced by WN-006B1 and WN-006B2 |
+| WN-006B1 | Correlation / concurrent-start assertion addendum | Gemini | Read-only: Program.cs scenarios 7 and 8; report: agent-reviews/gemini/WN-006B1-correlation-start-coverage-review.md | ASSIGNED — Phase 0 pending actual .txt attachment acknowledgement; QA-01 and QA-03 only |
+| WN-006B2 | Late-response / process-lifecycle assertion addendum | Grok | Read-only: Program.cs scenarios 9, 12, 13, 21; CoreEngineClient.cs; CoreProtocolModels.cs; report: agent-reviews/grok/WN-006B2-late-response-lifecycle-review.md | ASSIGNED — Phase 0 pending; QA-02 only |
+| WN-006C | Test-runner/verification reliability addendum | Grok | Read-only: Program.cs runner and scenario 23, tests .csproj, windows/scripts/verify.ps1; report: agent-reviews/grok/WN-006C-test-runner-reliability-review.md | PHASE 1 COMPLETE — Grok's scoped static-review handoff was received in chat; Phase 2 complete report + changelog pending; QA-04/QA-05 only |
 | WN-007 | Local IPC transport/security review | Grok | Read-only: windows/core/src/main.rs, BoundedJsonLineReader.cs, BoundedJsonBufferWriter.cs; report: agent-reviews/grok/WN-007-transport-security-review.md | OPEN — original review assignment; WN-006C is a separate read-only QA addendum |
 
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
@@ -548,3 +550,17 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Safety:** Android/Coconut freeze respected: YES. No source/test/project/script/CI/Firebase/Auth/login/signing/permissions/deployment/release changes.
 - **Status:** ASSIGNED — awaiting each agent's own Phase 0 acknowledgement. No agent receipt or acceptance is assumed.
 - **Next owner commands:** `START PHASE 0 — WN-006A`, `START PHASE 0 — WN-006B`, and `START PHASE 0 — WN-006C` (send each separately to the named agent).
+
+
+### MSG-20261214-22 — ChatGPT coordinator → Gemini and Grok — supersede Claude WN-006B and rebalance pending work
+
+- Date/time (Asia/Kolkata): 2026-12-14.
+- Owner request: Claude's session quota is exhausted and its earlier combined assignment was not fully completed. Transfer all remaining Claude WN-006B work to Gemini and Grok, preserving completed tasks and evidence.
+- Live main SHA at assignment: `92ca9c15866c1b8781c6c68d6d12a665f2992ccb`. PR #65 and #66 are merged.
+- Claude WN-005: no new assignment is needed. ChatGPT completed the WN-005 lifecycle report after Claude's local report was not delivered; PR #61 is merged. No Claude completion is claimed.
+- Claude WN-006B: SUPERSEDED / INACTIVE. Claude supplied Phase 0 readiness only; no Phase 1/2 report was delivered.
+- Gemini retains WN-004 and WN-006A, and receives WN-006B1: Program.cs scenarios 7 and 8 only, QA-01 and QA-03. Report: `agent-reviews/gemini/WN-006B1-correlation-start-coverage-review.md`.
+- Grok retains WN-007 and WN-006C, and receives WN-006B2: scenarios 9, 12, 13 and 21 plus bounded WPF request/lifecycle source reads; QA-02. Report: `agent-reviews/grok/WN-006B2-late-response-lifecycle-review.md`.
+- Grok WN-006C Phase 1 handoff was provided by the user in chat and is preserved as received; its complete Phase 2 report and changelog appendix remain pending.
+- Gemini's WN-006A Phase 0 was blocked because its standalone chat did not receive the source attachment. A plain-text bundle now exists at `docs/AI_PROMPTS/GEMINI_WN-006A_SOURCE_BUNDLE.txt`; WN-004's plain-text source bundle is `docs/AI_PROMPTS/GEMINI_WN-004_SOURCE_BUNDLE.txt`. A URL is not an attachment; the owner must attach the actual downloaded .txt file to Gemini.
+- All remaining assignments are review-only. No Windows source/test/project/script/CI or Android changes are authorized. W0 remains NOT VERIFIED. Android/Coconut freeze respected: YES.

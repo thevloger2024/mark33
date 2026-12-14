@@ -34,7 +34,7 @@ Work only on the phase explicitly named by the owner:
 
 START NEXT PHASE means exactly one next sequential phase for the named task, only when the prior phase has a complete deliverable and no unresolved source/approval blocker. Never auto-advance. If the previous phase is complete but you cannot push, use CHAT_HANDOFF; do not stop or demand Git access.
 
-Phase 5 implementation is not authorized by review-only WN-004, WN-005, WN-007 or WN-006A/B/C tickets. It needs a new task, exact file allowlist, written plan and direct owner approval.
+Phase 5 implementation is not authorized by review-only WN-004, WN-005, WN-007 or WN-006A/B1/B2/C tickets. It needs a new task, exact file allowlist, written plan and direct owner approval.
 
 ## 3. Git mode is optional; report delivery is not
 
@@ -69,7 +69,7 @@ The owner will forward your complete output/attachments to ChatGPT. ChatGPT will
 
 ## 6. Current review permissions
 
-WN-004, WN-005 and WN-007 remain read-only review tasks. The original WN-006 base QA audit is complete in merged PR #60. Its remaining independent validation addenda are WN-006A (Gemini: protocol/framing test coverage), WN-006B (Claude: request-correlation/lifecycle test coverage) and WN-006C (Grok: test-runner/verification reliability). Each agent may inspect only the exact paths in its matching prompt and deliver only its own report plus its own proposed changelog append. No Windows source/test modifications, shared protocol edits, workflow changes, dependencies, Firebase/Auth/login, permissions, signing, deployment, release, billing or repository settings changes.
+WN-004, WN-005 and WN-007 remain read-only review tasks. The original WN-006 base QA audit is complete in merged PR #60. Its pending validation is assigned as WN-006A (Gemini: protocol/framing QA-06), WN-006B1 (Gemini: correlation/concurrent-start QA-01/QA-03), WN-006B2 (Grok: late-response/process-lifecycle QA-02) and WN-006C (Grok: runner/verification QA-04/QA-05; Phase 1 was received in chat). Claude's combined WN-006B task is superseded because its quota ended before report delivery. Each agent may inspect only the exact paths in its matching prompt and deliver only its own report plus its own proposed changelog append. No Windows source/test modifications, shared protocol edits, workflow changes, dependencies, Firebase/Auth/login, permissions, signing, deployment, release, billing or repository settings changes.
 
 Do not edit another agent's report or overwrite any existing changelog entry.
 
