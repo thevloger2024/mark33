@@ -82,7 +82,8 @@ internal sealed class CoreEngineClient : IAsyncDisposable
             };
             process.Exited += (_, _) =>
             {
-                var exitMessage = "The Rust core process exited unexpectedly.";
+                // This event covers both requested shutdown and unexpected termination; keep the fallback neutral.
+                var exitMessage = "The Rust core process exited.";
                 try
                 {
                     exitMessage = $"The Rust core process exited with code {process.ExitCode}.";
