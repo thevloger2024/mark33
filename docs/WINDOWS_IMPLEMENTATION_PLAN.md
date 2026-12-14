@@ -702,3 +702,14 @@ All W1+ work is gated on W0 verification and coordinated protocol design. This p
 - Once the billing condition is visibly resolved, re-run failed jobs on a new or latest workflow run. Do not alter workflow YAML, add a self-hosted runner, remove checks, change repository visibility, or mark W0 passed to bypass the restriction.
 - Current quality result: source-level 23-scenario harness exists; actual Rust format/tests/Clippy/Release, .NET Release build, all 23 runtime scenarios, PowerShell verification and ASUS smoke remain **NOT RUN** until a runner starts and commands complete successfully.
 - Safety: ChatGPT did not change payment details, budgets, spending limits, billing plans, Actions settings or workflow configuration. Android/Coconut, APK, Windows source/tests, shared protocol, Firebase/Auth/login, signing, deployment and release artifacts remain untouched.
+
+
+## 14. W0 process-exit message accuracy — planned
+
+- Static review on 2026-12-14 found that `CoreEngineClient` uses the phrase “exited unexpectedly” as its fallback message for every process exit, including a clean exit after the explicit `shutdown` command. When the exit-code lookup races teardown, the misleading fallback can reach the WPF recovery/diagnostics observer.
+- Decision: keep the existing `ProcessExited` event contract and per-subscriber exception isolation, but use a neutral fallback such as “The Rust core process exited.” Preserve the exit code when available.
+- Regression coverage: extend the existing `NormalProcessAsync` scenario to observe the normal shutdown event, assert its exit code is 0, and assert the message does not contain “unexpectedly”. Keep the existing 23-scenario count unchanged.
+- Exact implementation files: `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs` and `windows/tests/Mark33.Windows.Tests/Program.cs`. Update this plan and append `docs/AI_CHANGELOG.md`.
+- No Android/Coconut source or APK, shared protocol, Firebase/Auth/login, signing, dependencies, workflow YAML/settings, billing/budget, deployment, installer, or production release will change.
+- Verification target: static diff/read-back plus the complete `windows/scripts/verify.ps1` gate on a real Windows x64 environment. GitHub Actions run #81 established an account billing restriction before runner allocation; do not merge this change or mark it verified until a runner starts and all checks pass.
+- Rollback: revert only this isolated event-message/test change; retain the existing W0 supervisor implementation and Coconut APK.

@@ -122,6 +122,10 @@ internal static class Program
     private static async Task NormalProcessAsync()
     {
         await using var client = CreateClient("normal");
+        var exitNotification = new TaskCompletionSource<string>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        client.ProcessExited += message => exitNotification.TrySetResult(message);
+
         var start = await client.StartAsync();
         Assert(start.Started, $"Core failed to start: {start.Message}");
 
@@ -139,9 +143,15 @@ internal static class Program
 
         await client.StopAsync(TimeSpan.FromSeconds(2));
         Assert(!client.IsRunning, "Core process remained running after graceful shutdown.");
+
+        var exitMessage = await exitNotification.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert(
+            exitMessage.Contains("exited with code 0", StringComparison.OrdinalIgnoreCase),
+            $"The graceful core shutdown did not preserve the exit code: {exitMessage}");
+        Assert(
+            !exitMessage.Contains("unexpectedly", StringComparison.OrdinalIgnoreCase),
+            $"A requested shutdown was incorrectly reported as unexpected: {exitMessage}");
     }
-
-
 
     private static async Task ConcurrentStartAsync()
     {
