@@ -915,3 +915,11 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Latest CI: run `49237506847` failed in Linux and Windows Clippy because `CoreRequest.payload` is unused under `-D warnings`. W0 NOT VERIFIED. Other required full gates remain unverified/not run.
 - Tests/builds executed by coordinator for this intake: GitHub source read-back and static code/test review only; Rust/.NET/PowerShell runtime tests NOT RUN.
 - Safety: docs-only. No source/tests/workflows, shared contract, Android/Coconut, Firebase/Auth/login, signing, permissions, dependencies, billing, deployment or release artifact changed. Android freeze respected: YES.
+
+
+## 2026-12-14 — ChatGPT (GPT-6) — Corrected main SHA after PR #55 merge
+- PR #55 merged the same branch/head as PR #54; current main advanced from `0fe07f218acd3ea233d6d4f5dde7a95f044432b1` to `41bf35c22a4fcff2a8ec044c82bd659d836842f6`.
+- Read-back of hub, AGENTS, changelog, Windows plan and prompt kit confirms the phased workflow sections/entries are not duplicated in the file contents.
+- Intake PR #56 is based on current main `41bf35c22a4fcff2a8ec044c82bd659d836842f6`; it is zero commits behind.
+- Correction: all external agents must use `41bf35c22a4fcff2a8ec044c82bd659d836842f6` for Phase 0, replacing earlier intake SHA references.
+- No runtime/source changes; tests NOT RUN. Android freeze respected: YES.
