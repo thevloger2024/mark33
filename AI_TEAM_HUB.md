@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-14 (Asia/Kolkata) — coordinator refresh after PR #58 merge; see MSG-20261214-14  
+**Last updated:** 2026-12-14 (Asia/Kolkata) — chat-first AI handoff workflow published; see MSG-20261214-15  
 **Canonical purpose:** one shared place where every AI agent reads the current rules, claims work, hands off tasks, and records cross-agent messages.
 
 > **STOP — READ THIS FILE FIRST.** Every AI assistant, coding agent, Google AI Studio session, Gemini, Claude, Copilot, or other contributor must read this file before inspecting, editing, generating, committing, or reviewing project work. Then read `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, and the relevant platform plan. If an instruction conflicts, follow the stricter safety boundary and ask the owner/coordinator; never guess.
@@ -214,7 +214,7 @@ Append each new claim/handoff below. A claim expires only when the task owner re
 
 ### 14.1 Agent roles and current assignments
 
-| Agent | Assigned role | Task | Read-only source scope | Only permitted report file | Branch |
+| Agent | Assigned role | Task | Read-only source scope | Only permitted report file | Branch (GIT_PR mode only) |
 |---|---|---|---|---|---|
 | Gemini | Rust core / IPC reviewer | WN-004 | `windows/core/src/protocol.rs`, `windows/core/src/service.rs` | `agent-reviews/gemini/WN-004-rust-ipc-review.md` | `agent/gemini/wn-004-rust-ipc-review` |
 | Claude | WPF process-lifecycle reviewer | WN-005 | `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/src/Mark33.Windows.App/Services/CoreProtocolModels.cs` | `agent-reviews/claude/WN-005-wpf-lifecycle-review.md` | `agent/claude/wn-005-wpf-lifecycle-review` |
@@ -237,16 +237,16 @@ Each report must contain:
 4. Test evidence. For this review phase, builds/runtime tests are expected to be NOT RUN unless the agent actually ran them and can provide reproducible commands/output.
 5. Out-of-scope observations clearly separated from findings. No secret, token, personal data or machine-specific content.
 
-### 14.3 Push / branch / PR workflow — required for all four agents
+### 14.3 Delivery workflow — GIT_PR is optional; CHAT_HANDOFF is valid
 
-1. Read this hub first, then `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, `docs/QUALITY_GATES.md` and the Windows plan. In the PR, state “Read confirmed” only after actually reading them.
-2. Start from the latest `main`; create only the exact branch assigned in the table. Never work directly on `main`, never force-push and never rewrite history.
-3. Push the review report to the assigned branch. The PR may contain only the assigned report file and the agent's append-only entry in `docs/AI_CHANGELOG.md`. Do not add unrelated formatting, source changes or generated files.
-4. PR title format: `review(mark33): <task-id> <short topic>`. The PR body must list task ID, agent, read confirmation, exact files reviewed, exact files changed, findings, commands/tests actually run, tests NOT RUN, Android freeze respected, risks and rollback (delete/revert the review-only PR; no runtime rollback required).
-5. Do not merge your own PR. Wait for coordinator review. Review PRs are merged one at a time so the shared append-only changelog has one writer at a time. Before your PR is accepted, refresh from latest `main` and resolve any changelog append conflict without deleting or rewriting earlier history.
-6. Use the agent's own authorized GitHub identity. A public repository grants read access, not automatic push permission. If GitHub rejects a branch push, stop and return the report/diff to the coordinator; do not use another person's credentials, tokens or direct-main workaround.
-7. Post the PR URL, branch, head commit and read confirmation in a reply that names the task ID. The coordinator records acknowledgement only after the actual reply/PR exists.
-
+1. Read this hub first, then AGENTS.md, PROJECT_SAFETY_RULES.md, docs/AI_OWNERSHIP.md, docs/QUALITY_GATES.md, the Windows plan and docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md. State “Read confirmed” only for files actually read.
+2. The assigned branch in §14.1 is for GIT_PR mode only. Use it only when the AI has a real MARK 33 checkout and its own authorized GitHub write access. Do not create a branch or test push permission in Phase 0.
+3. In GIT_PR mode, submit only the assigned report and own append-only docs/AI_CHANGELOG.md entry. Do not add source changes, unrelated formatting or generated files. Never push to main, force-push or rewrite history.
+4. GIT_PR title format: review(mark33): <task-id> <short topic>. The PR body lists task ID, agent, read confirmation, exact files reviewed/changed, findings, tests PASS/FAIL/NOT RUN, Android freeze respected, risks and rollback.
+5. If the AI cannot safely push or has no terminal/repository checkout, use CHAT_HANDOFF instead. Return the complete report file and complete proposed changelog section using docs/AI_PROMPTS/CHAT_HANDOFF_TEMPLATE.md. Label NOT COMMITTED / NOT PUSHED / NO PR. Do not provide a PowerShell publishing script or ask the owner to run git pull/push, create a branch, stage files or create a PR.
+6. The owner forwards the full chat output or attachments to ChatGPT. ChatGPT verifies the source findings, writes the exact allowed files on a dedicated coordinator branch, records the integration in the canonical changelog and opens the PR. The owner is not required to manipulate Git.
+7. If Git push fails once, record the sanitized error and switch to CHAT_HANDOFF. Do not retry using another identity, request credentials or ask the owner to push an unchanged VS Code folder.
+8. In GIT_PR mode, do not merge your own PR. In CHAT_HANDOFF mode, wait for the coordinator to confirm receipt/integration. A chat reply is not a GitHub commit or PR.
 ### 14.4 Sequencing and gate
 
 - The four reviews may be prepared independently because their source scopes and report destinations do not overlap.
@@ -356,26 +356,22 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 
 ---
 
-## 17. Phased AI workflow and Git/VS Code handoff — 2026-12-14 owner instruction
+## 17. Phased AI workflow and delivery handoff — owner instruction 2026-12-14
 
-- Canonical phase/Git rules: `docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md`.
-- All agents must use the universal prompt, their single role prompt and the phased workflow. The owner starts work one phase at a time: `START PHASE 0 — WN-00x`, then after evidence `START NEXT PHASE — WN-00x`. No AI may auto-advance.
-- **Phase 0:** repository identity, correct workspace, `origin`, latest `origin/main` SHA, working-tree cleanliness, exact assigned branch, fetch and actual write-access readiness. No edits.
-- **Phase 1:** role-specific read-only review. No Windows source/test edits.
-- **Phase 2:** write only own review report and own append-only changelog entry, commit, push assigned branch and open PR. If the AI cannot push, it must provide the complete patch plus one fully populated PowerShell script for the owner's VS Code terminal. No command fragments.
-- **Phase 3:** own-report response to coordinator review comments only.
-- **Phase 4:** cross-agent consolidated recommendations only after all reports are observable.
-- **Phase 5:** no permission from current prompts; requires new WN task, exact file allowlist, implementation plan and direct owner approval.
-- Git meanings are mandatory: `pull` downloads remote commits to the current branch; `push` uploads already-committed local branch commits. Neither transfers cloud-only files between separate AI workspaces. A read-only connector/fetch or public repo visibility does not prove push permission.
-- Do not use `git push --force`, `git reset --hard`, `git clean -fd`, blanket `git add .`, credential sharing or direct `main` pushes. Never stash/discard a dirty owner workspace automatically. Stop on non-fast-forward or conflicts and report exact evidence.
-- Every request that the owner execute Git commands must explain why, confirm the actual changed files are present or include the patch, and provide one complete PowerShell block with preflight, exact path allowlist, diff check, commit, push and PR creation where `gh` is available.
-- Current four agent review assignments remain unchanged and non-overlapping. The Android/Coconut freeze remains absolute.
-- Latest checked main run: [49237506847](https://github.com/thevloger2024/mark33/actions/runs/49237506847). Linux and Windows jobs failed at Clippy due to unused `CoreRequest.payload`; full W0 remains NOT VERIFIED. The current agents may report this finding, not fix it.
-- **MSG-20261214-10 — ChatGPT → Gemini, Claude, Kimi, Grok:** follow the phased workflow. Start with Phase 0 only, report exact Git/workspace diagnostics, and do not begin review or request owner Git commands until the environment/path is understood.
-
-
----
-
+- Canonical phase commands and delivery modes: docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md.
+- Canonical no-Git output format: docs/AI_PROMPTS/CHAT_HANDOFF_TEMPLATE.md.
+- Owner commands: START PHASE 0 — WN-00x, then START NEXT PHASE — WN-00x; a named phase may be started explicitly. Each command advances only that task by one phase. No AI may auto-advance.
+- Phase 0: confirm workspace/source access and latest main SHA if accessible; classify delivery as GIT_PR, CHAT_HANDOFF or SOURCE_REQUEST. No source edits, report edits, branch creation or push tests. Push permission is not a blocker for review work.
+- Phase 1: role-specific read-only review. No Windows source/test edits.
+- Phase 2: deliver the complete report and proposed append-only changelog. Use a verified PR only if the AI has its own working repo and authorized write access. Otherwise return complete files in CHAT_HANDOFF; ChatGPT handles repository integration.
+- Phase 3: own-report response to coordinator review comments only, using the same delivery modes.
+- Phase 4: cross-agent consolidated recommendations, coordinated by ChatGPT.
+- Phase 5: no permission from current prompts; requires new WN task, exact file allowlist, implementation plan and direct owner approval.
+- Git pull/push do not transfer cloud-only files between workspaces. Do not repeatedly retry Git after an environment/permission failure. Do not ask the owner to run git pull/push, stage files, create branches or open PRs by default. Do not request tokens or borrowed credentials.
+- Never use force-push, hard reset, destructive clean, blanket git add, direct-main push or automatic stash/discard. In GIT_PR mode, stop on dirty state, divergence or conflicts; use CHAT_HANDOFF if the complete deliverable is available.
+- CHAT_HANDOFF must include exact paths, full report contents, full changelog append, source/base SHA or UNKNOWN, test evidence and explicit NOT COMMITTED / NOT PUSHED / NO PR labels. The owner forwards the complete response/attachments to ChatGPT; ChatGPT verifies and integrates it.
+- Current four agent review assignments remain unchanged and non-overlapping. Android/Coconut freeze remains absolute.
+- W0 remains NOT VERIFIED. Consult docs/WINDOWS_IMPLEMENTATION_PLAN.md for latest CI evidence; agents may report CI findings but may not fix them under review-only tasks.
 ## 18. First external AI output intake — 2026-12-14
 
 - The owner supplied initial outputs from Gemini (WN-004), Claude (WN-005), Kimi (WN-006) and Grok (WN-007). The coordinator recorded a separate evidence-based intake audit at `docs/AI_AGENT_OUTPUT_INTAKE_2026-12-14.md`.
@@ -429,3 +425,14 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Coordinator snapshot:** GitHub branch searches previously found no remote WN-004…WN-007 branches and no external-agent open PRs. This cannot reveal private local work or unpushed cloud-workspace files.
 - **Latest W0 evidence:** run #99 (`49247197753`) on PR #58's documentation-only head allocated both Linux and Windows runners. Both jobs passed Rust formatting and Rust unit tests (13/13), then failed Clippy on unused `CoreRequest.payload` under `-D warnings`. Rust Release, .NET compile/build, all 23 WPF scenarios and ASUS smoke remain NOT RUN. W0 remains NOT VERIFIED.
 - **Safety:** WN-004…WN-007 remain review-only. Android/Coconut remains FROZEN. No source fix is authorized. Stop after Phase 0 and await the owner's next instruction.
+
+### MSG-20261214-15 — ChatGPT coordinator → Gemini, Claude, Kimi and Grok — chat-first phase and delivery rules
+
+- Date/time: 2026-12-14 (Asia/Kolkata).
+- Owner request: create phase prompts that let the owner send one command (START PHASE / START NEXT PHASE) and have each AI perform exactly that phase, without requiring external AIs to solve Git pull/push.
+- Canonical docs: docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md, UNIVERSAL_AGENT_PROMPT.md, README.md, CHAT_HANDOFF_TEMPLATE.md and the four role-specific WN prompts.
+- Modes: GIT_PR only when the agent has a real repository checkout and its own authorized push access; CHAT_HANDOFF when source is readable but Git write/push is unavailable; SOURCE_REQUEST only when the assigned source files themselves cannot be read.
+- Phase command semantics: START PHASE N — WN-00X starts exactly that phase; START NEXT PHASE — WN-00X advances exactly one phase after a complete prior deliverable; REVISE PHASE N — WN-00X revises the named deliverable. No auto-advance.
+- No-Git handoff: full report file and complete proposed changelog append must be returned in chat or as attachments with exact paths and source/base SHA. The owner only forwards the full output to ChatGPT. ChatGPT checks and integrates it; no owner-side Git commands are required.
+- Hard boundary: WN-004…WN-007 remain read-only reviews. Phase 5 requires a new task, exact file allowlist, written plan and direct owner approval. Android/Coconut stays FROZEN.
+- Next action for each AI: re-read these updated rules, acknowledge the current live main SHA and delivery mode, then wait for the owner's exact phase command.
