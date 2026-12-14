@@ -1171,3 +1171,9 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
 - **W0 remains NOT VERIFIED.** These static reviews do not clear the Clippy blocker or prove runtime behavior.
 - Coordinator changes are documentation/report-only. No files under `windows/**` were changed. No CI, dependency, Firebase/Auth/login, signing, permissions, deployment, release or billing settings changed.
 - Android/Coconut remains **FROZEN** and untouched.
+
+### PR submission status
+
+- The documentation/report integration is submitted as [PR #70](https://github.com/thevloger2024/mark33/pull/70), currently **OPEN / NOT MERGED**.
+- The PR changes exactly the five files listed in the task handoff and contains no Windows source/test/project/script/CI or Android/Coconut files. No merge has been performed.
+
