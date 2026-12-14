@@ -149,7 +149,7 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 | WN-002 | Post-merge verification of PR #47 neutral clean-shutdown diagnostic correction | ChatGPT; optional assigned AI reviewer | `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, Windows plan/changelog | MERGED to main at `466a229`; run #101 on the docs-only PR #59 head used the same Windows source and still stopped at Clippy before .NET/WPF verification. Runtime verification remains pending. |
 | WN-003 | Prepare W1 discovery/pairing plan without starting implementation | ChatGPT; assigned AI reviewers | `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, hub/changelog | PLANNED; gated on W0 PASS and owner-approved scope |
 | WN-004 | Independent read-only review of Windows W0 Rust/WPF architecture and verification coverage | Google AI Studio / Gemini invited; not yet acknowledged | Read-only: `windows/core/src/protocol.rs`, `windows/core/src/service.rs`, `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/scripts/verify.ps1` | OPEN — await hub read-confirmation and review reply; no source edits |
-| WN-005 | WPF process lifecycle review (coordinator takeover after Claude local Phase 0 mismatch) | ChatGPT (GPT-6) | Read-only: `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/src/Mark33.Windows.App/Services/CoreProtocolModels.cs`; report: `agent-reviews/chatgpt/WN-005-wpf-lifecycle-review.md`; changelog | IN PROGRESS — remote source review complete; report/changelog being submitted on dedicated coordinator branch; no source edits |
+| WN-005 | WPF process lifecycle review (coordinator takeover after Claude local Phase 0 mismatch) | ChatGPT (GPT-6) | Read-only: `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/src/Mark33.Windows.App/Services/CoreProtocolModels.cs`; report: `agent-reviews/chatgpt/WN-005-wpf-lifecycle-review.md`; changelog | REPORT SUBMITTED — PR #61 OPEN; review complete; no source edits; owner/coordinator review and merge decision pending |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
 
 ## 11. Active agent claims and handoffs
@@ -447,3 +447,17 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Tests:** local shell, builds and runtime tests NOT RUN. Review is static. Latest CI run #101 results remain: fmt PASS; Rust tests 13/13 PASS on Linux and Windows; Clippy FAIL; Release/.NET/WPF/ASUS gates NOT RUN.
 - **Safety:** Android/Coconut freeze respected: YES. No source/test implementation or security boundary changes.
 - **Status:** REVIEW DRAFT SUBMITTED ON COORDINATOR BRANCH; PR handoff is next. No implementation is authorized.
+
+### MSG-20261214-18 — ChatGPT coordinator → Project owner — WN-005 report submitted
+
+- **Date/time (Asia/Kolkata):** 2026-12-14.
+- **Task:** WN-005 coordinator takeover; WPF process-lifecycle review.
+- **Base main SHA:** `142686fd189ca54b7059ee341066aaa641d2506d`.
+- **Branch / current head at PR creation:** `agent/chatgpt/wn-005-claude-review-takeover` / `57e19f3f061eefe33f3d9d07dfa55db8650b6259`.
+- **PR:** [#61 — WN-005 WPF lifecycle audit](https://github.com/thevloger2024/mark33/pull/61), OPEN and not merged.
+- **Exact changed paths:** `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `agent-reviews/chatgpt/WN-005-wpf-lifecycle-review.md`, `docs/AI_CHANGELOG.md`.
+- **Validation:** exact four-path diff and report/plan/Hub/changelog read-back passed; branch was zero commits behind main at PR creation.
+- **Findings:** WN5-01…WN5-03 are the highest-priority static issues; WN5-04…WN5-05 are cleanup/deadline concerns; one old-generation callback item is explicitly only POSSIBLE RISK.
+- **CI/tests:** local commands and runtime reproduction NOT RUN. Run #101 remains partial: Rust fmt PASS, 13/13 Rust tests PASS on both OS jobs, Clippy FAIL; Release/.NET/WPF/ASUS gates NOT RUN.
+- **Safety:** Android/Coconut freeze respected: YES. No source/test/script/project/CI/dependency/authentication/signing/permission/deployment/release change.
+- **Status:** REPORT SUBMITTED — owner/coordinator review and merge decision pending. No automatic merge performed.
