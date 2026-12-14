@@ -920,8 +920,8 @@ The owner reported that external AI sessions were unable to complete Git pull/pu
 - Android/Coconut freeze respected: YES. Firebase/Auth/login, signing, permissions, billing, deployment, production workflows: NONE changed.
 - Rollback: revert the documentation/report-only WN-005 coordinator PR; no runtime rollback is required.
 
-- **WN-005 submission status:** coordinator completed the read-only lifecycle audit on `agent/chatgpt/wn-005-claude-review-takeover`; PR [#61](https://github.com/thevloger2024/mark33/pull/61) is OPEN and unmerged. Exact four-path diff, report and governance read-back passed. No Windows source/test implementation is included.
-## 17. External AI phase execution and no-Git delivery — owner instruction 2026-12-14
+- **WN-005 submission status (corrected):** coordinator completed the read-only lifecycle audit on `agent/chatgpt/wn-005-claude-review-takeover`; PR [#61](https://github.com/thevloger2024/mark33/pull/61) was merged on 2026-12-14 at `8b2910588c5c9f1725c5b6c8e778faace264a2f1`. The review report is now on main at `agent-reviews/chatgpt/WN-005-wpf-lifecycle-review.md`. Its original OPEN status below/above is historical at report-submission time, not current. No Windows source/test implementation is included.
+## External AI phase execution and no-Git delivery — owner instruction 2026-12-14
 
 ### Objective
 External AI reviewers must complete their assigned work without requiring the owner to troubleshoot Git, create files manually or run Git pull/push. ChatGPT remains the Windows integration lead and repository integrator.
@@ -950,7 +950,7 @@ External AI reviewers must complete their assigned work without requiring the ow
 ### Permission boundary
 WN-004…WN-007 remain read-only review tasks. Phase 5 implementation requires a new task, exact path allowlist, an updated plan and direct owner approval. Android/Coconut remains FROZEN.
 
-## 17. WN-006 QA review — coordinator takeover after Kimi quota exhaustion — 2026-12-14
+## 19. WN-006 QA review — coordinator takeover after Kimi quota exhaustion — 2026-12-14
 
 - Owner requested MARK 33 work to continue after Kimi's session limit was exhausted. ChatGPT takes over WN-006; Kimi's earlier assignment/partial contribution remains attributed to Kimi and is not overwritten.
 - Base: live `main` merge commit `142686fd189ca54b7059ee341066aaa641d2506d` (PR #59 merge). Review source blob for `Program.cs`: `f2a7f25c2aad218afb2866164af4f5ec1e88b56d`. The PR #59 changes after the prior checkpoint are documentation-only; WN-006 test/source paths are unchanged.
@@ -971,9 +971,9 @@ WN-004…WN-007 remain read-only review tasks. Phase 5 implementation requires a
 - No test/script/project/source/workflow changes are authorized or made under this review. All recommendations require a separate implementation task and owner approval.
 - Android/Coconut freeze respected: YES. Login/Firebase/OAuth, signing, permissions, workflow YAML, dependencies, billing, deployment, release and production settings: NONE changed.
 
-- **WN-006 submission status:** ChatGPT completed the read-only QA report on branch `agent/chatgpt/wn-006-kimi-qa-takeover`; PR [#60](https://github.com/thevloger2024/mark33/pull/60) is OPEN and unmerged. The exact four-path diff was checked against the report allowlist and has zero commits behind the main base `142686fd189ca54b7059ee341066aaa641d2506d`. No source/test implementation is included.
+- **WN-006 submission status (corrected):** ChatGPT completed the read-only QA report on branch `agent/chatgpt/wn-006-kimi-qa-takeover`; PR [#60](https://github.com/thevloger2024/mark33/pull/60) was merged on 2026-12-14 at `0c328b8064afed5e5053f0e69ba8ebbeafc282f6`. The review report is now on main at `agent-reviews/chatgpt/WN-006-w0-test-coverage-review.md`. Its original OPEN status was accurate at report-submission time, but is no longer current. No test/source implementation is included.
 
-## 18. External AI phase execution and no-Git delivery — owner instruction 2026-12-14
+
 
 ### Objective
 External AI reviewers must complete assigned work without requiring the owner to troubleshoot Git, create files manually or run Git pull/push. ChatGPT remains Windows integration lead and repository integrator.
@@ -1001,3 +1001,13 @@ External AI reviewers must complete assigned work without requiring the owner to
 
 ### Permission boundary
 WN-004, WN-005 and WN-007 remain read-only review tasks. WN-006 QA review is recorded in PR #60. Phase 5 implementation requires a new task, exact path allowlist, an updated plan and direct owner approval. Android/Coconut remains FROZEN.
+
+## 21. Post-merge status correction — PR #60, #61 and #62 — 2026-12-14
+
+- PR #62 merged the chat-first phase workflow, report template and updated agent prompts. The owner can use START PHASE / START NEXT PHASE without making external AI Git access a blocker.
+- PR #60 merged the WN-006 QA review report to main at `0c328b8064afed5e5053f0e69ba8ebbeafc282f6`.
+- PR #61 merged the WN-005 WPF lifecycle review report to main at `8b2910588c5c9f1725c5b6c8e778faace264a2f1`.
+- The earlier statements that PR #60 and PR #61 were OPEN are retained only as historical report-submission snapshots; current status is MERGED.
+- Current phase workflow: an AI with a real checkout and its own authorized write access may use GIT_PR. Otherwise CHAT_HANDOFF is the valid fallback: provide the complete report and complete changelog append in chat/attachments; the owner forwards them to ChatGPT; ChatGPT checks and integrates them. SOURCE_REQUEST is used only when the assigned source files themselves are inaccessible.
+- No source/test implementation is authorized by the completed reviews. Android/Coconut stays FROZEN.
+- Main SHA at the time this correction branch was created: `1ccb02ff1abe81fa7413c0fae5a08fe79816369b`. Re-fetch live main before any subsequent work.
