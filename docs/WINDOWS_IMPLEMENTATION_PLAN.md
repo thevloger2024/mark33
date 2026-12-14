@@ -726,3 +726,27 @@ All W1+ work is gated on W0 verification and coordinated protocol design. This p
 - **WN-004:** an independent read-only Windows W0 Rust/WPF review has been requested from Google AI Studio/Gemini through `AI_TEAM_HUB.md` (Message `MSG-20261214-02`). Receipt is unconfirmed; no participation or code change is claimed. Any later edit requires a separate task assignment and branch.
 - No Windows source, Rust code, WPF source, tests, toolchain, dependencies, workflow YAML, user data, package identity, installer or deployment was changed in this governance batch. Verification for this checkpoint is documentation read-back only; runtime tests are **NOT RUN**.
 - Rollback: revert this isolated documentation PR if the owner changes the coordination policy; do not revert or alter the Android/Windows implementation baseline.
+
+
+---
+
+## 2026-12-14 — WN-008: Rust formatting gate correction
+
+### Evidence from latest verification run
+- Workflow run: [49236080890](https://github.com/thevloger2024/mark33/actions/runs/49236080890).
+- Runner allocation: both the Linux and Windows x64 jobs received runners. Earlier `runner_id=0` failures remain valid historical events, but this run did not fail before runner allocation.
+- Linux: toolchain setup completed, then `cargo fmt --all -- --check` failed in `windows/core/src/protocol.rs` around line 60. The command chain stopped before `cargo test`, the Cargo.lock assertion, Clippy and Release build.
+- Windows: toolchain setup and version recording completed, then `windows/scripts/verify.ps1` failed at its first `cargo fmt --all -- --check` gate on the same formatting difference. The remaining Windows verification commands did not run.
+- Classification: **confirmed formatting-gate failure**. Functional Rust tests, Clippy, Release compilation, .NET build and the 23 fake-core/WPF scenarios are still **NOT RUN** in this run.
+
+### Planned minimal correction
+- Task owner: ChatGPT (Windows integration lead).
+- Branch: `agent/chatgpt/w0-rustfmt-parse-request`.
+- Exact source file: `windows/core/src/protocol.rs`.
+- Change: use the line wrapping emitted by the pinned Rust 1.100.0 rustfmt for the existing JSON parse error mapping. No functional behavior, protocol contract, dependency, command, limit or validation rule may change.
+- Required tests after the correction: Linux Rust formatting, unit tests, Cargo.lock check, Clippy and Release build; Windows x64 full `windows/scripts/verify.ps1` including all fake-core/WPF regression scenarios; later ASUS hardware smoke test before W0 can be marked complete.
+- Stop condition: any additional failure must be recorded exactly and investigated in its own narrow task. Do not weaken or skip the failing gate.
+- Rollback: revert the formatting-only change if its diff includes anything beyond the expected formatting hunk.
+
+### Current W0 state
+W0 remains **NOT VERIFIED**. This task addresses only the first formatting check that prevented later gates from executing. A passing formatter does not imply that tests or builds pass.
