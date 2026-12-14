@@ -23,8 +23,8 @@ Perform a careful Rust review of request parsing, command dispatch and JSON Line
 - Shutdown acknowledgement, loop exit and I/O error handling.
 - Unit-test coverage and any edge cases not directly tested.
 
-## Specific current CI context
-Run [49236839244](https://github.com/thevloger2024/mark33/actions/runs/49236839244) shows Rust formatting passed and 13 Rust unit tests passed. Clippy then failed because `CoreRequest.payload` at `windows/core/src/protocol.rs:13` is not read; `-D warnings` promotes this warning to an error. Do not suppress the warning or change code. Determine whether the field should be deliberately consumed, explicitly marked for intentional non-use, or whether a later approved implementation should use it; give options and compatibility implications as review recommendations only.
+## Current CI context
+Read the latest evidence from AI_TEAM_HUB.md and docs/WINDOWS_IMPLEMENTATION_PLAN.md at the start of your phase. Do not rely on the old run number in this prompt. The unused CoreRequest.payload Clippy warning has appeared in earlier runs; re-check the latest source and run before classifying it. Do not suppress the warning or change code. Recommend safe options and compatibility implications only.
 
 ## Required output
 Write a precise report with:
@@ -35,17 +35,51 @@ Write a precise report with:
 5. A dedicated Clippy finding for the unused payload field, or explicitly state why it is not a defect if your analysis supports that.
 6. Exact commands/tests you actually ran; otherwise say NOT RUN.
 
-Do not edit Rust source or test files. Do not edit WPF, workflow, shared or Android files. Only create the report and append your own changelog entry. Push your assigned branch and open a PR according to the universal prompt.
+Do not edit Rust source or test files. Do not edit WPF, workflow, shared or Android files. Only create the report and append your own changelog entry. Use GIT_PR only when genuine write access exists; otherwise deliver the complete report and changelog in CHAT_HANDOFF. Never ask the owner to run Git commands.
 
 
-## Phase-gated execution — mandatory
-Read `PHASED_AGENT_WORKFLOW.md`. Do not start analysis merely because this prompt was pasted.
+## Phase controls and delivery — mandatory
 
-- **Phase 0:** verify repository/workspace, origin, latest `origin/main` SHA, clean status, your exact branch `agent/gemini/wn-004-rust-ipc-review`, and your own fetch/write capability. No file edits.
-- **Phase 1:** review only `windows/core/src/protocol.rs` and `windows/core/src/service.rs`; produce a private finding matrix. No source/tests edits. Include the unused `CoreRequest.payload` Clippy issue as a factual finding/recommendation only; do not silence it.
-- **Phase 2:** create only `agent-reviews/gemini/WN-004-rust-ipc-review.md` and append only your own `docs/AI_CHANGELOG.md` entry; commit, push the assigned branch and open a PR. If you cannot push, hand over the full patch and one complete PowerShell block for the owner's VS Code terminal.
-- **Phase 3:** answer coordinator PR comments by editing only your report and own changelog append.
-- **Phase 4:** contribute to the cross-agent findings comparison when asked; no implementation.
-- **Phase 5:** implementation is NOT AUTHORIZED by this prompt. Requires a separate WN ticket and direct owner approval.
+Follow docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md and docs/AI_PROMPTS/CHAT_HANDOFF_TEMPLATE.md.
 
-Wait after each phase. The owner will explicitly say `START PHASE 0 — WN-004`, `START NEXT PHASE — WN-004`, etc. Do not advance yourself.
+The owner controls phases with these exact commands:
+- START PHASE 0 — WN-004
+- START PHASE 1 — WN-004
+- START PHASE 2 — WN-004 — CHAT HANDOFF
+- START NEXT PHASE — WN-004
+- REVISE PHASE 2 — WN-004
+
+Use your own task ID in place of WN-004. START NEXT PHASE advances only one phase and only after the previous phase has a complete deliverable. Never auto-advance.
+
+### Phase 0 — readiness/source access only
+- Read the mandatory repository rules and identify your workspace type.
+- Verify current main SHA and assigned files if accessible. If not, mark SHA UNKNOWN and explain why.
+- Choose GIT_PR, CHAT_HANDOFF or SOURCE_REQUEST.
+- No branch creation, no push test, no report/source edits, and no repeated git pull/push attempts.
+- Push permission is not a condition for starting the review.
+
+### Phase 1 — your assigned review only
+- Inspect only the exact source paths named in this task.
+- Produce the complete finding matrix/report content as private analysis.
+- Do not edit source/tests or start implementation.
+- Mark every unrun command/test NOT RUN.
+
+### Phase 2 — complete report delivery
+- Deliver the full report at the exact assigned report path and a complete proposed append-only docs/AI_CHANGELOG.md section.
+- Use GIT_PR only if you genuinely have a working MARK 33 checkout and your own authorized push access.
+- Otherwise use CHAT_HANDOFF: include the complete report and changelog contents in chat or attach the actual files. Label NOT COMMITTED / NOT PUSHED / NO PR.
+- Do not ask the owner to run git pull, git push, create a branch, stage files or create a PR. The owner forwards your full output to ChatGPT; the coordinator handles repository integration.
+
+### Phase 3 — report corrections only
+- Map every coordinator/owner comment to VERIFIED / POSSIBLE RISK / DISPROVEN / NOT VERIFIED and state what changed.
+- Revise only your own report and your own proposed changelog entry.
+- Use the same GIT_PR or CHAT_HANDOFF delivery rule. No source implementation.
+
+### Phase 4 and Phase 5
+- Phase 4 consolidation is coordinated by ChatGPT and starts only when requested.
+- Phase 5 implementation is NOT AUTHORIZED by this review prompt. It needs a new task ID, exact source allowlist, written plan and direct owner approval.
+
+### Hard delivery rule
+A push failure must not erase completed work. Switch to CHAT_HANDOFF and return both complete files. Do not give a summary instead of the actual report, do not use ellipses, and do not make the owner solve Git setup. If the source itself is inaccessible, list only the exact missing paths and use SOURCE_REQUEST.
+
+After this phase, stop and wait for the owner's next command.
