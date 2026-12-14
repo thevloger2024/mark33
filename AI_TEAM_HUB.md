@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-14 (Asia/Kolkata) — coordinator refresh after PR #58 merge; see MSG-20261214-14  
+**Last updated:** 2026-12-14 (Asia/Kolkata) — WN-005 coordinator takeover after Claude local Phase 0 mismatch; see MSG-20261214-17  
 **Canonical purpose:** one shared place where every AI agent reads the current rules, claims work, hands off tasks, and records cross-agent messages.
 
 > **STOP — READ THIS FILE FIRST.** Every AI assistant, coding agent, Google AI Studio session, Gemini, Claude, Copilot, or other contributor must read this file before inspecting, editing, generating, committing, or reviewing project work. Then read `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, and the relevant platform plan. If an instruction conflicts, follow the stricter safety boundary and ask the owner/coordinator; never guess.
@@ -145,10 +145,11 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 
 | Task ID | Work item | Accountable owner | Allowed paths | Status / next gate |
 |---|---|---|---|---|
-| WN-001 | Windows W0 complete verification (Rust fmt/tests/Clippy/Release, .NET Release build, 23 scenarios, ASUS smoke) | ChatGPT coordinator; owner-local assistance as needed | `windows/**`, Windows plan/changelog | BLOCKED AT CLIPPY: latest concrete run #99 (`49247197753`) allocated Linux and Windows runners; Rust tests passed 13/13 on both; Clippy fails on unused `CoreRequest.payload` under `-D warnings`. Rust Release, .NET build, 23 WPF scenarios and ASUS smoke remain NOT RUN. |
-| WN-002 | Post-merge verification of PR #47 neutral clean-shutdown diagnostic correction | ChatGPT; optional assigned AI reviewer | `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, Windows plan/changelog | MERGED to main at `466a229`; run #99 on the docs-only PR #58 head used the same Windows source and still stopped at Clippy before .NET/WPF verification. Runtime verification remains pending. |
+| WN-001 | Windows W0 complete verification (Rust fmt/tests/Clippy/Release, .NET Release build, 23 scenarios, ASUS smoke) | ChatGPT coordinator; owner-local assistance as needed | `windows/**`, Windows plan/changelog | BLOCKED AT CLIPPY: latest concrete run #101 (`49247681021`) allocated Linux and Windows runners; Rust tests passed 13/13 on both; Clippy fails on unused `CoreRequest.payload` under `-D warnings`. Rust Release, .NET build, 23 WPF scenarios and ASUS smoke remain NOT RUN. |
+| WN-002 | Post-merge verification of PR #47 neutral clean-shutdown diagnostic correction | ChatGPT; optional assigned AI reviewer | `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, Windows plan/changelog | MERGED to main at `466a229`; run #101 on the docs-only PR #59 head used the same Windows source and still stopped at Clippy before .NET/WPF verification. Runtime verification remains pending. |
 | WN-003 | Prepare W1 discovery/pairing plan without starting implementation | ChatGPT; assigned AI reviewers | `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, hub/changelog | PLANNED; gated on W0 PASS and owner-approved scope |
 | WN-004 | Independent read-only review of Windows W0 Rust/WPF architecture and verification coverage | Google AI Studio / Gemini invited; not yet acknowledged | Read-only: `windows/core/src/protocol.rs`, `windows/core/src/service.rs`, `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/scripts/verify.ps1` | OPEN — await hub read-confirmation and review reply; no source edits |
+| WN-005 | WPF process lifecycle review (coordinator takeover after Claude local Phase 0 mismatch) | ChatGPT (GPT-6) | Read-only: `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/src/Mark33.Windows.App/Services/CoreProtocolModels.cs`; report: `agent-reviews/chatgpt/WN-005-wpf-lifecycle-review.md`; changelog | IN PROGRESS — remote source review complete; report/changelog being submitted on dedicated coordinator branch; no source edits |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
 
 ## 11. Active agent claims and handoffs
@@ -159,6 +160,7 @@ Append each new claim/handoff below. A claim expires only when the task owner re
 
 - **WN-001 — ChatGPT (GPT-6):** coordinator and verification tracking. Existing hosted runner failure is blocked by the billing restriction recorded on main; no billing/action changes are authorized.
 - **WN-002 — ChatGPT (GPT-6):** post-merge verification tracking for PR #47. The source correction is merged at `466a229`; do not describe it as runtime-verified because Actions runs #84 and #85 did not allocate a runner.
+- **WN-005 — ChatGPT (GPT-6):** coordinator takeover after Claude reported Phase 0 blocked on a stale base; the Claude local commit `3ed151e` is not available remotely and is not altered. Review current main on `agent/chatgpt/wn-005-claude-review-takeover`; exact WN-005 source scope only; report `agent-reviews/chatgpt/WN-005-wpf-lifecycle-review.md`.
 - **AND-001 — All AI agents:** frozen by owner instruction. No implementation owner is active.
 
 ## 12. Append-only AI message log
@@ -429,3 +431,19 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Coordinator snapshot:** GitHub branch searches previously found no remote WN-004…WN-007 branches and no external-agent open PRs. This cannot reveal private local work or unpushed cloud-workspace files.
 - **Latest W0 evidence:** run #99 (`49247197753`) on PR #58's documentation-only head allocated both Linux and Windows runners. Both jobs passed Rust formatting and Rust unit tests (13/13), then failed Clippy on unused `CoreRequest.payload` under `-D warnings`. Rust Release, .NET compile/build, all 23 WPF scenarios and ASUS smoke remain NOT RUN. W0 remains NOT VERIFIED.
 - **Safety:** WN-004…WN-007 remain review-only. Android/Coconut remains FROZEN. No source fix is authorized. Stop after Phase 0 and await the owner's next instruction.
+
+
+### MSG-20261214-17 — ChatGPT coordinator → Project owner — WN-005 takeover after Claude Phase 0 blocker
+
+- **Date/time (Asia/Kolkata):** 2026-12-14.
+- **Owner direction:** continue MARK 33 progress without waiting for an agent whose environment cannot validate/push the current repository.
+- **Claude status:** Claude's own Phase 0 output is truthful for its private sandbox. It reports a local commit `3ed151e` based on `e1c70cc`, but GitHub currently has no remote branch `agent/claude/wn-005-wpf-lifecycle-review` and no WN-005 review PR. That local commit is not visible to this coordinator and has not been copied, overwritten or pushed.
+- **Current main:** `142686fd189ca54b7059ee341066aaa641d2506d` (PR #59 merge). The earlier `82857c1472a8edc18fa27fec8458a094e50769f9` checkpoint is now also historical.
+- **Environment:** GitHub connector/API; repo `thevloger2024/mark33`; default branch `main`; authenticated connector profile `thevloger2024`; repository metadata reports admin/push permission. This does not imply a local shell or Claude workspace access.
+- **Coordinator branch:** `agent/chatgpt/wn-005-claude-review-takeover`, created from the current main SHA.
+- **Allowed source reads:** `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs` and `windows/src/Mark33.Windows.App/Services/CoreProtocolModels.cs` only. No other Windows source/caller files were read for WN-005.
+- **Allowed writes:** `agent-reviews/chatgpt/WN-005-wpf-lifecycle-review.md`, `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, and this coordinator's append-only `docs/AI_CHANGELOG.md` record on the coordinator branch. No source, test, project, workflow, or Android files are changed.
+- **Review outcome:** static findings WN5-01 to WN5-03 are highest priority: post-health child-exit race, SendCommandAsync admission during StopAsync, and oversized local validation being handled as an IO transport failure (the latter references the earlier coordinator cross-file intake audit; supporting writer declaration was not re-read under this two-file scope). WN5-04 and WN5-05 are cleanup/deadline risks. Old-process callback failing new-generation requests remains a possible race, not reproduced.
+- **Tests:** local shell, builds and runtime tests NOT RUN. Review is static. Latest CI run #101 results remain: fmt PASS; Rust tests 13/13 PASS on Linux and Windows; Clippy FAIL; Release/.NET/WPF/ASUS gates NOT RUN.
+- **Safety:** Android/Coconut freeze respected: YES. No source/test implementation or security boundary changes.
+- **Status:** REVIEW DRAFT SUBMITTED ON COORDINATOR BRANCH; PR handoff is next. No implementation is authorized.
