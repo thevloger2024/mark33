@@ -777,3 +777,18 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Verification: run/annotation evidence **PASS** from owner-provided GitHub UI; static documentation edits only. Rust/.NET builds, all 23 runtime scenarios, PowerShell gate and ASUS smoke remain **NOT RUN** because billing prevented runner allocation. No successful CI result is claimed.
 - Scope: docs-only. No payment information, billing plan, budget/spending limit, workflow YAML/settings, runner configuration, Windows source/tests, Android/Coconut source/APK, shared protocol, Firebase/Auth/login, signing material, dependencies, deployment, installer or release artifact changed.
 - Remaining gate: owner must inspect and resolve the specific account billing condition. Then rerun the workflow and pass every required Windows W0 quality gate before starting W1 device control or any release work.
+
+
+## 2026-12-14 — approx. 12:35 IST — ChatGPT (GPT-6) — W0 clean-exit diagnostics accuracy
+
+- Request: continue MARK 33 quickly without regressing Coconut, the Windows companion workflow, or protected project settings.
+- Baseline: `main` commit `8407a6bfb4f6c4f5eef44074a80e078546a64bc5`; isolated branch `agent/chatgpt/w0-neutral-process-exit-message`.
+- Audit: reviewed the mandatory ownership/safety documents, W0 plan, architecture/protocol/quality gates, current Windows W0 workflow and verification script, Rust request/service code, WPF lifecycle code, and the 23-scenario fake-core harness.
+- Finding: `CoreEngineClient` emitted “The Rust core process exited unexpectedly.” as its fallback for every exit, including a clean exit after an explicit `shutdown`. This could mislabel a normal stop in recovery/diagnostics UI if exit-code lookup raced teardown.
+- Plan-before-code: recorded the narrowly scoped correction in section 14 of `docs/WINDOWS_IMPLEMENTATION_PLAN.md` before changing implementation.
+- Changes: `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs` now uses a neutral fallback while preserving the exit code when available. The existing `NormalProcessAsync` scenario in `windows/tests/Mark33.Windows.Tests/Program.cs` now checks that a graceful shutdown reports exit code 0 and does not say “unexpectedly”. The harness remains at **23 scenarios**; no additional scenario or protocol change was introduced.
+- Static verification: source/test edits were applied to the isolated branch and will be read back with the PR diff before review. Runtime build/test results are **NOT RUN**.
+- CI blocker: latest inspected PR workflow run #82 (`49231998740`) had both jobs fail before runner allocation (`runner_id=0`, `steps: null`, no logs). Run #81 (`49225889733`) carries the owner-provided GitHub billing annotation. No compiler, runtime test or PowerShell step has been evidenced as executed for these runs.
+- Scope: only `windows/**`, the existing Windows plan, and this append-only changelog. No Android/Coconut source or APK, shared protocol, Firebase/Auth/login, permissions, dependency versions, signing material, workflow YAML/settings, billing/payment/budget, deployment, installer or release artifact changed.
+- Result: source-level correction prepared for review; W0 remains **verification-pending**. Do not merge until the full Windows x64 verification gate and ASUS smoke checks pass after the runner/billing blocker is resolved.
+- Rollback: revert this isolated PR's event-message/test edits; no production data or deployed artifact is affected.
