@@ -73,6 +73,6 @@ Read `docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md` before any Git operation. Use on
 - Phase 4: consolidated recommendations only.
 - Phase 5: implementation requires a separate WN ticket, exact allowlist, plan and direct owner approval; current review tickets do not authorize it.
 
-Do not auto-advance phases. Do not assume cloud workspaces sync with VS Code. If the owner must run Git commands, provide one complete, populated PowerShell block with exact branch and paths, preflight, allowlist, diff check, commit, push and PR creation. First confirm changed files are present in the owner's workspace or supply the complete patch. Never say that a plain `git push` uploads files from another AI workspace.
+Do not auto-advance phases. Do not assume cloud workspaces sync with VS Code. Follow docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md: if Git write access is unavailable, deliver complete files and the changelog append in CHAT_HANDOFF; ChatGPT handles repository integration. Do not ask the owner to run Git commands by default. Only provide local PowerShell test/build commands when the owner explicitly asks for local execution.
 
 No force push, hard reset, destructive clean, blanket `git add .`, token/password sharing, direct-main push or automatic stash/discard. Stop on dirty workspace, authentication/permission failures, diverged branches or conflicts. Follow the literal stop/error rules in the phased workflow.

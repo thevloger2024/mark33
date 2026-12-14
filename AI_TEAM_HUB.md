@@ -4,6 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
+**Last updated:** 2026-12-14 (Asia/Kolkata) — chat-first phase delivery rules published after PR #60; see MSG-20261214-17  
 **Last updated:** 2026-12-14 (Asia/Kolkata) — WN-005 coordinator takeover after Claude local Phase 0 mismatch; see MSG-20261214-17  
 **Last updated:** 2026-12-14 (Asia/Kolkata) — chat-first AI handoff workflow published; see MSG-20261214-15  
 **Last updated:** 2026-12-14 (Asia/Kolkata) — WN-006 coordinator takeover after Kimi quota blocker; see MSG-20261214-15  
@@ -377,6 +378,7 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - Git pull/push do not transfer cloud-only files between workspaces. Do not repeatedly retry Git after an environment/permission failure. Do not ask the owner to run git pull/push, stage files, create branches or open PRs by default. Do not request tokens or borrowed credentials.
 - Never use force-push, hard reset, destructive clean, blanket git add, direct-main push or automatic stash/discard. In GIT_PR mode, stop on dirty state, divergence or conflicts; use CHAT_HANDOFF if the complete deliverable is available.
 - CHAT_HANDOFF must include exact paths, full report contents, full changelog append, source/base SHA or UNKNOWN, test evidence and explicit NOT COMMITTED / NOT PUSHED / NO PR labels. The owner forwards the complete response/attachments to ChatGPT; ChatGPT verifies and integrates it.
+- Current review assignments remain non-overlapping. WN-006 has been completed by ChatGPT coordinator takeover under PR #60; no Kimi participation beyond what is actually documented in the intake is inferred. Android/Coconut freeze remains absolute.
 - Current four agent review assignments remain unchanged and non-overlapping. Android/Coconut freeze remains absolute.
 - W0 remains NOT VERIFIED. Consult docs/WINDOWS_IMPLEMENTATION_PLAN.md for latest CI evidence; agents may report CI findings but may not fix them under review-only tasks.
 ## 18. First external AI output intake — 2026-12-14
@@ -501,3 +503,16 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **CI / tests:** run #101 is partial evidence only: Rust fmt PASS; Rust tests 13/13 PASS on both OS jobs; Clippy FAIL; later Release/.NET/WPF scenarios and physical ASUS smoke NOT RUN. Local builds/tests NOT RUN.
 - **Safety:** Android/Coconut freeze respected: YES. No source/test implementation, workflow, dependencies, authentication, permissions, signing, deployment or release changes.
 - **Status:** REPORT SUBMITTED — owner/coordinator review and merge decision pending. ChatGPT will not merge this PR automatically.
+
+### MSG-20261214-17 — ChatGPT coordinator → Gemini, Claude and Grok — phase commands and chat-first delivery
+
+- Date/time: 2026-12-14 (Asia/Kolkata).
+- Owner requirement: make phase progression simple and stop requiring external AI sessions to fix Git pull/push or ask the owner to run Git commands.
+- Current main at the start of this update: 0c328b8064afed5e5053f0e69ba8ebbeafc282f6 (PR #60 merge). Re-fetch live main before any later phase; do not rely on this SHA if it advances.
+- New canonical prompt rules: docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md, UNIVERSAL_AGENT_PROMPT.md, README.md, CHAT_HANDOFF_TEMPLATE.md and the three active external role prompts.
+- Phase commands: START PHASE 0 — WN-00X; START NEXT PHASE — WN-00X; START PHASE N — WN-00X; REVISE PHASE N — WN-00X. Each command affects exactly one named task/phase. No AI auto-advances.
+- Delivery modes: GIT_PR only with a real checkout and the AI's own verified push access; CHAT_HANDOFF when files can be read but Git write is unavailable; SOURCE_REQUEST only when exact source files cannot be read.
+- In CHAT_HANDOFF, the agent returns full report file content plus the full proposed append-only AI_CHANGELOG entry, with exact paths, SHA/source snapshot and tests. It marks NOT COMMITTED / NOT PUSHED / NO PR. Owner forwards the complete output to ChatGPT for source checking and repository integration.
+- Do not ask the owner to run git pull/push, create branches, stage, commit or create PRs as the standard delivery path. Do not provide a PowerShell publish block unless the owner expressly asks for local execution.
+- WN-004…WN-007 remain review-only. Phase 5 source work requires a separate task and direct owner approval. Android/Coconut remains FROZEN.
+- WN-006 has been taken over and reported by ChatGPT in merged PR #60; this message does not restart or reassign it.

@@ -1058,3 +1058,30 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Deployment / production / dependency / login / Firebase/Auth / signing / permissions / workflows:** NONE changed.
 - **Android freeze respected:** YES.
 - **Merge:** not performed. Owner/coordinator review is pending.
+
+## 2026-12-14 — Phase commands and chat-first AI handoff workflow
+
+- Date/time (Asia/Kolkata): 2026-12-14.
+- AI / agent: ChatGPT (GPT-6), MARK 33 coordinator and documentation maintainer.
+- Human requester / approval: Owner requested a phase prompt system that lets them tell each AI “next phase” while avoiding external AI Git pull/push failures; the owner wants complete files/patches returned through chat when Git is unavailable.
+- Task and reason: Replace the prior Git-blocked fallback (owner-side PowerShell publish block) with a three-mode delivery system: GIT_PR, CHAT_HANDOFF and SOURCE_REQUEST. Define predictable START PHASE / START NEXT PHASE / REVISE PHASE commands; require complete report and changelog content in chat/attachments when an external AI cannot push; keep ChatGPT responsible for repository integration.
+- Branch and commit / PR: agent/chatgpt/phase-chat-handoff-workflow-2026-12-14-v2; base main 0c328b8064afed5e5053f0e69ba8ebbeafc282f6; PR pending final diff validation.
+- Files created/modified:
+  - docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md — replaced mandatory external Git/owner PowerShell fallback with phase commands, source-access modes, chat-first handoff and acceptance criteria.
+  - docs/AI_PROMPTS/UNIVERSAL_AGENT_PROMPT.md — made Git optional and required complete CHAT_HANDOFF files if unavailable.
+  - docs/AI_PROMPTS/README.md — updated owner command reference and linked no-Git handoff template.
+  - docs/AI_PROMPTS/CHAT_HANDOFF_TEMPLATE.md — new full-content report/changelog handoff template.
+  - docs/AI_PROMPTS/GEMINI_WN-004_PROMPT.md — aligned Gemini task prompt with phase commands and chat fallback; CI instruction points to latest Hub/plan.
+  - docs/AI_PROMPTS/CLAUDE_WN-005_PROMPT.md — aligned Claude task prompt with phase commands and chat fallback.
+  - docs/AI_PROMPTS/KIMI_WN-006_PROMPT.md — aligned Kimi task prompt with phase commands, chat fallback and dynamic CI evidence reference.
+  - docs/AI_PROMPTS/GROK_WN-007_PROMPT.md — aligned Grok task prompt with phase commands and chat fallback.
+  - AI_TEAM_HUB.md — updated multi-agent delivery policy and §17; appended MSG-20261214-17 after preserving PR #60 takeover messages.
+  - AGENTS.md — made task branch/PR conditional on GIT_PR and required complete chat handoff otherwise.
+  - docs/AI_OWNERSHIP.md — documented ChatGPT integration for CHAT_HANDOFF deliveries.
+  - docs/WINDOWS_IMPLEMENTATION_PLAN.md — appended §18 describing external AI phase and delivery procedure.
+  - docs/AI_CHANGELOG.md — this append-only entry.
+- Dependencies / Firebase / permissions changed: NONE. No source code, tests, dependencies, workflow YAML, Firebase/Auth/login, signing, permissions, CI billing/budgets, deployment, release or Android/Coconut files changed.
+- Commands and tests run: fetched latest main SHA 0c328b8064afed5e5053f0e69ba8ebbeafc282f6 and read existing policy/prompt files; preserved PR #60's Hub/plan/changelog additions while applying the new policy on a fresh branch; verified task scopes and current mandatory read order; updated files sequentially through GitHub contents API. Runtime tests/builds NOT RUN (documentation-only change).
+- Results: prompt/policy changes are present on a dedicated coordinator branch based on latest main. Exact changed-file allowlist will be rechecked before PR creation. W0 remains NOT VERIFIED.
+- Risks, known limitations and follow-up: External AI workspaces still may not expose attachments/files or repository read access. In that case the agent must request only the exact missing source files; it must not invent results. After the PR merges, the owner should repaste Universal + matching task prompt or send the exact phase command. ChatGPT can only integrate an external report after complete contents/attachments are actually received.
+- Ownership check: PASS — documentation-only coordinator changes within governance/prompt ownership. Android/Coconut freeze respected: YES.
