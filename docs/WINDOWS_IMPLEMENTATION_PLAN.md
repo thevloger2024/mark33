@@ -775,3 +775,45 @@ W0 remains **NOT VERIFIED**. This task addresses only the first formatting check
 - Overall W0 remains **NOT VERIFIED**. Do not suppress the warning or weaken checks. Any code change requires a separate coordinator-assigned ticket after review and owner approval.
 
 The prompt kit is documentation-only; it grants no source implementation, Android, workflow, signing, Firebase/Auth, permission, billing, deployment or release rights.
+
+
+---
+
+## 2026-12-14 — Multi-agent phased execution and Git handoff plan
+
+### Owner request and goal
+The owner reported that external AI sessions were unable to complete Git pull/push reliably and requested clear instructions, staged prompts and one complete terminal command block whenever owner-side Git action is required.
+
+### Canonical coordination plan
+- `docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md` is the authoritative phase and Git handoff guide.
+- `docs/AI_PROMPTS/UNIVERSAL_AGENT_PROMPT.md` requires every agent to read the workflow and wait for explicit phase authorization.
+- The four task-specific prompts now define role-specific work in Phases 0–5.
+- `AI_TEAM_HUB.md` §17 records the owner instruction and the phase handoff.
+
+### Phase sequence
+1. Phase 0 — verify repository/workspace/origin/main SHA/working tree/assigned branch and actual Git access; no edits.
+2. Phase 1 — read-only role-specific technical review.
+3. Phase 2 — write only the assigned report and own changelog append, commit, push and open PR.
+4. Phase 3 — respond to coordinator PR comments in the own report/changelog only.
+5. Phase 4 — consolidated recommendation after all four reviews exist.
+6. Phase 5 — implementation only under a new ticket, exact path allowlist, separate plan and direct owner approval. The current WN-004…WN-007 prompts do not authorize implementation.
+
+### Git failure-prevention rules
+- Distinguish separate cloud AI workspaces from the owner's local VS Code checkout. A plain `git push` cannot transfer cloud-only changes.
+- Public read permission, successful fetch or connector read do not prove push permission.
+- Every owner-side Git handoff must contain a single fully populated PowerShell block; no fragments or assumed paths.
+- Use exact branch and file allowlists; never blanket stage, force-push, reset hard, destructive clean, automatically stash/discard owner changes, share credentials or push directly to main.
+- Stop and report exact errors on dirty tree, auth failure, non-fast-forward, conflicts or unknown repo state.
+
+### Current CI and implementation boundary
+- Latest observed main Actions run #49237506847: both Linux and Windows jobs started and failed at Clippy because `CoreRequest.payload` is unused under `-D warnings`.
+- Rust unit tests passed 13/13 in the preceding run #49236839244. That is not a whole W0 PASS.
+- Rust Release, complete .NET build, 23 WPF fake-core scenarios and ASUS smoke remain NOT RUN in the latest failing run; W0 remains NOT VERIFIED.
+- Current external-agent tasks remain review-only. No source remediation, CI weakening, Android/Coconut edits or release changes are authorized by this plan.
+- Any later implementation requires a separate WN ticket and owner approval. The Android freeze remains absolute.
+
+### Verification for this documentation update
+- Repository baseline: main `e1c70ccb0de052af01db07064b229ba53099c640`.
+- Scope: documentation and agent prompts only.
+- Windows/Rust/Android source, tests, project configuration, workflows, dependencies, Firebase/Auth, signing, permissions, billing, deployment and release artifacts: NONE changed.
+- Runtime builds/tests: NOT RUN (documentation-only).

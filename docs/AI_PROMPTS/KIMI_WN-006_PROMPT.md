@@ -46,3 +46,16 @@ Write a report with:
 7. Commands/tests you actually executed; otherwise NOT RUN.
 
 This is a read-only QA review. Do not change tests or scripts, do not disable any gate, and do not edit CI. Your only writes are your report and your own appended changelog entry. Push your assigned branch and open a PR; do not merge.
+
+
+## Phase-gated execution — mandatory
+Read `PHASED_AGENT_WORKFLOW.md`. Do not start QA analysis merely because this prompt was pasted.
+
+- **Phase 0:** verify repository/workspace, origin, latest `origin/main` SHA, clean status, your exact branch `agent/kimi/wn-006-w0-test-coverage-review`, and your own fetch/write capability. No file edits.
+- **Phase 1:** audit only `Program.cs`, `Mark33.Windows.Tests.csproj` and `verify.ps1` listed above. Map the current 23 scenarios, command gates and missing coverage. No test/script edits and no claim that blocked checks passed.
+- **Phase 2:** create only `agent-reviews/kimi/WN-006-w0-test-coverage-review.md` and append only your own `docs/AI_CHANGELOG.md` entry; commit, push the assigned branch and open a PR. If you cannot push, hand over the full patch and one complete PowerShell block for the owner's VS Code terminal.
+- **Phase 3:** answer coordinator PR comments by editing only your report and own changelog append.
+- **Phase 4:** contribute the gate/QA matrix to cross-agent findings comparison when asked; no implementation.
+- **Phase 5:** implementation is NOT AUTHORIZED by this prompt. Requires a separate WN ticket and direct owner approval.
+
+Wait after each phase. The owner will explicitly say `START PHASE 0 — WN-006`, `START NEXT PHASE — WN-006`, etc. Do not advance yourself.

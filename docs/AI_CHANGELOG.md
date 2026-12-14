@@ -872,3 +872,28 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - No Android/Coconut, Windows source/tests, shared protocol, CI YAML/settings, dependencies, Firebase/Auth, signing, permissions, billing, deployment or release files changed.
 - Rollback: revert this isolated documentation/prompt-kit PR; no runtime behavior or user data affected.
 - Android freeze respected: YES. Windows source ownership preserved: YES.
+
+
+## 2026-12-14 — ChatGPT (GPT-6) — Phased agent prompts and Git/VS Code handoff rules
+
+- Human request: explain and prevent agent Git pull/push failures; ensure owner-side commands can be pasted once in the MARK 33 VS Code terminal; divide each agent's task into explicit phases so the owner can authorize the next phase separately.
+- Baseline: `main` commit `e1c70ccb0de052af01db07064b229ba53099c640`. Work branch: `agent/chatgpt/phased-agent-git-workflow-2026-12-14`.
+- Files created:
+  - `docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md` — mandatory Phase 0–5 gates, separate-workspace explanation, Git error handling, safe PowerShell branch setup, one-block owner handoff rules.
+- Files updated:
+  - `docs/AI_PROMPTS/UNIVERSAL_AGENT_PROMPT.md` — mandatory phased execution, workspace declaration, exact Git handoff protocol, refreshed W0 CI state.
+  - `docs/AI_PROMPTS/README.md` — phase index and correct usage order.
+  - `docs/AI_PROMPTS/GEMINI_WN-004_PROMPT.md` — role-specific phase gates.
+  - `docs/AI_PROMPTS/CLAUDE_WN-005_PROMPT.md` — role-specific phase gates.
+  - `docs/AI_PROMPTS/KIMI_WN-006_PROMPT.md` — role-specific phase gates.
+  - `docs/AI_PROMPTS/GROK_WN-007_PROMPT.md` — role-specific phase gates.
+  - `AI_TEAM_HUB.md` — §17 phased workflow and message MSG-20261214-10.
+  - `AGENTS.md` — mandatory phased/Git handoff rules.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — phased roadmap and latest CI evidence.
+  - `docs/AI_CHANGELOG.md` — this append-only record.
+- Key rule: agents must distinguish their own clone/API/cloud workspace from the owner's VS Code checkout. `git pull` downloads remote commits; `git push` uploads already-committed local branch commits; neither transfers cloud-only files. If an owner action is necessary, the AI must confirm the actual changes are present or provide a complete patch plus one fully populated PowerShell block.
+- Phase authorization: Phase 0 Git readiness; Phase 1 bounded review; Phase 2 own report/changelog/PR; Phase 3 review-comment response; Phase 4 consolidated recommendations; Phase 5 requires a new task and direct owner approval. Agents must stop after each phase.
+- Safety: no source implementation, Android/Coconut, shared protocol, workflow, auth/Firebase, permissions, signing, dependencies, billing, deployment, release or existing workflow changes. Android freeze remains active.
+- Latest CI evidence: run #49237506847 failed in both Linux and Windows jobs at Clippy due to unused `CoreRequest.payload` under `-D warnings`. Rust tests 13/13 were PASS in prior run #49236839244; Rust Release, .NET build, 23 WPF scenarios and ASUS smoke remain NOT RUN in the latest failed run. W0 NOT VERIFIED.
+- Verification: documentation changes read back from the dedicated branch; runtime builds/tests NOT RUN. No owner files were staged or altered by this documentation-only branch.
+- Ownership check: PASS — coordinator documentation ownership only; Android freeze respected: YES.
