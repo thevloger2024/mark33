@@ -923,3 +923,21 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Intake PR #56 is based on current main `41bf35c22a4fcff2a8ec044c82bd659d836842f6`; it is zero commits behind.
 - Correction: all external agents must use `41bf35c22a4fcff2a8ec044c82bd659d836842f6` for Phase 0, replacing earlier intake SHA references.
 - No runtime/source changes; tests NOT RUN. Android freeze respected: YES.
+
+
+## 2026-12-14 — ChatGPT (GPT-6) — Reopened WN-004…WN-007 evidence correction
+
+- Date/time (Asia/Kolkata): 2026-12-14, afternoon IST.
+- Human requester/approval: owner asked to resume the previously stopped MARK 33 review. This batch is limited to coordinator documentation and cross-checking; it does not authorize source implementation or advance external agents beyond the existing Phase 0-only instruction.
+- Task and reason: reopen the actual Claude WN-005 report/patch, Kimi WN-006 full QA report/changelog, Gemini WN-004 export script and Grok WN-007 pasted draft; compare the findings with the current repository source and correct the earlier intake record.
+- Base: current main ba9fc2ec596af9265f2ddd3bd89e4dbacc18703b. External outputs cite e1c70ccb0de052af01db07064b229ba53099c640; GitHub comparison reports 24 commits ahead and no Windows source changes across that range.
+- Branch / PR: agent/chatgpt/agent-output-intake-corrections-2026-12-14; PR #57 https://github.com/thevloger2024/mark33/pull/57. PR remains OPEN; not merged.
+- Files updated (append-only / additive): docs/AI_AGENT_OUTPUT_INTAKE_2026-12-14.md; AI_TEAM_HUB.md; docs/WINDOWS_IMPLEMENTATION_PLAN.md; docs/AI_CHANGELOG.md.
+- Key technical correction: Claude M2 is a confirmed source/test contradiction by static inspection. CoreEngineClient evaluates BoundedJsonBufferWriter.WrittenMemory inside an IOException catch; the local oversize validation exception is therefore treated as a transport failure that terminates the helper and fails pending requests. Program.cs scenario 10 expects a non-fatal CoreProtocolException and a successful next request. Runtime test NOT RUN; implementation fix requires a separate WN task and direct owner approval.
+- Other findings: Claude M1 process-generation isolation and M4 cleanup failure remain provisional; M3 UI-thread process-start path is confirmed but impact unmeasured. Kimi's 23 registrations and verify.ps1 gate order are accurate, but scenario 10's claimed recovery behavior conflicts with current source; additional QA gaps are test recommendations. Grok M1/M2 are false; Grok L1/L2 are a positive control/scope fact and L3 is a known Clippy gate rather than a security issue. Gemini supplied an unexecuted export script, not a technical review.
+- CI evidence: newest concrete job logs available in this review are run 49237506847; Rust tests 13/13 passed and Clippy failed on unused CoreRequest.payload under -D warnings. Rust Release, .NET build, 23 fake-core/WPF scenarios and ASUS smoke remain NOT RUN. No fresh push run was returned for current main ba9fc2ec.
+- Repository evidence: assigned WN-004…WN-007 branch searches returned no matching remote branches; open PR search returned none. Cargo.lock is absent from repository root, windows/, and windows/core/ on current main.
+- Commands/checks: GitHub source read-back, commit comparison, branch/PR search, CI job/log retrieval, local attachment inspection and static diff/path review. Runtime builds/tests NOT RUN.
+- Dependencies / Firebase / permissions / Android: NONE changed. Deployment/release: NONE. Source code/tests/workflows: NONE changed.
+- Risks/follow-up: current W0 remains NOT VERIFIED. Ask all four external agents for Phase 0 revalidation only against ba9fc2ec596af9265f2ddd3bd89e4dbacc18703b, then stop. A separate owner-approved source task is required before modifying the oversized-request handling.
+- Android freeze respected: YES. Windows source ownership preserved: YES. Documentation ownership check: PASS.
