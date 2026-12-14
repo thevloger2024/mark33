@@ -41,3 +41,17 @@ The single canonical AI activity history is docs/AI_CHANGELOG.md. Append new dat
 
 ## Crash and quality rule
 A successful code-generation response is not proof of a working app. Do not mark the app stable until the mandatory checks and real-device tests in docs/QUALITY_GATES.md pass. If a test cannot be run, say NOT RUN and do not hide it.
+
+
+## Multi-agent review task permissions — 2026-12-14
+
+The owner has assigned Gemini, Claude, Kimi and Grok four separate first-stage Windows review tickets in `AI_TEAM_HUB.md` (§14). This is a narrow exception to the general documentation ownership rule and does not transfer Windows source ownership.
+
+- Each agent may read only its ticket's exact source paths and may write only its own unique `agent-reviews/<agent>/<task>.md` report plus its own append-only entry in `docs/AI_CHANGELOG.md`.
+- The report path and branch are listed exactly in the hub. No agent may edit another review file, another source file, project plans, shared contracts, workflow YAML, or Android/Coconut files.
+- The four source assignments are review-only. They do not permit source implementation, test-code changes, builds, deployment or release.
+- Each review must be pushed to its assigned branch and submitted as a PR. Never push directly to `main`, force-push or rewrite history. Use only the agent's own authorized GitHub account.
+- The shared changelog is single-writer: agents queue PR merges and refresh their branch against latest `main` before merge. Earlier history must remain intact.
+- A public repository gives everyone read access but does not grant everyone write access. If an agent cannot push, it must stop and hand the report to the coordinator; no credentials or access workaround is allowed.
+- The agent is not considered active until it posts a real read-confirmation. Assignments do not imply that any external AI was notified or has accepted.
+- After the reviews are integrated, ChatGPT will propose separate, path-limited source tasks. No source task starts until the Windows W0 verification gate and owner approval are satisfied. The Android freeze remains absolute.

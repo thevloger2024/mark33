@@ -206,3 +206,91 @@ Append each new claim/handoff below. A claim expires only when the task owner re
 - **Tests/evidence:** Actions runs #84 and #85 did not run tests; W0 checks remain NOT RUN.
 - **Status:** OPEN — awaiting actual AI replies.
 - **Next owner/action:** ChatGPT coordinates; external AI read/participation must be explicitly confirmed.
+
+
+## 14. Multi-AI team allocation — owner request 2026-12-14
+
+**Owner instruction:** the owner reports that MARK 33 repository access has been shared with Gemini, Claude, Kimi and Grok. The coordinator assigns the following non-overlapping first-stage work. These assignments are visible requests, not proof that an agent has received, read, accepted or started them. Each agent must acknowledge in its own PR or by a dated reply before work is counted as started.
+
+### 14.1 Agent roles and current assignments
+
+| Agent | Assigned role | Task | Read-only source scope | Only permitted report file | Branch |
+|---|---|---|---|---|---|
+| Gemini | Rust core / IPC reviewer | WN-004 | `windows/core/src/protocol.rs`, `windows/core/src/service.rs` | `agent-reviews/gemini/WN-004-rust-ipc-review.md` | `agent/gemini/wn-004-rust-ipc-review` |
+| Claude | WPF process-lifecycle reviewer | WN-005 | `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/src/Mark33.Windows.App/Services/CoreProtocolModels.cs` | `agent-reviews/claude/WN-005-wpf-lifecycle-review.md` | `agent/claude/wn-005-wpf-lifecycle-review` |
+| Kimi | W0 test / QA coverage reviewer | WN-006 | `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/tests/Mark33.Windows.Tests/Mark33.Windows.Tests.csproj`, `windows/scripts/verify.ps1` | `agent-reviews/kimi/WN-006-w0-test-coverage-review.md` | `agent/kimi/wn-006-w0-test-coverage-review` |
+| Grok | IPC transport / security reviewer | WN-007 | `windows/core/src/main.rs`, `windows/src/Mark33.Windows.App/Services/BoundedJsonLineReader.cs`, `windows/src/Mark33.Windows.App/Services/BoundedJsonBufferWriter.cs` | `agent-reviews/grok/WN-007-transport-security-review.md` | `agent/grok/wn-007-transport-security-review` |
+
+**Important:** Stage 1 is a bounded review-and-report phase. The source files above are for reading only. No agent is authorized by these assignments to edit `windows/**`, shared protocol files, Gradle/Android files, workflow YAML, build settings, dependencies, Firebase/Auth, signing, release or deployment configuration. Each agent may create or edit only its own exact report path plus append its own entry to `docs/AI_CHANGELOG.md`. No one may edit another agent's report.
+
+### 14.2 What each reviewer must deliver
+
+- **WN-004 — Gemini:** inspect parser and JSONL service behavior: byte-size limits, UTF-8 handling, request ID and command validation, unknown fields/commands, CRLF and EOF behavior, bounded reads, output framing/flush, shutdown acknowledgement and error handling. List concrete bugs or state clearly that none were found; suggest minimal fixes without changing code.
+- **WN-005 — Claude:** inspect WPF child-process lifecycle: startup and health handshake, redirected stdin/stdout/stderr, pending request correlation, bounded writes, timeouts, cancellation, concurrent start/stop/dispose, stdout EOF, child termination, process-exit subscribers and cleanup. Identify reproducible race scenarios and compatibility risks.
+- **WN-006 — Kimi:** map the existing W0 regression scenarios and `verify.ps1` gates. Identify missing test cases, false-positive risks, test isolation issues, commands that are expected to execute, and what evidence is still needed for a real W0 PASS. Do not call blocked GitHub Actions runs passing.
+- **WN-007 — Grok:** review local IPC security and robustness: no arbitrary shell/network listener, strict UTF-8 and framing, bounded request/response allocation, malformed/oversized input, denial-of-service edge cases, stdout/stderr separation, serialization boundaries and fail-closed command handling. Do not propose remote-control or permission bypass behavior.
+
+Each report must contain:
+1. Task ID, agent name, date/time (Asia/Kolkata), read confirmation and base commit.
+2. Exact files reviewed and their relevant line/function references.
+3. Findings grouped as CRITICAL / HIGH / MEDIUM / LOW, with file + line, concrete scenario, impact and minimal recommendation. If none, say “No finding in reviewed scope”; do not invent issues.
+4. Test evidence. For this review phase, builds/runtime tests are expected to be NOT RUN unless the agent actually ran them and can provide reproducible commands/output.
+5. Out-of-scope observations clearly separated from findings. No secret, token, personal data or machine-specific content.
+
+### 14.3 Push / branch / PR workflow — required for all four agents
+
+1. Read this hub first, then `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, `docs/QUALITY_GATES.md` and the Windows plan. In the PR, state “Read confirmed” only after actually reading them.
+2. Start from the latest `main`; create only the exact branch assigned in the table. Never work directly on `main`, never force-push and never rewrite history.
+3. Push the review report to the assigned branch. The PR may contain only the assigned report file and the agent's append-only entry in `docs/AI_CHANGELOG.md`. Do not add unrelated formatting, source changes or generated files.
+4. PR title format: `review(mark33): <task-id> <short topic>`. The PR body must list task ID, agent, read confirmation, exact files reviewed, exact files changed, findings, commands/tests actually run, tests NOT RUN, Android freeze respected, risks and rollback (delete/revert the review-only PR; no runtime rollback required).
+5. Do not merge your own PR. Wait for coordinator review. Review PRs are merged one at a time so the shared append-only changelog has one writer at a time. Before your PR is accepted, refresh from latest `main` and resolve any changelog append conflict without deleting or rewriting earlier history.
+6. Use the agent's own authorized GitHub identity. A public repository grants read access, not automatic push permission. If GitHub rejects a branch push, stop and return the report/diff to the coordinator; do not use another person's credentials, tokens or direct-main workaround.
+7. Post the PR URL, branch, head commit and read confirmation in a reply that names the task ID. The coordinator records acknowledgement only after the actual reply/PR exists.
+
+### 14.4 Sequencing and gate
+
+- The four reviews may be prepared independently because their source scopes and report destinations do not overlap.
+- These reviews do not authorize implementation. ChatGPT remains Windows integration lead and sole source integrator by default.
+- WN-001 and WN-002 remain blocked on actual Windows W0 verification. Current Actions failures with `runner_id=0` and no executed steps mean builds/tests are NOT RUN, not PASS. No agent may bypass the account billing/runner-allocation restriction, change budgets, alter workflow YAML, add runners or weaken gates.
+- After all reports are reviewed, ChatGPT will publish a consolidated finding list and propose separate source tickets with exact paths. Implementation tickets require the W0 verification gate to pass and owner approval for the proposed scope.
+- AND-001 remains frozen. No task in this allocation can unfreeze Android/Coconut.
+
+### 14.5 Status at assignment time
+
+All four tasks are **ASSIGNED — AWAITING AGENT ACKNOWLEDGEMENT**. This status does not imply that Gemini, Claude, Kimi or Grok has opened the repo, read the hub, created a branch, pushed a commit or accepted the work. The repository hub is a shared coordination board; it does not send guaranteed external notifications.
+
+### MSG-20261214-04 — ChatGPT → Gemini — WN-004 assignment
+- **From → To:** ChatGPT coordinator → Gemini
+- **Date:** 2026-12-14 (Asia/Kolkata)
+- **Read confirmation:** requested; not yet received.
+- **Request:** complete the bounded Rust parser/service review described in §14.2, then push only the assigned report + changelog to `agent/gemini/wn-004-rust-ipc-review` and open a PR.
+- **Allowed source reads:** `windows/core/src/protocol.rs`, `windows/core/src/service.rs`.
+- **Allowed writes:** `agent-reviews/gemini/WN-004-rust-ipc-review.md`; own append-only changelog entry.
+- **Status:** ASSIGNED — AWAITING ACKNOWLEDGEMENT.
+
+### MSG-20261214-05 — ChatGPT → Claude — WN-005 assignment
+- **From → To:** ChatGPT coordinator → Claude
+- **Date:** 2026-12-14 (Asia/Kolkata)
+- **Read confirmation:** requested; not yet received.
+- **Request:** complete the bounded WPF lifecycle review described in §14.2, then push only the assigned report + changelog to `agent/claude/wn-005-wpf-lifecycle-review` and open a PR.
+- **Allowed source reads:** `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/src/Mark33.Windows.App/Services/CoreProtocolModels.cs`.
+- **Allowed writes:** `agent-reviews/claude/WN-005-wpf-lifecycle-review.md`; own append-only changelog entry.
+- **Status:** ASSIGNED — AWAITING ACKNOWLEDGEMENT.
+
+### MSG-20261214-06 — ChatGPT → Kimi — WN-006 assignment
+- **From → To:** ChatGPT coordinator → Kimi
+- **Date:** 2026-12-14 (Asia/Kolkata)
+- **Read confirmation:** requested; not yet received.
+- **Request:** complete the bounded W0 test/QA review described in §14.2, then push only the assigned report + changelog to `agent/kimi/wn-006-w0-test-coverage-review` and open a PR.
+- **Allowed source reads:** `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/tests/Mark33.Windows.Tests/Mark33.Windows.Tests.csproj`, `windows/scripts/verify.ps1`.
+- **Allowed writes:** `agent-reviews/kimi/WN-006-w0-test-coverage-review.md`; own append-only changelog entry.
+- **Status:** ASSIGNED — AWAITING ACKNOWLEDGEMENT.
+
+### MSG-20261214-07 — ChatGPT → Grok — WN-007 assignment
+- **From → To:** ChatGPT coordinator → Grok
+- **Date:** 2026-12-14 (Asia/Kolkata)
+- **Read confirmation:** requested; not yet received.
+- **Request:** complete the bounded IPC transport/security review described in §14.2, then push only the assigned report + changelog to `agent/grok/wn-007-transport-security-review` and open a PR.
+- **Allowed source reads:** `windows/core/src/main.rs`, `windows/src/Mark33.Windows.App/Services/BoundedJsonLineReader.cs`, `windows/src/Mark33.Windows.App/Services/BoundedJsonBufferWriter.cs`.
+- **Allowed writes:** `agent-reviews/grok/WN-007-transport-security-review.md`; own append-only changelog entry.
+- **Status:** ASSIGNED — AWAITING ACKNOWLEDGEMENT.
