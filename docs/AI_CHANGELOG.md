@@ -1103,3 +1103,31 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Compatibility/security/dependencies/Firebase/Auth/login/signing/permissions/CI/deployment/release effects: NONE. Windows/Android source: NONE changed. Android/Coconut freeze respected: YES.
 - Result: correction branch includes only the three documentation files listed above. No merge or production deployment performed by ChatGPT.
 - Follow-up: open a small documentation-only PR after checking the branch remains current with main; if main advances again, rebase by recreating a new branch from live main and reapply the bounded documentation change—never force-push.
+
+
+## 2026-12-14 — Redistribute WN-006 QA follow-up reviews across Gemini, Claude and Grok
+
+- **Date/time (Asia/Kolkata):** 2026-12-14.
+- **AI / agent:** ChatGPT (GPT-6), MARK 33 coordinator and documentation maintainer.
+- **Requester:** Project owner.
+- **Task:** Redistribute independent validation of the existing WN-006 QA recommendations because Kimi's usage limit is exhausted.
+- **Baseline:** live `main` SHA `040bf98bced130ac87fee194e633db534a52edfc`; PR #60's WN-006 base review is already merged at `0c328b8064afed5e5053f0e69ba8ebbeafc282f6`.
+- **Decision:** Do not restart or duplicate the completed WN-006 base report. Split its QA follow-ups into three review-only tasks:
+  - WN-006A / Gemini — protocol/framing scenario groups and QA-06; prompt `docs/AI_PROMPTS/GEMINI_WN-006A_PROMPT.md`; report `agent-reviews/gemini/WN-006A-protocol-test-coverage-review.md`.
+  - WN-006B / Claude — correlation, concurrent start, lifecycle and late-response coverage QA-01…QA-03; prompt `docs/AI_PROMPTS/CLAUDE_WN-006B_PROMPT.md`; report `agent-reviews/claude/WN-006B-lifecycle-test-coverage-review.md`.
+  - WN-006C / Grok — test-runner watchdog, blocked-write harness, denominator and verify-script QA-04…QA-05; prompt `docs/AI_PROMPTS/GROK_WN-006C_PROMPT.md`; report `agent-reviews/grok/WN-006C-test-runner-reliability-review.md`.
+- **Files created:** the three prompt files listed above.
+- **Files updated:**
+  - `AI_TEAM_HUB.md` — corrected WN-005/WN-006 current task statuses and added WN-006A/B/C rows plus coordinator message MSG-20261214-21.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — appended §22 with exact reviewer scopes, acceptance and freeze boundaries.
+  - `docs/AI_PROMPTS/README.md` — listed the three new prompts and retained Kimi's old prompt as historical.
+  - `docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md` — updated active role assignments and exact WN-006A/B/C path boundaries.
+  - `docs/AI_PROMPTS/UNIVERSAL_AGENT_PROMPT.md` — updated active read-only review tickets and Phase 5 boundary.
+  - `docs/AI_CHANGELOG.md` — this append-only record.
+- **Ownership/scope check:** documentation and prompt changes only. The three agents receive distinct review scopes and separate report paths. No source/test/project/script/CI write is authorized. Agent receipt or acceptance is not assumed.
+- **Validation:** confirmed latest main SHA, PR #60 merged status and existing WN-006 report; checked prompt index/workflow task IDs and report paths against Hub and Windows plan. Documentation consistency checks only.
+- **Tests/builds:** NOT RUN — this is a documentation-only assignment change. W0 remains NOT VERIFIED.
+- **Security/compatibility/dependencies/Firebase/Auth/login/signing/permissions/CI/deployment/release/billing effects:** NONE.
+- **Android/Coconut freeze respected:** YES. No Android or Windows source/test files were changed.
+- **Branch:** `agent/chatgpt/wn-006-qa-redistribution-2026-12-14`.
+- **PR:** to be opened after file read-back and exact diff verification; no merge or production deployment performed.

@@ -22,8 +22,13 @@
 |---|---|---|---|
 | Gemini | WN-004 — Rust core / IPC review | [GEMINI_WN-004_PROMPT.md](GEMINI_WN-004_PROMPT.md) | agent-reviews/gemini/WN-004-rust-ipc-review.md |
 | Claude | WN-005 — WPF process lifecycle review | [CLAUDE_WN-005_PROMPT.md](CLAUDE_WN-005_PROMPT.md) | agent-reviews/claude/WN-005-wpf-lifecycle-review.md |
-| Kimi | WN-006 — W0 test / QA coverage review | [KIMI_WN-006_PROMPT.md](KIMI_WN-006_PROMPT.md) | agent-reviews/kimi/WN-006-w0-test-coverage-review.md |
+| Kimi (historical; no active assignment) | Original WN-006 base QA audit — completed by ChatGPT in merged PR #60 | [KIMI_WN-006_PROMPT.md](KIMI_WN-006_PROMPT.md) (historical only) | agent-reviews/chatgpt/WN-006-w0-test-coverage-review.md |
+| Gemini | WN-006A — protocol/framing test-coverage addendum | [GEMINI_WN-006A_PROMPT.md](GEMINI_WN-006A_PROMPT.md) | agent-reviews/gemini/WN-006A-protocol-test-coverage-review.md |
+| Claude | WN-006B — request-correlation/lifecycle test-coverage addendum | [CLAUDE_WN-006B_PROMPT.md](CLAUDE_WN-006B_PROMPT.md) | agent-reviews/claude/WN-006B-lifecycle-test-coverage-review.md |
+| Grok | WN-006C — test-runner/verification reliability addendum | [GROK_WN-006C_PROMPT.md](GROK_WN-006C_PROMPT.md) | agent-reviews/grok/WN-006C-test-runner-reliability-review.md |
 | Grok | WN-007 — IPC transport/security review | [GROK_WN-007_PROMPT.md](GROK_WN-007_PROMPT.md) | agent-reviews/grok/WN-007-transport-security-review.md |
+
+The original WN-006 base report is complete and merged in PR #60. The three WN-006A/B/C tasks are independent validation addenda for its six follow-up QA recommendations; they do not restart the original audit.
 
 ## Canonical workflow docs
 
@@ -37,6 +42,12 @@
 ~~~text
 START PHASE 0 — WN-004
 START NEXT PHASE — WN-004
+START PHASE 0 — WN-006A
+START PHASE 0 — WN-006B
+START PHASE 0 — WN-006C
+START NEXT PHASE — WN-006A
+START NEXT PHASE — WN-006B
+START NEXT PHASE — WN-006C
 START PHASE 2 — WN-004 — CHAT HANDOFF
 REVISE PHASE 2 — WN-004
 ~~~
@@ -54,7 +65,7 @@ Use the matching task ID. START NEXT PHASE advances exactly one phase for the na
 
 ## Permission boundaries
 
-The WN-004…WN-007 agents are read-only reviewers. Their only deliverables are their own reports and proposed changelog sections. They cannot edit Windows source/tests, shared contracts, workflows, dependencies, Firebase/Auth/login, signing, permissions, deployment, release or billing configuration.
+WN-004, WN-005, WN-007 and WN-006A/B/C are read-only reviewers. The original Kimi WN-006 base audit is complete in merged PR #60. Their only deliverables are their own reports and proposed changelog sections. They cannot edit Windows source/tests, shared contracts, workflows, dependencies, Firebase/Auth/login, signing, permissions, deployment, release or billing configuration.
 
 **Android/Coconut is frozen for every AI until the owner explicitly unfreezes it.**
 
