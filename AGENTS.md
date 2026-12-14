@@ -1,6 +1,6 @@
 # MARK 33 — Instructions for Every AI Agent
 
-**Read this file before touching any repository file.** Also read the root PROJECT_SAFETY_RULES.md; it is mandatory for every MARK 33 work batch. Then read docs/AI_OWNERSHIP.md, docs/MASTER_BLUEPRINT.md, docs/ARCHITECTURE.md, docs/SHARED_PROTOCOL.md, and docs/QUALITY_GATES.md. Android agents must additionally read docs/GOOGLE_AI_STUDIO_MASTER_PROMPT.md and docs/FIREBASE_GUIDANCE.md.
+**MANDATORY FIRST READ: open and read `AI_TEAM_HUB.md` before inspecting or changing any repository file.** Then read this `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, and the relevant plan/architecture/protocol/quality gates. The AI Team Hub contains the current owner instruction, agent messages, work assignments and Android freeze. If the hub cannot be read, stop and report the blocker; do not proceed.
 
 ## Project identity
 - Project name: MARK 33.
@@ -10,25 +10,27 @@
 - Not a public production/SaaS project unless the owner later changes this decision.
 
 ## Non-negotiable rules
-1. **No ownership overlap.** Google AI Studio owns the current Android workspace files: root app/**, settings.gradle.kts, build.gradle.kts, gradle.properties, gradle/**, gradlew, metadata.json and the root Android THIRD_PARTY_NOTICES.md. ChatGPT owns only windows/**. Google AI Studio must not edit windows/**; ChatGPT must not edit any Android-owned root file or Android source. A future move into android/** requires a separately documented, owner-approved migration.
-2. shared/** is a versioned interface contract. Read it freely; change it only through an explicit coordinated proposal and record the reason in the AI change log.
-3. docs/** is project governance. Do not rewrite or delete decisions. Only the designated documentation maintainer may change plans/rules; all agents may append a work entry to docs/AI_CHANGELOG.md after their own completed work batch. Never overwrite earlier entries.
-4. Never perform broad formatting, package upgrades, folder moves, renames, or cleanup outside your ownership. In particular, ChatGPT must not move or reformat the existing root Android Gradle workspace; Google AI Studio must not touch windows/**.
-5. Before editing, inspect the current branch, status, latest commits, target file and existing tests. Do not assume the repository still matches an earlier session.
-6. Use a separate agent branch: agent/google-ai-studio/<short-task> for Android and agent/chatgpt/<short-task> for Windows. Never work concurrently on the same branch. Do not force-push or rewrite history.
-7. Keep each change small and independently buildable. Do not implement every future feature in one unreviewed generation.
-8. Do not add Firebase services, cloud resources, paid APIs, secrets, or credentials without the owner's explicit approval. Follow docs/FIREBASE_GUIDANCE.md.
-9. Bundle redistributable tools in the correct MARK 33 installer/package where licensing permits. Do not silently download unverified binaries or require manual installation of ADB/scrcpy. Record license and provenance.
-10. Never bypass Android/Windows security consent, protected screens, authentication, privacy indicators, or UAC. Use explicit owner-authorized capabilities.
-11. No hidden camera/microphone capture, covert monitoring, or arbitrary remote shell. Windows app launch must be allowlisted and commands authenticated.
-12. Never claim a feature works unless it has been tested on the relevant target or clearly label it unverified/unsupported.
-13. Never claim "zero crashes" is guaranteed. Apply docs/QUALITY_GATES.md: isolate risky components, handle failures, test recovery, and block release on failing required checks.
-14. Do not commit generated credentials, private keys, signing keys, keystores, Firebase admin keys, personal media, or machine-specific secrets.
+1. **Owner-controlled Android freeze.** All Android/Coconut implementation and workflow changes are FROZEN until the owner explicitly unfreezes them. This includes Google AI Studio and every other AI. No edits, generated files, builds, commits, merges or workflow/configuration changes to Android-owned files or systems. Read `AI_TEAM_HUB.md` for the complete protected-path list. Historical Android ownership does not override this freeze.
+2. **No ownership overlap.** ChatGPT is the Windows integration lead and default implementation owner under `windows/**`. Another AI may review or implement Windows work only after a specific task is assigned to it in `AI_TEAM_HUB.md`, on its own branch, with exact paths and one active writer per file. The assigned AI must not edit outside that task. No agent may use this collaboration permission to touch Android.
+3. **No replacement project.** Preserve the existing Rust core + C#/.NET 10 WPF Windows architecture, process boundary, app identity, data, settings and existing user workflows. No broad rewrite, migration or framework change without an owner-approved plan.
+4. shared/** is a versioned interface contract. Read it freely; change it only through an explicit coordinated proposal and record the reason in the AI change log.
+5. docs/** is project governance. Do not rewrite or delete decisions. Only the designated documentation maintainer may change plans/rules; all agents may append a work entry to docs/AI_CHANGELOG.md after their own completed work batch. Never overwrite earlier entries.
+6. Never perform broad formatting, package upgrades, folder moves, renames, or cleanup outside your ownership. In particular, ChatGPT must not move or reformat the existing root Android Gradle workspace; Google AI Studio must not touch windows/**.
+7. Before editing, inspect the current branch, status, latest commits, target file and existing tests. Do not assume the repository still matches an earlier session.
+8. Use a separate agent branch: agent/google-ai-studio/<short-task> for Android and agent/chatgpt/<short-task> for Windows. Never work concurrently on the same branch. Do not force-push or rewrite history.
+9. Keep each change small and independently buildable. Do not implement every future feature in one unreviewed generation.
+10. Do not add Firebase services, cloud resources, paid APIs, secrets, or credentials without the owner's explicit approval. Follow docs/FIREBASE_GUIDANCE.md.
+11. Bundle redistributable tools in the correct MARK 33 installer/package where licensing permits. Do not silently download unverified binaries or require manual installation of ADB/scrcpy. Record license and provenance.
+12. Never bypass Android/Windows security consent, protected screens, authentication, privacy indicators, or UAC. Use explicit owner-authorized capabilities.
+13. No hidden camera/microphone capture, covert monitoring, or arbitrary remote shell. Windows app launch must be allowlisted and commands authenticated.
+14. Never claim a feature works unless it has been tested on the relevant target or clearly label it unverified/unsupported.
+15. Never claim "zero crashes" is guaranteed. Apply docs/QUALITY_GATES.md: isolate risky components, handle failures, test recovery, and block release on failing required checks.
+16. Do not commit generated credentials, private keys, signing keys, keystores, Firebase admin keys, personal media, or machine-specific secrets.
 
 ## Required work cycle
-A. Inspect docs, current files, branch, git status and existing tests.
-B. State a short plan and list the exact files you will touch.
-C. Implement only within your ownership.
+A. Read `AI_TEAM_HUB.md` first, then inspect docs, current files, branch, git status and existing tests.
+B. Claim the task in `AI_TEAM_HUB.md` and state the exact files you will touch.
+C. Implement only within the assigned task and ownership; Android remains frozen.
 D. Run all relevant formatting, static analysis, unit tests, build and packaging checks available.
 E. Inspect the diff for ownership violations, unrelated changes, secrets and generated junk.
 F. Append an entry to docs/AI_CHANGELOG.md with AI name, date/time (Asia/Kolkata), task, files changed, reason, commands/tests and honest PASS/FAIL/NOT RUN results, commit/branch if known, and remaining risks.
