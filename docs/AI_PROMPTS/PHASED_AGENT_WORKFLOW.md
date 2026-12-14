@@ -3,7 +3,7 @@
 **Repository:** thevloger2024/mark33  
 **Coordinator / Git integrator:** ChatGPT (GPT-6)  
 **Final approval:** project owner  
-**Current external tasks:** Gemini WN-004 + WN-006A, Claude WN-005 + WN-006B, and Grok WN-007 + WN-006C are review-only. The original Kimi WN-006 base QA review is complete in merged PR #60.  
+**Current external tasks:** Gemini WN-004 + WN-006A + WN-006B1 and Grok WN-007 + WN-006B2 + WN-006C are review-only. Claude's WN-005 review was completed by the coordinator in merged PR #61; Claude's combined WN-006B task is superseded due to quota exhaustion. The original Kimi WN-006 base QA review is complete in merged PR #60.  
 **Android/Coconut:** FROZEN until the owner explicitly unfreezes it.
 
 This is the single operational source of truth for phase commands and AI-to-repository handoff. Read AI_TEAM_HUB.md first, then AGENTS.md, PROJECT_SAFETY_RULES.md, docs/AI_OWNERSHIP.md, docs/QUALITY_GATES.md, docs/WINDOWS_IMPLEMENTATION_PLAN.md, this file, UNIVERSAL_AGENT_PROMPT.md and your matching task prompt.
@@ -66,7 +66,7 @@ The owner controls each phase using these messages:
 - START NEXT PHASE — WN-004
 - REVISE PHASE 2 — WN-004
 
-Replace WN-004 with the exact task ID being discussed: WN-005, WN-007, WN-006A, WN-006B or WN-006C.
+Replace WN-004 with the exact task ID being discussed: WN-005, WN-007, WN-006A, WN-006B1, WN-006B2 or WN-006C.
 
 Rules for interpreting commands:
 1. START PHASE N starts only that named phase for that task.
@@ -169,11 +169,13 @@ The owner must not manually create files, rename them, copy source files into fo
 - Claude WN-005: read only the assigned CoreEngineClient.cs and CoreProtocolModels.cs; any supporting caller read must be listed and justified.
 - Original Kimi WN-006: base QA review completed by ChatGPT and merged as PR #60; do not restart it.
 - Gemini WN-006A: read only `windows/tests/Mark33.Windows.Tests/Program.cs` for protocol/framing scenario coverage; report `agent-reviews/gemini/WN-006A-protocol-test-coverage-review.md`.
-- Claude WN-006B: read only `Program.cs`, `CoreEngineClient.cs` and `CoreProtocolModels.cs` for request-correlation/lifecycle test coverage; report `agent-reviews/claude/WN-006B-lifecycle-test-coverage-review.md`.
+- Claude WN-006B: SUPERSEDED / INACTIVE due to session quota; no Phase 1/2 report was delivered.
+- Gemini WN-006B1: read only `Program.cs` scenarios 7 and 8 and the merged WN-006 report; validate QA-01/QA-03; report `agent-reviews/gemini/WN-006B1-correlation-start-coverage-review.md`.
+- Grok WN-006B2: read only `Program.cs` scenarios 9, 12, 13 and 21, `CoreEngineClient.cs`, `CoreProtocolModels.cs` and the merged WN-005/WN-006 reports; validate QA-02; report `agent-reviews/grok/WN-006B2-late-response-lifecycle-review.md`.
 - Grok WN-006C: read only `Program.cs` runner/blocked-write scope, the tests project file and `verify.ps1`; report `agent-reviews/grok/WN-006C-test-runner-reliability-review.md`.
 - Grok WN-007: read only main.rs, BoundedJsonLineReader.cs and BoundedJsonBufferWriter.cs.
 - Every reviewer may deliver only its own assigned report plus its own proposed AI_CHANGELOG append.
-- WN-004, WN-005, WN-007 and WN-006A/B/C tasks do not permit Windows source/test changes, CI changes, dependencies, Firebase/Auth/login, permissions, signing, deployment, releases or billing changes. WN-006A/B/C are read-only audit addenda only.
+- WN-004, WN-005, WN-007 and WN-006A/B1/B2/C tasks do not permit Windows source/test changes, CI changes, dependencies, Firebase/Auth/login, permissions, signing, deployment, releases or billing changes. All WN-006 addenda are read-only audits only.
 - Preserve the existing Rust 1.100.0 + C#/.NET 10 WPF architecture and no-regression requirements.
 - Android/Coconut is absolutely FROZEN until a direct owner unfreeze instruction.
 
