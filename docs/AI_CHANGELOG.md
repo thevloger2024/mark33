@@ -818,3 +818,21 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Risks/limitations: the hub is a repository-based shared message board, not an automatic notification or enforcement service. An AI can acknowledge only after it actually accesses the repository. No external AI has confirmed receipt yet.
 - Deployment/release: none. Rollback: revert this documentation-only PR; no application data or artifacts affected.
 - Ownership check: **PASS** — only root governance and designated project documentation changed; no Android or Windows implementation-owned paths were modified.
+
+
+## 2026-12-14 — approx. 13:00 IST — ChatGPT (GPT-6) — Four-agent Windows review allocation
+
+- Human request: organize repository work for Gemini, Claude, Kimi and Grok; assign each a clear role; make the branch/push/PR workflow and project rules explicit.
+- Decision: extend the existing AI Team Hub with four non-overlapping, review-only Windows tickets. No agent was represented as having acknowledged or started work.
+- Assignments:
+  - Gemini / WN-004: Rust parser and JSONL service review. Read-only source scope: `windows/core/src/protocol.rs`, `windows/core/src/service.rs`. Unique report: `agent-reviews/gemini/WN-004-rust-ipc-review.md`. Branch: `agent/gemini/wn-004-rust-ipc-review`.
+  - Claude / WN-005: WPF process lifecycle review. Read-only source scope: `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/src/Mark33.Windows.App/Services/CoreProtocolModels.cs`. Unique report: `agent-reviews/claude/WN-005-wpf-lifecycle-review.md`. Branch: `agent/claude/wn-005-wpf-lifecycle-review`.
+  - Kimi / WN-006: W0 regression and verification coverage review. Read-only source scope: `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/tests/Mark33.Windows.Tests/Mark33.Windows.Tests.csproj`, `windows/scripts/verify.ps1`. Unique report: `agent-reviews/kimi/WN-006-w0-test-coverage-review.md`. Branch: `agent/kimi/wn-006-w0-test-coverage-review`.
+  - Grok / WN-007: local IPC transport/security review. Read-only source scope: `windows/core/src/main.rs`, `windows/src/Mark33.Windows.App/Services/BoundedJsonLineReader.cs`, `windows/src/Mark33.Windows.App/Services/BoundedJsonBufferWriter.cs`. Unique report: `agent-reviews/grok/WN-007-transport-security-review.md`. Branch: `agent/grok/wn-007-transport-security-review`.
+- Files modified in this coordinator batch: `AI_TEAM_HUB.md`, `AGENTS.md`, `docs/AI_OWNERSHIP.md`, and this changelog.
+- Workflow: every AI must read the hub/rules, confirm, work only on its report path, append its own changelog item, push its assigned branch and open a PR. No direct push to main, no force-push, no credential sharing. PR merges are sequential to protect the shared append-only changelog.
+- Safety gate: these are review-only assignments. No source files, tests, Windows workflow YAML, Android/Gradle/APK, Firebase/Auth, signing, dependencies, billing, permissions, deployment or release files were changed. W0 remains blocked by GitHub Actions runner allocation/billing; tests remain NOT RUN. No change is authorized to bypass that blocker.
+- Technical limitation: repository hub is a shared message board, not a guaranteed notification channel. A task remains awaiting acknowledgement until the named AI actually replies or opens its PR. Public repository access does not itself prove write permission for each agent.
+- Verification: repository docs fetched from latest main; task paths checked against the actual current directory/file tree; document edits are read-back pending after commit. Windows build/tests: NOT RUN. Android tests/build: NOT RUN.
+- Rollback: revert this documentation-only coordinator PR; no runtime code or user data affected.
+- Android freeze respected: YES. Windows source ownership preserved: YES. Main branch unchanged by this batch.
