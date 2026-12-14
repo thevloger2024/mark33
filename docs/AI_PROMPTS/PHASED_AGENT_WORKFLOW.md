@@ -1,272 +1,193 @@
-# MARK 33 — Phased AI Agent Workflow and Git Handoff Rules
+# MARK 33 — Phased AI Workflow and Chat-First Delivery Rules
 
-**Canonical repository:** `thevloger2024/mark33`  
-**Current owner phase:** Gemini WN-004, Claude WN-005, Kimi WN-006 and Grok WN-007 are review-only.  
-**Coordinator:** ChatGPT (GPT-6); **final approval:** project owner.  
+**Repository:** thevloger2024/mark33  
+**Coordinator / Git integrator:** ChatGPT (GPT-6)  
+**Final approval:** project owner  
+**Current external tasks:** Gemini WN-004, Claude WN-005, Kimi WN-006 and Grok WN-007 are review-only.  
 **Android/Coconut:** FROZEN until the owner explicitly unfreezes it.
 
-This is mandatory for every agent. Read `AI_TEAM_HUB.md` first, then `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, `docs/QUALITY_GATES.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, this document, the Universal Prompt and your matching task prompt.
+This is the single operational source of truth for phase commands and AI-to-repository handoff. Read AI_TEAM_HUB.md first, then AGENTS.md, PROJECT_SAFETY_RULES.md, docs/AI_OWNERSHIP.md, docs/QUALITY_GATES.md, docs/WINDOWS_IMPLEMENTATION_PLAN.md, this file, UNIVERSAL_AGENT_PROMPT.md and your matching task prompt.
 
-## 1. Why Git push/pull has been failing
+## 1. The simple rule: agents do the work; ChatGPT handles Git
 
-An AI chat, Google AI Studio workspace, Claude/Kimi/Grok session and the owner's VS Code folder may be **different working environments**. A change made in one environment does not automatically appear in another.
+The owner should not have to troubleshoot four different AI Git environments.
 
-- `git pull` downloads commits from a remote branch into the current local branch. It does not upload an AI Studio/Claude cloud workspace's unpushed files.
-- `git push` uploads commits already present on the current local branch. It cannot upload files that exist only in another AI's separate workspace.
-- Public GitHub read access does not guarantee write access. Each agent must use its own authenticated GitHub identity and confirm actual permissions.
-- Commands outside the MARK 33 repository fail with `not a git repository`.
-- A dirty working tree, missing remote, wrong branch, missing commit, rejected credentials, non-fast-forward update or merge conflict must be diagnosed—not bypassed.
-- A GitHub API/connector read success or a successful fetch is not proof that the same AI can push. Only a successful push of the agent's own committed branch proves push capability.
+- An AI chat, Google AI Studio, Claude/Kimi/Grok workspace and the owner's VS Code folder may be different environments.
+- A Git pull only downloads commits into the current local branch. A Git push only uploads commits already present in that local branch. Neither transfers files from another AI's separate cloud workspace.
+- Public GitHub read access does not prove branch-write permission.
+- A GitHub connector that can read files does not prove that the external AI can commit or push.
+- **No external AI must successfully push or pull for its task to count as delivered.** Git PR is preferred only when that AI genuinely has its own working repository and authorized write access.
+- When Git is unavailable, the AI must return the complete report/files/patch in chat or as attachments. The owner forwards that output to ChatGPT. ChatGPT then verifies it and performs repository integration through its connected GitHub workflow.
+- The owner is the messenger and approval authority, not the Git operator. Do not ask the owner to run Git commands by default.
 
-**Hard rule:** Never say “just run git push” or “just run git pull”. Explain which environment contains the changes, which branch is involved, what the command does, and provide one complete PowerShell block tailored to the real state.
+Never claim a file was committed, pushed or merged unless GitHub confirms it. A chat handoff is a valid deliverable, but it must be labelled NOT COMMITTED / NOT PUSHED / NO PR until the coordinator integrates it.
 
-## 2. Required collaboration model
+## 2. Three delivery modes
 
-Each agent must state which workflow it uses:
+At Phase 0, each agent must choose and report one mode.
 
-**Workflow A — agent can edit and push its own Git workspace.** The agent reads latest `origin/main`, creates/uses only its assigned branch, writes only authorized paths, commits, pushes that branch and opens a PR. It reports exact branch, commit SHA, PR URL and verification.
+### Mode A — GIT_PR
 
-**Workflow B — agent cannot push, but can transfer a patch.** The agent must not claim a push/PR. It supplies:
-1. the complete unified patch (or complete replacement content for every authorized file);
-2. exact target file paths and base commit SHA;
-3. one complete PowerShell script for the owner to paste once into the VS Code terminal at the MARK 33 repo root. The script validates repo, origin, branch and clean/staged state; applies the supplied patch or uses changes already present; verifies the exact file allowlist; runs `git diff --cached --check`; commits only approved paths; pushes the assigned branch; and creates a PR with `gh` if available;
-4. a clear stop condition if the patch cannot safely be transferred in one block.
+Use only when the AI has:
+- a real working checkout of the canonical MARK 33 repository;
+- the exact assigned task branch or a safe ability to create it;
+- its own authenticated GitHub identity with verified permission to push;
+- a clean or otherwise fully understood working tree.
 
-**Workflow C — agent can only review, with no Git write or patch transfer.** It returns findings as text labelled NOT COMMITTED / NOT PUSHED / NO PR. The coordinator decides how to record them. It must not pretend a report exists in GitHub.
+In this mode, the AI may create its own task branch, make only authorized changes, commit, push and open a PR. Never write directly to main. Never test push permission with an empty or dummy push.
 
-Never ask the owner to paste tokens, passwords, private keys, signing keys or credential files into a chat. Never ask to borrow another person's identity or disable account security.
+### Mode B — CHAT_HANDOFF (normal fallback; no Git blocker)
 
-## 3. Phase gates — start one phase at a time
+Use when the AI can read the assigned source files but cannot push, has no terminal, uses a separate cloud workspace, lacks a repository checkout, or cannot safely edit the repository.
 
-The owner explicitly authorizes each phase, e.g. **“START PHASE 0 — WN-004”**. After completing it, stop and report evidence. Do not start the next phase automatically. The owner will say **“START NEXT PHASE — WN-004”** or name a later phase.
+The AI must continue the assigned phase. It must:
+1. finish the requested review or work within its exact permission;
+2. provide the complete contents of every deliverable file, with exact repository paths;
+3. provide the complete proposed append-only docs/AI_CHANGELOG.md entry;
+4. state the base SHA/source snapshot and all tests as PASS / FAIL / NOT RUN;
+5. label delivery NOT COMMITTED / NOT PUSHED / NO PR;
+6. stop and wait for the owner to forward the complete output to ChatGPT.
 
-| Phase | Name | Allowed work | Completion evidence |
+Do not ask the owner to run git pull, git push, apply a patch, create a branch, stage files or create a PR. ChatGPT handles those steps after receiving the deliverable. Do not omit parts of a report just to make the response shorter.
+
+### Mode C — SOURCE_REQUEST (only when the source itself is inaccessible)
+
+Use only when the AI cannot read the exact assigned source files from GitHub, its own workspace or existing attachments.
+
+The AI must not invent findings or pretend it reviewed the files. It must list the exact missing paths and ask the owner/coordinator to attach or paste those files. Once supplied, proceed with the already-authorized phase. This is a source-visibility blocker, not a push-permission blocker.
+
+## 3. Owner phase commands — exact and predictable
+
+The owner controls each phase using these messages:
+
+- START PHASE 0 — WN-004
+- START PHASE 1 — WN-004
+- START PHASE 2 — WN-004 — CHAT HANDOFF
+- START NEXT PHASE — WN-004
+- REVISE PHASE 2 — WN-004
+
+Replace WN-004 with WN-005, WN-006 or WN-007 as appropriate.
+
+Rules for interpreting commands:
+1. START PHASE N starts only that named phase for that task.
+2. START NEXT PHASE advances exactly one phase for the task named in the message, but only if the previous phase has a deliverable and no unresolved source/approval blocker.
+3. If the previous phase is complete and Git push is unavailable, START NEXT PHASE automatically uses CHAT_HANDOFF. Do not retry Git or ask the owner to fix it.
+4. If a phase is blocked because source files are missing, do not advance. Ask only for the exact missing files.
+5. If a phase is complete, do not repeat it just because the owner says START NEXT PHASE.
+6. Never auto-advance after a phase. Finish, provide evidence and wait.
+7. The owner may explicitly request GIT_PR mode, CHAT_HANDOFF mode or a revision. If no delivery mode is specified, use GIT_PR only when it is already demonstrably available; otherwise use CHAT_HANDOFF.
+8. "Continue" without a task ID or a clear phase must not cause a guess across tasks.
+
+Every phase response ends with: PHASE RESULT, deliverable, Git status, blockers (if any), and the exact next command the owner can send.
+
+## 4. Phase definitions and acceptance
+
+| Phase | Name | What the AI does | Completion evidence |
 |---|---|---|---|
-| 0 | Repository access and Git readiness | Read mandatory rules; identify workspace, origin, latest main SHA, working-tree state, branch and actual access. Create/use only the assigned branch. No edits. | Exact main SHA, branch, origin (no secrets), clean/dirty status, fetch result, push capability status, literal Git error if blocked. |
-| 1 | Assigned technical review | Read only the source files listed in the agent ticket. Build a finding matrix/test-gap analysis. No source/test edits; no unrelated files. | Findings with file/line/function, trigger, expected/actual behavior, severity, impact and recommendation; tests labelled PASS/FAIL/NOT RUN truthfully. |
-| 2 | Report, changelog and PR submission | Write only the agent's assigned report plus its own append-only changelog entry. Commit on assigned branch, push and open PR. | Both exact files in diff; branch/commit; PR URL; test evidence; no extra files. |
-| 3 | Review feedback and report correction | Address coordinator/owner comments only in own report and own changelog append; no implementation. Refresh branch safely. | Updated PR diff and reply mapping every comment to action or reason. |
-| 4 | Consolidated recommendation | After all four reports exist, compare findings, remove duplicates/conflicts, rank risks and propose owner decisions. No source edits. | Consolidated proposal with evidence, dependencies/order, risk, acceptance criteria and rollback. |
-| 5 | Separately authorized implementation | **Not authorized by current WN-004…WN-007 prompts.** Requires a new task ID, exact file allowlist, one writer, implementation plan and direct owner approval. | Separate implementation PR, required tests, complete diff review and documented owner decision. |
+| 0 | Readiness and source access | Read mandatory rules; identify task scope, current source/base if available, actual workspace and delivery mode. No source edits, report edits, branch creation or push tests. | READY FOR PHASE 1 or SOURCE_REQUEST; exact base SHA or UNKNOWN; GIT_PR / CHAT_HANDOFF / SOURCE_REQUEST. |
+| 1 | Assigned review / analysis | Perform only the role-specific read-only source review. Produce findings, QA matrix or security analysis. No source/test implementation. | Complete review findings with exact file/line/function, trigger, expected/actual behavior, severity, recommendation and truthful test evidence. |
+| 2 | Deliver report and changelog | Prepare the complete assigned report and exact proposed AI_CHANGELOG append. Publish via PR only in GIT_PR mode; otherwise return both complete files in chat/attachments. | GitHub PR verified OR complete CHAT_HANDOFF with all file contents. Not "done" on summary-only output. |
+| 3 | Review comments / corrections | Answer coordinator comments and revise only the agent's own report/changelog deliverable. No source implementation. | Comment-by-comment disposition and complete corrected files or verified PR update. |
+| 4 | Consolidated recommendation | Coordinator compares all reports, removes false/duplicate findings, ranks risks and proposes owner decisions. External agents contribute only when asked. | Consolidated, source-checked recommendation with owner decisions and next tasks. |
+| 5 | Separately authorized implementation | Only after a new task ID, exact source allowlist, written plan, tests and direct owner approval. Not authorized by WN-004…WN-007. | Complete patch/PR, test evidence, regression review, changelog and owner acceptance. |
 
-Finishing a phase is not permission for the next phase. “Continue”, “next phase” or “fix it” applies only to the task/phase being discussed. If that is unclear, ask one concise question rather than editing files.
+Phase 5 is never unlocked merely because an agent found a bug, Phase 4 made a recommendation, CI failed or the owner said "next phase" on a review-only task. It requires a separate direct implementation approval.
 
-### Phase 0 — mandatory repository/Git checks
+## 5. Phase 0 — readiness without Git deadlock
 
-1. Confirm the workspace is the actual repository `thevloger2024/mark33`, not a ZIP, generated copy or another MARK repo.
-2. Confirm the canonical `origin` points to `thevloger2024/mark33`. Do not silently change the owner's remote.
-3. Fetch `origin` and identify exact `origin/main` SHA. Never rely on an old prompt's SHA.
-4. Inspect `git status --short --branch` before switching/pulling. If uncommitted or staged owner changes exist, stop; never stash, discard, reset or clean them without approval.
-5. Use only the exact assigned branch. Never overwrite another agent's branch or create a replacement branch over existing work.
-6. Report whether this environment can read/write GitHub. Public visibility, connector reads and successful fetches do not prove push permission.
-7. If fetch, branch checkout, push or PR creation fails, stop at that step and report the literal sanitized error plus the Workflow B handoff. Do not retry with another identity or ask for a token.
+Phase 0 is not a demand that every external AI must clone, pull, branch or push.
 
-### Phase 0 — owner's one-paste VS Code branch setup example
+The AI must report:
+- task ID and assigned role;
+- environment: repository clone, GitHub read-only connector, AI cloud workspace, or chat/attachment snapshot;
+- whether it can read the exact assigned source files;
+- the latest main SHA only if it actually verified it; otherwise write UNKNOWN and say why;
+- assigned branch existence only if it can actually inspect GitHub;
+- delivery mode: GIT_PR, CHAT_HANDOFF or SOURCE_REQUEST;
+- literal sanitized error if a Git/source operation failed;
+- explicit statement that push permission is not tested by attempting a push.
 
-The agent must substitute the exact assigned branch before giving this block to the owner. Run only in the VS Code terminal opened at the MARK 33 repository root. It aborts on a dirty tree, wrong remote or failed Git operation; it does not delete/stash owner files.
+A read-only GitHub/source snapshot plus CHAT_HANDOFF is sufficient to start Phase 1. No need to create a task branch in Phase 0. If the terminal says "not a git repository", authentication fails, or no push permission is available, record the error once and use CHAT_HANDOFF. Do not spend repeated turns retrying pull/push.
 
-```powershell
-$ErrorActionPreference = 'Stop'
-$taskBranch = 'agent/REPLACE-WITH-EXACT-ASSIGNED-BRANCH'
+If source cannot be read at all, use SOURCE_REQUEST and list each exact path needed. Do not ask the owner to upload the whole repository when only two or three files are needed.
 
-$repoRoot = (& git rev-parse --show-toplevel 2>$null)
-if ($LASTEXITCODE -ne 0 -or -not $repoRoot) { throw 'This terminal is not inside a Git repository. Open the MARK 33 folder in VS Code and retry.' }
-Set-Location $repoRoot
+## 6. Phase 1 — review rules
 
-$origin = (& git remote get-url origin)
-if ($LASTEXITCODE -ne 0 -or $origin -notmatch '(github\.com[:/]thevloger2024/mark33)(\.git)?$') {
-  throw "Wrong or missing origin remote. Expected thevloger2024/mark33; found: $origin"
-}
+- Read only the exact source paths in the task-specific prompt, plus supporting files explicitly permitted there.
+- Do not edit source, tests, workflow, shared protocol, Android or unrelated docs.
+- Separate confirmed defects from possible risks, test gaps and recommendations.
+- Cite file path plus line/function and give a concrete trigger, actual result, impact and minimal recommendation.
+- State what was actually tested. Static inspection is not runtime verification.
+- Do not suppress Clippy warnings, weaken tests or change the verification gate.
+- If source is missing, stop with SOURCE_REQUEST; do not fill gaps by guessing.
 
-$dirty = @(& git status --porcelain)
-if ($LASTEXITCODE -ne 0) { throw 'Could not read Git status.' }
-if ($dirty.Count -gt 0) {
-  $dirty | ForEach-Object { Write-Host $_ }
-  throw 'Working tree/index is not clean. Stop; do not stash, reset or discard these changes.'
-}
+## 7. Phase 2 — exact deliverable, not a summary
 
-& git fetch origin --prune
-if ($LASTEXITCODE -ne 0) { throw 'git fetch failed. Stop and report the exact authentication/network error.' }
+For the current review tasks, the authorized output files are exactly:
+1. the agent's unique report path from AI_TEAM_HUB.md;
+2. the agent's own append-only section proposed for docs/AI_CHANGELOG.md.
 
-& git switch main
-if ($LASTEXITCODE -ne 0) { throw 'Could not switch to local main. Do not force-switch; report the error.' }
+In CHAT_HANDOFF mode, use docs/AI_PROMPTS/CHAT_HANDOFF_TEMPLATE.md. Include complete text for both deliverables. Do not write "same as above", "...", "rest omitted", or claim that the report exists in GitHub.
 
-& git pull --ff-only origin main
-if ($LASTEXITCODE -ne 0) { throw 'main could not be fast-forwarded safely. Stop; do not reset or force-pull.' }
+If the report is too large for one message:
+- create and attach the actual .md file if the chat platform supports attachments;
+- otherwise send clearly numbered PART 1 OF N messages and continue until every file is complete;
+- keep the exact file path at the start of each part;
+- never truncate tables, findings, source references or the changelog entry.
 
-$mainSha = (& git rev-parse origin/main)
-if ($LASTEXITCODE -ne 0) { throw 'Could not identify origin/main SHA.' }
-Write-Host "Verified origin/main: $mainSha"
+The owner should only forward the complete response/attachment to ChatGPT. ChatGPT verifies the base, checks every finding against source, integrates the exact allowed paths on a dedicated coordinator branch, appends the handoff/integration evidence, and opens a PR. The coordinator must not attribute unverified work or tests to an agent.
 
-$localBranch = @(& git branch --list $taskBranch)
-$remoteBranch = @(& git ls-remote --heads origin $taskBranch)
-if ($LASTEXITCODE -ne 0) { throw 'Could not check the assigned remote branch.' }
+## 8. Git rules when GIT_PR mode is genuinely available
 
-if ($localBranch.Count -gt 0) {
-  & git switch $taskBranch
-  if ($LASTEXITCODE -ne 0) { throw 'Could not switch to the existing assigned branch.' }
-  if ($remoteBranch.Count -gt 0) {
-    & git pull --ff-only origin $taskBranch
-    if ($LASTEXITCODE -ne 0) { throw 'Assigned branch is not a safe fast-forward. Stop; do not rebase/reset/force-push.' }
-  }
-}
-elseif ($remoteBranch.Count -gt 0) {
-  & git switch --track -c $taskBranch "origin/$taskBranch"
-  if ($LASTEXITCODE -ne 0) { throw 'Could not check out the existing remote task branch.' }
-}
-else {
-  & git switch -c $taskBranch origin/main
-  if ($LASTEXITCODE -ne 0) { throw 'Could not create the assigned branch from latest origin/main.' }
-}
+- Confirm the real repository root and canonical origin before using Git.
+- Fetch latest main only from the actual MARK 33 checkout; do not pull a branch that does not exist.
+- Never edit main directly. Use the exact branch in the assigned task.
+- Inspect the working tree before switching. Do not stash, reset, clean or overwrite unrelated work.
+- Stage only explicit allowlisted paths; never use blanket git add.
+- Run diff checks and relevant tests before commit.
+- Commit and push only from the workspace that contains the actual file changes.
+- Verify the branch head and PR URL on GitHub.
+- On any permission/auth/divergence failure, stop Git operations and switch to CHAT_HANDOFF. Do not request tokens, credentials or another person's identity.
 
-& git merge-base --is-ancestor origin/main HEAD
-if ($LASTEXITCODE -ne 0) { throw 'The assigned branch does not contain latest origin/main. Stop; coordinator must reconcile it safely.' }
+The owner should not be given a PowerShell publish block unless the owner explicitly asks to perform local Git actions. If the owner asks for a local test/build command, provide one complete safe block for that test only; do not turn a test request into a Git publishing task.
 
-Write-Host "READY — branch: $(& git branch --show-current)"
-Write-Host "Repository: $repoRoot"
-Write-Host "Origin: $origin"
-& git status --short --branch
-if ($LASTEXITCODE -ne 0) { throw 'Could not verify final branch status.' }
-if (Get-Command gh -ErrorAction SilentlyContinue) {
-  & gh auth status
-  if ($LASTEXITCODE -ne 0) { Write-Warning 'GitHub CLI is not authenticated. Do not paste a token; use approved browser sign-in or ask the coordinator.' }
-} else {
-  Write-Host 'GitHub CLI (gh) is not installed. Git push may use configured Git Credential Manager browser sign-in; PR can be opened on GitHub after push.'
-}
-```
+## 9. Chat relay and coordinator integration contract
 
-This is an example, not a blind command to run. The AI must verify the branch and current Git state first. If the branch diverged or the workspace is dirty, stop rather than attempting recovery.
+The owner acts only as a messenger:
+1. owner sends the phase command to the named AI;
+2. AI completes exactly that phase;
+3. if Git PR exists, AI returns verified PR URL and commit;
+4. if not, AI returns complete files/patch and changelog in CHAT_HANDOFF format;
+5. owner forwards that exact output/attachment to ChatGPT;
+6. ChatGPT verifies and applies it to the correct repository branch/PR.
 
-## 4. One-paste rule when the owner must push an agent's changes
+The owner must not manually create files, rename them, copy source files into folders, run git pull/push or resolve merge conflicts just to deliver an AI report. If an AI cannot attach a file, it must include complete copyable contents in chat.
 
-If the agent asks the owner to finish Git submission from VS Code, it must provide **one complete, fully populated PowerShell block** in that same message—never separate commands. The block must:
-- verify repository root and expected origin;
-- verify the exact assigned branch and safe remote state;
-- show changed files and refuse any path outside the task allowlist;
-- stage only explicit paths (never `git add .`);
-- run `git diff --cached --check`;
-- commit with exact message and push with `git push -u origin <assigned-branch>`;
-- create PR with `gh pr create` if `gh` is installed/authenticated, otherwise print the exact GitHub compare URL;
-- stop on any non-zero command and preserve user files.
+## 10. Task boundaries and protected workflows
 
-It must explain why the owner must run it and confirm the actual files are already in the owner's VS Code workspace. If work exists only in the agent's cloud workspace, include the complete patch or safe file-transfer method in the same handoff. Asking the owner to push an unchanged local folder is prohibited.
+- Gemini WN-004: read only windows/core/src/protocol.rs and windows/core/src/service.rs.
+- Claude WN-005: read only the assigned CoreEngineClient.cs and CoreProtocolModels.cs; any supporting caller read must be listed and justified.
+- Kimi WN-006: read only Program.cs, the tests project file and verify.ps1.
+- Grok WN-007: read only main.rs, BoundedJsonLineReader.cs and BoundedJsonBufferWriter.cs.
+- Every reviewer may deliver only its own assigned report plus its own proposed AI_CHANGELOG append.
+- Current WN-004…WN-007 tasks do not permit Windows source/test changes, CI changes, dependencies, Firebase/Auth/login, permissions, signing, deployment, releases or billing changes.
+- Preserve the existing Rust 1.100.0 + C#/.NET 10 WPF architecture and no-regression requirements.
+- Android/Coconut is absolutely FROZEN until a direct owner unfreeze instruction.
 
-## 5. Git failure handling
+## 11. Required final response shape
 
-| Error / condition | Correct response | Forbidden response |
-|---|---|---|
-| `not a git repository` | Confirm VS Code opened the MARK 33 repo root. | Guess a path or use another MARK repo. |
-| Authentication failed / permission denied | Verify the agent's own GitHub identity/write permission; use approved Git Credential Manager/browser sign-in. | Ask for PAT/password, borrow credentials or change permissions. |
-| Repository not found | Check exact origin and account authorization. | Create a replacement repo or rename origin. |
-| `src refspec ... does not match any` | Check assigned branch exists and contains the intended commit. | Push `main` or create a dummy commit. |
-| Remote branch missing | Fetch/list branches; create assigned branch from latest main only if absent. | Pull a branch that was never pushed. |
-| Non-fast-forward / diverged branch | Stop, report local and remote SHAs; coordinator reconciles. | Force-push, hard reset or rewrite history. |
-| Merge conflict | Stop and list conflicted paths. | Resolve blindly with `ours/theirs` or discard changes. |
-| Dirty/staged unrelated files | Stop and list exact paths. | Stash/discard, stage all, or include another agent's files. |
-| Cloud workspace differs from VS Code | Supply full patch and one paste-ready PowerShell handoff; state no remote push occurred. | Claim plain `git push` transfers cloud-only files. |
+Every phase response must end with:
 
-Never use `git push --force`, `git reset --hard`, `git clean -fd`, blanket `git add .`, or unreviewed recovery commands.
+- TASK / PHASE:
+- DELIVERY MODE:
+- BASE SHA / SOURCE SNAPSHOT:
+- WORKSPACE / SOURCE ACCESS:
+- EXACT FILES READ:
+- EXACT FILES CHANGED OR DELIVERED:
+- GIT STATUS: commit / push / PR only when verified; otherwise NOT COMMITTED / NOT PUSHED / NO PR.
+- TESTS: PASS / FAIL / NOT RUN with actual evidence.
+- BLOCKERS:
+- NEXT OWNER COMMAND:
+- ANDROID FREEZE RESPECTED: YES.
 
-## 6. Current agents and boundaries
-
-- **Gemini / WN-004:** Rust parser and JSON Lines service review.
-- **Claude / WN-005:** WPF child-process lifecycle review.
-- **Kimi / WN-006:** W0 regression tests and `verify.ps1` QA review.
-- **Grok / WN-007:** local IPC transport and security review.
-
-Each reads only its own source scope. During Phases 2/3, its only writes are its unique report and own append-only changelog entry. No other reports or Windows source/test implementation may be edited.
-
-## 7. Current technical gate
-
-Latest checked main run [49237506847](https://github.com/thevloger2024/mark33/actions/runs/49237506847): Linux and Windows runners started, but both jobs failed at Clippy because `CoreRequest.payload` in `windows/core/src/protocol.rs` is unused and `-D warnings` is enabled. The preceding Rust test step passed 13/13 in run #49236839244; that is not a whole-project PASS. Rust Release, full .NET build, 23 WPF fake-core scenarios and ASUS smoke remain NOT RUN in the latest failed run. **W0 remains NOT VERIFIED.**
-
-The four current tasks may report this finding, not fix it. After all reports are reviewed, the coordinator may propose a narrow, owner-approved remediation ticket. Only separate direct owner approval authorizes implementation.
-
-## 8. Phase completion checklist
-
-Every phase response must include task ID/phase, exact main SHA, actual workspace and branch, exact files read/changed, literal sanitized Git results/errors, tests PASS/FAIL/NOT RUN, commit SHA/PR only if verified, and Android freeze respected: YES. Do not mark an agent active, report merged, push successful or phase complete without observable evidence.
-
-
-### Required shape of the one-paste publish block
-
-The agent must return a **fully populated** version of this script only after it has confirmed the actual report/changelog changes are present in the owner's local working tree. Replace every example value and path; do not send this template with placeholders to the owner.
-
-```powershell
-$ErrorActionPreference = 'Stop'
-$taskBranch = 'agent/REPLACE-WITH-EXACT-ASSIGNED-BRANCH'
-$allowedPaths = @(
-  'agent-reviews/REPLACE-WITH-OWN-REPORT.md',
-  'docs/AI_CHANGELOG.md'
-)
-$commitMessage = 'review(mark33): REPLACE-WITH-TASK-ID short topic'
-$prTitle = 'review(mark33): REPLACE-WITH-TASK-ID short topic'
-$prBody = 'Task ID, read confirmation, base SHA, exact files, findings, tests PASS/FAIL/NOT RUN, Android freeze respected: YES.'
-
-$repoRoot = (& git rev-parse --show-toplevel 2>$null)
-if ($LASTEXITCODE -ne 0 -or -not $repoRoot) { throw 'Not inside the MARK 33 Git repository.' }
-Set-Location $repoRoot
-$origin = (& git remote get-url origin)
-if ($LASTEXITCODE -ne 0 -or $origin -notmatch '(github\.com[:/]thevloger2024/mark33)(\.git)?$') { throw "Unexpected origin: $origin" }
-$currentBranch = (& git branch --show-current)
-if ($LASTEXITCODE -ne 0 -or $currentBranch -ne $taskBranch) { throw "Wrong branch. Expected $taskBranch; found $currentBranch" }
-
-$dirtyPaths = @(
-  (& git diff --name-only)
-  (& git diff --cached --name-only)
-  (& git ls-files --others --exclude-standard)
-) | Where-Object { $_ } | Sort-Object -Unique
-$unexpected = @($dirtyPaths | Where-Object { $_ -notin $allowedPaths })
-if ($unexpected.Count -gt 0) {
-  $unexpected | ForEach-Object { Write-Host "UNEXPECTED: $_" }
-  throw 'Changes outside the task allowlist exist. Nothing was staged or pushed.'
-}
-
-& git fetch origin --prune
-if ($LASTEXITCODE -ne 0) { throw 'Fetch failed. Stop and report the exact error.' }
-
-$committedPaths = @(& git diff --name-only origin/main...HEAD) | Where-Object { $_ } | Sort-Object -Unique
-$unexpectedCommitted = @($committedPaths | Where-Object { $_ -notin $allowedPaths })
-if ($unexpectedCommitted.Count -gt 0) {
-  $unexpectedCommitted | ForEach-Object { Write-Host "COMMITTED OUTSIDE ALLOWLIST: $_" }
-  throw 'Existing branch commits contain files outside the task allowlist. Nothing was pushed.'
-}
-
-& git merge-base --is-ancestor origin/main HEAD
-if ($LASTEXITCODE -ne 0) { throw 'This branch does not contain current origin/main. Stop; no automatic rebase/reset.' }
-
-if ($dirtyPaths.Count -gt 0) {
-  & git add -- $allowedPaths
-  if ($LASTEXITCODE -ne 0) { throw 'Could not stage the allowlisted files.' }
-  $staged = @(& git diff --cached --name-only)
-  $unexpectedStaged = @($staged | Where-Object { $_ -notin $allowedPaths })
-  if ($unexpectedStaged.Count -gt 0) { throw 'Unexpected staged file detected; stop.' }
-  if ($staged.Count -eq 0) { throw 'No allowlisted changes were staged.' }
-  & git diff --cached --check
-  if ($LASTEXITCODE -ne 0) { throw 'git diff --cached --check failed; do not commit.' }
-  & git diff --cached --stat
-  & git commit -m $commitMessage
-  if ($LASTEXITCODE -ne 0) { throw 'Commit failed. Stop and report the exact error.' }
-}
-
-& git push -u origin $taskBranch
-if ($LASTEXITCODE -ne 0) { throw 'Push failed. Do not force-push; report exact error.' }
-
-if (Get-Command gh -ErrorAction SilentlyContinue) {
-  & gh auth status
-  if ($LASTEXITCODE -eq 0) {
-    & gh pr view $taskBranch --json url
-    if ($LASTEXITCODE -ne 0) {
-      & gh pr create --base main --head $taskBranch --title $prTitle --body $prBody
-      if ($LASTEXITCODE -ne 0) { throw 'Push succeeded but PR creation failed. Report push and PR status separately.' }
-    }
-  } else {
-    Write-Host 'Push succeeded. gh is not authenticated; open the PR manually in GitHub.'
-    Write-Host "https://github.com/thevloger2024/mark33/compare/main...$taskBranch?expand=1"
-  }
-} else {
-  Write-Host 'Push succeeded. gh is not installed; open the PR manually in GitHub.'
-  Write-Host "https://github.com/thevloger2024/mark33/compare/main...$taskBranch?expand=1"
-}
-```
-
-This publish script assumes the owner already has the actual changes in this repo and has approved submitting exactly the allowlisted files. If the code/report changes are only in another AI's cloud workspace, the AI must deliver/apply the complete patch first. The script does not download cloud-only files.
+The next owner command must be a single copyable command, for example START NEXT PHASE — WN-004. Do not ask multiple broad questions.
