@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status (2026-12-14):** Windows W0 source (Rust core, bounded IPC, WPF host, diagnostics/recovery and 23 fake-core regression scenarios) is present on main, but W0 remains **NOT VERIFIED**. The latest concrete Actions evidence is run #101 (`49247681021`) on PR #59's documentation-only head `ae4417568728d07f87697ce114af19706e04b6c4`, merged to main at `142686fd189ca54b7059ee341066aaa641d2506d`. Linux and Windows x64 runners started; both passed Rust formatting and Rust unit tests (13/13), then failed Clippy because `CoreRequest.payload` is unused and `-D warnings` promotes the warning to an error. Rust Release, .NET compile/Release build, all 23 WPF fake-core scenarios and ASUS laptop smoke remain NOT RUN. Earlier billing-related runner-allocation failures (including run #81) are historical; runs #98 and #99 allocated runners, so the current observed blocker is Clippy, not runner allocation. No phone pairing, ADB/scrcpy orchestration, remote-control session, EXE/installer or production release is complete.
+**Status (2026-12-15):** The WN-007 Phase 1 report is now merged in PR #71 at `5ea306301b5c5b6f15a4fca82cf40dc9dc5c9f6e`. Windows W0 remains **NOT VERIFIED**. Latest relevant Actions run #122 (`49373860658`) confirms Rust formatting PASS and 13/13 Rust tests PASS, but Clippy FAILS because `CoreRequest.payload` is not read under `-D warnings`; Rust Release, .NET Release build, the 23 WPF/fake-core scenarios and ASUS laptop smoke remain NOT RUN. The project owner has directly authorized WN-008 to fix this blocker without suppressing warnings and to capture the exact generated Cargo.lock. The current execution environment has no Rust/.NET/PowerShell toolchains, so CI is required for executable evidence. No installer or release is available. Android/Coconut remains FROZEN.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -1230,3 +1230,40 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
 - Compare: 5 commits ahead / 0 behind; exact five intended documentation/report files only. No source, test, CI, project, script or Android/Coconut files changed.
 - No merge has been performed. WN-007 Phase 2 remains NOT STARTED.
 
+
+
+## 28. WN-008 — Clippy blocker correction and reproducible Cargo lock — 2026-12-15
+
+### Owner authorization and source evidence
+
+- The project owner directly authorized Windows implementation work and PR submission on 2026-12-15. The owner will review/merge PRs; no direct merge is performed by ChatGPT.
+- Base `main`: `5ea306301b5c5b6f15a4fca82cf40dc9dc5c9f6e`; WN-007 Phase 1 report PR #71 is merged.
+- Actions run #122 (`49373860658`) ran the existing Windows W0 workflow on the WN-007 documentation PR. Rust formatting passed; all 13 Rust tests passed; Clippy failed on `CoreRequest.payload` being unused under `-D warnings`. Release, .NET build, all 23 WPF/fake-core scenarios and ASUS smoke were not run.
+- `windows/core/Cargo.lock` is not yet tracked in the repository. CI generated a lock during the prior Cargo test step, as evidenced by the subsequent `cargo clippy --locked` command reaching compilation; the exact generated file must be captured, reviewed and committed rather than reconstructed manually.
+
+### Minimal source correction
+
+- In `windows/core/src/protocol.rs`, W0 dispatch currently accepts the established JSON `payload` envelope but does not consume the deserialized field.
+- Explicitly read the field into an underscore-prefixed local, then destructure the remaining request fields. The value is dropped exactly as before; W0 command behavior and the `payload` JSON key remain unchanged.
+- Do not use lint suppressions. Add one regression test showing that a non-null payload remains accepted for the W0 `health` command and does not change the health response.
+
+### Reproducible lock capture
+
+- Add a single `actions/upload-artifact@v4` step to the Linux source-check job after Rust verification, with `if: always()`, to expose the exact CI-generated `windows/core/Cargo.lock` even when Clippy fails later in the verification step.
+- Keep workflow token permissions read-only. Do not change required checks, toolchain pins, dependencies, billing or runner allocation.
+- Download/read the lock artifact, verify its origin from the WN-008 workflow run, and commit those exact bytes as `windows/core/Cargo.lock`. No manual version/checksum fabrication is allowed.
+
+### Acceptance and release boundary
+
+- Rust format, locked tests, Clippy with warnings denied and locked Release build must all pass.
+- Windows x64 verification must continue through the .NET 10 Release build and all 23 WPF/fake-core scenarios.
+- ASUS ExpertBook P1 smoke is an owner-local gate and remains NOT RUN until the owner tests the built application.
+- W0 remains NOT VERIFIED until all required gates are evidenced. No installer or release is authorized by this task.
+- Rollback: revert the WN-008 PR commit(s); no user data, application identity, Firebase/Auth, permissions, signing, deployment or Android files are changed.
+
+### Current WN-008 delivery status
+
+- Branch: `agent/chatgpt/wn-008-clippy-lockfile-2026-12-15`.
+- First PR submission and CI result: pending.
+- Local Rust/.NET/PowerShell execution: NOT RUN because those toolchains are absent from this execution environment.
+- Android/Coconut: FROZEN and untouched.
