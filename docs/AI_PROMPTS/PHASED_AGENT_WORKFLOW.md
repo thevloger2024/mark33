@@ -223,6 +223,14 @@ if ($unexpected.Count -gt 0) {
 
 & git fetch origin --prune
 if ($LASTEXITCODE -ne 0) { throw 'Fetch failed. Stop and report the exact error.' }
+
+$committedPaths = @(& git diff --name-only origin/main...HEAD) | Where-Object { $_ } | Sort-Object -Unique
+$unexpectedCommitted = @($committedPaths | Where-Object { $_ -notin $allowedPaths })
+if ($unexpectedCommitted.Count -gt 0) {
+  $unexpectedCommitted | ForEach-Object { Write-Host "COMMITTED OUTSIDE ALLOWLIST: $_" }
+  throw 'Existing branch commits contain files outside the task allowlist. Nothing was pushed.'
+}
+
 & git merge-base --is-ancestor origin/main HEAD
 if ($LASTEXITCODE -ne 0) { throw 'This branch does not contain current origin/main. Stop; no automatic rebase/reset.' }
 
