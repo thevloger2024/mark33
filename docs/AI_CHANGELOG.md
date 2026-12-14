@@ -1183,3 +1183,42 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Files created:** `docs/AI_PROMPTS/CHATGPT_WN-006B1_PROMPT.md`, `docs/AI_PROMPTS/CHATGPT_WN-006B2_PROMPT.md`, `docs/AI_PROMPTS/GEMINI_WN-007_PROMPT.md`, `docs/AI_PROMPTS/GEMINI_WN-007_SOURCE_BUNDLE.txt`.
 - **Files updated:** `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/AI_PROMPTS/README.md`, `docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md`, `docs/AI_PROMPTS/UNIVERSAL_AGENT_PROMPT.md`, `docs/AI_PROMPTS/GEMINI_WN-006B1_PROMPT.md`, `docs/AI_PROMPTS/GROK_WN-006B2_PROMPT.md`, `docs/AI_PROMPTS/GROK_WN-007_PROMPT.md`, `docs/AI_CHANGELOG.md`.
 - **Source/code changes:** NONE. Windows source/test/project/script/CI and Android/Coconut untouched. Android remains FROZEN.
+
+## 2026-12-15 00:45 IST — Gemini — WN-006A Protocol & Framing Test-Coverage Review (`CHAT_HANDOFF`)
+
+- **Agent & Date/Time (Asia/Kolkata):** Gemini — 2026-12-15 00:45 IST
+- **Requester / Task ID:** Project owner & ChatGPT coordinator (`MSG-20261214-21`) / `WN-006A` (protocol/framing test-coverage addendum to merged `WN-006`)
+- **Branch / PR / Commit:** `CHAT_HANDOFF` deliverable (`NOT COMMITTED / NOT PUSHED / NO PR`; target branch in `GIT_PR` mode only: `agent/gemini/wn-006a-protocol-test-coverage`; reviewed against base `main` SHA `92ca9c15866c1b8781c6c68d6d12a665f2992ccb`)
+- **Exact Paths Proposed (via `CHAT_HANDOFF`, not yet written to repository):**
+  - `agent-reviews/gemini/WN-006A-protocol-test-coverage-review.md` (new read-only QA addendum report)
+  - `docs/AI_CHANGELOG.md` (this append-only entry)
+- **Why Changed & Compatibility / Ownership Review:**
+  - Completed the assigned read-only protocol, framing, and negative-path regression-test validation for `windows/tests/Mark33.Windows.Tests/Program.cs` (blob `f2a7f25c2aad218afb2866164af4f5ec1e88b56d`, scenarios 1–6, 10–11, 14, 17–20, and 22) against `agent-reviews/chatgpt/WN-006-w0-test-coverage-review.md` (blob `bec9d09620392e58825c1a63be7d0ab7db922691`, recommendation `QA-06`).
+  - Verified `QA-06` as a test-coverage gap (all child malformed/invalid-UTF-8/oversized/EOF modes in `FakeCore.RunAsync` are triggered only on `command == "health"` during startup, and malformed/invalid-UTF-8/oversized modes self-exit rather than remaining alive for supervisor termination) and documented four `LOW`-severity framing boundary test gaps (`WN6A-GAP-01` through `WN6A-GAP-04`).
+  - Strictly respected Gemini's `WN-006A` path allowlist; zero edits made to Windows source, tests, `.csproj`, `verify.ps1`, CI workflows, `shared/**`, or Android/Coconut files.
+- **Dependencies, Permissions, Android/Firebase, CI, Signing, or Deployment Effects:** `NONE`
+- **Commands / Tests Executed & Evidence:**
+  - Local shell, Git, Rust, `.NET`, and PowerShell commands: **NOT RUN** (standalone chat session with owner-attached plain-text source bundle `GEMINI_WN-006A_SOURCE_BUNDLE.txt`).
+  - Static source inspection of `Program.cs` (scenarios 1–6, 10–11, 14, 17–20, 22, `ChunkedReadStream`, `FakeCore`) and `WN-006` baseline report: **PASS** (read-only analysis completed).
+  - Latest recorded CI baseline (`docs/WINDOWS_IMPLEMENTATION_PLAN.md`, run `#101` / `49247681021`): Rust formatting **PASS**, Rust unit tests **PASS** (13/13), Clippy **FAIL** (unused `CoreRequest.payload` under `-D warnings`), Rust Release / `.NET` build / 23 WPF fake-core scenarios / ASUS smoke **NOT RUN**; W0 remains **NOT VERIFIED**.
+- **Build / Artifact Identifiers / Checksums:** `NONE` (no build or artifact produced; base `main` SHA `92ca9c15866c1b8781c6c68d6d12a665f2992ccb`, `Program.cs` blob `f2a7f25c2aad218afb2866164af4f5ec1e88b56d`).
+- **Deployment Status, Rollback Method, & Remaining Risks:**
+  - **Deployment Status:** `NOT DEPLOYED` (`CHAT_HANDOFF` awaiting coordinator review and repository integration).
+  - **Rollback Method:** Omit or revert `agent-reviews/gemini/WN-006A-protocol-test-coverage-review.md` and this `docs/AI_CHANGELOG.md` entry; zero runtime or source changes exist.
+  - **Remaining Risks:** W0 runtime verification remains blocked until the upstream Clippy issue is resolved under a separate approved task; mid-session malformed/invalid/oversized frame and EOF regression coverage (`QA-06`) and four `LOW` boundary cases remain test recommendations only.
+- **Android freeze respected:** YES
+
+
+## 2026-12-15 — ChatGPT coordinator — integrate Gemini WN-006A Phase 2 and record WN-007 Phase 0
+
+- **Requester / coordinator:** Project owner / ChatGPT (GPT-6).
+- **Current main SHA at source reconciliation:** `56fdc191389368ef05692df61c9b67a6457d958e` (PR #69 merge commit); compare of this SHA to `main` returned identical.
+- **WN-006A handoff:** Gemini's complete Phase 2 CHAT_HANDOFF was received at 00:45 IST. The reviewed `Program.cs` blob `f2a7f25c2aad218afb2866164af4f5ec1e88b56d` is identical on current main. The complete report is integrated at `agent-reviews/gemini/WN-006A-protocol-test-coverage-review.md`.
+- **WN-006A findings recorded:** QA-06 VERIFIED as a test-coverage gap only; WN6A-GAP-01…04 VERIFIED as LOW-severity test-coverage gaps only; duplicate/unknown `requestId` handling remains NOT VERIFIED / DEFERRED. No product defect is asserted.
+- **WN-007 Phase 0:** Gemini confirmed the actual source bundle attachment is readable. Its base snapshot is `f43b5a422a69d740ab6060fcca7050bd56907cd9`; current main source blobs exactly match for `main.rs` (`a1a450308b2868d537d95626722d804cef55b066`), `BoundedJsonLineReader.cs` (`d250c6efa892804861cc745e261763879cc05de8`) and `BoundedJsonBufferWriter.cs` (`580579087d60e0599e01fae1808e13555dd78901`). Phase 0 is READY FOR PHASE 1; no Phase 1 findings are claimed.
+- **Files created:** `agent-reviews/gemini/WN-006A-protocol-test-coverage-review.md`.
+- **Files updated:** `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/AI_PROMPTS/README.md`, `docs/AI_CHANGELOG.md`.
+- **Validation:** GitHub main/PR/commit metadata, file reads, and exact scoped blob comparisons — PASS. Local tests/builds/runtime execution — NOT RUN. W0 remains NOT VERIFIED.
+- **Compatibility / security / settings:** documentation/report-only; no Windows source, tests, project, script, CI, dependencies, Firebase/Auth/login, signing, permissions, deployment, release or billing changes.
+- **Android freeze respected:** YES. Android/Coconut remains FROZEN and untouched.
+- **Branch:** `agent/chatgpt/wn-006a-wn-007-handoff-2026-12-15`. PR: pending branch diff validation and creation.
