@@ -765,3 +765,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Scope: docs only. No Android/Coconut source or APK, Windows source/tests, shared protocol, Firebase/Auth/login, signing material, dependencies, Actions workflow/settings, runner configuration, billing/payment/budget, deployment, installer or release artifact changed.
 - Follow-up: W0 remains verification-pending. Owner should inspect the exact Actions run annotation/account policy or execute `windows/scripts/verify.ps1` on the ASUS Windows x64 host once MSVC `link.exe` is available. Do not begin W1 ADB/scrcpy/device transport or claim full MARK 33 completion until W0 passes.
 - Ownership check: PASS — implementation source untouched; only project status documentation changed under the documented ChatGPT documentation-maintainer and Windows plan ownership.
+
+
+## 2026-12-14 — ChatGPT (GPT-6) — Confirmed GitHub Actions billing blocker from run #81
+
+- Request/context: owner supplied the two GitHub Actions annotations from MARK 33 run #81 (`49225889733`) so the previously unknown pre-runner failure cause could be classified.
+- Exact annotation on both jobs: “The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings.”
+- Affected jobs: `151438085381` (Rust tests + Windows-targeted .NET compile) and `151438084999` (Windows x64 · Rust + .NET + W0.1 fake-core tests). Both have runner ID 0 and no executed steps/logs. This confirms a GitHub account billing gate before runner allocation, not a source build/test failure. The annotation does not distinguish failed/past-due payment from a spending-limit/budget issue.
+- Files updated: `README.md`, `docs/PROJECT_PLAN.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, and this append-only changelog. Existing historical changelog content was retained; the new evidence and owner action are appended.
+- Guidance recorded: inspect personal Billing & Licensing payment/balance and then Actions budgets; resolve a failed payment or choose an owner-approved Actions spending cap before retry. Official references: https://docs.github.com/en/billing/how-tos/troubleshooting/locked-account and https://docs.github.com/en/billing/how-tos/set-up-budgets.
+- Verification: run/annotation evidence **PASS** from owner-provided GitHub UI; static documentation edits only. Rust/.NET builds, all 23 runtime scenarios, PowerShell gate and ASUS smoke remain **NOT RUN** because billing prevented runner allocation. No successful CI result is claimed.
+- Scope: docs-only. No payment information, billing plan, budget/spending limit, workflow YAML/settings, runner configuration, Windows source/tests, Android/Coconut source/APK, shared protocol, Firebase/Auth/login, signing material, dependencies, deployment, installer or release artifact changed.
+- Remaining gate: owner must inspect and resolve the specific account billing condition. Then rerun the workflow and pass every required Windows W0 quality gate before starting W1 device control or any release work.
