@@ -1085,3 +1085,21 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Results: prompt/policy changes are present on a dedicated coordinator branch based on latest main. Exact changed-file allowlist will be rechecked before PR creation. W0 remains NOT VERIFIED.
 - Risks, known limitations and follow-up: External AI workspaces still may not expose attachments/files or repository read access. In that case the agent must request only the exact missing source files; it must not invent results. After the PR merges, the owner should repaste Universal + matching task prompt or send the exact phase command. ChatGPT can only integrate an external report after complete contents/attachments are actually received.
 - Ownership check: PASS — documentation-only coordinator changes within governance/prompt ownership. Android/Coconut freeze respected: YES.
+
+## 2026-12-14 — Post-merge status and duplicate marker correction
+
+- Date/time (Asia/Kolkata): 2026-12-14.
+- AI / agent: ChatGPT (GPT-6), MARK 33 coordinator/documentation maintainer.
+- Requester: Project owner requested a practical phase-command system with chat file handoff instead of requiring external AIs to solve Git pull/push.
+- Task: After PR #60, #61 and #62 merged concurrently, correct duplicate Hub status/message markers and stale OPEN status descriptions for the two review PRs while preserving historical report-submission entries.
+- Base main at branch creation: `1ccb02ff1abe81fa7413c0fae5a08fe79816369b`.
+- Branch: `agent/chatgpt/phase-handoff-doc-cleanup-2026-12-14`.
+- Files updated:
+  - `AI_TEAM_HUB.md` — one canonical Last updated marker; renamed the chat-first handoff message to unique MSG-20261214-19; retained WN-005 takeover MSG-17 and appended MSG-20 documenting the merge/correction.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — marked WN-005 PR #61 and WN-006 PR #60 as MERGED in current status; preserved historical submission timing; removed duplicate no-Git workflow section; made section numbers unique; appended §21 correction.
+  - `docs/AI_CHANGELOG.md` — this append-only correction record.
+- Evidence: PR #60 merged at `0c328b8064afed5e5053f0e69ba8ebbeafc282f6`; PR #61 merged at `8b2910588c5c9f1725c5b6c8e778faace264a2f1`; PR #62 merged at `7b0efc9cd1aa9a56e9ea18b182a18ccf8b2d0c45`. These changes are documentation/review reports only.
+- Commands/tests: GitHub file read-back, PR metadata checks, main/branch ref verification and static documentation consistency checks. Local build/tests NOT RUN (documentation-only change).
+- Compatibility/security/dependencies/Firebase/Auth/login/signing/permissions/CI/deployment/release effects: NONE. Windows/Android source: NONE changed. Android/Coconut freeze respected: YES.
+- Result: correction branch includes only the three documentation files listed above. No merge or production deployment performed by ChatGPT.
+- Follow-up: open a small documentation-only PR after checking the branch remains current with main; if main advances again, rebase by recreating a new branch from live main and reapply the bounded documentation change—never force-push.
