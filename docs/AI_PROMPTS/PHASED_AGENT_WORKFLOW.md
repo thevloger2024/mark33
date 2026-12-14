@@ -119,6 +119,9 @@ else {
   if ($LASTEXITCODE -ne 0) { throw 'Could not create the assigned branch from latest origin/main.' }
 }
 
+& git merge-base --is-ancestor origin/main HEAD
+if ($LASTEXITCODE -ne 0) { throw 'The assigned branch does not contain latest origin/main. Stop; coordinator must reconcile it safely.' }
+
 Write-Host "READY — branch: $(& git branch --show-current)"
 Write-Host "Repository: $repoRoot"
 Write-Host "Origin: $origin"
@@ -182,3 +185,80 @@ The four current tasks may report this finding, not fix it. After all reports ar
 ## 8. Phase completion checklist
 
 Every phase response must include task ID/phase, exact main SHA, actual workspace and branch, exact files read/changed, literal sanitized Git results/errors, tests PASS/FAIL/NOT RUN, commit SHA/PR only if verified, and Android freeze respected: YES. Do not mark an agent active, report merged, push successful or phase complete without observable evidence.
+
+
+### Required shape of the one-paste publish block
+
+The agent must return a **fully populated** version of this script only after it has confirmed the actual report/changelog changes are present in the owner's local working tree. Replace every example value and path; do not send this template with placeholders to the owner.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$taskBranch = 'agent/REPLACE-WITH-EXACT-ASSIGNED-BRANCH'
+$allowedPaths = @(
+  'agent-reviews/REPLACE-WITH-OWN-REPORT.md',
+  'docs/AI_CHANGELOG.md'
+)
+$commitMessage = 'review(mark33): REPLACE-WITH-TASK-ID short topic'
+$prTitle = 'review(mark33): REPLACE-WITH-TASK-ID short topic'
+$prBody = 'Task ID, read confirmation, base SHA, exact files, findings, tests PASS/FAIL/NOT RUN, Android freeze respected: YES.'
+
+$repoRoot = (& git rev-parse --show-toplevel 2>$null)
+if ($LASTEXITCODE -ne 0 -or -not $repoRoot) { throw 'Not inside the MARK 33 Git repository.' }
+Set-Location $repoRoot
+$origin = (& git remote get-url origin)
+if ($LASTEXITCODE -ne 0 -or $origin -notmatch '(github\.com[:/]thevloger2024/mark33)(\.git)?$') { throw "Unexpected origin: $origin" }
+$currentBranch = (& git branch --show-current)
+if ($LASTEXITCODE -ne 0 -or $currentBranch -ne $taskBranch) { throw "Wrong branch. Expected $taskBranch; found $currentBranch" }
+
+$dirtyPaths = @(
+  (& git diff --name-only)
+  (& git diff --cached --name-only)
+  (& git ls-files --others --exclude-standard)
+) | Where-Object { $_ } | Sort-Object -Unique
+$unexpected = @($dirtyPaths | Where-Object { $_ -notin $allowedPaths })
+if ($unexpected.Count -gt 0) {
+  $unexpected | ForEach-Object { Write-Host "UNEXPECTED: $_" }
+  throw 'Changes outside the task allowlist exist. Nothing was staged or pushed.'
+}
+
+& git fetch origin --prune
+if ($LASTEXITCODE -ne 0) { throw 'Fetch failed. Stop and report the exact error.' }
+& git merge-base --is-ancestor origin/main HEAD
+if ($LASTEXITCODE -ne 0) { throw 'This branch does not contain current origin/main. Stop; no automatic rebase/reset.' }
+
+if ($dirtyPaths.Count -gt 0) {
+  & git add -- $allowedPaths
+  if ($LASTEXITCODE -ne 0) { throw 'Could not stage the allowlisted files.' }
+  $staged = @(& git diff --cached --name-only)
+  $unexpectedStaged = @($staged | Where-Object { $_ -notin $allowedPaths })
+  if ($unexpectedStaged.Count -gt 0) { throw 'Unexpected staged file detected; stop.' }
+  if ($staged.Count -eq 0) { throw 'No allowlisted changes were staged.' }
+  & git diff --cached --check
+  if ($LASTEXITCODE -ne 0) { throw 'git diff --cached --check failed; do not commit.' }
+  & git diff --cached --stat
+  & git commit -m $commitMessage
+  if ($LASTEXITCODE -ne 0) { throw 'Commit failed. Stop and report the exact error.' }
+}
+
+& git push -u origin $taskBranch
+if ($LASTEXITCODE -ne 0) { throw 'Push failed. Do not force-push; report exact error.' }
+
+if (Get-Command gh -ErrorAction SilentlyContinue) {
+  & gh auth status
+  if ($LASTEXITCODE -eq 0) {
+    & gh pr view $taskBranch --json url
+    if ($LASTEXITCODE -ne 0) {
+      & gh pr create --base main --head $taskBranch --title $prTitle --body $prBody
+      if ($LASTEXITCODE -ne 0) { throw 'Push succeeded but PR creation failed. Report push and PR status separately.' }
+    }
+  } else {
+    Write-Host 'Push succeeded. gh is not authenticated; open the PR manually in GitHub.'
+    Write-Host "https://github.com/thevloger2024/mark33/compare/main...$taskBranch?expand=1"
+  }
+} else {
+  Write-Host 'Push succeeded. gh is not installed; open the PR manually in GitHub.'
+  Write-Host "https://github.com/thevloger2024/mark33/compare/main...$taskBranch?expand=1"
+}
+```
+
+This publish script assumes the owner already has the actual changes in this repo and has approved submitting exactly the allowlisted files. If the code/report changes are only in another AI's cloud workspace, the AI must deliver/apply the complete patch first. The script does not download cloud-only files.
