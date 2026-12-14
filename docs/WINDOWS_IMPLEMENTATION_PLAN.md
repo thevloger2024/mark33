@@ -1074,3 +1074,38 @@ This is an additive review-only plan. It does not re-open the base report, autho
 - WN-004 and WN-007 retain their original Rust protocol/security review roles.
 - Every active task is read-only. No source/test/project/script/CI/Firebase/Auth/login/signing/permission/deployment/release change is authorized.
 - W0 remains **NOT VERIFIED**. Android/Coconut remains **FROZEN**.
+
+
+## 24. WN-006A Phase 0 and WN-006C Phase 2 status update — 2026-12-15
+
+### Verified handoffs
+
+- **WN-006A / Gemini — Phase 0 READY FOR PHASE 1.** Gemini confirmed that the actual owner-attached plain-text bundles `GEMINI_WN-006A_SOURCE_BUNDLE.txt` and `GEMINI_WN-004_SOURCE_BUNDLE.txt` are readable in its standalone session. The WN-006A readiness evidence is based on the immutable bundle snapshot `92ca9c15866c1b8781c6c68d6d12a665f2992ccb`. This is a CHAT_HANDOFF readiness confirmation, not a live GitHub main check. Gemini created no branch, changed no files, attempted no push, and ran no tests. Next command: `START NEXT PHASE — WN-006A`.
+- **WN-006C / Grok — Phase 2 complete handoff received.** The formal report is `agent-reviews/grok/WN-006C-test-runner-reliability-review.md`; the proposed append-only changelog entry is recorded in `docs/AI_CHANGELOG.md` through the coordinator's documentation-only integration.
+
+### Source reconciliation for WN-006C
+
+Grok used inspection snapshot `4ba57757bfb8e8d0a378be29f9ce7c64875027a9`. Current main at the time of coordinator integration was `45d4769ed130a232add34e8f068d5b5a96a953f1` (the merge commit for PR #67). The exact blob SHAs for the three assigned files were compared across both refs and were identical:
+
+| File | Blob SHA at both refs | Result |
+|---|---|---|
+| `windows/tests/Mark33.Windows.Tests/Program.cs` | `f2a7f25c2aad218afb2866164af4f5ec1e88b56d` | IDENTICAL |
+| `windows/tests/Mark33.Windows.Tests/Mark33.Windows.Tests.csproj` | `918247b0e10174769e2adb1d8fe77b868f813a31` | IDENTICAL |
+| `windows/scripts/verify.ps1` | `85eccfaa270081f1b68e21229b24c67e7a30c2ef` | IDENTICAL |
+
+### WN-006C findings
+
+| Finding | Classification | Meaning |
+|---|---|---|
+| QA-04 — no outer per-scenario watchdog around awaited delegates; scenario 23 checks elapsed time only after `Task.WhenAll` returns | VERIFIED (LOW) | Test-runner hang/supervision risk; not a confirmed product defect. |
+| QA-05 — `Program.cs:43` hard-codes `23` in the pass denominator | VERIFIED (LOW) | Summary/reporting can become stale if registrations change; process exit code remains based on failures. |
+
+Recommendations are documentation-only. No implementation is authorized by WN-006C.
+
+### Global status and safety boundary
+
+- WN-006A has completed Phase 0 only; Phase 1 has not started automatically.
+- WN-006C has delivered its Phase 2 report; runtime execution is still NOT RUN.
+- W0 remains **NOT VERIFIED**. This report does not resolve the previously documented Clippy blocker or assert that the overall Windows gate passed.
+- The coordinator changed documentation/report files only. No files under `windows/**`, no CI/dependencies, no Firebase/Auth/login, signing, permissions, deployment, releases or billing were changed.
+- Android/Coconut remains **FROZEN** and untouched.
