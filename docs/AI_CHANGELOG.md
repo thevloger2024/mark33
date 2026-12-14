@@ -640,3 +640,128 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Remaining Risks & Next Staged Batch**:
   - Real-device verification on POCO M6 5G (Android 15) and a second Android target is still required to confirm HyperOS/OEM foreground-service and notification behavior.
   - Next one-step batch: **MD3 (Android-to-Android Trusted LAN NSD/mDNS Discovery & Mutual Identity Pairing)**.
+
+
+<!-- Historical dated entries unique to the PR #44 branch are preserved below. All pre-existing main changelog content above remains unchanged. -->
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 PR #34 test-harness static correction
+
+- Request: continue MARK 33 work while preserving existing app identity and ownership boundaries.
+- Baseline: branch created from `main` at `2657157dfb49c25b11993e084ad4dc041cfce996`; main Actions run #65 and failed-jobs retry attempt 2 both failed before runner allocation. Latest retry jobs `151175899159` and `151175899421` each reported `runner_id=0`, empty `steps`, and `logs_url=null`; log retrieval returned 404. No source test command is evidenced.
+- Static finding: `ExitNotificationHandlerFailureAsync` contained an unnecessary opening `ProcessExited` lambda with a second subscription nested inside it; the counter was declared in the wrong scope. The runner also printed both stale `22/22` and current `23/23` summaries.
+- Files changed: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (scoped plan added before source edit), `windows/tests/Mark33.Windows.Tests/Program.cs` (single subscriber + counter in correct scope; removed obsolete 22/22 output), and this append-only changelog.
+- Source read-back: confirmed 23 registered regression scenarios, one correctly placed throwing `ProcessExited` subscriber in the new scenario, and only the 23/23 summary remains. This is static inspection only.
+- Tests/builds: .NET build and all 23 fake-core/WPF scenarios **NOT RUN**; Rust formatting/tests/Clippy/Release **NOT RUN**; PowerShell gate and ASUS laptop smoke tests **NOT RUN**. The current execution environment has no `cargo`, `rustc`, `dotnet`, or `pwsh` executable.
+- Branch/source commit: `agent/chatgpt/w0-pr34-test-fix`; source correction commit `912fb265d701f31041bafee9250afdf467b7efb2` (plan commit `bea0bb3efd9fd97b7b2b8f2af748111d43ad66bd`).
+- Scope: Windows test harness and its plan/changelog only. No Android/Coconut files or APK, shared protocol, runtime behavior, authentication/login, Firebase, signing material, dependencies, workflow YAML/settings, Class Hub files or deployments changed. No installer or release artifact produced.
+- Remaining risks: source correction still requires Windows/.NET execution; W0 remains verification-pending until every required check and ASUS target-device gate has evidence. W1 device discovery remains gated on W0 verification.
+
+## 2026-12-13 — ChatGPT (GPT-6) — Final cross-MARK policy and MARK 33 verification sync
+
+- Cross-project policy merges verified: MARK 1 PR #52, MARK 3 PR #8, MARK 4 PR #3, MARK 16 PR #1, MARK 31 PR #2 and MARK 32 PR #91 all merged successfully. MARK 33 multi-device/safety plan PR #33 and W0 documentation cleanup PR #36 are also merged.
+- All seven identified canonical MARK repositories now contain PROJECT_SAFETY_RULES.md. Contributor instructions and the correct plan/log references were added according to each repository's existing documentation structure.
+- MARK 33 current W0 Actions status updated to main run #65 (`49143968248`); both jobs had null steps and logs, so no source compile/test command is evidenced. W0 remains verification pending.
+- Documentation cleanup: removed the stale first baseline block from docs/PROJECT_PLAN.md, retained one current baseline and appended the latest run #65 checkpoint. README status now includes run #65 and the planning-only Android-to-Android scope.
+- Files changed in this final sync: README.md, docs/PROJECT_PLAN.md, and this append-only docs/AI_CHANGELOG.md.
+- No application source, Android manifest/permissions, Windows source, shared protocol v1 messages, Firebase/Auth, signing material, dependencies, GitHub Actions settings or production deployments changed. Tests/build/device QA: NOT RUN.
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 PR #34 test-harness static correction (latest-main refresh)
+
+- Request: continue MARK 33 without affecting existing Android/Coconut or Windows workflows.
+- Baseline: latest `main` commit `f8911c72d74b61d8dc0a9d2af0e0e37f5c0aa9c2`; isolated implementation branch `agent/chatgpt/w0-pr34-test-fix-latest-main`.
+- CI evidence: main run #65 (`49143968248`), PR #38 run #68 (`49144523637`) and the concurrent main-documentation PR run #69 (`49144693566`) failed before runner allocation. Run #69 jobs `151177494981` and `151177495124` report `runner_id=0`, `steps=[]`, and `logs_url=null`. No compiler/test command is evidenced; root cause remains unconfirmed.
+- Static finding: `ExitNotificationHandlerFailureAsync` has an unnecessary opening `ProcessExited` lambda before declaring the notification counter and registering the intended single handler; the test runner also prints stale `22/22` before `23/23` for 23 registered scenarios.
+- Files changed: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (scoped plan added first), `windows/tests/Mark33.Windows.Tests/Program.cs` (counter moved into method scope before one event subscription; obsolete 22/22 line removed), and this append-only changelog.
+- Static read-back: 23 scenario registrations; exactly one `ProcessExited` subscription in the affected test; counter declaration precedes the subscription; only the 23/23 summary remains.
+- Tests/builds: .NET build and all 23 fake-core/WPF tests **NOT RUN**; Rust formatting/tests/Clippy/Release **NOT RUN**; PowerShell gate and ASUS smoke tests **NOT RUN**. This environment has no `cargo`, `rustc`, `dotnet` or `pwsh` executable.
+- Commits: plan `9630398aa642d0fd7d0dc3c30e9f70cd55eea84f`; source `23d1bd72158b71de22330e6c386cdee3159e002b` (branch `agent/chatgpt/w0-pr34-test-fix-latest-main`).
+- Scope: Windows test harness and plan/changelog only. No Android/Coconut source or APK, shared protocol, runtime behavior, login/auth, Firebase, signing material, dependencies, Actions workflow/settings, Class Hub or production deployment changed. No installer/release artifact produced.
+- Remaining risks: Windows/.NET execution is still required; W0 remains verification-pending and W1 device discovery remains gated on W0 and ASUS checks.
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 PR #40 merge and runner-allocation checkpoint
+
+- Source correction: PR #40 is merged to `main` at `b96aa1663cf88971cb72fa78f6dcf7ef898bca50`. Static read-back confirms 23 registered W0 regression scenarios, a correctly scoped single `ProcessExited` subscriber in `ExitNotificationHandlerFailureAsync`, and only the `23/23` summary.
+- Duplicate handling: PR #38, which proposed the same correction from a later base, was closed as superseded by merged PR #40. No direct main-branch source push was performed in this batch.
+- Latest CI evidence: main run #71 (`49144785198`) failed before runner allocation. Jobs `151177790107` and `151177790564` both returned `runner_id=0`, empty `steps` and `logs_url=null`. PR run #68 (`49144523637`) and PR run #69 (`49144693566`) show the same pattern. No compiler or test command is evidenced.
+- Cause: the symptoms indicate failure before a runner starts, not a source compilation failure. GitHub's [Actions billing documentation](https://docs.github.com/en/actions/concepts/billing-and-usage) confirms private-repository hosted-runner usage draws from the account's included compute and additional use is billed. A matching [GitHub Community runner-allocation discussion](https://github.com/orgs/community/discussions/213474) recommends checking run annotations and owner-account Actions usage/payment/spending controls; if those do not explain it, use [GitHub Support](https://support.github.com/contact) under Actions. The specific cause for MARK 33 is **UNCONFIRMED**.
+- Documentation updated: `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/PROJECT_PLAN.md`, `README.md`, and this append-only changelog.
+- Tests/builds: .NET/Rust builds, all 23 scenarios, PowerShell verification and ASUS device checks remain **NOT RUN**. Static source read-back only.
+- Scope: no additional application source changes; Android/Coconut and APK, shared protocol, Windows runtime, auth/login, Firebase, signing material, dependencies, workflow YAML/settings, Class Hub or deployment untouched. No installer or production release.
+- Remaining gate: obtain a successful hosted or owner-local Windows x64 run with actual steps/logs; verify Rust fmt/tests/Clippy/Release, .NET build and all 23 fake-core/WPF scenarios; then run ASUS smoke tests before W1.
+
+## 2026-12-13 — ChatGPT (GPT-6) — W0 runner-allocation evidence refresh through run #72
+
+- Baseline: `main` commit `60c3b5b334110d689910707a363a4ada31556cee`; merged W0 test correction PR #40 remains in main.
+- New CI evidence: PR run #70 (`49144761093`) jobs `151177709311` and `151177709625`, and PR run #72 (`49144882763`) jobs `151178103755` and `151178104106`, both failed before any recorded step/log. The job APIs return `steps: null` and `logs_url: null`; no build or test command is evidenced.
+- Existing comparison: main run #71 and PR runs #68/#69 showed the same failure pattern. A query of the 100 most recent Actions runs found no successful run in that returned set. The committed workflow is active and declares standard hosted runners `ubuntu-latest` and `windows-2022`.
+- Root cause: pre-runner dispatch is established by runner ID 0, empty steps and absent logs, but billing, payment, budget, account policy or a transient GitHub-side dispatch issue are all still possible. The annotation itself could not be read through the available GitHub connector; its count is present on the check-run metadata. Do not change paid budgets or Actions settings without explicit owner approval.
+- Docs updated: `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/PROJECT_PLAN.md`, `README.md`, and this append-only `docs/AI_CHANGELOG.md`.
+- Build/test results: Rust, .NET, all 23 W0 regression scenarios, PowerShell verification and ASUS device checks remain **NOT RUN**. Static source audit is unchanged.
+- Scope: docs-only refresh. No Windows or Android source/APK, shared protocol, login/auth, Firebase, signing material, dependencies, GitHub Actions workflow/settings, Class Hub or deployment changed.
+- Next gate: owner shares the run-summary annotation text or screenshot; then identify billing vs account-policy vs platform failure. If billing-related, inspect without changing spending controls. If unclear, contact GitHub Support with run/job IDs.
+
+## 2026-12-13 — approx. 23:50 IST — ChatGPT (GPT-6) — W0 runner evidence refresh and README scenario-count correction
+
+- Request: continue MARK 33 safely; preserve Coconut and current project workflows.
+- Baseline: `main` commit `8233dfe2d2fe5b7934cd53dca4edb945ebc5586c`; isolated branch `agent/chatgpt/w0-readme-23-scenario-doc-fix`.
+- Read-only status audit: `main` still points to `8233dfe2d2fe5b7934cd53dca4edb945ebc5586c`; no open PR was present at audit time. Workflow runs #71 (main push) and #72 (PR branch) both failed before runner allocation. Run #71 jobs `151177790107` / `151177790564` and run #72 jobs `151178103755` / `151178104106` all report `runner_id=0`, empty `steps`, and no `logs_url`. No compilation or test command is evidenced. The GitHub connector does not allow fetching the corresponding check-run annotation endpoint; the exact dispatch cause remains **UNCONFIRMED**.
+- Static documentation finding: `windows/README.md` contained consecutive duplicate W0.1 test descriptions, one obsolete at 22 scenarios and the next accurate at 23. `windows/tests/Mark33.Windows.Tests/Program.cs` was read back and contains 23 registered test invocations plus the `23/23` summary.
+- Planned before edit in `docs/WINDOWS_IMPLEMENTATION_PLAN.md`; removed only the obsolete 22-scenario paragraph from `windows/README.md`; this work record is appended here.
+- Files changed on this branch: `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `windows/README.md`, `docs/AI_CHANGELOG.md`.
+- Builds/tests: **NOT RUN**. Static read-back only; Rust formatting/tests/Clippy/Release, .NET Release build, all 23 scenarios, PowerShell gate and ASUS smoke remain NOT RUN.
+- Dependencies / Firebase / permissions / authentication / signing / workflow settings: none changed. No Android/Coconut source or APK, shared protocol, production deployment, or release artifact changed.
+- Outcome: documentation correction only; main remains unchanged pending PR review. W0 remains verification-pending; W1 device discovery stays gated on a real W0 pass.
+- Ownership check: PASS — only ChatGPT-owned Windows documentation and the designated project plan/changelog were changed.
+
+## 2026-12-13 — approx. 23:57 IST — ChatGPT (GPT-6) — W0 process-exit subscriber isolation
+
+- Request: continue MARK 33 without disturbing Coconut or existing project workflows.
+- Baseline: main commit `d2b244921d48c6770f69bc0bec31f795739f0c5b`; isolated branch `agent/chatgpt/w0-isolate-process-exit-subscribers`.
+- Fresh CI evidence: after PR #42 merged as `d2b244921d48c6770f69bc0bec31f795739f0c5b`, main push run #74 (`49146780898`) failed in both jobs: `151184202281` and `151184202586`. Both started/ended within seconds, have `runner_id=0`, empty `steps` and no job logs. The run #73 PR attempt (`49146432918`) shows the same pattern. Check-run annotations are counted but the linked annotation endpoint is not exposed by the current GitHub connector; runner/dispatch root cause remains **UNCONFIRMED**.
+- Static source finding: `CoreEngineClient` invoked the entire `ProcessExited` multicast delegate inside one try/catch. A throwing early subscriber prevents later subscribers from receiving the event because standard multicast invocation stops at the first exception.
+- Plan recorded before implementation in `docs/WINDOWS_IMPLEMENTATION_PLAN.md` section 12.
+- Files changed: `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs` now snapshots the event invocation list and isolates each `Action<string>` subscriber in its own try/catch; `windows/tests/Mark33.Windows.Tests/Program.cs` extends the existing throwing-subscriber regression scenario with a second observer and asserts both are called exactly once; this changelog entry appended.
+- Static read-back: 23 `Run(...)` scenario registrations remain; test runner still reports `23/23`; updated test now registers the throwing subscriber first and the observing subscriber second. No additional test scenario was added.
+- Commands/environment: checked tool availability with `command -v rustc cargo dotnet pwsh`; all four are absent in this Linux agent container. Build/test commands were not run.
+- Results: static read-back **PASS**; Rust fmt/tests/Clippy/Release, .NET Release build, all 23 runtime scenarios, PowerShell verification and ASUS smoke test **NOT RUN**.
+- Scope: Windows-owned source/test plus plan/changelog only. No Android/Coconut source or APK, shared protocol, Firebase/Auth/login, signing, dependency versions, CI workflow/settings, deployment, installer or production release changed.
+- Risks/follow-up: the code change still requires a real .NET/Rust verification pass. W0 stays verification-pending; do not proceed to release-bound W1 until the full Windows gate and ASUS smoke pass.
+- Ownership check: PASS — implementation is confined to `windows/**`; plan/changelog updated under documentation ownership.
+
+## 2026-12-13 — approx. 00:01 IST (Dec 14) — ChatGPT (GPT-6) — PR #43 CI follow-up
+
+- Context: PR #43 carries the W0 process-exit subscriber-isolation source/test correction. The plan status was updated on the same branch to “implementation prepared; verification pending”; no additional application source was changed in that documentation-only follow-up.
+- CI: PR run #75 (`49147180081`) jobs `151185493178` and `151185493497`, and subsequent branch run #76 (`49147201653`) jobs `151185554138` and `151185554413`, all failed before runner allocation. Each job reports `runner_id=0`, empty `steps` and no logs. Build/test commands are not evidenced as having started.
+- Public service check: the [GitHub Status incident history](https://www.githubstatus.com/history) does not list a Dec 13, 2026 Actions incident. The most recent displayed Actions disruption is Dec 7; a multi-service incident including Actions appears on Dec 10. This reduces evidence for a broad active outage but does not rule out private-repository/account restrictions, a specific runner group/policy issue or an unlisted platform incident.
+- Annotation access: check-run metadata exposes `annotations_count=1` for each failed job, but the connector does not allow reading the annotation resource. Exact dispatch/billing/policy cause remains **UNCONFIRMED**.
+- No changes to Actions spending budgets, billing, repository visibility, workflow YAML/settings, runner configuration or branch protection were made. No retry was launched after run #76.
+- Verification: static source/test/plan read-back only. Rust formatting/tests/Clippy/Release, .NET build, all 23 runtime scenarios and ASUS smoke remain **NOT RUN**. The agent container has no `rustc`, `cargo`, `dotnet` or `pwsh`.
+- Scope: no Android/Coconut source or APK, shared protocol, Firebase/Auth/login, signing, dependencies, production deployment or release artifact changed. Main remains on `d2b244921d48c6770f69bc0bec31f795739f0c5b`; PR #43 remains open and unmerged.
+- Follow-up gate: obtain the run-summary annotation from the owner GitHub UI or run `windows/scripts/verify.ps1` on the ASUS Windows host; do not mark W0 passed until actual commands and all 23 scenarios execute successfully.
+
+## 2026-12-14 — approx. 00:35 IST — ChatGPT (GPT-6) — W0 PR #43 merge and main run #78 status correction
+
+- Request: continue MARK 33 using the latest merged repository state; keep all existing workflows and Coconut artifacts safe.
+- Baseline: main commit `a5e4debb714d867cebbbb3aea9e7aed114173fa4` (merge commit for PR #43); documentation sync branch `agent/chatgpt/w0-main-run78-status-sync`.
+- Merge verification: PR #42 merged at `d2b244921d48c6770f69bc0bec31f795739f0c5b` (README scenario-count correction); PR #43 merged at `a5e4debb714d867cebbbb3aea9e7aed114173fa4` (Windows per-subscriber process-exit event isolation and regression assertion).
+- Latest CI evidence: main push run #78 (`49150638741`) failed before runner allocation. Jobs `151196485267` (Windows x64) and `151196485562` (Rust tests + Windows-targeted .NET compile) both report `runner_id=0`, empty `steps` and no job logs. PR/branch runs #75 (`49147180081`), #76 (`49147201653`) and #77 (`49147377126`) exhibit the same pre-runner failure. No build/test command is evidenced as having started.
+- Check-run metadata for each run #78 job reports one annotation, but the annotation endpoint is not accessible via the connected GitHub interface. The exact runner/dispatch/billing/policy cause remains **UNCONFIRMED**. No Actions billing/payment/budget, runner, repository visibility, branch protection or workflow settings were changed.
+- Current static baseline: the Windows test runner has 23 registered scenarios; the throwing-subscriber scenario now asserts both the throwing subscriber and the later observer are invoked exactly once. Static read-back is not runtime test proof.
+- Files updated in this documentation batch: `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (current W0 status and section 13), `docs/PROJECT_PLAN.md` (current project status and run #78 checkpoint), `README.md` (current status), and this append-only `docs/AI_CHANGELOG.md`.
+- Historical correction: the previous log section said PR #43 was still open/unmerged and main remained at `d2b244...`; that was true at that section's timestamp but became superseded when PR #43 merged at 19:02:43Z on 2026-12-13. This appended entry records the updated state; no historical entry was removed or rewritten.
+- Builds/tests: static repository and GitHub metadata read-back **PASS**. Rust fmt/tests/Clippy/Release, .NET Release build, all 23 fake-core/WPF scenarios, PowerShell verification and ASUS smoke **NOT RUN**. The current agent container has no `rustc`, `cargo`, `dotnet` or `pwsh`.
+- Scope: docs-only in this batch. No Android/Coconut source or APK, Windows source/test, shared protocol, auth/Firebase/login, signing, dependencies, workflow YAML/settings, paid budgets, deployment, installer or production release changed.
+- Next gate: run `windows/scripts/verify.ps1` on the ASUS Windows x64 host and retain full console output. Do not begin W1 ADB/device transport or release until all W0 checks and ASUS smoke pass.
+- Ownership check: PASS — only current project plans, README and canonical append-only changelog were updated. Main remains unchanged by this documentation batch.
+
+## 2026-12-14 — 11:45 IST — ChatGPT (GPT-6) — PR #44 W0 verification retry
+
+- Request: continue MARK 33 and re-check the blocked Windows W0 quality gate without changing existing app behavior, CI configuration, budgets or production artifacts.
+- Baseline: main `2b3ecc90b96e4d305b21da98bd965de525ffe34c`; updated the existing documentation PR branch `agent/chatgpt/w0-main-run78-status-sync` (PR #44). The PR head was checked before writing; no concurrent branch change was detected.
+- Action: used GitHub's re-run-failed-jobs action on PR workflow run #79 (`49151062413`). GitHub accepted the retry and created attempt 2.
+- Exact result: attempt 2 completed with **FAILURE before runner allocation**. Windows x64 job `151436821595` and Rust/.NET job `151436821867` both have `runner_id=0`, empty steps and no job logs. No build/test command is evidenced as having executed. The original attempt and main run #78 showed the same pre-runner pattern. The cause remains **UNCONFIRMED**; the connector cannot read the job check-run annotation.
+- Files updated: `README.md`, `docs/PROJECT_PLAN.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, and this append-only `docs/AI_CHANGELOG.md`. The README and both current plans now record the retry evidence; the historical changelog was preserved and this entry appended.
+- Verification: GitHub run/job metadata read-back **PASS**; documentation status update is additive and isolated. CI retry **FAIL (pre-runner)**. Rust format/tests/Clippy/Release, .NET Release build, all 23 fake-core/WPF scenarios, PowerShell verification and ASUS smoke **NOT RUN**. This Linux agent container has no `rustc`, `cargo`, `dotnet` or `pwsh` executables.
+- Scope: docs only. No Android/Coconut source or APK, Windows source/tests, shared protocol, Firebase/Auth/login, signing material, dependencies, Actions workflow/settings, runner configuration, billing/payment/budget, deployment, installer or release artifact changed.
+- Follow-up: W0 remains verification-pending. Owner should inspect the exact Actions run annotation/account policy or execute `windows/scripts/verify.ps1` on the ASUS Windows x64 host once MSVC `link.exe` is available. Do not begin W1 ADB/scrcpy/device transport or claim full MARK 33 completion until W0 passes.
+- Ownership check: PASS — implementation source untouched; only project status documentation changed under the documented ChatGPT documentation-maintainer and Windows plan ownership.
