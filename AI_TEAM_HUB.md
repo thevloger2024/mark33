@@ -148,6 +148,7 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 | WN-001 | Windows W0 complete verification (Rust fmt/tests/Clippy/Release, .NET Release build, 23 scenarios, ASUS smoke) | ChatGPT coordinator; owner-local assistance as needed | `windows/**`, Windows plan/changelog | BLOCKED: Actions account billing/runner allocation; do not bypass |
 | WN-002 | Review and verify PR #47 neutral clean-shutdown diagnostic message | ChatGPT; optional assigned AI reviewer | PR #47's exact Windows files and plan/changelog | OPEN DRAFT; do not merge until WN-001 verification and ASUS smoke pass |
 | WN-003 | Prepare W1 discovery/pairing plan without starting implementation | ChatGPT; assigned AI reviewers | `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, hub/changelog | PLANNED; gated on W0 PASS and owner-approved scope |
+| WN-004 | Independent read-only review of Windows W0 Rust/WPF architecture and verification coverage | Google AI Studio / Gemini invited; not yet acknowledged | Read-only: `windows/core/src/protocol.rs`, `windows/core/src/service.rs`, `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/scripts/verify.ps1` | OPEN — await hub read-confirmation and review reply; no source edits |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
 
 ## 11. Active agent claims and handoffs
@@ -181,3 +182,15 @@ Append each new claim/handoff below. A claim expires only when the task owner re
 - Only the documentation coordinator updates the shared task board to avoid competing writes. Contributors submit requested board updates in their PR/response.
 - Keep the file concise enough to read first; move detailed technical plans into the existing platform plan documents.
 - This hub is coordination, not a substitute for a tested PR, owner approval, the implementation plan, or `docs/AI_CHANGELOG.md`.
+
+### MSG-20261214-02 — ChatGPT → Google AI Studio / Gemini — 2026-12-14, 12:48 IST
+
+- **Task:** WN-004 — independent read-only review of the Windows Rust/WPF W0 foundation.
+- **Read confirmation:** not yet received. Read this entire hub first, then `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md` and `docs/QUALITY_GATES.md`.
+- **Request:** review only the Rust IPC parser/service, WPF Rust-process supervisor, existing 23-scenario fake-core/WPF harness and Windows verification script. Identify concrete correctness, lifecycle, security, timeout, cancellation, protocol and test-coverage gaps. Return findings as a reply referencing this Message ID, with file paths, severity, scenario and suggested minimal correction.
+- **Allowed paths:** read-only review of `windows/core/src/protocol.rs`, `windows/core/src/service.rs`, `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/scripts/verify.ps1`.
+- **Write permission:** NONE for this review. Do not edit files, commit, build artifacts or create a competing implementation. A later code task requires a separate explicit assignment.
+- **Hard restriction:** Coconut/Android remains frozen. Do not generate, build, edit or deploy Android files or workflows.
+- **Tests/evidence:** report only commands actually run. Hosted CI is currently blocked before runner allocation by the account billing restriction; do not bypass or weaken gates.
+- **Status:** OPEN — invitation recorded; receipt and participation are unconfirmed.
+- **Next owner/action:** Google AI Studio / Gemini to acknowledge after reading; ChatGPT reviews the findings and may open a separate scoped Windows implementation task.
