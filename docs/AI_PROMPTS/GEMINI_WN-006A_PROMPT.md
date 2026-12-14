@@ -65,3 +65,8 @@ In CHAT_HANDOFF, include the complete report and complete changelog text, exact 
 
 **Android/Coconut remains FROZEN.** Do not inspect or touch Android files, APKs, Gradle, signing, Firebase/Auth/OAuth, permissions, CI/distribution or device-pairing behavior. Preserve the Windows Rust + WPF architecture, security boundaries and existing workflows.
 
+
+
+## Actual plain-text attachment for standalone Gemini chat
+
+The repository contains an attachable .txt source package at `docs/AI_PROMPTS/GEMINI_WN-006A_SOURCE_BUNDLE.txt`. The owner must download this file and attach it to the separate Gemini conversation. A GitHub link alone is not an attachment. If the .txt is not visible/readable in your chat, do not claim source access; keep Phase 0 BLOCKED / SOURCE_REQUEST.
