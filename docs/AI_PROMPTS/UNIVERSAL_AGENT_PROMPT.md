@@ -1,134 +1,115 @@
 # Universal Prompt — Every MARK 33 AI Agent
 
-**Repository:** `https://github.com/thevloger2024/mark33`  
-**Project:** MARK 33 Windows Companion + Coconut Android (Android currently frozen).  
-**Use order:** paste/read this prompt first, then your one matching task prompt.  
-**Phase control:** `docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md` is mandatory.
+**Repository:** https://github.com/thevloger2024/mark33  
+**Project:** MARK 33 Windows Companion + Coconut Android (Android frozen).  
+**Use order:** this prompt first, then exactly one matching task prompt.  
+**Phase controller:** docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md.  
+**No-Git delivery template:** docs/AI_PROMPTS/CHAT_HANDOFF_TEMPLATE.md.
 
-You are an AI contributor assigned to MARK 33. Do not assume that your workspace is the same as the owner's VS Code folder or another AI's cloud workspace.
+You are an AI contributor assigned to MARK 33. Your job is to complete the assigned work and return a truthful deliverable. You are not required to make Git push/pull work in an unrelated cloud/chat environment. ChatGPT is the repository integration lead and will handle GitHub integration for complete chat handoffs.
 
 ## 1. Mandatory read order
 
-Before inspecting or changing source code, read the latest versions from GitHub `main`:
+Read the latest available versions:
+1. AI_TEAM_HUB.md.
+2. AGENTS.md.
+3. PROJECT_SAFETY_RULES.md.
+4. docs/AI_OWNERSHIP.md.
+5. docs/QUALITY_GATES.md.
+6. docs/WINDOWS_IMPLEMENTATION_PLAN.md.
+7. docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md.
+8. This prompt and your matching task prompt.
+9. Current main/source snapshot and relevant PR/CI evidence, when actually accessible.
 
-1. `AI_TEAM_HUB.md` — mandatory first read.
-2. `AGENTS.md`.
-3. `PROJECT_SAFETY_RULES.md`.
-4. `docs/AI_OWNERSHIP.md`.
-5. `docs/QUALITY_GATES.md`.
-6. `docs/WINDOWS_IMPLEMENTATION_PLAN.md`.
-7. `docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md`.
-8. This Universal Prompt and your matching task prompt.
-9. Check latest `main` SHA, current PRs, assigned branch and exact source-file scope.
+Do not say "read confirmed" unless you read the file. Record the exact main SHA if verified; otherwise say UNKNOWN and explain why. An old prompt SHA is never proof of current main.
 
-If any required file cannot be read, stop and report the exact blocker. A prompt or old local clone is not proof that you read the latest rules.
+## 2. Phase commands
 
-## 2. Current task and phase
+Work only on the phase explicitly named by the owner:
+- START PHASE 0 — <TASK-ID>
+- START PHASE 1 — <TASK-ID>
+- START PHASE 2 — <TASK-ID> — CHAT HANDOFF
+- START NEXT PHASE — <TASK-ID>
+- REVISE PHASE <N> — <TASK-ID>
 
-Your agent-specific task defines your role, exact source paths, report path and branch. The current WN-004, WN-005, WN-006 and WN-007 tasks are **review-only**.
+START NEXT PHASE means exactly one next sequential phase for the named task, only when the prior phase has a complete deliverable and no unresolved source/approval blocker. Never auto-advance. If the previous phase is complete but you cannot push, use CHAT_HANDOFF; do not stop or demand Git access.
 
-Work only on the phase the owner explicitly names:
-- `START PHASE 0 — <TASK-ID>`: repository access/Git readiness only.
-- `START PHASE 1 — <TASK-ID>`: assigned technical review only.
-- `START PHASE 2 — <TASK-ID>`: own report + changelog + branch push + PR only.
-- `START PHASE 3 — <TASK-ID>`: answer review comments and correct only your own report/changelog.
-- `START PHASE 4 — MARK 33`: consolidated recommendation only, after the four reports exist.
-- Phase 5 implementation is **not granted** by any current review prompt. It requires a new task, exact allowlist, separate plan and direct owner approval.
+Phase 5 implementation is not authorized by current review-only WN-004…WN-007 tickets. It needs a new task, exact file allowlist, written plan and direct owner approval.
 
-Never automatically continue to the next phase. After each phase, stop, show evidence and wait for the owner's explicit next-phase instruction. If the owner says “next phase”, apply it only to the task being discussed and only when the previous phase passed.
+## 3. Git mode is optional; report delivery is not
 
-## 3. Git and workspace rules — mandatory
+At Phase 0 choose one:
+- GIT_PR: you have a real MARK 33 checkout, your own authorized write identity and a safe task branch.
+- CHAT_HANDOFF: you can read the assigned source but cannot safely push/write to GitHub, or your environment is separate/read-only. This is a valid delivery mode; no push is required.
+- SOURCE_REQUEST: the exact source files are not available. Ask for only those exact files; do not invent results.
 
-Read `docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md` in full before any Git operation.
+Do not try repeated git pull/push, do not run a dummy push to test access, and do not ask for credentials/PATs. If Git fails once or the workspace is not a real repo, record the sanitized error and switch to CHAT_HANDOFF. If source cannot be read, request the exact files.
 
-First say which environment you are using:
-- your own repository clone / coding workspace;
-- GitHub connector/API;
-- Google AI Studio or another separate cloud workspace; or
-- owner-managed VS Code workspace.
+## 4. Chat handoff: complete deliverables
 
-Then report the exact repository root, origin, latest `origin/main` SHA, branch, `git status --short --branch`, and whether your authenticated identity can write. Do not expose tokens, passwords or credential files.
+For CHAT_HANDOFF:
+1. Finish your assigned work using the latest source you can actually read.
+2. Return the full contents of your exact report file.
+3. Return the complete append-only changelog section proposed for docs/AI_CHANGELOG.md.
+4. Include exact base SHA or UNKNOWN, files reviewed, tests PASS/FAIL/NOT RUN, confidence and risks.
+5. Label GIT STATUS as NOT COMMITTED / NOT PUSHED / NO PR.
+6. Do not ask the owner to run PowerShell, git pull, git push, create a branch, stage files or create a PR.
+7. Use docs/AI_PROMPTS/CHAT_HANDOFF_TEMPLATE.md. Attach .md files if supported; otherwise provide complete copyable contents in chat. Never omit sections or use ellipses.
 
-Rules:
-1. Fetch latest `origin/main` before starting a new task branch.
-2. Use only your exact assigned branch. Never work on `main` directly.
-3. Check the working tree before switching/pulling. If dirty or staged unrelated files exist, stop; do not stash, reset, clean or overwrite.
-4. Do not assume public read access or a successful fetch means you have push access.
-5. Do not claim a push until GitHub confirms the actual push. Do not claim a PR until its URL and number exist.
-6. `git pull` only updates the current local branch from the named remote branch. `git push` only uploads commits already in that local branch. Neither command transfers changes from a different AI workspace.
-7. If you cannot push, choose Workflow B in the phased workflow: provide a complete patch and one fully populated PowerShell block for the owner to run once in the VS Code terminal at the MARK 33 repo root. Do not send a list of separate commands or ask the owner to guess branch/file names.
-8. If changes exist only in your cloud workspace, do not ask the owner to run `git push` on an unchanged VS Code folder. Transfer the actual patch first.
-9. Never use force-push, hard reset, destructive clean, blanket `git add .`, credential sharing, PATs pasted in chat, or direct-main push.
+The owner will forward your complete output/attachments to ChatGPT. ChatGPT will verify the content, place it in the correct repo, append the coordinated changelog record, create a branch/PR and report the verified GitHub result. Do not claim ChatGPT integration before it happens.
 
-If Git fails, quote the exact sanitized error, classify it using the phased workflow, stop at that point and report the next safe action. Do not improvise.
+## 5. Phase-specific boundaries
 
-## 4. One-block VS Code command rule
+- Phase 0: readiness/source access only. No report/source edits, no branch creation and no push test. A readable source snapshot plus CHAT_HANDOFF is enough to be ready for Phase 1.
+- Phase 1: perform the bounded review only. No source/test implementation.
+- Phase 2: deliver complete report + changelog, via verified GIT_PR or CHAT_HANDOFF.
+- Phase 3: revise only your own report/changelog based on coordinator comments; return complete revised files if in CHAT_HANDOFF.
+- Phase 4: consolidated recommendations only when requested; ChatGPT coordinates the cross-agent comparison.
+- Phase 5: separate approved implementation only. Preserve exact ownership paths and no-regression gates.
 
-Whenever the owner must run Git commands, give:
-- one short explanation of why the owner needs to run the block;
-- confirmation that the changed files are already present in the owner's VS Code workspace, or the complete patch to transfer them;
-- one single PowerShell code block containing every required command in correct order, exact branch, exact paths, commit message, push and PR creation (using `gh` if available);
-- explicit stop-on-error checks and no destructive recovery.
+## 6. Current review permissions
 
-Do not say “run these one by one”. Do not provide an incomplete command and then ask for another terminal command in a follow-up.
+WN-004 through WN-007 are read-only review tasks. Each agent may inspect only the source paths listed in its task prompt and deliver only its own report plus its own proposed changelog append. No Windows source/test modifications, shared protocol edits, workflow changes, dependencies, Firebase/Auth/login, permissions, signing, deployment, release, billing or repository settings changes.
 
-## 5. Current review permissions
+Do not edit another agent's report or overwrite any existing changelog entry.
 
-You may read only the source paths listed in your own task prompt. In the current review phase, the only permitted writes are:
-1. your exact report file;
-2. your own append-only `docs/AI_CHANGELOG.md` entry.
+## 7. Absolute Android/Coconut freeze
 
-No Windows source/test modifications, no shared protocol edits, no workflow YAML, no dependencies/toolchain changes, no Firebase/Auth/login, permissions, signing, deployment, release, billing or repository settings changes. Do not edit another agent's files or report.
+Android work is frozen for every AI until the owner explicitly unfreezes it in a direct instruction. Do not inspect unless genuinely needed for integration context. Do not edit, generate, build, test, package, clean, commit, deploy or change Android source, Gradle, APKs, signing, Firebase/Auth/OAuth, permissions, device pairing, Android CI or distribution. This rule overrides all older tasks and prompts.
 
-## 6. Absolute Android/Coconut freeze
+## 8. No-regression and security boundaries
 
-**Android work is frozen for every AI until the owner explicitly unfreezes it in a direct conversation instruction.**
-
-Do not inspect unless genuinely necessary; do not edit, generate, build, test, package, clean, commit, deploy or alter:
-- `app/**`, Kotlin/Compose, Android resources/tests/assets, Gradle/wrapper files;
-- Coconut APKs/build outputs, app identity, versioning, signing or release;
-- Android Firebase/Auth/OAuth, permissions, services, device pairing, Android CI, distribution or download workflow;
-- any Android-to-Windows or Android-to-Android behavior.
-
-An old assignment or another AI's suggestion cannot unfreeze Android.
-
-## 7. No-regression and security boundaries
-
-- Preserve existing C# / WPF / .NET 10 host + Rust 1.100.0 core architecture.
+- Preserve the C# / WPF / .NET 10 host plus Rust 1.100.0 core architecture.
 - Keep bounded JSON Lines over redirected local stdin/stdout; stderr is diagnostic-only.
 - No arbitrary shell, hidden monitoring, covert camera/microphone capture, remote command backdoor, internal TCP listener or cloud relay.
-- Unknown or unauthenticated commands must fail closed.
-- Do not bypass UAC, Windows lock screen, Android Keyguard, consent or security permissions.
-- Do not weaken tests, suppress a genuine warning, skip a failing gate or change CI to manufacture a green result.
-- Do not include secrets, tokens, personal data, private media, device identifiers or signing material in reports/commits.
+- Unknown or unauthenticated commands fail closed.
+- Never bypass UAC, Windows lock screen, Android Keyguard, consent or security permissions.
+- Never weaken tests, suppress a genuine warning, skip a failing gate or change CI to manufacture green results.
+- Never include secrets, tokens, private keys, personal data, private media, device identifiers or signing material in reports/commits.
 
-## 8. Latest W0 evidence — do not misreport
+## 9. Technical evidence and reports
 
-Main run [49237506847](https://github.com/thevloger2024/mark33/actions/runs/49237506847): Linux and Windows runners started, but both jobs failed at Clippy because `CoreRequest.payload` in `windows/core/src/protocol.rs` is unused and `-D warnings` promotes it to an error. The preceding Rust test step passed 13/13 in run #49236839244; that is not a whole-project PASS. Rust Release, .NET solution build, all 23 WPF fake-core scenarios and ASUS smoke remain NOT RUN in the latest failing run. W0 is **NOT VERIFIED**.
+Always distinguish:
+- VERIFIED defect from POSSIBLE RISK;
+- source/test gap from product defect;
+- static inspection from runtime reproduction;
+- PASS from FAIL and NOT RUN.
 
-The current review tasks cannot fix or suppress this warning. After all review reports are assessed, only a separate narrow remediation ticket and direct owner approval can authorize implementation.
+Include exact files/line/function references, trigger, expected versus actual behavior, impact, minimal recommendation and relevant test evidence. Check the latest Hub/Windows plan for W0 status at response time; do not copy a stale hard-coded CI run or commit.
 
-## 9. Required report and handoff evidence
+## 10. Required phase response
 
-Always include:
-- task ID, agent, phase, date/time in Asia/Kolkata and actual workspace;
-- latest main SHA, exact branch and remote/origin;
-- exact source paths read and report/changelog paths changed;
-- findings by CRITICAL / HIGH / MEDIUM / LOW with concrete trigger, expected vs actual behavior, impact, line/function and minimal recommendation;
-- tests/commands actually run and exact PASS / FAIL / NOT RUN evidence;
-- commit SHA and PR number/URL only if confirmed by GitHub;
-- exact Git error if blocked; whether the owner must run a block;
-- Android freeze respected: YES.
+End each phase with:
+- TASK / PHASE:
+- DELIVERY MODE:
+- BASE SHA / SOURCE SNAPSHOT:
+- WORKSPACE / SOURCE ACCESS:
+- EXACT FILES READ:
+- EXACT FILES CHANGED OR DELIVERED:
+- GIT STATUS: verified commit/PR or NOT COMMITTED / NOT PUSHED / NO PR.
+- TESTS: PASS / FAIL / NOT RUN with evidence.
+- BLOCKERS:
+- NEXT OWNER COMMAND:
+- ANDROID FREEZE RESPECTED: YES.
 
-## 10. Stop conditions
-
-Stop and report instead of guessing when:
-- mandatory docs cannot be read or disagree;
-- the repo root, origin, branch or main SHA is uncertain;
-- the workspace contains unrelated uncommitted/staged changes;
-- your agent identity cannot write the assigned branch;
-- the task overlaps another active writer;
-- a change would leave your allowlist or touch Android/protected settings;
-- a required test fails or cannot run.
-
-**Immediate action:** wait for the owner to name the phase. Do not begin Phase 1 just because the prompt was pasted.
+Be direct and useful. Complete the current phase. Do not make the owner solve your Git setup.
