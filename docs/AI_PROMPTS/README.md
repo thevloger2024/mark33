@@ -24,11 +24,13 @@
 | Claude | WN-005 — WPF process lifecycle review | [CLAUDE_WN-005_PROMPT.md](CLAUDE_WN-005_PROMPT.md) | agent-reviews/claude/WN-005-wpf-lifecycle-review.md |
 | Kimi (historical; no active assignment) | Original WN-006 base QA audit — completed by ChatGPT in merged PR #60 | [KIMI_WN-006_PROMPT.md](KIMI_WN-006_PROMPT.md) (historical only) | agent-reviews/chatgpt/WN-006-w0-test-coverage-review.md |
 | Gemini | WN-006A — protocol/framing test-coverage addendum | [GEMINI_WN-006A_PROMPT.md](GEMINI_WN-006A_PROMPT.md) | agent-reviews/gemini/WN-006A-protocol-test-coverage-review.md |
-| Claude | WN-006B — request-correlation/lifecycle test-coverage addendum | [CLAUDE_WN-006B_PROMPT.md](CLAUDE_WN-006B_PROMPT.md) | agent-reviews/claude/WN-006B-lifecycle-test-coverage-review.md |
+| Claude (inactive; quota exhausted) | WN-006B combined assignment — superseded/incomplete | [CLAUDE_WN-006B_PROMPT.md](CLAUDE_WN-006B_PROMPT.md) (historical only) | no active report |
+| Gemini | WN-006B1 — correlation/concurrent-start QA-01 and QA-03 | [GEMINI_WN-006B1_PROMPT.md](GEMINI_WN-006B1_PROMPT.md) | `agent-reviews/gemini/WN-006B1-correlation-start-coverage-review.md` |
+| Grok | WN-006B2 — late-response/process-lifecycle QA-02 | [GROK_WN-006B2_PROMPT.md](GROK_WN-006B2_PROMPT.md) | `agent-reviews/grok/WN-006B2-late-response-lifecycle-review.md` |
 | Grok | WN-006C — test-runner/verification reliability addendum | [GROK_WN-006C_PROMPT.md](GROK_WN-006C_PROMPT.md) | agent-reviews/grok/WN-006C-test-runner-reliability-review.md |
 | Grok | WN-007 — IPC transport/security review | [GROK_WN-007_PROMPT.md](GROK_WN-007_PROMPT.md) | agent-reviews/grok/WN-007-transport-security-review.md |
 
-The original WN-006 base report is complete and merged in PR #60. The three WN-006A/B/C tasks are independent validation addenda for its six follow-up QA recommendations; they do not restart the original audit.
+The original WN-006 base report is complete and merged in PR #60. Claude's combined WN-006B task is superseded because its session limit ended before Phase 1/2 delivery. Its remaining scope is split between Gemini WN-006B1 (QA-01/QA-03) and Grok WN-006B2 (QA-02). WN-006A remains Gemini; WN-006C remains Grok with Phase 1 complete and Phase 2 pending.
 
 ## Canonical workflow docs
 
@@ -43,11 +45,12 @@ The original WN-006 base report is complete and merged in PR #60. The three WN-0
 START PHASE 0 — WN-004
 START NEXT PHASE — WN-004
 START PHASE 0 — WN-006A
-START PHASE 0 — WN-006B
-START PHASE 0 — WN-006C
+START PHASE 0 — WN-006B1
+START PHASE 0 — WN-006B2
 START NEXT PHASE — WN-006A
-START NEXT PHASE — WN-006B
-START NEXT PHASE — WN-006C
+START NEXT PHASE — WN-006B1
+START NEXT PHASE — WN-006B2
+START PHASE 2 — WN-006C — CHAT HANDOFF
 START PHASE 2 — WN-004 — CHAT HANDOFF
 REVISE PHASE 2 — WN-004
 ~~~
