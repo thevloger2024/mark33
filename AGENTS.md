@@ -17,7 +17,7 @@
 5. `docs/**` is project governance. Do not rewrite or delete decisions; only the designated documentation maintainer may change plans/rules. Every agent appends its own completed work to `docs/AI_CHANGELOG.md`; never overwrite earlier entries.
 6. Never perform broad formatting, package upgrades, folder moves, renames, or cleanup outside your assigned ownership. No agent may touch Android during the freeze. Non-coordinator agents may edit `windows/**` only when explicitly assigned a task in `AI_TEAM_HUB.md`; otherwise they must stay read-only.
 7. Before editing, inspect the current branch, status, latest commits, target file, tests, workflow and current PRs. Do not assume the repository still matches an earlier session.
-8. Use a dedicated branch `agent/<agent-slug>/<task-id-short-name>` for every assigned task. Android branches/changes are prohibited while frozen. Never work concurrently on the same branch. Do not force-push or rewrite history.
+8. In GIT_PR mode, use a dedicated branch agent/<agent-slug>/<task-id-short-name> for each assigned task. In CHAT_HANDOFF mode, no branch is required: return the complete authorized files/patch in chat for coordinator integration. Android branches/changes are prohibited while frozen. Never work concurrently on the same branch. Do not force-push or rewrite history.
 9. Keep each change small and independently buildable. Do not implement every future feature in one unreviewed generation.
 10. Do not add Firebase services, cloud resources, paid APIs, secrets, or credentials without the owner's explicit approval. Follow `docs/FIREBASE_GUIDANCE.md`.
 11. Bundle redistributable tools in the correct MARK 33 installer/package where licensing permits. Do not silently download unverified binaries or require manual installation of ADB/scrcpy. Record license and provenance.
@@ -34,7 +34,7 @@ C. Implement only within the assigned task and ownership; Android remains frozen
 D. Run all relevant formatting, static analysis, unit tests, build and packaging checks available.
 E. Inspect the diff for ownership violations, unrelated changes, secrets and generated junk.
 F. Append an entry to docs/AI_CHANGELOG.md with AI name, date/time (Asia/Kolkata), task, files changed, reason, commands/tests and honest PASS/FAIL/NOT RUN results, commit/branch if known, and remaining risks.
-G. Commit only the files in your ownership plus the required changelog entry. Do not merge another agent's branch.
+G. If using GIT_PR mode, commit only the files in your ownership plus the required changelog entry. If Git publishing is unavailable, provide the complete report/file contents and exact proposed changelog append in CHAT_HANDOFF; the coordinator handles GitHub integration. Do not ask the owner to run git pull/push or manually create files.
 
 ## Changelog rule
 The single canonical AI activity history is docs/AI_CHANGELOG.md. Append new dated sections; never replace or summarize away history. A changelog-only maintenance commit is visible in GitHub history and need not recursively log itself.
@@ -50,7 +50,7 @@ The owner has assigned Gemini, Claude, Kimi and Grok four separate first-stage W
 - Each agent may read only its ticket's exact source paths and may write only its own unique `agent-reviews/<agent>/<task>.md` report plus its own append-only entry in `docs/AI_CHANGELOG.md`.
 - The report path and branch are listed exactly in the hub. No agent may edit another review file, another source file, project plans, shared contracts, workflow YAML, or Android/Coconut files.
 - The four source assignments are review-only. They do not permit source implementation, test-code changes, builds, deployment or release.
-- Each review must be pushed to its assigned branch and submitted as a PR. Never push directly to `main`, force-push or rewrite history. Use only the agent's own authorized GitHub account.
+- If the agent has its own real checkout and authorized GitHub write access, it may submit the review on its assigned branch through a PR. This is optional, not a condition for completing the review. Otherwise it must provide the complete report file and its exact proposed changelog append in CHAT_HANDOFF; ChatGPT integrates them. The owner is not required to run Git commands. No direct push to main, force-push or history rewrite is allowed.
 - The shared changelog is single-writer: agents queue PR merges and refresh their branch against latest `main` before merge. Earlier history must remain intact.
 - A public repository gives everyone read access but does not grant everyone write access. If an agent cannot push, it must stop and hand the report to the coordinator; no credentials or access workaround is allowed.
 - The agent is not considered active until it posts a real read-confirmation. Assignments do not imply that any external AI was notified or has accepted.
@@ -73,6 +73,6 @@ Read `docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md` before any Git operation. Use on
 - Phase 4: consolidated recommendations only.
 - Phase 5: implementation requires a separate WN ticket, exact allowlist, plan and direct owner approval; current review tickets do not authorize it.
 
-Do not auto-advance phases. Do not assume cloud workspaces sync with VS Code. If the owner must run Git commands, provide one complete, populated PowerShell block with exact branch and paths, preflight, allowlist, diff check, commit, push and PR creation. First confirm changed files are present in the owner's workspace or supply the complete patch. Never say that a plain `git push` uploads files from another AI workspace.
+Do not auto-advance phases. Do not assume cloud workspaces sync with VS Code. Follow docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md: if Git write access is unavailable, deliver complete files and the changelog append in CHAT_HANDOFF; ChatGPT handles repository integration. Do not ask the owner to run Git commands by default. Only provide local PowerShell test/build commands when the owner explicitly asks for local execution.
 
 No force push, hard reset, destructive clean, blanket `git add .`, token/password sharing, direct-main push or automatic stash/discard. Stop on dirty workspace, authentication/permission failures, diverged branches or conflicts. Follow the literal stop/error rules in the phased workflow.
