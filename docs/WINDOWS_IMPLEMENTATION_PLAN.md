@@ -1264,7 +1264,9 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
 ### Current WN-008 delivery status
 
 - Branch: `agent/chatgpt/wn-008-clippy-lockfile-2026-12-15`.
-- First PR submission and CI result: pending.
+- Initial Clippy/Cargo.lock PR #72 was merged at `16620b1c13fbd68c6d440dd3f1350c13f43f805e`; the follow-up C#/packaging PR #73 was merged at `8bff96d2aa472d292fe77b613bb41298dba96488`.
+- CI run #126 (`49491425366`) on the merged build reached .NET compilation after all Rust gates passed; it failed on 15 WPF/WinForms and missing `System.IO` diagnostics. WPF/fake-core scenarios and packaging were not reached.
+- WN-009 now owns the follow-on namespace/import corrections; its branch is `agent/chatgpt/wn-009-winforms-wpf-build-fixes-2026-12-15`.
 - Local Rust/.NET/PowerShell execution: NOT RUN because those toolchains are absent from this execution environment.
 - Android/Coconut: FROZEN and untouched.
 ### WN-008 CI #123 findings and Windows candidate packaging — 2026-12-15
@@ -1275,5 +1277,29 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
 - Corrective commits on the WN-008 branch qualify the WPF base as `System.Windows.Application` and add explicit `System.IO` imports to the two IPC service files. No runtime behavior or project dependency was intentionally changed.
 - The exact `Cargo.lock` was extracted from Actions artifact `windows-core-cargo-lock` (artifact ID `16815750798`, run #123) and committed as `windows/core/Cargo.lock`; SHA-256 of the extracted file: `4974ed277734d1a7cd317832ff2383235d8c999a56f3b305f0c74847dcaccdc4`.
 - A Windows x64 candidate packaging step is now defined after the complete verification gate. It publishes a self-contained WPF application, verifies both `Mark33.Windows.Companion.exe` and `core/mark33-core.exe`, creates a ZIP and uploads it as a seven-day Actions artifact. It is not a GitHub release or installer.
-- **Current delivery:** PR #72 remains owner-review-only and unmerged. The five C# errors are patched; the new workflow run must pass before a portable ZIP can be supplied. No verified app ZIP or EXE exists yet.
+- **Current delivery:** PR #72 and PR #73 are merged. CI run #126 exposed 15 additional compile diagnostics; WN-009 contains targeted fixes and awaits CI. No verified app ZIP or EXE exists yet.
 - **Still required:** all 23 WPF/fake-core scenarios, candidate publish and ZIP upload, followed by owner-local ASUS ExpertBook P1 smoke. W0 remains NOT VERIFIED until the full gates pass.
+
+
+## 29. WN-009 — resolve WPF/WinForms symbol collisions and System.IO imports — 2026-12-15
+
+### Source evidence
+
+- PR #72 merged at `16620b1c13fbd68c6d440dd3f1350c13f43f805e`; PR #73 merged at `8bff96d2aa472d292fe77b613bb41298dba96488`.
+- Windows W0 workflow run #126 (`49491425366`) passed the Rust gates and captured its Cargo.lock artifact, then failed at Windows-targeted .NET compilation. Linux and Windows jobs both failed before WPF/fake-core tests; packaging steps were skipped.
+- The Linux compiler log reported 15 diagnostics: WPF/WinForms `MessageBox`, `Clipboard`, `Application` and WPF/System.Drawing `Color` ambiguities in the desktop files, plus missing `System.IO` symbols (`Path`, `Directory`, `File`, `FileInfo`, `IOException`) in `DiagnosticLog.cs` and `IOException` in `MainWindow.xaml.cs`.
+
+### Authorized narrow corrections
+
+- Qualify the WPF message-box call in `App.xaml.cs`.
+- In `MainWindow.xaml.cs`, explicitly import `System.IO`; qualify the WPF clipboard and application APIs; and alias `System.Windows.Media.Color` as `MediaColor`.
+- In `DiagnosticLog.cs`, explicitly import `System.IO`.
+- Preserve WinForms only for the existing tray icon/menu/notification-area functionality. Do not remove the tray feature or disable WinForms.
+
+### Acceptance and status
+
+- Run the Linux cross-target .NET build and the Windows x64 verification gate again.
+- Require the full 23 WPF/fake-core scenarios to pass, then verify self-contained `win-x64` publish, both executable files in the output, ZIP creation and artifact upload.
+- No installer or GitHub release is created by WN-009. Owner-local ASUS ExpertBook P1 smoke remains required.
+- WN-009 is on a separate branch from the latest main and will be delivered as a reviewable PR; no direct merge is performed.
+- W0 remains NOT VERIFIED. Android/Coconut remains FROZEN and untouched.
