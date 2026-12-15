@@ -78,6 +78,82 @@ internal static class PhoneDeviceStatusParserTests
         return Task.CompletedTask;
     }
 
+ 
+    public static Task ParsesIdenticalDuplicateBatteryFields()
+    {
+        const string output = """
+            level: 73
+            LEVEL: 73
+            status: 2
+            status: 2
+            """;
+
+        var battery = PhoneDeviceStatusParser.ParseBattery(output);
+        Assert(battery is not null && battery.LevelPercent == 73,
+            "Identical duplicate battery fields should remain deterministic.");
+        Assert(battery.Status == "Charging",
+            "Identical duplicate status fields should preserve the known status.");
+        return Task.CompletedTask;
+    }
+
+    public static Task RejectsConflictingDuplicateBatteryFields()
+    {
+        const string output = """
+            level: 73
+            LEVEL: 74
+            status: 2
+            """;
+
+        Assert(PhoneDeviceStatusParser.ParseBattery(output) is null,
+            "Case-insensitive conflicting required battery fields must reject the snapshot.");
+        return Task.CompletedTask;
+    }
+
+    public static Task RejectsConflictingOptionalBatteryFields()
+    {
+        const string output = """
+            level: 73
+            temperature: 315
+            temperature: 380
+            voltage: 3987
+            technology: Li-ion
+            """;
+
+        Assert(PhoneDeviceStatusParser.ParseBattery(output) is null,
+            "Conflicting optional telemetry must not be silently resolved by the last line.");
+        return Task.CompletedTask;
+    }
+
+    public static Task RejectsDuplicateStorageMountPoints()
+    {
+        const string output = """
+            Filesystem 1K-blocks Used Available Use% Mounted on
+            /dev/fuse 64000000 45000000 19000000 71% /storage/emulated
+            /dev/fuse 64000000 45000000 19000000 71% /storage/emulated
+            """;
+
+        Assert(PhoneDeviceStatusParser.ParseStorage(output) is null,
+            "Repeated mount points must be rejected as ambiguous even when rows are identical.");
+        return Task.CompletedTask;
+    }
+
+    public static Task KeepsDistinctMountPointsAndPrefersSharedStorage()
+    {
+        const string output = """
+            Filesystem 1K-blocks Used Available Use% Mounted on
+            /dev/block/dm-1 50000000 12000000 38000000 24% /data
+            /dev/fuse 64000000 45000000 19000000 71% /storage/emulated
+            /dev/fuse2 32000000 10000000 22000000 31% /storage/emulated/1
+            """;
+
+        var storage = PhoneDeviceStatusParser.ParseStorage(output);
+        Assert(storage is not null, "Distinct mount points should remain parseable.");
+        Assert(storage.MountPoint == "/storage/emulated",
+            "The existing primary shared-storage preference must be preserved.");
+        Assert(storage.UsedPercent == 71, "The selected shared-storage values changed.");
+        return Task.CompletedTask;
+    }
+
     private static void Assert(bool condition, string message)
     {
         if (!condition)
