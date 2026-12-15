@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged; WN-013 PR #80 CI #161 PASS (31/31); WN-014 PR #81 XAML fix pushed after CI #162 XML error; WN-015 PR #82 XAML fixes pushed after CI #163 XML error; WN-016 screenshot implementation complete (43 Windows scenarios registered; PR/CI verification pending) stacked on WN-015
+**Last updated:** 2026-12-15 (Asia/Kolkata) — WN-016 PR #83 OPEN stacked on WN-015; initial CI #170 exposed inherited WN-014 nullable compiler types, correction propagated to WN-014/015/016 branches; fresh CI pending. WN-017 screenshot ADB process-policy hardening in progress on WN-016.
 **Canonical purpose:** one shared place where every AI agent reads the current rules, claims work, hands off tasks, and records cross-agent messages.
 
 > **STOP — READ THIS FILE FIRST.** Every AI assistant, coding agent, Google AI Studio session, Gemini, Claude, Copilot, or other contributor must read this file before inspecting, editing, generating, committing, or reviewing project work. Then read `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, and the relevant platform plan. If an instruction conflicts, follow the stricter safety boundary and ask the owner/coordinator; never guess.
@@ -162,8 +162,20 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 
 | WN-008 | Resolve W0 Rust Clippy blocker without suppressions; test payload-envelope compatibility; capture exact generated Cargo.lock | ChatGPT (GPT-6) | `windows/core/src/protocol.rs`, `windows/core/Cargo.lock`, `.github/workflows/windows-w0.yml`, Windows plan/hub/changelog/prompt docs | IMPLEMENTATION MERGED — PRs #72/#73 merged; Rust fmt/tests/Clippy/locked Release now PASS in run #130. Follow-on C# compile and packaging blockers are tracked separately in WN-009/010/011. |
 | WN-011 | Fix x64 test apphost invocation and WPF smoke executable path; rerun all 23 scenarios and portable ZIP candidate | ChatGPT (GPT-6) | `windows/scripts/verify.ps1`, `windows/tests/Mark33.Windows.Tests/Program.cs`, Windows plan/hub/changelog/prompt docs | IN PROGRESS — latest run #130 passed Rust + .NET builds but `dotnet run` looked in the wrong non-x64 output folder; candidate packaging skipped. Dedicated branch `agent/chatgpt/wn-011-fix-x64-test-host-and-package-2026-12-15`. |
-| WN-016 | One-shot ADB-authorized USB phone screenshot saved as a validated local PNG | ChatGPT (GPT-6) | `PhoneScreenshotModels.cs`, `PhoneScreenshotPolicy.cs`, `PhoneScreenCaptureService.cs`, `PhoneToolService.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `PhoneScreenshotPolicyTests.cs`, `Program.cs`, `windows/README.md`, plan/Hub/prompt/changelog | IMPLEMENTATION COMPLETE — 4 new screenshot tests; verified source registration is 39 prior + 4 new = 43 total. PR to WN-015 pending; CI and physical ASUS/POCO screenshot smoke NOT RUN. Android/Coconut FROZEN. |
+| WN-016 | One-shot ADB-authorized USB phone screenshot saved as a validated local PNG | ChatGPT (GPT-6) | `PhoneScreenshotModels.cs`, `PhoneScreenshotPolicy.cs`, `PhoneScreenCaptureService.cs`, `PhoneToolService.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `PhoneScreenshotPolicyTests.cs`, `Program.cs`, `windows/README.md`, plan/Hub/prompt/changelog | IMPLEMENTATION COMPLETE — 4 new screenshot tests; 39 prior + 4 = 43 total. PR #83 OPEN, stacked on WN-015. Initial CI #170 failed on inherited WN-014 nullable telemetry compile declarations; two-line type correction is now on WN-014/015/016 branch heads. Fresh post-fix CI pending; ASUS/POCO screenshot smoke NOT RUN. Android/Coconut FROZEN. |
+| WN-017 | Deterministic screenshot ADB process-policy coverage (no new command or UI feature) | ChatGPT (GPT-6) | `PhoneScreenshotAdbProcessPolicy.cs`, `PhoneToolService.cs`, `PhoneScreenshotAdbProcessPolicyTests.cs`, `Program.cs`, Windows README, plan/Hub/prompt/changelog | IN PROGRESS — second batch stacked on WN-016; five process-policy tests planned, 43 existing + 5 = 48 expected. Implementation and PR pending. |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
+
+### MSG-20261215-47 — ChatGPT coordinator → project owner — WN-017 screenshot process-policy hardening
+
+- **Date:** 2026-12-15 (Asia/Kolkata).
+- **Owner request:** proceed with the second approximately ten-file implementation batch after opening WN-016 PR #83.
+- **WN-017 branch:** `agent/chatgpt/wn-017-screenshot-process-tests-2026-12-15`, created from WN-016 branch head `a65f37480d83a75b9ee6290283e39ac97c3843a5`; PR will target WN-016.
+- **Scope:** extract fixed ADB screenshot process-start configuration and bounded binary stdout reading into one internal policy helper used by runtime and tests. No new device command, UI feature, permission or privacy scope.
+- **Test plan:** five deterministic cases—exact argv/redirection, unsafe serial rejection, multi-chunk exact-limit read, drain-and-reject oversized output, and cancellation propagation. Expected aggregate suite **48/48** (43 existing + 5 new).
+- **Exact ten-file allowlist:** new `PhoneScreenshotAdbProcessPolicy.cs`; `PhoneToolService.cs`; new `PhoneScreenshotAdbProcessPolicyTests.cs`; `Program.cs`; `windows/README.md`; this plan; new `CHATGPT_WN-017_PROMPT.md`; prompt index; Hub; append-only changelog.
+- **CI dependency note:** WN-016 PR #83 initial run #170 failed at Linux .NET compile on two inherited WN-014 nullable conditional expressions. The `decimal?` / `int?` correction has been applied to WN-014, WN-015 and WN-016 heads; fresh PR-head CI is required before release claims.
+- **Safety:** Android/Coconut FROZEN; no shared protocol, Firebase/Auth/OAuth, signing, permissions, deployment or existing workflow changes.
 
 ## 11. Active agent claims and handoffs
 
