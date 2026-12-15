@@ -33,6 +33,11 @@ internal static class Program
         await Run("ADB policy allows only validated push and pull vectors", PhoneAdbCommandPolicyTests.AllowsOnlyValidatedPushAndPullVectors, failures);
         await Run("ADB policy rejects arbitrary shell and system commands", PhoneAdbCommandPolicyTests.RejectsArbitraryShellAndSystemCommands, failures);
         await Run("ADB policy rejects unsafe paths and extra arguments", PhoneAdbCommandPolicyTests.RejectsUnsafePathsAndAdditionalArguments, failures);
+        await Run("scrcpy process uses only fixed safe arguments", PhoneScrcpyProcessPolicyTests.BuildsOnlyTheApprovedScrcpyArguments, failures);
+        await Run("scrcpy process rejects unsafe device serials", PhoneScrcpyProcessPolicyTests.RejectsUnsafeDeviceSerials, failures);
+        await Run("scrcpy process rejects a missing executable path", PhoneScrcpyProcessPolicyTests.RejectsMissingExecutablePath, failures);
+        await Run("scrcpy process rejects a missing working directory", PhoneScrcpyProcessPolicyTests.RejectsMissingWorkingDirectory, failures);
+        await Run("scrcpy process keeps audio off and the window title fixed", PhoneScrcpyProcessPolicyTests.KeepsAudioDisabledAndWindowTitleFixed, failures);
         await Run("phone transfer parses exact remote SHA-256 output", PhoneFileTransferIntegrityPolicyTests.ParsesExactToyboxSha256Output, failures);
         await Run("phone transfer parses SHA-256 binary marker", PhoneFileTransferIntegrityPolicyTests.ParsesBinaryModeSha256Output, failures);
         await Run("phone transfer rejects mismatched remote path or digest", PhoneFileTransferIntegrityPolicyTests.RejectsUnexpectedRemotePaths, failures);
@@ -86,7 +91,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {66 - failures.Count}/66 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {71 - failures.Count}/71 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
