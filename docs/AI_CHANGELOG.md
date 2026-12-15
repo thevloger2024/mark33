@@ -1390,6 +1390,16 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Physical verification:** ASUS ExpertBook P1 + POCO M6 5G status refresh remains NOT RUN until tested by the owner.
 - **Boundaries:** no Android/Coconut, Gradle/APK, shared protocol, Firebase/Auth/OAuth, signing, permissions, deployment, repository settings or existing workflow changes.
 
+## 2026-12-15 — ChatGPT (GPT-6) — WN-014 nullable telemetry compile correction
+
+- **Finding:** PR #83 CI run #170 exposed two C# compile errors inherited from WN-014 in `PhoneDeviceStatusParser.cs`: the battery temperature and voltage conditional expressions used `var` with a value-type / `null` branch, so the compiler could not infer nullable types.
+- **Correction:** explicitly declare the parsed values as `decimal?` and `int?`. This preserves the same accepted ranges, parsing and display behavior; no telemetry command or data scope changed.
+- **Commit on WN-014:** `082a8e8f31c437d036d8c033ee29ac485360a782`.
+- **Propagation:** the same two-line source correction is applied to the WN-015 and WN-016 stacked branches so their PR heads include the base fix without changing their feature scope.
+- **Tests:** CI run #170 confirms Rust tests PASS (14/14) and Cargo.lock artifact upload PASS; Linux .NET compilation failed at the two nullable conditional expressions. Windows x64 test/packaging gate was still running at the latest check. Fresh branch-head CI is required.
+- **Physical ASUS/POCO smoke:** NOT RUN. Android/Coconut FROZEN and untouched.
+- **No changes:** shared protocol, Firebase/Auth/OAuth, signing, permissions, production deployment, installer or release.
+
 ## 2026-12-15 — ChatGPT (GPT-6) — WN-015 public Android device identity and OS build properties
 
 - **Owner direction:** continue in parallel stacked PR batches without waiting for earlier merges; aim for roughly ten implementation files per source batch.
