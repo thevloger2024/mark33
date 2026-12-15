@@ -1325,3 +1325,9 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - CI run #129 (`49492174584`) confirms WN-010 removed the two app-side WPF/System.Drawing `Color` ambiguity errors: Linux compilation proceeded into `Mark33.Windows.Tests`.
 - The test runner then failed on unresolved `Stream` and `SeekOrigin` symbols. Added explicit `using System.IO;` to `windows/tests/Mark33.Windows.Tests/Program.cs`.
 - No test scenario or assertion was edited. This follow-up is committed to the existing WN-010 PR branch. CI must rerun; 23 tests and portable packaging are not yet verified. Android/Coconut remains frozen.
+### WN-010 CI #134 — correct x64 test-runner output resolution
+
+- Run #134 (`49492415729`) passed Linux Rust and Windows-targeted .NET compile. Windows Release solution build passed with 0 errors; one WFO0003 manifest warning remains.
+- The Windows script then failed to launch the test executable because `dotnet run --no-build` searched `bin/Release/net10.0-windows` while the solution was built with `Platform=x64` into `bin/x64/Release/net10.0-windows`.
+- Updated `windows/scripts/verify.ps1` to verify and invoke the test assembly at `bin/x64/Release/net10.0-windows/Mark33.Windows.Tests.dll` directly using `dotnet`. No tests/scenarios were altered.
+- WPF/fake-core tests were not run in #134, and portable packaging was skipped. Awaiting fresh CI. Android/Coconut remains FROZEN.
