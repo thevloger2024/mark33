@@ -57,11 +57,27 @@ internal static class PhoneFileTransferPolicy
         foreach (var rawLine in output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
         {
             var entry = rawLine.Trim();
-            if (entry.Length == 0
-                || entry.StartsWith("ls:", StringComparison.OrdinalIgnoreCase)
-                || entry.EndsWith("/", StringComparison.Ordinal)
-                || !IsSafeFileName(entry)
-                || !seen.Add(entry))
+            if (entry.Length == 0 || entry.StartsWith("ls:", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            // Toybox ls -F marks directories, symlinks, FIFOs and sockets. Only plain
+            // files are offered; executable regular files use a trailing '*' marker.
+            if (entry.EndsWith("/", StringComparison.Ordinal)
+                || entry.EndsWith("@", StringComparison.Ordinal)
+                || entry.EndsWith("|", StringComparison.Ordinal)
+                || entry.EndsWith("=", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (entry.EndsWith("*", StringComparison.Ordinal))
+            {
+                entry = entry[..^1];
+            }
+
+            if (!IsSafeFileName(entry) || !seen.Add(entry))
             {
                 continue;
             }
