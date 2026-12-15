@@ -139,7 +139,7 @@ internal static class PhoneToolManifestPolicyTests
             await File.WriteAllTextAsync(Path.Combine(directory, "scrcpy.exe"), "fake-scrcpy-binary");
             await File.WriteAllTextAsync(fixture.ReadmePath, "pinned tool notice");
             fixture.ReadmeHash = await HashFileAsync(fixture.ReadmePath);
-            await fixture.WriteManifestAsync(fixture.ReadmePath, fixture.ReadmeHash);
+            await fixture.WriteManifestAsync("readme.txt", fixture.ReadmeHash);
             return fixture;
         }
 
