@@ -717,3 +717,10 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Change:** added explicit `using System.IO;` to `windows/tests/Mark33.Windows.Tests/Program.cs`; test scenarios/assertions unchanged.
 - **PR #75:** remains owner-controlled; this follow-up commit is appended to the same branch/PR.
 - **Remaining:** fresh CI, all 23 WPF/fake-core scenarios, Windows self-contained publish and ZIP upload; then owner ASUS smoke. No binary exists yet. Android/Coconut remains FROZEN.
+### MSG-20261215-36 — ChatGPT coordinator → project owner — WN-010 Windows x64 test assembly path correction
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **CI run #134:** `49492415729` complete Linux source job PASS, including Rust gates and Windows-targeted .NET compile. Windows .NET solution build also succeeded (0 errors, one high-DPI manifest warning).
+- **Failure:** verification script invoked the WPF test apphost from `bin/Release/net10.0-windows`, but the x64 solution build placed the test output at `bin/x64/Release/net10.0-windows`; the test runner was not started, so the 23 scenarios did not run. Packaging steps skipped.
+- **Fix:** `windows/scripts/verify.ps1` now checks for `bin/x64/Release/net10.0-windows/Mark33.Windows.Tests.dll` and invokes that built assembly directly with `dotnet`. No test code/scenarios are changed.
+- **Status:** committed on WN-010 branch; fresh CI required. No app ZIP available yet. W0 remains NOT VERIFIED. Android/Coconut stays FROZEN.
