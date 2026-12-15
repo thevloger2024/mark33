@@ -352,6 +352,7 @@ internal static class Program
             "src",
             "Mark33.Windows.App",
             "bin",
+            "x64",
             "Release",
             "net10.0-windows",
             "Mark33.Windows.Companion.exe");
