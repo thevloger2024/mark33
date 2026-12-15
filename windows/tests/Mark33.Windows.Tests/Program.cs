@@ -58,6 +58,11 @@ internal static class Program
         await Run("remote file size is bounded before download", PhoneFileTransferPolicyTests.ParsesRemoteFileSizes, failures);
         await Run("local source file size and type validation", PhoneFileTransferServiceTests.ValidatesLocalSourceAndSize, failures);
         await Run("phone file receive never overwrites existing PC files", PhoneFileTransferServiceTests.RefusesExistingOrUnsafeDestinations, failures);
+        await Run("file transfer cancellation is unavailable without an active transfer", PhoneFileTransferCancellationTests.HasNoActiveTransferByDefault, failures);
+        await Run("file transfer cancellation signals the active token once", PhoneFileTransferCancellationTests.CancelsActiveTransferOnce, failures);
+        await Run("file transfer completion clears active cancellation state", PhoneFileTransferCancellationTests.CompletionClearsActiveTransfer, failures);
+        await Run("file transfer cancellation is linked to app shutdown", PhoneFileTransferCancellationTests.FollowsOwnerShutdownCancellation, failures);
+        await Run("file transfer cancellation rejects overlapping sessions", PhoneFileTransferCancellationTests.RejectsOverlappingTransferSessions, failures);
         await Run("battery dump parses charging and temperature", PhoneDeviceStatusParserTests.ParsesBatteryStatus, failures);
         await Run("battery parser rejects impossible level values", PhoneDeviceStatusParserTests.RejectsInvalidBatteryLevelAndHandlesUnknownState, failures);
         await Run("storage parser prefers shared user storage", PhoneDeviceStatusParserTests.ParsesSharedStorage, failures);
@@ -112,7 +117,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {92 - failures.Count}/92 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {97 - failures.Count}/97 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");

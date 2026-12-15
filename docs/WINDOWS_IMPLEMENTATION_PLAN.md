@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status (2026-12-15):** PR #92 WN-023 CI #207 PASS 82/82 + artifact 16882405040; PR #93 WN-024 CI #208 PASS 87/87 + artifact 16881392332. WN-025 duplicate battery/storage parser hardening is implemented on a ten-file branch with five new tests (92 total expected); PR-head CI pending. Android/Coconut remains FROZEN.
+**Status (2026-12-15):** PR #92 WN-023 CI #207 PASS 82/82 + artifact 16882405040; PR #93 WN-024 CI #208 PASS 87/87 + artifact 16881392332; PR #94 WN-025 expected 92 scenarios, CI pending. WN-026 user-cancellable phone file transfers are implemented on WN-025 with five tests (97 total expected); PR/CI pending. Android/Coconut remains FROZEN.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -2007,3 +2007,106 @@ Preserve the 87 prior Windows scenarios; expected aggregate becomes **92/92**. T
 ### Rollback
 
 Revert WN-025 only. Preserve WN-024 PNG validation and all earlier USB/scrcpy behavior.
+
+## 45. WN-026 — user-cancellable USB file transfers — 2026-12-15
+
+### Scope and stacking
+
+- Windows-only WPF UI improvement stacked on WN-025 branch `agent/chatgpt/wn-025-duplicate-battery-storage-fields-2026-12-15`.
+- Add a visible Cancel transfer action only while a send/receive operation is active.
+- Reuse the existing cancellation tokens and cleanup logic: interrupted uploads remove MARK 33's generated remote staging file; interrupted downloads delete the local temporary partial file when cleanup succeeds.
+- App shutdown remains linked to the transfer token and continues to wait for the transfer service to become idle.
+- Do not add new ADB commands, transfer methods, polling, progress estimates or network behavior. Android/Coconut remains FROZEN.
+
+### Behavior and lifecycle
+
+- A small cancellation policy owns at most one active linked CancellationTokenSource. A second concurrent transfer is rejected rather than replacing the first token.
+- When a transfer begins, disable refresh/send/receive buttons and enable Cancel transfer.
+- A user cancellation disables the cancel button immediately, updates status to indicate cleanup, and signals the active operation token.
+- On normal completion/cancellation, clear the active source and restore the normal device-dependent action state.
+- App-shutdown cancellation propagates through the linked token; the existing transfer service cleanup and `WaitForIdleAsync` shutdown sequence remain in place.
+- The send path may finish its final atomic phone rename just before a user cancel arrives during the subsequent listing refresh. The UI tells the owner to check Downloads before retrying if cancellation is reported at that boundary; no claim is made that a committed final file is rolled back.
+
+### Exact ten-file allowlist
+
+1. `windows/src/Mark33.Windows.App/MainWindow.xaml`
+2. `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`
+3. `windows/tests/Mark33.Windows.Tests/PhoneFileTransferCancellationTests.cs` (new)
+4. `windows/tests/Mark33.Windows.Tests/Program.cs`
+5. `windows/README.md`
+6. `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+7. `docs/AI_PROMPTS/CHATGPT_WN-026_PROMPT.md` (new)
+8. `docs/AI_PROMPTS/README.md`
+9. `AI_TEAM_HUB.md`
+10. `docs/AI_CHANGELOG.md` (append-only)
+
+### Five deterministic tests
+
+- No active transfer means Cancel is unavailable.
+- An active transfer exposes cancellation and the token is signalled exactly once.
+- Normal completion clears active/cancellable state without marking the token cancelled.
+- App-owner shutdown cancellation propagates to the active transfer token.
+- Concurrent overlapping transfers are rejected; a new one can begin after completion.
+
+Preserve the 92 prior Windows scenarios; expected aggregate becomes **97/97**. Tests use only CancellationTokenSource and no ADB, scrcpy, filesystem transfer, phone or child process.
+
+### CI and physical validation
+
+- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release and all 97 scenarios, pinned tool-manifest checks and portable ZIP upload.
+- Actual ASUS ExpertBook P1 + POCO M6 5G cancel-during-upload/download smoke remains owner-local and NOT RUN.
+
+### Rollback
+
+Revert WN-026 only. Existing USB file transfer, SHA-256 verification, no-overwrite and staging cleanup logic remain intact.
+
+
+## 46. WN-027 — preflight phone and PC free space before USB file transfers — 2026-12-15
+
+### Scope and branch
+
+- Windows Companion only; stacked on WN-026 branch `agent/chatgpt/wn-026-cancellable-usb-file-transfer-2026-12-15` at base `74abc28a135718e3ce083ea935c3342de4f315e4`.
+- Before a PC-to-phone upload, use only the existing fixed read-only ADB query `shell df -k /sdcard` and the existing hardened `PhoneDeviceStatusParser.ParseStorage` to obtain shared-storage free bytes.
+- Before a phone-to-PC download, inspect the already validated destination volume with Windows `DriveInfo.AvailableFreeSpace`.
+- Fail closed before the first `adb push` / `adb pull` when free space cannot be determined or is below the validated file size. No staging transfer should begin in that case.
+- Reuse the current 512 MiB file-size limit, SHA-256 integrity checks, fixed Downloads paths, staging cleanup, no-overwrite promotion, and WN-026 cancellation/shutdown behavior.
+- The check is a point-in-time preflight, not a reservation: the operating system or another process can consume storage after the check. The existing transfer operation remains authoritative if free space changes.
+
+### Policy and behavior
+
+- Add a pure `PhoneFileTransferSpacePolicy.HasEnoughSpace(requiredBytes, availableBytes)` guard. It accepts only non-negative byte counts, rejects a requested transfer above the existing 512 MiB limit, and permits an exact fit.
+- Upload: after validating the source and confirming the phone filename is not already present, query `df -k /sdcard` through the existing read-only ADB command path. If the command fails, the parser returns no snapshot, or the snapshot has insufficient free bytes, stop before hashing/pushing the source and report that no upload started.
+- Download: after validating the remote regular file and its bounded size, derive the selected Windows destination volume, require it to be ready, and read `AvailableFreeSpace`. If the volume is unavailable, measurement throws, or available bytes are insufficient, stop before creating the local staging file or invoking `adb pull`.
+- Do not display estimated percentages or claim that free space is reserved. Do not add background polling, a new ADB operation, retry or a new permission.
+
+### Exact ten-file allowlist
+
+1. `windows/src/Mark33.Windows.App/Services/PhoneFileTransferSpacePolicy.cs` (new)
+2. `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs`
+3. `windows/tests/Mark33.Windows.Tests/PhoneFileTransferSpacePolicyTests.cs` (new)
+4. `windows/tests/Mark33.Windows.Tests/Program.cs`
+5. `windows/README.md`
+6. `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+7. `docs/AI_PROMPTS/CHATGPT_WN-027_PROMPT.md` (new)
+8. `docs/AI_PROMPTS/README.md`
+9. `AI_TEAM_HUB.md`
+10. `docs/AI_CHANGELOG.md` (append-only)
+
+### Six deterministic policy tests
+
+- An exact free-space fit is accepted.
+- One byte below the required file size is rejected.
+- A zero-byte transfer is accepted when available space is zero.
+- Negative required bytes are rejected.
+- Negative available bytes are rejected.
+- A transfer larger than the existing 512 MiB limit is rejected.
+
+Preserve all 97 prior Windows scenarios; the expected aggregate becomes **103/103**. Tests call only the pure byte-count policy and do not query a drive, invoke ADB, access a phone, create a staging file or start a child process.
+
+### CI and physical validation
+
+- Require the existing Rust fmt/tests/Clippy/locked Release gates, Linux Windows-targeted .NET compile, Windows x64 Release build and all 103 scenarios, pinned tool-manifest verification, self-contained portable publish and ZIP upload.
+- Owner-local ASUS ExpertBook P1 + POCO M6 5G tests must separately cover upload with insufficient phone shared storage, download with insufficient Windows destination storage, successful exact-fit/adequate-space transfers, and cancel/cleanup regression. Hardware checks remain NOT RUN until actually performed.
+
+### Rollback
+
+Revert WN-027 only. Preserve WN-026 cancellation, existing ADB command restrictions, transfer SHA-256, fixed Downloads scope, no-overwrite and staging cleanup behavior. Android/Coconut remains FROZEN.
