@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-15 (Asia/Kolkata) — WN-013 file-transfer branch PR #80 CI #161 PASS (31/31); WN-014 battery/storage PR #81 stacked on WN-013, CI #162 running; WN-015 public Android build identity batch active stacked on WN-014; no earlier PR merge awaited
+**Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged; WN-013 PR #80 CI #161 PASS (31/31); WN-014 PR #81 XAML fix pushed after CI #162 XML error; WN-015 PR #82 XAML fixes pushed after CI #163 XML error; WN-016 screenshot batch active stacked on WN-015
 **Canonical purpose:** one shared place where every AI agent reads the current rules, claims work, hands off tasks, and records cross-agent messages.
 
 > **STOP — READ THIS FILE FIRST.** Every AI assistant, coding agent, Google AI Studio session, Gemini, Claude, Copilot, or other contributor must read this file before inspecting, editing, generating, committing, or reviewing project work. Then read `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, and the relevant platform plan. If an instruction conflicts, follow the stricter safety boundary and ask the owner/coordinator; never guess.
@@ -819,3 +819,15 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Tests:** two identity parser tests and one allowlist test; expected aggregate suite 42 scenarios. CI pending after PR creation.
 - **Existing work:** PR #80 WN-013 has mainline-independent CI run #161 SUCCESS (31/31 + portable ZIP). PR #81 WN-014 run #162 was still in progress at the start of WN-015; query Actions for the latest state.
 - **Android/Coconut and other protected workflows:** untouched and frozen. Real owner hardware test remains NOT RUN.
+
+### MSG-20261215-44 — ChatGPT coordinator → project owner — WN-016 one-shot phone screenshot
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Owner direction:** keep advancing through stacked PRs without waiting for earlier merges.
+- **WN-016 branch:** agent/chatgpt/wn-016-usb-phone-screenshot-2026-12-15, stacked on WN-015 branch agent/chatgpt/wn-015-phone-device-info-2026-12-15; PR will target WN-015 to keep the diff narrow.
+- **Feature:** user-initiated one-frame phone screenshot to a local Windows PNG path.
+- **ADB operation:** exact exec-out screencap -p only, after selected USB authorization is revalidated. No device-side screenshot file, video, clipboard, background capture or cloud upload.
+- **Limits:** 25-second process deadline, 32 MiB maximum PNG, 8192 dimension/64M-pixel ceiling, CRC/chunk validation, local no-overwrite atomic save.
+- **Tests:** three screenshot policy/save tests plus one screenshot command allowlist test; expected aggregate total 46.
+- **CI findings:** WN-014 run #162 failed on unescaped XAML ampersand in the battery-card title; corrected on its branch. WN-015 run #163 failed on the corresponding unescaped XAML ampersands; both titles corrected on its branch. Do not report those failed runs as green; new branch-head runs are required.
+- **Android/Coconut remains frozen and untouched. Real ASUS/POCO screenshot smoke remains NOT RUN.
