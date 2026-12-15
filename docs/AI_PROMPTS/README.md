@@ -79,3 +79,9 @@ WN-004, WN-005, WN-007 and WN-006A/B1/B2/C are read-only reviews. WN-008 through
 ## Current verification status
 
 Consult the latest AI_TEAM_HUB.md and docs/WINDOWS_IMPLEMENTATION_PLAN.md for the current W0/CI status. Do not copy old SHA values or hard-coded Actions run numbers into a new report.
+
+### WN-010 latest result — 2026-12-15
+
+- CI workflow #151 (`49497386630`) succeeded: Rust gates, Linux .NET cross-compile, Windows x64 build, **23/23 WPF/fake-core scenarios**, portable self-contained publish and ZIP upload all PASS.
+- Portable artifact `mark33-windows-x64-candidate` (Actions artifact ID `16859411140`) has been downloaded, inner ZIP extracted, ZIP integrity checked, and the root desktop EXE plus `core/mark33-core.exe` verified.
+- The portable Windows ZIP has been delivered in the conversation. Owner ASUS ExpertBook P1 smoke remains required; Android/Coconut stays FROZEN.

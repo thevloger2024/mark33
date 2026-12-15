@@ -1347,3 +1347,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Test pressure:** in `Program.cs`, blocked-write scenario queues 256 near-maximum frames instead of 64 to exceed the Windows anonymous pipe buffer more reliably. Existing 23 scenario names/assertions are unchanged.
 - **Latest source commits:** stdout EOF cleanup `d800d1ec5db508866cf4113bb4d1fe571e0f5582`; deterministic IPC pressure `38fc87e9dcfbccf48ac5910676b9e13b41548d03`. Also includes preceding timeout/launcher corrections.
 - **Verification:** pending run #143. No Windows ZIP/EXE artifact exists; W0 remains NOT VERIFIED. ASUS smoke remains NOT RUN; Android/Coconut remains FROZEN.
+
+
+## 2026-12-15 — ChatGPT — WN-010 final Windows x64 verification and portable app delivery
+
+- **Branch / PR:** `agent/chatgpt/wn-010-finish-wpf-color-alias-2026-12-15`, PR #76 (OPEN / owner-review-only at time of update); final CI head `30d8f77c271576c643b67594b1b8621384f5beba`.
+- **Final workflow:** #151, ID `49497386630`, SUCCESS.
+- **Verified:** Rust formatting; 14/14 Rust tests; Clippy with warnings denied; locked Release build; Linux Windows-targeted .NET compile; Windows x64 WPF app + test build; all 23/23 W0.1 fake-core/WPF scenarios; self-contained win-x64 publish; required EXE presence checks; portable ZIP creation and Actions upload.
+- **Final fixes exercised by this run:** force-reap helper on actual stdout EOF and wait for bounded cleanup; use valid bounded IPC request frames when generating concurrent backpressure; preserve single-request timeout recovery while terminating unresponsive concurrent backlog; Windows test fake closes the actual inherited stdout handle so EOF behavior is genuinely tested; x64 test apphost and WPF smoke paths are explicit.
+- **Artifact:** Actions artifact `mark33-windows-x64-candidate`, ID `16859411140`, wrapper archive SHA-256 `42cad7edcc3b893282dd36fd47832b9dfb363bac4408ede752b24d046cfd2f2b`. The returned Actions archive contains the portable ZIP as a single inner file. Extracted portable ZIP SHA-256: `907ec3b1e2c2dec6cbada8fd67d9a8575d1dc5b4b76a7e3611091106684169b6`; size about 73 MB. The ZIP passed integrity check and contains `Mark33.Windows.Companion.exe` and `core/mark33-core.exe`.
+- **Delivery:** portable ZIP downloaded, nested package extracted, checksum and contents verified, and file attached to the owner in this conversation.
+- **Still outstanding:** ASUS ExpertBook P1 hardware smoke is owner-local and NOT RUN. Do not claim full W0 verification until the owner runs it and records the result.
+- **Boundaries:** Android/Coconut untouched and FROZEN. No Firebase/Auth/login, signing, permission escalation, installer, public release, production deployment, billing or repository settings changes.

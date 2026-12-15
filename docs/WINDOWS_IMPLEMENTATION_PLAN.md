@@ -1359,3 +1359,18 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
   - A request whose deadline expires while waiting for the serialized pipe writer now terminates the stalled helper (caller-requested cancellation is not treated as a timeout).
   - The blocked-write test now queues 256 near-maximum frames to exceed even generously buffered Windows anonymous pipes; scenario assertions remain unchanged.
 - These source/test changes are committed on WN-010 branch and await fresh CI. ZIP publish/upload has not yet run. **W0 remains NOT VERIFIED.**
+
+
+## WN-010 final CI and portable Windows candidate — 2026-12-15
+
+This section supersedes the pending/failing test and no-artifact status recorded in the earlier WN-010 subsections.
+
+- **Final workflow run:** #151, ID `49497386630`, head `30d8f77c271576c643b67594b1b8621384f5beba`, conclusion SUCCESS.
+- **Linux/Rust job:** Rust format PASS; Rust unit tests 14/14 PASS; Clippy with warnings denied PASS; locked Release build PASS; Windows-targeted .NET solution compile PASS.
+- **Windows x64 job:** Release build PASS; W0.1/W0 fake-core + WPF suite **23/23 PASS**; self-contained win-x64 publish PASS; required desktop and Rust-core executable checks PASS; ZIP creation and upload PASS.
+- **CI artifact:** `mark33-windows-x64-candidate`, artifact ID `16859411140`, Actions artifact archive digest `42cad7edcc3b893282dd36fd47832b9dfb363bac4408ede752b24d046cfd2f2b`. The Actions download contains the generated portable ZIP as its single inner file; the extracted portable package SHA-256 is `907ec3b1e2c2dec6cbada8fd67d9a8575d1dc5b4b76a7e3611091106684169b6` (about 73 MB).
+- **Package contents verified:** root `Mark33.Windows.Companion.exe` and `core/mark33-core.exe` are present; ZIP integrity test reports no errors.
+- **Delivery:** the portable ZIP was downloaded and attached to the owner in chat. It is a portable W0.1 Windows shell, not an installer or public GitHub Release.
+- **Remaining owner validation:** extract the full ZIP and run `Mark33.Windows.Companion.exe` on the ASUS ExpertBook P1. This local hardware smoke has not been run by CI and remains owner-local; do not mark full W0 verified until this check is recorded.
+- **PR #76** remains OPEN / owner-review-only and unmerged at the time of this update. Owner retains merge control.
+- **Safety boundary:** Android/Coconut remains FROZEN and untouched; no Firebase/Auth/login, signing, permission escalation, deployment, release, billing or repository settings changes.
