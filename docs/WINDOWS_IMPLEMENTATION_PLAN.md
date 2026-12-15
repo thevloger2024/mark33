@@ -1474,3 +1474,42 @@ This section supersedes the pending/failing test and no-artifact status recorded
 ### Rollback
 
 Revert WN-014 only. WN-013 file transfer and WN-012 screen control remain in the underlying branch; Android/Coconut remains frozen.
+
+
+## 34. WN-015 — public Android device identity and OS build information — 2026-12-15
+
+### Scope and branch stacking
+
+- Windows-only feature branch stacked on WN-014; target PR base is the WN-014 branch so this PR carries only identity information.
+- Does not wait for WN-014, WN-013 or WN-012 PRs to merge.
+- Android/Coconut remains FROZEN; no Android/Kotlin/Gradle/APK, shared protocol, Firebase/Auth/OAuth, signing, deployment or repo settings changes.
+
+### User-visible tool
+
+- Add **Refresh device information** to the Windows Companion for the currently selected ADB-authorized USB phone.
+- Show only manufacturer, model, Android release, API level and Android security patch date.
+- Do not query or expose serial number, IMEI, SIM/phone number, account data, SSID, BSSID, cell identifiers or all-properties dumps.
+- User explicitly presses refresh; no background polling or network listener.
+
+### Exact ADB property allowlist
+
+Only the exact argument vectors below are accepted:
+- `shell getprop ro.product.manufacturer`
+- `shell getprop ro.product.model`
+- `shell getprop ro.build.version.release`
+- `shell getprop ro.build.version.sdk`
+- `shell getprop ro.build.version.security_patch`
+
+Every property query revalidates the selected ADB-authorized USB device and uses the existing bounded ADB process supervision. Unknown property names and `getprop` with no property are denied.
+
+### Parsing and tests
+
+- Add bounded public identity models, a pure parser and a serialized service.
+- Reject missing/overlong required manufacturer/model/release; strip control characters; accept API only in 1–100; accept security patch only in strict `yyyy-MM-dd` format. Invalid optional metadata stays "Not reported".
+- Add two parser tests and one exact property allowlist test. Preserve all 39 earlier tests; expected Windows suite becomes **42/42**.
+- Run full CI: Rust gates, Windows-targeted .NET compile, Windows x64 Release, all 42 scenarios, official pinned scrcpy archive, 16-file tool manifest and portable ZIP upload.
+- Physical ASUS ExpertBook P1 + POCO M6 5G readout remains owner-local NOT RUN until tested.
+
+### Rollback
+
+Revert only WN-015. Lower stacked batches WN-012/013/014 remain independently reviewable.
