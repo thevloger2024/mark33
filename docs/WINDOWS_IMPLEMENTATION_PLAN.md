@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status (2026-12-15):** Main run #181 passed 36/36; PR #86 integration CI #185 PASS 48/48; PR #87 WN-018 CI #190 PASS 55/55; PR #88 WN-019 CI #191 PASS 60/60; PR #89 WN-020 CI #194 PASS 66/66; PR #90 WN-021 CI #198 PASS 71/71 with portable candidate artifact 16878268387. PRs #86–#90 remain owner-merge pending. WN-022 ADB device-list parser hardening is in progress on WN-021; six new tests expected (77 total). Android/Coconut remains FROZEN.
+**Status (2026-12-15):** Main run #181 passed 36/36; PR #86 integration CI #185 PASS 48/48; PR #87 WN-018 CI #190 PASS 55/55; PR #88 WN-019 CI #191 PASS 60/60; PR #89 WN-020 CI #194 PASS 66/66; PR #90 WN-021 CI #198 PASS 71/71; PR #91 WN-022 corrected CI #203 PASS 77/77 and uploaded candidate artifact 16880446547. PRs #86–#91 remain owner-merge pending. WN-023 ADB process-start policy is in progress on WN-022; five additional tests expected (82 total). Android/Coconut remains FROZEN.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
