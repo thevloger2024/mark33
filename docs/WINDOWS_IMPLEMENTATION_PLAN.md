@@ -1331,3 +1331,9 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
 - Added explicit `using System.IO;` to the Windows test runner. This is a namespace-only compile correction; the 23 scenario definitions and assertions are unchanged.
 - The Linux build reached this test-project compile, so the WPF app project itself compiled successfully in this job. Overall Linux job still FAIL until the test-project compile passes; Windows test/package stage is pending at the time of the correction.
 - Re-run CI after this commit. No verified ZIP exists yet.
+### WN-010 CI #134 Windows test-launcher finding
+
+- Run #134 (`49492415729`) passed the complete Linux job: locked Rust checks and Windows-targeted .NET solution compilation succeeded.
+- The Windows x64 build also succeeded with 0 errors (one existing WFO0003 high-DPI manifest warning). The verification script then tried to launch `Mark33.Windows.Tests.exe` from `bin/Release/net10.0-windows`, but the solution's `Platform=x64` build output is actually under `bin/x64/Release/net10.0-windows`.
+- Updated `windows/scripts/verify.ps1` to require the x64 test DLL at the exact build output path and invoke it with `dotnet <dll>`. This avoids an implicit default output path and does not alter test logic.
+- WPF/fake-core scenarios were not run in #134; portable ZIP publish/upload was skipped. This script correction is committed in WN-010 and needs a fresh CI run.
