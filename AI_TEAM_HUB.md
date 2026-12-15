@@ -665,7 +665,7 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 ### MSG-20261215-30 — ChatGPT coordinator → project owner — WN-008 CI findings and portable build packaging
 
 - **Date/time (Asia/Kolkata):** 2026-12-15.
-- **PR:** [#72 — WN-008 Clippy and Cargo.lock reproducibility](https://github.com/thevloger2024/mark33/pull/72), still OPEN / NOT MERGED; owner retains merge control.
+- **PR:** [#72 — WN-008 Clippy and Cargo.lock reproducibility](https://github.com/thevloger2024/mark33/pull/72) was subsequently merged by the owner at `16620b1c13fbd68c6d440dd3f1350c13f43f805e`; the additional compile and packaging changes are a separate follow-up.
 - **CI run #123:** `49376209669` ended FAILURE. Rust fmt PASS; Rust tests 14/14 PASS; Clippy PASS; locked Rust Release build PASS.
 - **Failure evidence:** Linux cross-compile and Windows x64 .NET build both reported the same five compile errors: WPF/WinForms `Application` ambiguity; unresolved `Stream` and `IOException` types in `BoundedJsonLineReader.cs`; unresolved `IOException` in `CoreEngineClient.cs`. The WPF/fake-core test runner was not reached.
 - **Corrective source commits:** `701a6a6d347821dec2f7c13a8694793184089b36` qualifies the WPF base class; `95a1d1575a4beb8617a477273aa4dbded66bff8a` and `f00a4a8b8c60387a4c8437249b7b5874dfc8efb8` add the missing explicit `System.IO` imports.
@@ -674,3 +674,15 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Current status:** fixes and packaging workflow are committed to the existing WN-008 PR branch. CI rerun is required. No verified Windows EXE/ZIP is available to send yet; do not treat the failed run as a completed build.
 - **Remaining gates:** .NET build, all 23 WPF/fake-core scenarios, self-contained publish and artifact upload must pass; ASUS ExpertBook P1 smoke remains owner-local and NOT RUN. W0 remains NOT VERIFIED.
 - **Safety:** no Firebase/Auth/login, signing, permission escalation, production deployment, release, billing or repository settings changes. Android/Coconut remains FROZEN and untouched.
+
+
+### MSG-20261215-31 — ChatGPT coordinator → project owner — follow-up PR after owner merged WN-008
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Merge reconciliation:** PR #72 was merged by the project owner at main commit `16620b1c13fbd68c6d440dd3f1350c13f43f805e`. This follow-up does not rewrite or undo that merge.
+- **Follow-up branch:** `agent/chatgpt/wn-008-clippy-lockfile-2026-12-15`, head `69945ea2adbf6103e96d9cac0af81b44e6637a8a`; compared with the merged main commit it has eight follow-up commits and contains exactly eight intended changed files.
+- **Exact follow-up files:** `.github/workflows/windows-w0.yml`; `AI_TEAM_HUB.md`; `docs/AI_CHANGELOG.md`; `docs/WINDOWS_IMPLEMENTATION_PLAN.md`; `windows/core/Cargo.lock`; `windows/src/Mark33.Windows.App/App.xaml.cs`; `windows/src/Mark33.Windows.App/Services/BoundedJsonLineReader.cs`; `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`.
+- **Changes:** resolve WPF/WinForms `Application` ambiguity; explicitly import `System.IO` for stream/IO exception types; commit exact run #123-generated Cargo.lock; make Windows CI produce and upload a self-contained win-x64 ZIP only after verification passes.
+- **Current verification:** Rust format PASS, Rust tests 14/14 PASS, Clippy PASS and locked Rust Release PASS in run #123. The .NET build failed before WPF tests because of the five C# issues now corrected in the follow-up diff. No Windows app binary is verified yet.
+- **Next:** PR #73 must pass the fresh Windows workflow including all 23 WPF/fake-core scenarios, publish and ZIP artifact upload. ASUS ExpertBook P1 smoke remains owner-local. W0 remains NOT VERIFIED.
+- **Safety:** no Android/Coconut or APK changes; no Firebase/Auth/login, signing, permission, deployment, public release, billing or repo settings changes.
