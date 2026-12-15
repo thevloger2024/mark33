@@ -43,6 +43,11 @@ internal static class Program
         await Run("phone screenshot rejects corrupt and oversized PNGs", PhoneScreenshotPolicyTests.RejectsMalformedOrOversizedPng, failures);
         await Run("phone screenshot saves locally without overwrite", PhoneScreenshotPolicyTests.SavesPngWithoutOverwriting, failures);
         await Run("screenshot command is explicitly allowlisted", ScreenshotCommandAllowlistAsync, failures);
+        await Run("screenshot ADB process uses exact safe argv", PhoneScreenshotAdbProcessPolicyTests.BuildsExactAdbScreenshotInvocation, failures);
+        await Run("screenshot process rejects unsafe device serials", PhoneScreenshotAdbProcessPolicyTests.RejectsUnsafeDeviceSerials, failures);
+        await Run("screenshot stdout accepts bounded multi-chunk data", PhoneScreenshotAdbProcessPolicyTests.ReadsMultiChunkDataAtExactLimit, failures);
+        await Run("screenshot stdout drains and rejects over-limit data", PhoneScreenshotAdbProcessPolicyTests.DrainsAndRejectsOversizedOutput, failures);
+        await Run("screenshot stdout honors cancellation and limits", PhoneScreenshotAdbProcessPolicyTests.HonorsCancellationAndValidatesLimit, failures);
         await Run("normal child start, correlation and shutdown", NormalProcessAsync, failures);
         await Run("concurrent starts reuse one supervised core", ConcurrentStartAsync, failures);
         await Run("cancelled stop still cleans up child", CancelledStopAsync, failures);
@@ -62,7 +67,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {43 - failures.Count}/43 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {48 - failures.Count}/48 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
