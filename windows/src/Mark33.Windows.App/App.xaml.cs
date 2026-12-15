@@ -4,7 +4,7 @@ using Mark33.Windows.App.Services;
 
 namespace Mark33.Windows.App;
 
-public partial class App : Application
+public partial class App : System.Windows.Application
 {
     private int _dispatcherErrorDialogVisible;
 

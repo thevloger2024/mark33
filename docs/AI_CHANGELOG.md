@@ -1288,3 +1288,13 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Results:** implementation submitted for CI validation only after the branch is committed; no local compile or test is claimed PASS. W0 remains NOT VERIFIED.
 - **Risks / follow-up:** capture and commit the exact CI-generated `Cargo.lock`; require all Rust, .NET, WPF scenario and ASUS smoke gates before W0 completion; no installer/release from this task.
 - **Android freeze respected:** YES. Android/Coconut untouched.
+## 2026-12-15 — ChatGPT — WN-008 Windows build diagnostics, compile corrections and portable artifact packaging
+
+- **Request / authorization:** Project owner requested the Windows application deliverable; this follows the existing explicit authorization to fix Windows build blockers, run verification and submit PR changes. Owner retains merge control.
+- **PR / branch:** #72, `agent/chatgpt/wn-008-clippy-lockfile-2026-12-15`; OPEN / NOT MERGED.
+- **CI evidence:** workflow run #123 (`49376209669`) showed Rust fmt PASS, 14/14 Rust tests PASS, Clippy PASS and locked Rust Release PASS. Linux cross-target build and Windows x64 .NET build then failed on five C# compile diagnostics; the WPF/fake-core tests were not reached.
+- **Source corrections:** `App.xaml.cs` now derives explicitly from `System.Windows.Application` to resolve the WPF/WinForms ambiguity. `BoundedJsonLineReader.cs` and `CoreEngineClient.cs` now explicitly import `System.IO` for `Stream` / `IOException`. Commits: `701a6a6d347821dec2f7c13a8694793184089b36`, `95a1d1575a4beb8617a477273aa4dbded66bff8a`, `f00a4a8b8c60387a4c8437249b7b5874dfc8efb8`.
+- **Reproducible dependency lock:** exact Cargo.lock extracted from Actions artifact ID `16815750798` and committed to `windows/core/Cargo.lock`. SHA-256 of the extracted file: `4974ed277734d1a7cd317832ff2383235d8c999a56f3b305f0c74847dcaccdc4`. No version/checksum was manually invented.
+- **Build packaging:** `.github/workflows/windows-w0.yml` now publishes a self-contained `win-x64` candidate only after the verification script passes, validates the desktop and Rust-core EXEs, zips them and uploads a seven-day Actions artifact. No installer, public release or deployment is created.
+- **Tests / current outcome:** only the Rust gates above are verified PASS. C# compile fixes and the packaging step await a fresh CI run. No verified Windows app binary has been produced yet. The 23 WPF/fake-core scenarios remain NOT RUN; owner ASUS smoke remains NOT RUN; W0 remains NOT VERIFIED.
+- **Boundaries:** no Firebase/Auth/login, Android/Coconut, APK, signing, permission, billing, production deployment or repo settings changes. Android/Coconut remains FROZEN.

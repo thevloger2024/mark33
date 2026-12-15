@@ -1267,3 +1267,13 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
 - First PR submission and CI result: pending.
 - Local Rust/.NET/PowerShell execution: NOT RUN because those toolchains are absent from this execution environment.
 - Android/Coconut: FROZEN and untouched.
+### WN-008 CI #123 findings and Windows candidate packaging — 2026-12-15
+
+- Workflow run #123: `49376209669`, commit `de5c9cce55329317936ead8b6d0a86f94511bd6d`, ended FAILURE.
+- Verified from the Windows job log: Rust formatting PASS; Rust tests 14/14 PASS; Clippy with warnings denied PASS; locked Rust Release build PASS.
+- Both Linux Windows-targeted .NET compile and Windows x64 verification then stopped at the same five C# compile diagnostics: one WPF/WinForms `Application` ambiguity, missing `System.IO` for `Stream` and `IOException` in `BoundedJsonLineReader.cs`, and missing `System.IO` for `IOException` in `CoreEngineClient.cs`. The WPF/fake-core scenario runner was therefore NOT REACHED.
+- Corrective commits on the WN-008 branch qualify the WPF base as `System.Windows.Application` and add explicit `System.IO` imports to the two IPC service files. No runtime behavior or project dependency was intentionally changed.
+- The exact `Cargo.lock` was extracted from Actions artifact `windows-core-cargo-lock` (artifact ID `16815750798`, run #123) and committed as `windows/core/Cargo.lock`; SHA-256 of the extracted file: `4974ed277734d1a7cd317832ff2383235d8c999a56f3b305f0c74847dcaccdc4`.
+- A Windows x64 candidate packaging step is now defined after the complete verification gate. It publishes a self-contained WPF application, verifies both `Mark33.Windows.Companion.exe` and `core/mark33-core.exe`, creates a ZIP and uploads it as a seven-day Actions artifact. It is not a GitHub release or installer.
+- **Current delivery:** PR #72 remains owner-review-only and unmerged. The five C# errors are patched; the new workflow run must pass before a portable ZIP can be supplied. No verified app ZIP or EXE exists yet.
+- **Still required:** all 23 WPF/fake-core scenarios, candidate publish and ZIP upload, followed by owner-local ASUS ExpertBook P1 smoke. W0 remains NOT VERIFIED until the full gates pass.
