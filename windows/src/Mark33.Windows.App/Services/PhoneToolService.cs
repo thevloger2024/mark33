@@ -31,12 +31,7 @@ internal sealed record PhoneToolOperationResult(bool Succeeded, string Message);
 
 internal sealed class PhoneToolService : IAsyncDisposable
 {
-    private const string ToolVersion = "5.1";
-    private const string ArchiveUrl =
-        "https://github.com/Genymobile/scrcpy/releases/download/v5.1/scrcpy-win64-v5.1.zip";
-    private const string ArchiveSha256 =
-        "c605b06a5875f54dcceecc499dcee0eca0e3102ecfacf738660c12dbcbdc78d4";
-    private const int MaximumOutputCharacters = 64 * 1024;
+private const int MaximumOutputCharacters = 64 * 1024;
     private static readonly TimeSpan AdbTimeout = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan ProcessStopTimeout = TimeSpan.FromSeconds(3);
     private static readonly Regex DeviceSerialPattern = new(
@@ -806,90 +801,14 @@ internal sealed class PhoneToolService : IAsyncDisposable
         }
     }
 
-    private static async Task<ToolBundle> VerifyToolBundleAsync(CancellationToken cancellationToken)
-    {
-        var directory = Path.Combine(AppContext.BaseDirectory, "tools", "scrcpy");
-        var adbPath = Path.Combine(directory, "adb.exe");
-        var scrcpyPath = Path.Combine(directory, "scrcpy.exe");
-        var manifestPath = Path.Combine(directory, "tool-manifest.json");
-
-        if (!File.Exists(adbPath) || !File.Exists(scrcpyPath) || !File.Exists(manifestPath))
-        {
-            throw new FileNotFoundException(
-                "The verified ADB/scrcpy bundle is missing. Use the MARK 33 portable Windows package.");
-        }
-
-        using var manifest = JsonDocument.Parse(
-            await File.ReadAllTextAsync(manifestPath, cancellationToken).ConfigureAwait(false));
-        var root = manifest.RootElement;
-        var version = ReadRequiredString(root, "version");
-        var archiveUrl = ReadRequiredString(root, "archiveUrl");
-        var archiveHash = ReadRequiredString(root, "archiveSha256");
-        var adbHash = ReadRequiredString(root, "adbSha256");
-        var scrcpyHash = ReadRequiredString(root, "scrcpySha256");
-
-        if (version != ToolVersion || archiveUrl != ArchiveUrl
-            || !string.Equals(archiveHash, ArchiveSha256, StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidDataException("The bundled tool manifest does not match the pinned official release.");
-        }
-
-        var actualAdbHash = await ComputeSha256Async(adbPath, cancellationToken).ConfigureAwait(false);
-        var actualScrcpyHash = await ComputeSha256Async(scrcpyPath, cancellationToken).ConfigureAwait(false);
-        if (!string.Equals(actualAdbHash, adbHash, StringComparison.OrdinalIgnoreCase)
-            || !string.Equals(actualScrcpyHash, scrcpyHash, StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidDataException("A bundled executable failed its integrity check.");
-        }
-
-        if (!root.TryGetProperty("files", out var fileList)
-            || fileList.ValueKind != JsonValueKind.Array
-            || fileList.GetArrayLength() is < 2 or > 128)
-        {
-            throw new InvalidDataException("The bundled file-integrity list is missing or outside its bounds.");
-        }
-
-        var verifiedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var rootPath = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        foreach (var file in fileList.EnumerateArray())
-        {
-            var relativePath = ReadRequiredString(file, "path");
-            var expectedHash = ReadRequiredString(file, "sha256");
-            var segments = relativePath.Split(new[] { '/', '\\' }, StringSplitOptions.RemoveEmptyEntries);
-            if (Path.IsPathRooted(relativePath)
-                || segments.Length == 0
-                || segments.Any(segment => segment is "." or "..")
-                || !verifiedFiles.Add(relativePath))
-            {
-                throw new InvalidDataException("The tool manifest contains an unsafe or duplicate relative path.");
-            }
-
-            var fullPath = Path.GetFullPath(Path.Combine(
-                directory,
-                relativePath.Replace('/', Path.DirectorySeparatorChar)));
-            if (!fullPath.StartsWith(rootPath, StringComparison.OrdinalIgnoreCase)
-                || !File.Exists(fullPath))
-            {
-                throw new InvalidDataException("A bundled tool file is missing or outside its package folder.");
-            }
-
-            var actualHash = await ComputeSha256Async(fullPath, cancellationToken).ConfigureAwait(false);
-            if (!string.Equals(actualHash, expectedHash, StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidDataException("A bundled tool dependency failed its integrity check.");
-            }
-        }
-
-        if (!verifiedFiles.Contains("adb.exe") || !verifiedFiles.Contains("scrcpy.exe"))
-        {
-            throw new InvalidDataException("The integrity list does not cover both required executables.");
-        }
-
-        return new ToolBundle(directory, adbPath, scrcpyPath);
-    }
+    private static Task<VerifiedPhoneToolBundle> VerifyToolBundleAsync(
+        CancellationToken cancellationToken) =>
+        PhoneToolManifestPolicy.VerifyAsync(
+            Path.Combine(AppContext.BaseDirectory, "tools", "scrcpy"),
+            cancellationToken);
 
     private static async Task<AndroidDeviceScanResult> RunAdbDeviceScanAsync(
-        ToolBundle tools,
+        VerifiedPhoneToolBundle tools,
         CancellationToken cancellationToken)
     {
         using var process = new Process
@@ -1006,19 +925,6 @@ internal sealed class PhoneToolService : IAsyncDisposable
         return Convert.ToHexString(digest);
     }
 
-    private static string ReadRequiredString(JsonElement root, string name)
-    {
-        if (root.ValueKind != JsonValueKind.Object
-            || !root.TryGetProperty(name, out var value)
-            || value.ValueKind != JsonValueKind.String
-            || string.IsNullOrWhiteSpace(value.GetString()))
-        {
-            throw new InvalidDataException("The bundled tool manifest is incomplete.");
-        }
-
-        return value.GetString()!;
-    }
-
     private static string SafeMessage(Exception exception) =>
         exception is FileNotFoundException
             ? "the portable package's tools/scrcpy folder is missing"
@@ -1067,5 +973,4 @@ internal sealed class PhoneToolService : IAsyncDisposable
         }
     }
 
-    private sealed record ToolBundle(string DirectoryPath, string AdbPath, string ScrcpyPath);
 }
