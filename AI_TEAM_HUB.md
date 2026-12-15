@@ -724,3 +724,10 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Failure:** verification script invoked the WPF test apphost from `bin/Release/net10.0-windows`, but the x64 solution build placed the test output at `bin/x64/Release/net10.0-windows`; the test runner was not started, so the 23 scenarios did not run. Packaging steps skipped.
 - **Fix:** `windows/scripts/verify.ps1` now checks for `bin/x64/Release/net10.0-windows/Mark33.Windows.Tests.dll` and invokes that built assembly directly with `dotnet`. No test code/scenarios are changed.
 - **Status:** committed on WN-010 branch; fresh CI required. No app ZIP available yet. W0 remains NOT VERIFIED. Android/Coconut stays FROZEN.
+### MSG-20261215-37 — ChatGPT coordinator → project owner — WN-010 direct apphost and x64 WPF smoke paths
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **CI run #136:** `49492857478` passed Linux Rust + Windows-targeted .NET checks and Windows Release compile (0 errors). Windows test runner started and reported 12/23 scenarios passed.
+- **Root causes:** the test runner was started through `dotnet <dll>`, so `Environment.ProcessPath` resolved to dotnet.exe rather than the test apphost used by fake-core restart tests; WPF smoke path still pointed to non-x64 `bin/Release`.
+- **Source corrections on PR #76 branch:** launch `bin/x64/Release/net10.0-windows/Mark33.Windows.Tests.exe` directly in `verify.ps1`; point the WPF lifecycle smoke at `src/Mark33.Windows.App/bin/x64/Release/net10.0-windows/Mark33.Windows.Companion.exe`.
+- **Test behavior:** no test cases/assertions changed. The next CI run must prove all 23 pass, followed by ZIP publish/upload. Owner-local ASUS smoke still remains. Android/Coconut FROZEN.
