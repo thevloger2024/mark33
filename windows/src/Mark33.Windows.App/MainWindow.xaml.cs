@@ -14,6 +14,7 @@ public partial class MainWindow : Window
 {
     private readonly CoreEngineClient _core = new();
     private readonly PhoneToolService _phoneTools = new();
+    private readonly PhoneFileTransferService _phoneFileTransfer = new(_phoneTools);
     private readonly TaskCompletionSource<bool> _loadCompleted = new(
         TaskCreationOptions.RunContinuationsAsynchronously);
     private WinForms.NotifyIcon? _trayIcon;
@@ -178,6 +179,152 @@ public partial class MainWindow : Window
         QuickOpenPhoneScreenButton.IsEnabled = canOpen;
         StopPhoneScreenButton.IsEnabled = _phoneTools.IsScreenRunning
             && !_shutdownInProgress && !_shutdownComplete;
+
+        var canTransfer = selected?.CanOpenScreen == true
+            && !_shutdownInProgress && !_shutdownComplete;
+        RefreshPhoneFilesButton.IsEnabled = canTransfer;
+        SendPhoneFileButton.IsEnabled = canTransfer;
+        ReceivePhoneFileButton.IsEnabled = canTransfer
+            && PhoneFilesListBox.SelectedItem is PhoneDownloadFile;
+    }
+
+    private async void OnRefreshPhoneFilesClick(object sender, RoutedEventArgs e)
+    {
+        if (AndroidDeviceComboBox.SelectedItem is not AndroidDeviceInfo selected || !selected.CanOpenScreen)
+        {
+            PhoneFileTransferStatusText.Text = "Select an ADB-authorized USB phone first.";
+            return;
+        }
+
+        RefreshPhoneFilesButton.IsEnabled = false;
+        PhoneFileTransferStatusText.Text = "Reading the phone Downloads folder…";
+        try
+        {
+            var result = await _phoneFileTransfer.ListPhoneDownloadsAsync(selected.Serial);
+            PhoneFilesListBox.ItemsSource = result.Files;
+            PhoneFileTransferStatusText.Text = result.Message;
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "PhoneFileList");
+            PhoneFileTransferStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+        }
+        finally
+        {
+            UpdatePhoneToolActions();
+        }
+    }
+
+    private async void OnSendPhoneFileClick(object sender, RoutedEventArgs e)
+    {
+        if (AndroidDeviceComboBox.SelectedItem is not AndroidDeviceInfo selected || !selected.CanOpenScreen)
+        {
+            PhoneFileTransferStatusText.Text = "Select an ADB-authorized USB phone first.";
+            return;
+        }
+
+        using var dialog = new WinForms.OpenFileDialog
+        {
+            Title = "Choose a file to send to Android",
+            Filter = "All files (*.*)|*.*",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        if (dialog.ShowDialog() != WinForms.DialogResult.OK)
+        {
+            return;
+        }
+
+        SetFileTransferButtonsEnabled(false);
+        PhoneFileTransferStatusText.Text = "Sending file to /sdcard/Download…";
+        try
+        {
+            var result = await _phoneFileTransfer.SendToPhoneAsync(selected.Serial, dialog.FileName);
+            PhoneFileTransferStatusText.Text = result.Message;
+            if (result.Succeeded)
+            {
+                var refreshed = await _phoneFileTransfer.ListPhoneDownloadsAsync(selected.Serial);
+                if (refreshed.Succeeded)
+                {
+                    PhoneFilesListBox.ItemsSource = refreshed.Files;
+                }
+            }
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "PhoneFileSend");
+            PhoneFileTransferStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+        }
+        finally
+        {
+            UpdatePhoneToolActions();
+        }
+    }
+
+    private async void OnReceivePhoneFileClick(object sender, RoutedEventArgs e)
+    {
+        if (AndroidDeviceComboBox.SelectedItem is not AndroidDeviceInfo selected || !selected.CanOpenScreen)
+        {
+            PhoneFileTransferStatusText.Text = "Select an ADB-authorized USB phone first.";
+            return;
+        }
+
+        if (PhoneFilesListBox.SelectedItem is not PhoneDownloadFile phoneFile)
+        {
+            PhoneFileTransferStatusText.Text = "Select a file from the phone Downloads list first.";
+            return;
+        }
+
+        using var dialog = new WinForms.SaveFileDialog
+        {
+            Title = "Save phone file to this PC",
+            FileName = phoneFile.Name,
+            Filter = "All files (*.*)|*.*",
+            AddExtension = false,
+            OverwritePrompt = false,
+            CheckPathExists = true
+        };
+        if (dialog.ShowDialog() != WinForms.DialogResult.OK)
+        {
+            return;
+        }
+
+        if (File.Exists(dialog.FileName))
+        {
+            PhoneFileTransferStatusText.Text = "That PC file already exists. Choose a different name; MARK 33 will not overwrite it.";
+            return;
+        }
+
+        SetFileTransferButtonsEnabled(false);
+        PhoneFileTransferStatusText.Text = $"Receiving {phoneFile.Name} from phone…";
+        try
+        {
+            var result = await _phoneFileTransfer.ReceiveFromPhoneAsync(
+                selected.Serial, phoneFile.Name, dialog.FileName);
+            PhoneFileTransferStatusText.Text = result.Message;
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "PhoneFileReceive");
+            PhoneFileTransferStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+        }
+        finally
+        {
+            UpdatePhoneToolActions();
+        }
+    }
+
+    private void OnPhoneFileSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        UpdatePhoneToolActions();
+    }
+
+    private void SetFileTransferButtonsEnabled(bool enabled)
+    {
+        RefreshPhoneFilesButton.IsEnabled = enabled;
+        SendPhoneFileButton.IsEnabled = enabled;
+        ReceivePhoneFileButton.IsEnabled = enabled
+            && PhoneFilesListBox.SelectedItem is PhoneDownloadFile;
     }
 
     private void OnCoreProcessExited(string exitMessage)
