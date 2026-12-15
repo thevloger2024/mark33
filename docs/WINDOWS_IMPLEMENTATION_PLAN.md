@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status (2026-12-15):** Main `5bcd89d667e8bb568300d5c3863f372fee7d5df8` run #181 passed 36/36; mainline promotion PR #86 run #185 SUCCESS passed 48/48 and uploaded a candidate; WN-018 PR #87 run #188 SUCCESS passed 55/55 and uploaded candidate artifact 16877313279. PR #86 and PR #87 remain owner-merge pending. WN-019 checksum-integrity work is separately stacked on WN-018. Android/Coconut remains FROZEN.
+**Status (2026-12-15):** PR #91 WN-022 corrected CI #203 PASS 77/77 and portable artifact 16880446547. PR #92 WN-023 is open on WN-022 with five new lifecycle tests (82 total expected); latest PR-head CI pending. Android/Coconut remains FROZEN.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -1644,3 +1644,218 @@ Revert only WN-017; WN-016's one-shot screenshot implementation and earlier USB 
 ### Rollback
 
 Revert WN-018 only. Do not remove or weaken the WN-012 pinned-binary verification or earlier USB features. Android/Coconut remains FROZEN.
+
+
+## 38. WN-019 — end-to-end SHA-256 verification for USB file transfer — 2026-12-15
+
+### Scope and branch stacking
+
+- Windows-only integrity improvement to the existing fixed /sdcard/Download file-transfer workflow.
+- Branch: agent/chatgpt/wn-019-phone-file-transfer-integrity-2026-12-15, stacked on WN-018 branch agent/chatgpt/wn-018-exact-tool-manifest-verification-2026-12-15.
+- No new UI action, permission, package, ADB command category, background activity, remote directory or file type is added.
+
+### Implementation
+
+- Add a strict pure parser for one Toybox sha256sum output row. Require a 64-hex digest and the exact expected remote path; reject malformed, multi-line, path-mismatched and truncated output.
+- PC to phone: compute the local source digest; upload to MARK 33 unique hidden staging path; invoke only the fixed argument vector shell sha256sum followed by that generated staging path; compare the phone digest against the source digest before the existing no-overwrite mv -n promotion. Re-hash the local source at the end to detect a source file changed during transfer.
+- Phone to PC: after the existing regular-file/type and size checks, invoke only the fixed shell sha256sum operation for the already-safe Downloads path; download into the existing unique local temporary file; compare its local SHA-256 against the phone digest before the existing no-overwrite final move.
+- A missing command, unsupported checksum output, path mismatch or digest mismatch fails closed. Temporary files are cleaned up using the current cleanup path. Existing 512 MiB bounds and fixed Downloads directory remain unchanged.
+- The Android 15 AOSP Toybox applet list includes sha256sum. Physical POCO validation remains owner-local.
+
+### Exact ten-file allowlist
+
+1. windows/src/Mark33.Windows.App/Services/PhoneFileTransferIntegrityPolicy.cs (new)
+2. windows/src/Mark33.Windows.App/Services/PhoneToolService.cs
+3. windows/tests/Mark33.Windows.Tests/PhoneFileTransferIntegrityPolicyTests.cs (new)
+4. windows/tests/Mark33.Windows.Tests/Program.cs
+5. windows/README.md
+6. docs/WINDOWS_IMPLEMENTATION_PLAN.md
+7. docs/AI_PROMPTS/CHATGPT_WN-019_PROMPT.md (new)
+8. docs/AI_PROMPTS/README.md
+9. AI_TEAM_HUB.md
+10. docs/AI_CHANGELOG.md (append-only)
+
+### Tests and acceptance
+
+- Add five deterministic pure parser/comparison scenarios: exact Toybox checksum row; binary marker; remote path and digest mismatch; malformed/truncated digest; empty/multiple-row output.
+- Preserve all 55 previous Windows scenarios; expected aggregate becomes 60/60.
+- No real ADB process, shell, scrcpy process, USB phone or remote file is used by these tests.
+- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 build and all 60 scenarios, plus portable ZIP upload.
+- Real ASUS ExpertBook P1 + POCO M6 5G transfer/checksum smoke is owner-local and NOT RUN until performed.
+
+### Rollback
+
+Revert WN-019 only. Existing bounded file-transfer operations and their 512 MiB/path/atomic no-overwrite rules remain; Android/Coconut stays FROZEN.
+
+
+## 39. WN-020 — exact allowlist for every internal ADB argument vector — 2026-12-15
+
+### Scope and branch stacking
+
+- Windows Companion security hardening only.
+- Branch: agent/chatgpt/wn-020-exact-adb-command-policy-2026-12-15, stacked on WN-019 branch agent/chatgpt/wn-019-phone-file-transfer-integrity-2026-12-15.
+- Goal: fail closed at the final internal ADB execution boundary, so a future caller cannot accidentally invoke an unapproved shell operation or pass an unexpected argument/path.
+- No Android/Coconut, Firebase/Auth/OAuth, shared protocol, permissions, new ADB capability, workflow or deployment changes.
+
+### Policy scope
+
+- Centralize exact approved ADB argument vectors in PhoneAdbCommandPolicy.
+- Allow only devices -l, fixed battery/storage/status queries, five exact public getprop properties, one-frame exec-out screencap -p, fixed Downloads listing, validated safe Downloads/staging metadata/checksum queries, no-overwrite mv -n, cleanup of MARK 33's own uniquely generated staging file, and validated push / pull vectors.
+- Remote file paths are constrained to one safe direct filename under /sdcard/Download or a generated .mark33-<guid>.part staging name. Pull destinations must be fully qualified local staging paths with the same generated naming rule. Push source is a fully-qualified local path.
+- The policy is called by the internal ADB executor before it starts ADB, and independently guards the direct devices -l discovery invocation and one-shot screenshot path. Unknown vectors fail closed.
+- The public read-only helper remains narrow. No general-purpose shell API is added.
+
+### Exact ten-file allowlist
+
+1. windows/src/Mark33.Windows.App/Services/PhoneAdbCommandPolicy.cs (new)
+2. windows/src/Mark33.Windows.App/Services/PhoneToolService.cs
+3. windows/tests/Mark33.Windows.Tests/PhoneAdbCommandPolicyTests.cs (new)
+4. windows/tests/Mark33.Windows.Tests/Program.cs
+5. windows/README.md
+6. docs/WINDOWS_IMPLEMENTATION_PLAN.md
+7. docs/AI_PROMPTS/CHATGPT_WN-020_PROMPT.md (new)
+8. docs/AI_PROMPTS/README.md
+9. AI_TEAM_HUB.md
+10. docs/AI_CHANGELOG.md (append-only)
+
+### Tests and acceptance
+
+- Add six deterministic policy tests: exact discovery/read-only vectors; fixed Downloads listing/metadata; checksum and safe staging operations; validated push/pull vectors; arbitrary shell/system command rejection; unsafe path/extra argument rejection.
+- Preserve all 60 existing Windows scenarios; expected aggregate 66/66.
+- Tests call the pure policy only; they do not start ADB/scrcpy or access a phone.
+- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 build/all 66 tests, pinned tool verification and portable ZIP upload.
+- Local build and PR-head CI are NOT RUN until recorded. Real ASUS ExpertBook P1 + POCO M6 5G command/USB smoke is owner-local.
+
+### Rollback
+
+Revert WN-020 only. Preserve existing USB workflows and Android/Coconut freeze.
+
+
+## 40. WN-021 — fixed scrcpy launch process policy — 2026-12-15
+
+### Scope and branch stacking
+
+- Windows Companion only; harden the existing Open phone screen action.
+- Branch: agent/chatgpt/wn-021-scrcpy-launch-policy-2026-12-15, stacked on the corrected WN-020 branch.
+- No new remote-control capability, network listener, camera/microphone, audio forwarding or ADB command is introduced.
+- Android/Coconut remains FROZEN.
+
+### Implementation
+
+- Extract ProcessStartInfo construction into PhoneScrcpyProcessPolicy.
+- Validate the selected serial against the same bounded safe serial character set.
+- Use only the verified bundled scrcpy executable and its verified tools working directory.
+- Exact fixed arguments: -s <selected authorized serial> --no-audio --window-title "MARK 33 · Android screen".
+- Preserve UseShellExecute=false and CreateNoWindow=true.
+- PhoneToolService uses this helper only after the existing ADB-authorized USB re-scan succeeds. It keeps the current process lifecycle, 450 ms startup check, error path, stop and shutdown behavior.
+
+### Exact ten-file allowlist
+
+1. windows/src/Mark33.Windows.App/Services/PhoneScrcpyProcessPolicy.cs (new)
+2. windows/src/Mark33.Windows.App/Services/PhoneToolService.cs
+3. windows/tests/Mark33.Windows.Tests/PhoneScrcpyProcessPolicyTests.cs (new)
+4. windows/tests/Mark33.Windows.Tests/Program.cs
+5. windows/README.md
+6. docs/WINDOWS_IMPLEMENTATION_PLAN.md
+7. docs/AI_PROMPTS/CHATGPT_WN-021_PROMPT.md (new)
+8. docs/AI_PROMPTS/README.md
+9. AI_TEAM_HUB.md
+10. docs/AI_CHANGELOG.md (append-only)
+
+### Tests and acceptance
+
+- Five pure process-policy tests: exact executable/working directory/arguments; unsafe serial rejection; blank executable rejection; blank working directory rejection; audio-off/window-title/argument-count invariant.
+- Preserve 66 existing Windows scenarios; expected aggregate becomes 71/71.
+- No real scrcpy process, ADB process, phone, USB connection or screen is opened by these tests.
+- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 build and all 71 scenarios, pinned tool integrity and portable ZIP upload.
+- Owner-local ASUS ExpertBook P1 + POCO M6 5G screen-mirror smoke remains NOT RUN until actually performed.
+
+### Rollback
+
+Revert WN-021 only. Do not change existing ADB pairing authorization or enable audio forwarding.
+
+
+## 41. WN-022 — ambiguous USB ADB device-list parser hardening — 2026-12-15
+
+### Scope and branch stacking
+
+- Windows Companion only; harden the existing ADB devices -l response parser before presenting USB phones as selectable.
+- Branch: agent/chatgpt/wn-022-usb-device-list-parser-hardening-2026-12-15, stacked on WN-021 branch agent/chatgpt/wn-021-scrcpy-launch-policy-2026-12-15.
+- No new ADB command, permission, network transport, pairing, Android source or cloud workflow.
+
+### Parser behavior
+
+- Extract the pure device-list parser into PhoneAdbDeviceListParser; preserve the public PhoneToolService.ParseAdbDevicesList wrapper used by existing tests/callers.
+- Keep the bounded serial syntax (1–128 safe characters), preserve the special two-token no permissions state, and classify USB separately from network ADB based on the existing usb transport detail.
+- If any serial appears more than once, remove it from the selectable result and mark it ambiguous; do not let the first row win when later rows conflict or duplicate.
+- Ignore overlong individual rows, malformed serials, control-character tokens, daemon messages and malformed rows.
+- Reject complete parser input above 64 KiB with a deterministic InvalidDataException. The live command already has bounded output; this adds defense to direct callers and tests.
+- The existing CanOpenScreen requirement remains authorized state AND USB transport. Unauthorized, offline, no-permission and network ADB devices remain ineligible.
+
+### Exact ten-file allowlist
+
+1. windows/src/Mark33.Windows.App/Services/PhoneAdbDeviceListParser.cs (new)
+2. windows/src/Mark33.Windows.App/Services/PhoneToolService.cs
+3. windows/tests/Mark33.Windows.Tests/PhoneAdbDeviceListParserTests.cs (new)
+4. windows/tests/Mark33.Windows.Tests/Program.cs
+5. windows/README.md
+6. docs/WINDOWS_IMPLEMENTATION_PLAN.md
+7. docs/AI_PROMPTS/CHATGPT_WN-022_PROMPT.md (new)
+8. docs/AI_PROMPTS/README.md
+9. AI_TEAM_HUB.md
+10. docs/AI_CHANGELOG.md (append-only)
+
+### Tests and acceptance
+
+- Add six deterministic parser cases: authorized USB vs network; unauthorized/offline/no permissions; conflicting duplicate serial exclusion; identical duplicate and malformed rows; overlong/control-character row rejection; oversized whole-input rejection.
+- Preserve all 71 existing Windows scenarios; expected aggregate becomes 77/77.
+- Tests use only in-memory strings; no ADB, scrcpy, USB phone or process is started.
+- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 build and all 77 tests, pinned tool integrity and portable ZIP upload.
+- ASUS ExpertBook P1 + POCO M6 5G USB state smoke remains owner-local and NOT RUN until performed.
+
+### Rollback
+
+Revert WN-022 only. Preserve current ADB command allowlist, scrcpy launch policy, Android/Coconut freeze and all other device operations.
+
+## 42. WN-023 — observe scrcpy window exit and refresh Windows UI state — 2026-12-15
+
+### Scope and branch
+
+- Windows-only follow-up stacked on WN-022 branch `agent/chatgpt/wn-022-usb-device-list-parser-hardening-2026-12-15`.
+- Improve the existing **Open phone screen** / **Stop phone screen** lifecycle when the user closes the scrcpy window directly or scrcpy exits unexpectedly.
+- This adds no ADB command, network transport, automatic restart, audio, camera/microphone permission or Android change.
+- Android/Coconut remains FROZEN; shared protocol, Firebase/Auth/OAuth, signing, deployment and existing workflows remain untouched.
+
+### Behavior
+
+- Subscribe to the already-launched scrcpy process `Exited` notification after the Process object is published as the active session.
+- Raise a narrow internal `ScreenMirrorExited` event only when the exiting process is still the currently tracked scrcpy process. A stale/previous process must not update the UI for a newer session.
+- The event handler reports only the process exit code; it does not log or expose the device serial, screen content or process command line.
+- Dispatch the UI update onto the WPF dispatcher. Re-enable **Open phone screen** and disable **Stop phone screen** when the scrcpy window is closed outside MARK 33.
+- When the owner uses **Stop phone screen** or exits the app, detach the event before terminating the process so an intentional stop is not misreported as an unexpected exit.
+- Do not auto-restart scrcpy. The owner remains in control and may press Open again after device authorization is rechecked.
+
+### Exact ten-file allowlist
+
+1. `windows/src/Mark33.Windows.App/Services/PhoneScrcpyExitNotificationPolicy.cs` (new)
+2. `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs`
+3. `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`
+4. `windows/tests/Mark33.Windows.Tests/PhoneScrcpySessionExitTests.cs` (new)
+5. `windows/tests/Mark33.Windows.Tests/Program.cs`
+6. `windows/README.md`
+7. `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+8. `docs/AI_PROMPTS/README.md`
+9. `AI_TEAM_HUB.md`
+10. `docs/AI_CHANGELOG.md` (append-only)
+
+### Tests and acceptance
+
+- Add five process-free tests for active process identity, stale process suppression, no-active-session suppression, old-session suppression after a replacement, and null argument rejection.
+- Preserve all 77 previous Windows scenarios; expected aggregate becomes **82/82**.
+- Tests must not start scrcpy, ADB, a child process, a USB device or a screen session.
+- Run Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release/test runner with all 82 scenarios, pinned tool manifest verification and portable ZIP upload.
+- Owner-local ASUS ExpertBook P1 + POCO M6 5G screen-close/reopen smoke remains NOT RUN until actually tested.
+
+### Rollback
+
+Revert WN-023 only. Preserve all WN-018–WN-022 command, integrity, parser and scrcpy launch policies.

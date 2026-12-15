@@ -42,6 +42,8 @@ private const int MaximumOutputCharacters = 64 * 1024;
     private Process? _screenProcess;
     private int _disposed;
 
+    public event EventHandler<PhoneScrcpyExitedEventArgs>? ScreenMirrorExited;
+
     public bool IsScreenRunning
     {
         get
@@ -116,24 +118,16 @@ private const int MaximumOutputCharacters = 64 * 1024;
                 existing.Dispose();
             }
 
-            var startInfo = new ProcessStartInfo
-            {
-                FileName = tools.ScrcpyPath,
-                WorkingDirectory = tools.DirectoryPath,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-            startInfo.ArgumentList.Add("-s");
-            startInfo.ArgumentList.Add(device.Serial);
-            startInfo.ArgumentList.Add("--no-audio");
-            startInfo.ArgumentList.Add("--window-title");
-            startInfo.ArgumentList.Add("MARK 33 · Android screen");
+            var startInfo = PhoneScrcpyProcessPolicy.CreateStartInfo(
+                tools.ScrcpyPath, tools.DirectoryPath, device.Serial);
 
             var process = new Process { StartInfo = startInfo };
+            process.Exited += OnScreenMirrorProcessExited;
             try
             {
                 if (!process.Start())
                 {
+                    process.Exited -= OnScreenMirrorProcessExited;
                     process.Dispose();
                     return new PhoneToolOperationResult(false, "Windows could not start scrcpy.");
                 }
@@ -144,11 +138,15 @@ private const int MaximumOutputCharacters = 64 * 1024;
                 {
                     var exitCode = process.ExitCode;
                     Interlocked.CompareExchange(ref _screenProcess, null, process);
+                    process.Exited -= OnScreenMirrorProcessExited;
                     process.Dispose();
                     return new PhoneToolOperationResult(
                         false,
                         $"scrcpy exited during startup (exit code {exitCode}). Check USB debugging and the phone screen.");
                 }
+
+                // Attach Exited notification only after the existing startup check succeeds.
+                process.EnableRaisingEvents = true;
 
                 return new PhoneToolOperationResult(
                     true,
@@ -157,6 +155,7 @@ private const int MaximumOutputCharacters = 64 * 1024;
             catch
             {
                 Interlocked.CompareExchange(ref _screenProcess, null, process);
+                process.Exited -= OnScreenMirrorProcessExited;
                 TryKill(process);
                 process.Dispose();
                 throw;
@@ -181,6 +180,7 @@ private const int MaximumOutputCharacters = 64 * 1024;
 
             try
             {
+                process.Exited -= OnScreenMirrorProcessExited;
                 if (IsAlive(process))
                 {
                     TryKill(process);
@@ -206,6 +206,47 @@ private const int MaximumOutputCharacters = 64 * 1024;
         finally
         {
             _screenLock.Release();
+        }
+    }
+
+    private void OnScreenMirrorProcessExited(object? sender, EventArgs eventArgs)
+    {
+        if (sender is not Process process
+            || !PhoneScrcpyExitNotificationPolicy.IsCurrentSession(
+                Volatile.Read(ref _screenProcess), process))
+        {
+            return;
+        }
+
+        int exitCode;
+        try
+        {
+            exitCode = process.ExitCode;
+        }
+        catch (Exception exception) when (
+            exception is InvalidOperationException or Win32Exception)
+        {
+            DiagnosticLog.RecordException(exception, "ScrcpyExitCode");
+            exitCode = -1;
+        }
+
+        var handlers = ScreenMirrorExited;
+        if (handlers is null)
+        {
+            return;
+        }
+
+        var notification = new PhoneScrcpyExitedEventArgs(exitCode);
+        foreach (EventHandler<PhoneScrcpyExitedEventArgs> handler in handlers.GetInvocationList())
+        {
+            try
+            {
+                handler(this, notification);
+            }
+            catch (Exception exception)
+            {
+                DiagnosticLog.RecordException(exception, "ScrcpyExitSubscriber");
+            }
         }
     }
 
@@ -268,6 +309,7 @@ private const int MaximumOutputCharacters = 64 * 1024;
                 "A file with this name already exists in phone Downloads. MARK 33 will not overwrite it.");
         }
 
+        var sourceSha256 = await ComputeSha256Async(fullPath, cancellationToken).ConfigureAwait(false);
         var remotePath = PhoneFileTransferPolicy.BuildRemotePath(remoteFileName);
         var temporaryRemotePath = PhoneFileTransferPolicy.BuildTemporaryRemotePath();
         var stagingPathMayExist = true;
@@ -281,6 +323,21 @@ private const int MaximumOutputCharacters = 64 * 1024;
             if (!stagedUpload.Succeeded)
             {
                 return new PhoneFileTransferResult(false, stagedUpload.Message);
+            }
+
+            var stagedChecksum = await RunAuthorizedUsbAdbAsync(
+                serial,
+                ["shell", "sha256sum", temporaryRemotePath],
+                TimeSpan.FromSeconds(20),
+                cancellationToken).ConfigureAwait(false);
+            if (!stagedChecksum.Succeeded
+                || !PhoneFileTransferIntegrityPolicy.TryParseRemoteSha256(
+                    stagedChecksum.StandardOutput, temporaryRemotePath, out var stagedSha256)
+                || !PhoneFileTransferIntegrityPolicy.MatchesSha256(sourceSha256, stagedSha256))
+            {
+                return new PhoneFileTransferResult(
+                    false,
+                    "The staged phone file did not pass SHA-256 verification. The partial upload will be removed.");
             }
 
             // The temporary name is generated by MARK 33, never taken from user input.
@@ -336,12 +393,19 @@ private const int MaximumOutputCharacters = 64 * 1024;
                     "The local file changed while it was being sent. Check the phone Downloads folder before retrying.");
             }
 
-            var digest = await ComputeSha256Async(fullPath, cancellationToken).ConfigureAwait(false);
+            var finalDigest = await ComputeSha256Async(fullPath, cancellationToken).ConfigureAwait(false);
+            if (!PhoneFileTransferIntegrityPolicy.MatchesSha256(sourceSha256, finalDigest))
+            {
+                return new PhoneFileTransferResult(
+                    false,
+                    "The selected PC file changed during transfer. The phone copy was checksum-verified against the original file.");
+            }
+
             return new PhoneFileTransferResult(
                 true,
-                $"Sent {remoteFileName} to phone Downloads ({expectedLength:N0} bytes).",
+                $"Sent {remoteFileName} to phone Downloads ({expectedLength:N0} bytes). SHA-256 verified.",
                 expectedLength,
-                digest);
+                sourceSha256);
         }
         finally
         {
@@ -430,6 +494,20 @@ private const int MaximumOutputCharacters = 64 * 1024;
                 "Could not safely read the phone file size, or the file exceeds the 512 MiB transfer limit.");
         }
 
+        var remoteChecksum = await RunAuthorizedUsbAdbAsync(
+            serial,
+            ["shell", "sha256sum", remotePath],
+            TimeSpan.FromSeconds(20),
+            cancellationToken).ConfigureAwait(false);
+        if (!remoteChecksum.Succeeded
+            || !PhoneFileTransferIntegrityPolicy.TryParseRemoteSha256(
+                remoteChecksum.StandardOutput, remotePath, out var remoteSha256))
+        {
+            return new PhoneFileTransferResult(
+                false,
+                "The phone could not provide a valid SHA-256 checksum. The file was not downloaded.");
+        }
+
         var directory = Path.GetDirectoryName(destinationPath);
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
         {
@@ -458,6 +536,13 @@ private const int MaximumOutputCharacters = 64 * 1024;
             }
 
             var digest = await ComputeSha256Async(temporaryPath, cancellationToken).ConfigureAwait(false);
+            if (!PhoneFileTransferIntegrityPolicy.MatchesSha256(remoteSha256, digest))
+            {
+                return new PhoneFileTransferResult(
+                    false,
+                    "The downloaded file failed SHA-256 verification. The partial file will be removed.");
+            }
+
             try
             {
                 File.Move(temporaryPath, destinationPath);
@@ -471,7 +556,7 @@ private const int MaximumOutputCharacters = 64 * 1024;
 
             return new PhoneFileTransferResult(
                 true,
-                $"Received {remoteFileName} from phone Downloads ({remoteSize:N0} bytes).",
+                $"Received {remoteFileName} from phone Downloads ({remoteSize:N0} bytes). SHA-256 verified.",
                 remoteSize,
                 digest);
         }
@@ -535,7 +620,7 @@ private const int MaximumOutputCharacters = 64 * 1024;
         }
 
         var arguments = new[] { "exec-out", "screencap", "-p" };
-        if (!IsAllowedReadOnlyDeviceCommand(arguments))
+        if (!PhoneAdbCommandPolicy.IsAllowed(arguments))
         {
             return new PhoneScreenshotCaptureResult(
                 false, null, 0, 0, "The screenshot command is not allowed.");
@@ -640,6 +725,13 @@ private const int MaximumOutputCharacters = 64 * 1024;
         TimeSpan timeout,
         CancellationToken cancellationToken)
     {
+        if (!PhoneAdbCommandPolicy.IsAllowed(arguments))
+        {
+            return new AdbCommandExecutionResult(
+                false, -1, string.Empty,
+                "The requested ADB operation is not in the fixed command allowlist.");
+        }
+
         if (!DeviceSerialPattern.IsMatch(serial))
         {
             return new AdbCommandExecutionResult(false, -1, string.Empty, "The selected device identifier is invalid.");
@@ -738,51 +830,8 @@ private const int MaximumOutputCharacters = 64 * 1024;
         }
     }
 
-    public static IReadOnlyList<AndroidDeviceInfo> ParseAdbDevicesList(string output)
-    {
-        ArgumentNullException.ThrowIfNull(output);
-        var devices = new List<AndroidDeviceInfo>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-
-        foreach (var rawLine in output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
-        {
-            var line = rawLine.Trim();
-            if (line.Length == 0
-                || line.StartsWith("List of devices attached", StringComparison.OrdinalIgnoreCase)
-                || line.StartsWith("*", StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            var parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length < 2 || parts[0].Length > 128 || !DeviceSerialPattern.IsMatch(parts[0]))
-            {
-                continue;
-            }
-
-            var state = parts[1];
-            var detailsStart = 2;
-            if (string.Equals(state, "no", StringComparison.OrdinalIgnoreCase)
-                && parts.Length > 2
-                && string.Equals(parts[2], "permissions", StringComparison.OrdinalIgnoreCase))
-            {
-                state = "no permissions";
-                detailsStart = 3;
-            }
-
-            if (!seen.Add(parts[0]))
-            {
-                continue;
-            }
-
-            var details = detailsStart < parts.Length
-                ? string.Join(' ', parts.Skip(detailsStart))
-                : string.Empty;
-            devices.Add(new AndroidDeviceInfo(parts[0], state, details));
-        }
-
-        return devices;
-    }
+    public static IReadOnlyList<AndroidDeviceInfo> ParseAdbDevicesList(string output) =>
+        PhoneAdbDeviceListParser.Parse(output);
 
     public async ValueTask DisposeAsync()
     {
@@ -811,6 +860,13 @@ private const int MaximumOutputCharacters = 64 * 1024;
         VerifiedPhoneToolBundle tools,
         CancellationToken cancellationToken)
     {
+        if (!PhoneAdbCommandPolicy.IsAllowed(["devices", "-l"]))
+        {
+            return new AndroidDeviceScanResult(
+                false, Array.Empty<AndroidDeviceInfo>(),
+                "The ADB discovery operation is not in the fixed command allowlist.");
+        }
+
         using var process = new Process
         {
             StartInfo = new ProcessStartInfo

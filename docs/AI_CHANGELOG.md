@@ -1525,11 +1525,107 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - This is a source-review correction only. WN-018 CI remains NOT RUN at this append.
 
 
+## 2026-12-15 — ChatGPT (GPT-6) — WN-019 end-to-end USB file-transfer SHA-256 integrity
+
+- Request / branch: owner requested continued ten-file Windows-only PR batches. Branch agent/chatgpt/wn-019-phone-file-transfer-integrity-2026-12-15, stacked on WN-018.
+- Goal: verify copied bytes end-to-end, instead of reporting successful file transfer based only on ADB exit code and file size.
+- Files created: windows/src/Mark33.Windows.App/Services/PhoneFileTransferIntegrityPolicy.cs (strict pure parser for one Toybox sha256sum row; exact remote path; 64-hex digest); windows/tests/Mark33.Windows.Tests/PhoneFileTransferIntegrityPolicyTests.cs (five deterministic checksum parser/comparison cases); docs/AI_PROMPTS/CHATGPT_WN-019_PROMPT.md (task scope and acceptance prompt).
+- Files modified: windows/src/Mark33.Windows.App/Services/PhoneToolService.cs (hash PC source before push, verify phone-side staged upload before no-overwrite promotion, detect local source mutation; for receive, read remote hash and compare downloaded temp before local no-overwrite promotion); windows/tests/Mark33.Windows.Tests/Program.cs (register five new cases and update total to 60); windows/README.md (update scenario inventory and describe checksum gates); docs/WINDOWS_IMPLEMENTATION_PLAN.md (append WN-019 scope, ADB operation, files, tests and rollback); docs/AI_PROMPTS/README.md (register WN-019); AI_TEAM_HUB.md (claim WN-019 and message MSG-20261215-50); docs/AI_CHANGELOG.md (this append-only entry).
+- Exact changed-file count: 10. No unrelated file changed.
+- ADB command scope: only fixed shell sha256sum with the generated staging path or validated fixed Downloads path. No general shell interface or user-supplied command string added.
+- Test evidence: five checksum parser/comparison cases are registered; expected suite 60 (55 + 5). Local Rust/.NET execution NOT RUN; WN-019 CI NOT RUN until PR creation. Tests are pure; no process/device interaction.
+- Platform evidence: AOSP Android 15 Toybox applet list includes sha256sum. Owner's actual POCO M6 5G command/output still requires physical smoke.
+- Safety: Android/Coconut freeze respected: YES. No shared protocol, Firebase/Auth/OAuth, signing, new permissions, dependencies, production deployment, installer or release changes.
+- Rollback: revert WN-019 only.
+
+
 ## 2026-12-15 — ChatGPT (GPT-6) — WN-018 CI correction and successful verification
 
-- PR #87 WN-018 source branch initial CI run #186 failed because the test fixture passed an absolute temporary path to a manifest field that must contain a relative package path. Runtime validation correctly rejected it. The production policy was not weakened.
-- Follow-up test commit changed fixture manifest entries to the relative name readme.txt. Intermediate run #187 was triggered on the first partial correction; latest branch head and authoritative run is #188.
-- CI run #188 (ID 49534709960): SUCCESS. Rust formatting/tests/Clippy/locked Release and Windows-targeted .NET compile passed; Windows x64 build and complete verification gate passed; log reports **55/55 Windows tests passed**; portable publish and upload passed.
-- Artifact: mark33-windows-x64-candidate, artifact ID 16877313279; artifact ZIP SHA-256 2873be377bf194bbe4e8b9d80950ee00fae5eb3838f00b4d5bb53820409f4ef4.
-- PR #87 remains open; owner merge pending. No main merge is performed here. Physical ASUS ExpertBook/POCO smoke remains NOT RUN.
-- Android/Coconut freeze respected: YES. No Firebase/Auth/OAuth, signing, permissions, shared protocol, dependency or production release changes.
+- PR #87 WN-018 initial CI run #186 failed because the test fixture passed an absolute temporary path to a manifest field that must contain a relative package path. Runtime validation correctly rejected it; production code was not weakened.
+- Follow-up fixture correction changed manifest entries to the relative name readme.txt. Intermediate run #187 was triggered on the first partial correction; latest branch-head run #188 is authoritative.
+- CI run #188 (ID 49534709960): SUCCESS. Rust checks and Windows-targeted .NET compile passed; Windows x64 build and complete verification passed; log reports 55/55 Windows scenarios; portable publish and upload succeeded.
+- Artifact: mark33-windows-x64-candidate, artifact ID 16877313279; ZIP SHA-256 2873be377bf194bbe4e8b9d80950ee00fae5eb3838f00b4d5bb53820409f4ef4.
+- PR #87 remains open; owner merge pending. Physical ASUS ExpertBook/POCO smoke remains NOT RUN. Android/Coconut freeze respected: YES.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-020 exact internal ADB command-vector policy
+
+- **Request / branch:** owner requested continuing ten-file Windows-only batches with one PR per batch. Branch agent/chatgpt/wn-020-exact-adb-command-policy-2026-12-15, stacked on WN-019.
+- **Goal:** put a fail-closed exact argument-vector allowlist at the internal ADB process-launch boundary to prevent future unapproved shell commands or unexpected paths.
+- **Files created:** windows/src/Mark33.Windows.App/Services/PhoneAdbCommandPolicy.cs — fixed command vectors and safe normal/staging path validation; windows/tests/Mark33.Windows.Tests/PhoneAdbCommandPolicyTests.cs — six pure allow/deny policy tests; docs/AI_PROMPTS/CHATGPT_WN-020_PROMPT.md — implementation/acceptance prompt.
+- **Files modified:** windows/src/Mark33.Windows.App/Services/PhoneToolService.cs — central policy at the internal ADB executor, direct discovery and one-shot screenshot paths; windows/tests/Mark33.Windows.Tests/Program.cs — six registrations and total 66; windows/README.md — 66 scenario inventory and policy description; docs/WINDOWS_IMPLEMENTATION_PLAN.md — WN-020 scope, operation set, paths, tests and rollback; docs/AI_PROMPTS/README.md — WN-020 registration; AI_TEAM_HUB.md — task claim and MSG-20261215-52; docs/AI_CHANGELOG.md — this entry.
+- **Exact changed-file count:** 10.
+- **Command policy:** only existing fixed ADB operation families are allowed. There is no general-purpose shell API. Remote file operations are limited to safe one-level paths in fixed Downloads or the generated MARK 33 temporary stage; push/pull use validated path forms.
+- **Test evidence:** six new deterministic pure policy tests are registered; 60 existing scenarios retained; expected total 66. Local Rust/.NET execution NOT RUN; WN-020 CI NOT RUN until PR submission. The tests do not invoke a process or connect a phone.
+- **Current upstream verification:** PR #87 WN-018 CI #190 SUCCESS (55/55 + candidate); PR #88 WN-019 CI #191 SUCCESS (60/60 + candidate artifact 16877629544). Both remain open for owner merge.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G command-policy smoke NOT RUN; owner-local.
+- **Safety:** Android/Coconut freeze respected: YES. No Firebase/Auth/OAuth, shared protocol, signing, new permissions, dependencies, workflow, production deployment or release changes.
+- **Rollback:** revert WN-020 only.
+
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-020 initial test-fixture correction and successful CI #194
+
+- PR #89 initial workflow #193 failed at Linux Windows-targeted .NET compile because a policy test referenced a local variable named remoteStage that was no longer declared after test simplification. No production code path failed; no policy check was weakened.
+- The fixture was corrected by restoring a remote path generated through PhoneFileTransferPolicy.BuildTemporaryRemotePath().
+- Latest workflow #194 (ID 49538312580) on the corrected branch head succeeded: Rust gates PASS; Windows-targeted .NET compile PASS; Windows x64 verification PASS; 66/66 Windows tests PASS; portable candidate publish and artifact upload PASS.
+- Artifact: mark33-windows-x64-candidate, artifact ID 16879825843; ZIP SHA-256 09d88104a2b14d5153ae3e60e7c88383226d80030c1fae7df05fc569dc5d5967.
+- PR #89 remains open for owner merge. Physical ASUS/POCO USB smoke NOT RUN. Android/Coconut freeze respected: YES.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-021 fixed scrcpy launch process policy
+
+- **Request / branch:** owner requested continued ten-file Windows-only batches. Branch agent/chatgpt/wn-021-scrcpy-launch-policy-2026-12-15, stacked on corrected WN-020.
+- **Goal:** centralize the already-existing scrcpy launch configuration so the app can only launch the selected authorized USB phone with audio disabled and a fixed MARK 33 title.
+- **Files created:** windows/src/Mark33.Windows.App/Services/PhoneScrcpyProcessPolicy.cs (fixed validated ProcessStartInfo builder); windows/tests/Mark33.Windows.Tests/PhoneScrcpyProcessPolicyTests.cs (five deterministic tests); docs/AI_PROMPTS/CHATGPT_WN-021_PROMPT.md (implementation/acceptance prompt).
+- **Files modified:** windows/src/Mark33.Windows.App/Services/PhoneToolService.cs (StartScreenMirrorAsync delegates to the policy after the existing USB authorization scan); windows/tests/Mark33.Windows.Tests/Program.cs (register five cases and update aggregate to 71); windows/README.md (scenario inventory and scrcpy behavior); docs/WINDOWS_IMPLEMENTATION_PLAN.md (WN-021 scope, exact files, tests and rollback); docs/AI_PROMPTS/README.md (task registration); AI_TEAM_HUB.md (WN-021 task and MSG-20261215-54); docs/AI_CHANGELOG.md (this append-only entry).
+- **Exact changed-file count:** 10.
+- **Process policy:** exact executable and working directory supplied by the verified bundle; bounded safe device serial; exact arguments -s serial, --no-audio, --window-title with fixed MARK 33 title; UseShellExecute=false and CreateNoWindow=true. No arbitrary scrcpy options.
+- **Test evidence:** five pure process-start tests registered; 66 existing tests preserved; expected aggregate 71. Local Rust/.NET execution NOT RUN; WN-021 PR-head CI NOT RUN until submission. Tests do not start ADB/scrcpy or access a phone.
+- **Upstream CI context:** WN-018 #190 SUCCESS (55/55); WN-019 #191 SUCCESS (60/60); WN-020 #194 SUCCESS (66/66 + portable candidate artifact 16879825843). PRs #86–#89 remain owner-merge pending.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G screen mirror smoke NOT RUN; owner-local.
+- **Safety:** Android/Coconut freeze respected: YES. Audio forwarding stays disabled. No Firebase/Auth/OAuth, shared protocol, signing, permissions, dependency, production deployment or release changes.
+- **Rollback:** revert WN-021 only.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-022 ambiguous USB ADB device-list parser hardening
+
+- **Request / branch:** owner asked to continue sequential ten-file Windows-only batches. Branch agent/chatgpt/wn-022-usb-device-list-parser-hardening-2026-12-15, stacked on WN-021.
+- **Goal:** ensure an ADB serial reported multiple times with conflicting state is not selectable just because its first row looked authorized.
+- **Files created:** windows/src/Mark33.Windows.App/Services/PhoneAdbDeviceListParser.cs — bounded pure parser; windows/tests/Mark33.Windows.Tests/PhoneAdbDeviceListParserTests.cs — six deterministic parser tests; docs/AI_PROMPTS/CHATGPT_WN-022_PROMPT.md — full scope and acceptance prompt.
+- **Files modified:** windows/src/Mark33.Windows.App/Services/PhoneToolService.cs — preserve existing ParseAdbDevicesList wrapper but delegate to isolated parser; windows/tests/Mark33.Windows.Tests/Program.cs — register six scenarios and update total 77; windows/README.md — update scenario inventory and classification rule; docs/WINDOWS_IMPLEMENTATION_PLAN.md — append WN-022 details, files, tests and rollback; docs/AI_PROMPTS/README.md — register WN-022; AI_TEAM_HUB.md — task board and MSG-20261215-55; docs/AI_CHANGELOG.md — this append-only entry.
+- **Exact changed-file count:** 10.
+- **Parser rules:** duplicate serials are removed from the result and marked ambiguous; no-permissions is preserved as one state; USB requires the existing usb transport detail; screen eligibility remains authorized AND USB. Malformed serials, control characters, overlong rows and inputs >64 KiB fail closed.
+- **Test evidence:** six pure in-memory parser tests registered; 71 previous tests retained, expected 77 total. Local Rust/.NET execution NOT RUN; WN-022 CI NOT RUN until PR submission.
+- **Upstream CI:** WN-021 PR #90 workflow #198 SUCCESS (71/71 + portable artifact 16878268387). PRs #86–#90 remain owner-merge pending.
+- **Physical validation:** actual USB discovery on ASUS ExpertBook P1 + POCO M6 5G NOT RUN; owner-local.
+- **Safety:** Android/Coconut freeze respected: YES. No new ADB operation, permissions, pairing, shared protocol, Firebase/Auth/OAuth, signing, workflow, deployment or release change.
+- **Rollback:** revert WN-022 only.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-022 import corrections and successful CI #203
+
+- Initial PR #91 CI #199 reported System.IO.InvalidDataException missing in PhoneAdbDeviceListParser.cs. Added the explicit using System.IO.
+- CI #200 then reported the same missing namespace in PhoneAdbDeviceListParserTests.cs. Added the explicit using System.IO in the new test file.
+- Existing duplicate parser regression AdbParserFiltersAsync was updated to reflect the intentional safety rule that any serial reported twice is ambiguous and must be excluded entirely.
+- Corrected branch-head workflow #203 (ID 49541338418) is SUCCESS: Rust checks and Windows-targeted .NET compile PASS; Windows x64 verification PASS; 77/77 Windows tests PASS; portable Windows x64 candidate published and uploaded.
+- Artifact ID 16880446547; ZIP SHA-256 0ee3b01e7f9de215c49c202fac179a53427871cd45dc73c1fde7f45b10c31504.
+- PR #91 stays open for owner merge. Real ASUS/POCO USB discovery smoke remains NOT RUN. Android/Coconut freeze respected: YES.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-023 scrcpy session-exit notification
+
+- **Request / branch:** continued the owner's ten-file Windows-only batching request. Branch `agent/chatgpt/wn-023-scrcpy-session-exit-events-2026-12-15`, stacked on WN-022 branch `agent/chatgpt/wn-022-usb-device-list-parser-hardening-2026-12-15` at base `35c4eb1939aba36aea91e47bcd13683bac6a8161`.
+- **Feature:** after the existing 450 ms scrcpy startup check passes, enable the existing Process `Exited` notification. Notify only when the exiting Process object is still the currently tracked session; old/replaced sessions are ignored. Windows UI marshals the notification onto the WPF Dispatcher and refreshes the Open/Stop controls. No automatic restart is performed.
+- **Intentional stop/shutdown:** detach the Process event before MARK 33 terminates scrcpy. The WPF window unsubscribes its UI handler before service disposal. This prevents normal user Stop/app exit from being reported as an unexpected window close.
+- **Files created:**
+  - `windows/src/Mark33.Windows.App/Services/PhoneScrcpyExitNotificationPolicy.cs` — process-identity policy plus event args.
+  - `windows/tests/Mark33.Windows.Tests/PhoneScrcpySessionExitTests.cs` — five deterministic cases for current session, no active session, stale old process, replacement process and null input.
+- **Files modified:**
+  - `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs` — attach/detach process event, publish current-session exit event, contain subscriber errors through existing redacted diagnostic logging.
+  - `windows/src/Mark33.Windows.App/MainWindow.xaml.cs` — WPF Dispatcher notification and action-state refresh; safe unsubscribe during actual shutdown.
+  - `windows/tests/Mark33.Windows.Tests/Program.cs` — register five scenarios, update total to 82.
+  - `windows/README.md` — update scenario inventory and describe direct scrcpy close handling.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — WN-023 scope, exact files, acceptance and rollback.
+  - `docs/AI_PROMPTS/README.md` — task assignment and permission-boundary registry.
+  - `AI_TEAM_HUB.md` — WN-023 task board and MSG-20261215-56/57 handoff.
+  - `docs/AI_CHANGELOG.md` — this append-only record.
+- **Exact changed-file count:** 10. No XAML layout, CI workflow, protocol or build setting was changed.
+- **Tests:** five new process-free registrations verified in `Program.cs`; expected aggregate 82 (77 prior + 5). No local Rust/.NET run is available in this connector session. WN-023 PR-head CI is pending; do not claim compilation or tests passed until Actions finishes.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G close/reopen screen smoke NOT RUN; owner-local.
+- **Dependencies / permissions / protected workflows:** no dependency change, no ADB command or permission added, no audio/camera/microphone, no shared protocol, Firebase/Auth/OAuth, signing, production deployment or release changes. Android/Coconut freeze respected: YES.
+- **Rollback:** revert WN-023 only; preserve WN-018–WN-022 security and integrity policies.

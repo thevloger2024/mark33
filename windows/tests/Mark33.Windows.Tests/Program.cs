@@ -27,6 +27,33 @@ internal static class Program
         await Run("ADB parser filters malformed and duplicate rows", AdbParserFiltersAsync, failures);
         await Run("phone file names and remote path policy", PhoneFileTransferPolicyTests.ValidatesPhoneFileNames, failures);
         await Run("phone transfer staging paths are unique and scoped", PhoneFileTransferPolicyTests.CreatesPrivateTemporaryPhonePaths, failures);
+        await Run("ADB policy allows fixed discovery and read-only commands", PhoneAdbCommandPolicyTests.AllowsFixedDiscoveryAndReadOnlyCommands, failures);
+        await Run("ADB policy allows fixed Downloads listing and metadata", PhoneAdbCommandPolicyTests.AllowsFixedDownloadsListingAndMetadata, failures);
+        await Run("ADB policy allows checksums and safe staging operations", PhoneAdbCommandPolicyTests.AllowsChecksumsAndSafeStagingOperations, failures);
+        await Run("ADB policy allows only validated push and pull vectors", PhoneAdbCommandPolicyTests.AllowsOnlyValidatedPushAndPullVectors, failures);
+        await Run("ADB policy rejects arbitrary shell and system commands", PhoneAdbCommandPolicyTests.RejectsArbitraryShellAndSystemCommands, failures);
+        await Run("ADB policy rejects unsafe paths and extra arguments", PhoneAdbCommandPolicyTests.RejectsUnsafePathsAndAdditionalArguments, failures);
+        await Run("scrcpy process uses only fixed safe arguments", PhoneScrcpyProcessPolicyTests.BuildsOnlyTheApprovedScrcpyArguments, failures);
+        await Run("scrcpy process rejects unsafe device serials", PhoneScrcpyProcessPolicyTests.RejectsUnsafeDeviceSerials, failures);
+        await Run("scrcpy process rejects a missing executable path", PhoneScrcpyProcessPolicyTests.RejectsMissingExecutablePath, failures);
+        await Run("scrcpy process rejects a missing working directory", PhoneScrcpyProcessPolicyTests.RejectsMissingWorkingDirectory, failures);
+        await Run("scrcpy process keeps audio off and the window title fixed", PhoneScrcpyProcessPolicyTests.KeepsAudioDisabledAndWindowTitleFixed, failures);
+        await Run("scrcpy exit notifies for the current process", PhoneScrcpySessionExitTests.NotifiesForTheCurrentScrcpyProcess, failures);
+        await Run("scrcpy exit is ignored without a tracked session", PhoneScrcpySessionExitTests.IgnoresExitWhenNoSessionIsTracked, failures);
+        await Run("scrcpy exit ignores a stale previous process", PhoneScrcpySessionExitTests.IgnoresAStalePreviousProcess, failures);
+        await Run("scrcpy exit accepts only the replacement session", PhoneScrcpySessionExitTests.AcceptsOnlyTheReplacementSession, failures);
+        await Run("scrcpy exit policy rejects a missing process", PhoneScrcpySessionExitTests.RejectsMissingExitedProcess, failures);
+        await Run("ADB device parser keeps USB and network states distinct", PhoneAdbDeviceListParserTests.ParsesAuthorizedUsbAndNetworkDevices, failures);
+        await Run("ADB device parser represents non-authorized states", PhoneAdbDeviceListParserTests.ParsesUnauthorizedOfflineAndNoPermissionStates, failures);
+        await Run("ADB device parser drops conflicting duplicate serials", PhoneAdbDeviceListParserTests.DropsConflictingDuplicateSerials, failures);
+        await Run("ADB device parser drops identical duplicates and malformed rows", PhoneAdbDeviceListParserTests.DropsIdenticalDuplicateSerialsAndMalformedRows, failures);
+        await Run("ADB device parser rejects overlong and control-character rows", PhoneAdbDeviceListParserTests.IgnoresOversizedRowsAndControlCharacters, failures);
+        await Run("ADB device parser rejects oversized list output", PhoneAdbDeviceListParserTests.RejectsOversizedDeviceListOutput, failures);
+        await Run("phone transfer parses exact remote SHA-256 output", PhoneFileTransferIntegrityPolicyTests.ParsesExactToyboxSha256Output, failures);
+        await Run("phone transfer parses SHA-256 binary marker", PhoneFileTransferIntegrityPolicyTests.ParsesBinaryModeSha256Output, failures);
+        await Run("phone transfer rejects mismatched remote path or digest", PhoneFileTransferIntegrityPolicyTests.RejectsUnexpectedRemotePaths, failures);
+        await Run("phone transfer rejects malformed SHA-256 rows", PhoneFileTransferIntegrityPolicyTests.RejectsMalformedSha256Rows, failures);
+        await Run("phone transfer rejects empty or multi-line checksums", PhoneFileTransferIntegrityPolicyTests.RejectsEmptyAndMultiLineSha256Output, failures);
         await Run("phone Downloads listing rejects paths and duplicates", PhoneFileTransferPolicyTests.ParsesDownloadListingSafely, failures);
         await Run("remote file size is bounded before download", PhoneFileTransferPolicyTests.ParsesRemoteFileSizes, failures);
         await Run("local source file size and type validation", PhoneFileTransferServiceTests.ValidatesLocalSourceAndSize, failures);
@@ -75,7 +102,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {55 - failures.Count}/55 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {82 - failures.Count}/82 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
@@ -182,8 +209,8 @@ internal static class Program
             """;
 
         var devices = PhoneToolService.ParseAdbDevicesList(output);
-        Assert(devices.Count == 1, "Malformed serials and duplicate rows must be ignored.");
-        Assert(devices[0].Serial == "GOOD_123", "The valid USB serial was not preserved.");
+        Assert(devices.Count == 0,
+            "A serial with duplicate ADB rows must be excluded as ambiguous.");
         Assert(PhoneToolService.ParseAdbDevicesList("List of devices attached").Count == 0,
             "An empty ADB list should return zero devices.");
         return Task.CompletedTask;

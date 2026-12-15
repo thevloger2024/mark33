@@ -41,6 +41,7 @@ public partial class MainWindow : Window
         _phoneDeviceStatusService = new PhoneDeviceStatusService(_phoneTools);
         _phoneDeviceIdentityService = new PhoneDeviceIdentityService(_phoneTools);
         _phoneScreenCaptureService = new PhoneScreenCaptureService(_phoneTools);
+        _phoneTools.ScreenMirrorExited += OnPhoneScreenMirrorExited;
         _core.ProcessExited += OnCoreProcessExited;
         Loaded += OnLoaded;
         StateChanged += OnWindowStateChanged;
@@ -165,6 +166,35 @@ public partial class MainWindow : Window
         finally
         {
             UpdatePhoneToolActions();
+        }
+    }
+
+    private void OnPhoneScreenMirrorExited(object? sender, PhoneScrcpyExitedEventArgs eventArgs)
+    {
+        if (_shutdownInProgress || _shutdownComplete
+            || Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
+        {
+            return;
+        }
+
+        try
+        {
+            _ = Dispatcher.InvokeAsync(() =>
+            {
+                if (_shutdownInProgress || _shutdownComplete)
+                {
+                    return;
+                }
+
+                AndroidToolsStatusText.Text = eventArgs.ExitCode == 0
+                    ? "The phone screen window was closed."
+                    : $"The phone screen process exited (code {eventArgs.ExitCode}). You can open it again after checking the USB connection.";
+                UpdatePhoneToolActions();
+            });
+        }
+        catch (InvalidOperationException exception)
+        {
+            DiagnosticLog.RecordException(exception, "ScrcpyExitUiDispatch");
         }
     }
 
@@ -996,6 +1026,7 @@ public partial class MainWindow : Window
             await _phoneScreenCaptureService.WaitForIdleAsync();
             try
             {
+                _phoneTools.ScreenMirrorExited -= OnPhoneScreenMirrorExited;
                 await _phoneTools.DisposeAsync();
             }
             catch (Exception phoneException)
