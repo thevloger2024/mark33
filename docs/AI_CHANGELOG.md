@@ -1376,3 +1376,16 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Scope: Windows verification script/test harness and canonical plan/Hub/prompt/change log only. No protocol, dependencies, authentication, Firebase, signing, permissions, production deployment, billing or repository settings changed. Android/Coconut remains FROZEN and untouched.
 - Android freeze respected: YES.
 - Rollback: revert the WN-011 PR commits. No user data or production service is modified.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-014 on-demand phone battery and shared-storage status
+
+- **Owner direction:** continue implementation in parallel PR batches without waiting for earlier PRs to merge; target roughly ten implementation files in one batch.
+- **Branch:** `agent/chatgpt/wn-014-phone-battery-storage-2026-12-15`; stacked on WN-013 branch `agent/chatgpt/wn-013-usb-file-transfer-2026-12-15` (which itself carries WN-012 screen control). No direct-main write or Android change.
+- **New files:** `windows/src/Mark33.Windows.App/Services/PhoneDeviceStatusModels.cs`, `PhoneDeviceStatusParser.cs`, `PhoneDeviceStatusService.cs`, `windows/tests/Mark33.Windows.Tests/PhoneDeviceStatusParserTests.cs`, and `docs/AI_PROMPTS/CHATGPT_WN-014_PROMPT.md`.
+- **Updated files:** `PhoneToolService.cs` (two exact read-only ADB commands), `MainWindow.xaml`, `MainWindow.xaml.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/README.md`, and documentation plan/index/Hub.
+- **Feature:** manual Refresh-only snapshot for the currently selected ADB-authorized USB phone. Battery reads parse level, status, USB/AC/Wireless source flags and optional temperature/voltage/technology; storage reads shared `/sdcard` total/used/free through `df -k`.
+- **Allowlist:** only `shell dumpsys battery` and `shell df -k /sdcard` are exposed by the status service. Selected USB authorization is revalidated for every query. No arbitrary shell, background polling or network listener.
+- **Validation:** reject out-of-range battery levels, discard impossible temperature and malformed storage values, use checked KiB-to-byte conversion, and prefer the shared user-storage mount.
+- **Regression suite:** four parser cases plus one exact ADB command-allowlist case are added; expected count **36 Windows scenarios**. CI and package status must be read from the actual run after PR creation.
+- **Physical verification:** ASUS ExpertBook P1 + POCO M6 5G status refresh remains NOT RUN until tested by the owner.
+- **Boundaries:** no Android/Coconut, Gradle/APK, shared protocol, Firebase/Auth/OAuth, signing, permissions, deployment, repository settings or existing workflow changes.
