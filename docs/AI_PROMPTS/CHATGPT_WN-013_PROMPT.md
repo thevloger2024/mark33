@@ -21,7 +21,7 @@ Add a real, owner-initiated two-way file-transfer workflow over an ADB-authorize
 ## Security and scope limits
 
 - Use only the selected device serial after rechecking it is still ADB-authorized over USB.
-- Fixed read/list/transfer operations only: `adb devices -l`; `shell ls -1p /sdcard/Download`; bounded `shell stat -c %s`; `push`; `pull`; and fixed `shell mv -n` / `shell rm -f` only to promote or clean MARK 33's own randomly named temporary upload file.
+- Fixed read/list/transfer operations only: `adb devices -l`; `shell ls -1F /sdcard/Download`; `shell stat -c %F` to require a regular file, followed by bounded `shell stat -c %s`; `push`; `pull`; and fixed `shell mv -n` / `shell rm -f` only to promote or clean MARK 33's own randomly named temporary upload file.
 - No user-supplied command string, arbitrary remote path, directory traversal, recursive listing, delete UI, arbitrary shell, TCP/IP pairing, cloud relay or network listener.
 - Files are limited to simple ASCII names of 120 characters or fewer and a maximum of 512 MiB each.
 - Uploads stage to an internal unique hidden name, then use no-clobber rename so a file created concurrently on the phone is not replaced. On failure/cancellation, clean up only that generated temporary file when the phone is still reachable.
