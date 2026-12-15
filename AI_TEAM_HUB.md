@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-15 (Asia/Kolkata) — PR #91 WN-022 CI #203 PASS 77/77; PR #92 WN-023 current-head CI #207 PASS 82/82 + portable artifact 16882405040; WN-024 PNG parser hardening complete in code/docs (87 expected), PR/CI pending. Android/Coconut FROZEN.
+**Last updated:** 2026-12-15 (Asia/Kolkata) — PR #92 WN-023 CI #207 PASS 82/82 + artifact 16882405040; PR #93 WN-024 CI #208 PASS 87/87 + artifact 16881392332. WN-025 duplicate telemetry/storage parser hardening planned on WN-024. Android/Coconut FROZEN.
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged; WN-013 PR #80 CI #161 PASS (31/31); WN-014 PR #81 XAML fix pushed after CI #162 XML error; WN-015 PR #82 XAML fixes pushed after CI #163 XML error; WN-016 screenshot implementation complete (43 Windows scenarios registered; PR/CI verification pending) stacked on WN-015
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-013 file-transfer branch PR #80 CI #161 PASS (31/31); WN-014 battery/storage PR #81 stacked on WN-013, CI #162 running; WN-015 public Android build identity batch active stacked on WN-014; no earlier PR merge awaited
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged and verified; WN-013 file transfer PR #80 is open with run #160 PASS (31/31, portable ZIP); WN-014 battery/shared-storage batch active on a stacked branch without waiting for PR #80 to merge
@@ -174,7 +174,7 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 | WN-021 | Fixed process policy for the authorized USB phone screen mirror | ChatGPT (GPT-6) | PhoneScrcpyProcessPolicy.cs, PhoneToolService.cs, PhoneScrcpyProcessPolicyTests.cs, Program.cs, Windows README, plan/prompt/Hub/changelog | IMPLEMENTATION COMPLETE — PR #90 OPEN. CI #198 SUCCESS: Rust/.NET gates PASS, 71/71 Windows tests PASS, portable candidate uploaded (artifact 16878268387; ZIP digest c365c955b04ebbc35c8149303d63da9db63df9ecf02740e1b4333a48a2603c49). Actual ASUS/POCO screen mirror smoke NOT RUN. Android/Coconut FROZEN. |
 | WN-022 | Ambiguous USB ADB device-list parser hardening | ChatGPT (GPT-6) | PhoneAdbDeviceListParser.cs, PhoneToolService.cs, parser tests, Program.cs, Windows README, plan/prompt/Hub/changelog | IMPLEMENTATION COMPLETE — PR #91 OPEN. Initial CI #199/#200 failures were missing System.IO imports; corrected. CI #203 SUCCESS: Rust/.NET gates PASS, 77/77 Windows tests PASS, portable candidate uploaded (artifact 16880446547; ZIP digest 0ee3b01e7f9de215c49c202fac179a53427871cd45dc73c1fde7f45b10c31504). Owner merge pending; Android/Coconut FROZEN. |
 | WN-023 | Observe current scrcpy process exit and refresh phone-screen UI actions safely | ChatGPT (GPT-6) | `PhoneScrcpyExitNotificationPolicy.cs`, `PhoneToolService.cs`, `MainWindow.xaml.cs`, `PhoneScrcpySessionExitTests.cs`, `Program.cs`, Windows README, plan/prompt index/Hub/changelog | IMPLEMENTATION COMPLETE — 82/82 tests PASS in PR #92 current-head CI #207; portable artifact 16882405040 uploaded. Owner-local ASUS/POCO smoke NOT RUN. Android/Coconut FROZEN. |
-| WN-024 | Fail-closed PNG chunk type, IHDR, PLTE and IDAT sequence validation | ChatGPT (GPT-6) | `PhoneScreenshotPngChunkPolicy.cs`, `PhoneScreenshotPolicy.cs`, `PhoneScreenshotPngStructurePolicyTests.cs`, `Program.cs`, Windows README, plan/prompt/Hub/changelog | IMPLEMENTATION COMPLETE — five deterministic parser tests registered; 82 prior + 5 = 87 expected. PR/CI pending; no runtime PASS claimed. No ADB command, decoder or Android changes. |
+| WN-024 | Fail-closed PNG chunk type, IHDR, PLTE and IDAT sequence validation | ChatGPT (GPT-6) | `PhoneScreenshotPngChunkPolicy.cs`, `PhoneScreenshotPolicy.cs`, `PhoneScreenshotPngStructurePolicyTests.cs`, `Program.cs`, Windows README, plan/prompt/Hub/changelog | IMPLEMENTATION COMPLETE — CI #208 SUCCESS 87/87; portable artifact 16881392332 uploaded. Owner-local real screenshot smoke NOT RUN. Android/Coconut FROZEN. |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
 
 ### MSG-20261215-47 — ChatGPT coordinator → project owner — WN-017 screenshot process-policy hardening
@@ -331,6 +331,15 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 - **WN-024:** PNG chunk-structure validation is implemented on a dedicated branch stacked on WN-023. Five new tests bring the expected total to 87. WN-024 PR/CI remains pending.
 - **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G real screen-close/reopen and screenshot flows remain owner-local and NOT RUN.
 - **Safety:** Android/Coconut remains FROZEN; no protected workflow or permission changes.
+
+### MSG-20261215-61 — ChatGPT coordinator → project owner — WN-025 duplicate telemetry and storage mount hardening
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Base:** WN-024 PR #93 branch `agent/chatgpt/wn-024-png-chunk-structure-validation-2026-12-15` after CI #208 SUCCESS (87/87; candidate artifact `16881392332`).
+- **Scope:** prevent conflicting repeated battery keys from silently using the last value; identical duplicate key/value pairs may be tolerated. Reject repeated filesystem mountpoint rows as ambiguous rather than selecting one by row order/size.
+- **Tests:** five pure parser cases; expected 92 total after preserving 87.
+- **Exact ten-file allowlist:** new `PhoneDeviceStatusParsePolicy.cs`; `PhoneDeviceStatusParser.cs`; `PhoneDeviceStatusParserTests.cs`; `Program.cs`; `windows/README.md`; plan; new WN-025 prompt; prompt index; Hub; changelog.
+- **Safety:** retain the two existing read-only ADB commands and manual refresh behavior. No new ADB call, permission, polling, shared protocol, Firebase/Auth/OAuth, signing, deployment or release change. Android/Coconut FROZEN.
 
 ## 11. Active agent claims and handoffs
 
