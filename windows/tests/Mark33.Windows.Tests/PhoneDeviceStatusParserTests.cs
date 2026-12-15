@@ -34,7 +34,7 @@ internal static class PhoneDeviceStatusParserTests
     {
         Assert(PhoneDeviceStatusParser.ParseBattery("level: 130\nstatus: 2") is null,
             "Out-of-range battery level must be rejected.");
-        var excessiveTemperature = PhoneDeviceStatusParser.ParseBattery("level: 50\\ntemperature: 1200");
+        var excessiveTemperature = PhoneDeviceStatusParser.ParseBattery("level: 50\ntemperature: 1200");
         Assert(excessiveTemperature is not null && excessiveTemperature.TemperatureCelsius is null,
             "An impossible battery temperature should be omitted.");
         Assert(PhoneDeviceStatusParser.ParseBattery("temperature: 300") is null,
