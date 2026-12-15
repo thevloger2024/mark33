@@ -1543,8 +1543,8 @@ Revert only WN-015. Lower stacked batches WN-012/013/014 remain independently re
 ### Verification
 
 - Add three PNG/save policy tests (valid PNG and dimensions; reject corrupted/oversized PNG; local save/no-overwrite) plus one exact screenshot command allowlist test.
-- Preserve all previous 42 scenarios; expected suite becomes **46/46 Windows tests**.
-- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release and all 46 scenarios, pinned official scrcpy bundle and 16-file tool manifest checks, and portable ZIP creation/upload.
+- Preserve all previous 39 scenarios; expected suite becomes **43/43 Windows tests**.
+- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release and all 43 scenarios, pinned official scrcpy bundle and 16-file tool manifest checks, and portable ZIP creation/upload.
 - Actual ASUS ExpertBook P1 + POCO M6 5G screenshot test remains owner-local NOT RUN until performed.
 
 ### Rollback
