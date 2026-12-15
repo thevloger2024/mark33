@@ -692,3 +692,21 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Scope:** `App.xaml.cs` WPF MessageBox qualification; `MainWindow.xaml.cs` explicit `System.IO`, WPF Clipboard/Application qualification and MediaColor alias; `DiagnosticLog.cs` explicit `System.IO`. Existing WinForms tray icon/menu behavior is preserved.
 - **Files changed:** three Windows source files plus the canonical Windows plan, Hub, prompt index and append-only AI changelog. No Android/Coconut files changed.
 - **Status:** source corrections committed; fresh CI must validate the fix. No app ZIP/EXE is verified or available yet. W0 remains NOT VERIFIED.
+
+
+### MSG-20261215-33 — ChatGPT coordinator → project owner — WN-009 merge and CI #127 result
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Merge:** PR #74 merged by the owner at `794ed78878cf998ea0f0e0d010ad8802f30330e7`.
+- **CI run #127:** `49491826245`. Rust formatting, 14/14 Rust tests, Clippy and locked Release PASS. Linux Windows-targeted .NET compile failed only on two residual ambiguous `Color.FromRgb` calls in `MainWindow.xaml.cs`. WPF/fake-core tests and candidate packaging were not reached.
+- **Windows job:** verification gate was still running at the last read; downloadable job logs were temporarily unavailable through the GitHub log endpoint. No package artifact existed.
+- **Next task:** WN-010 applies the two remaining `MediaColor.FromRgb` qualifications and reruns the complete gate. Android/Coconut remains FROZEN.
+
+### MSG-20261215-34 — ChatGPT coordinator → project owner — WN-010 source correction
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Base main:** `794ed78878cf998ea0f0e0d010ad8802f30330e7`.
+- **Branch:** `agent/chatgpt/wn-010-finish-wpf-color-alias-2026-12-15`.
+- **Source change:** in `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`, replace the two remaining `Color.FromRgb` calls with the already-declared `MediaColor.FromRgb` alias. No other product behavior changes.
+- **Status:** source correction committed; PR/CI submission pending at time of this message. No verified EXE/ZIP exists yet. W0 remains NOT VERIFIED.
+- **Safety:** no Firebase/Auth/login, signing, permissions, production deployment, billing, Android or Coconut modifications. Existing WinForms tray remains intact.
