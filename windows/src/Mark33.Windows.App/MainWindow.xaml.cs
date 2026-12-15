@@ -437,8 +437,8 @@ public partial class MainWindow : Window
         CoreStatusDot.Fill = color switch
         {
             "#58D6B0" => new SolidColorBrush(MediaColor.FromRgb(0x58, 0xD6, 0xB0)),
-            "#E07A7A" => new SolidColorBrush(Color.FromRgb(0xE0, 0x7A, 0x7A)),
-            _ => new SolidColorBrush(Color.FromRgb(0xE7, 0xB5, 0x66))
+            "#E07A7A" => new SolidColorBrush(MediaColor.FromRgb(0xE0, 0x7A, 0x7A)),
+            _ => new SolidColorBrush(MediaColor.FromRgb(0xE7, 0xB5, 0x66))
         };
     }
 

@@ -30,9 +30,10 @@
 | Grok (completed; historical) | WN-006C — test-runner/verification reliability addendum | [GROK_WN-006C_PROMPT.md](GROK_WN-006C_PROMPT.md) | agent-reviews/grok/WN-006C-test-runner-reliability-review.md (PR #68 merged) |
 | Gemini | WN-007 — local IPC transport/security review | [GEMINI_WN-007_PROMPT.md](GEMINI_WN-007_PROMPT.md) | `agent-reviews/gemini/WN-007-transport-security-review.md` (PR #71 merged) |
 | ChatGPT | WN-008 — resolve W0 Rust Clippy blocker and capture exact Cargo.lock | [CHATGPT_WN-008_PROMPT.md](CHATGPT_WN-008_PROMPT.md) | PR #72 merged; exact Cargo.lock committed; PR #73 merged with first C# and portable packaging fixes |
-| ChatGPT | WN-009 — resolve WPF/WinForms compile diagnostics | Pending prompt/task handoff; limited to the 15 compiler errors found in CI run #126 | `App.xaml.cs`, `MainWindow.xaml.cs`, `DiagnosticLog.cs`; preserve existing tray functionality |
+| ChatGPT | WN-009 — resolve WPF/WinForms compile diagnostics | PR #74 merged; first C# namespace/import corrections | `App.xaml.cs`, `MainWindow.xaml.cs`, `DiagnosticLog.cs`; preserve existing tray functionality |
+| ChatGPT | WN-010 — finish remaining WPF media color alias errors | Active implementation branch; two residual `Color.FromRgb` errors from CI #127 | `MainWindow.xaml.cs` and `windows/tests/Mark33.Windows.Tests/Program.cs`; replace remaining Color calls and import System.IO in test runner |
 
-The original WN-006 base report is complete and merged in PR #60. Claude's combined WN-006B task is superseded; ChatGPT owns WN-006B1 (QA-01/QA-03) and WN-006B2 (QA-02). Gemini WN-006A Phase 2 is complete: QA-06 and WN6A-GAP-01…04 are verified test-coverage gaps only. Gemini WN-007 Phase 1 read-only report is complete and source-reconciled; PR #71 is MERGED at 5ea306301b5c5b6f15a4fca82cf40dc9dc5c9f6e. Phase 2 has NOT STARTED because the owner instructed Gemini to stop after Phase 1. ChatGPT's WN-008 PRs #72 and #73 are merged. WN-009 is the current narrow C# build-fix task for WPF/WinForms symbol conflicts and explicit System.IO imports; W0 remains NOT VERIFIED until the Windows tests and portable package pass. Grok WN-006C is complete; QA-04/QA-05 are VERIFIED (LOW) by static review only. W0 remains NOT VERIFIED.
+The original WN-006 base report is complete and merged in PR #60. Claude's combined WN-006B task is superseded; ChatGPT owns WN-006B1 (QA-01/QA-03) and WN-006B2 (QA-02). Gemini WN-006A Phase 2 is complete: QA-06 and WN6A-GAP-01…04 are verified test-coverage gaps only. Gemini WN-007 Phase 1 read-only report is complete and source-reconciled; PR #71 is MERGED at 5ea306301b5c5b6f15a4fca82cf40dc9dc5c9f6e. Phase 2 has NOT STARTED because the owner instructed Gemini to stop after Phase 1. ChatGPT's WN-008 PRs #72 and #73 are merged. WN-009 is merged in PR #74. WN-010 is the current narrow C# build-fix task for two remaining WPF/System.Drawing Color alias errors; W0 remains NOT VERIFIED until the Windows tests and portable package pass. Grok WN-006C is complete; QA-04/QA-05 are VERIFIED (LOW) by static review only. W0 remains NOT VERIFIED.
 
 ## Canonical workflow docs
 
@@ -71,7 +72,7 @@ Use the matching task ID. START NEXT PHASE advances exactly one phase for the na
 
 ## Permission boundaries
 
-WN-004, WN-005, WN-007 and WN-006A/B1/B2/C are read-only reviews. WN-008 is the separately owner-authorized Windows-only implementation task. ChatGPT coordinates WN-006B1/B2; Gemini owns WN-004, WN-006A completion and WN-007. Grok's WN-006C is complete in merged PR #68. No review task authorizes source/test, CI, dependency, Firebase/Auth/login, signing, permission, deployment, release or billing changes.
+WN-004, WN-005, WN-007 and WN-006A/B1/B2/C are read-only reviews. WN-008 through WN-010 are sequential Windows-only implementation tasks covered by the owner's explicit authorization. ChatGPT coordinates WN-006B1/B2; Gemini owns WN-004, WN-006A completion and WN-007. Grok's WN-006C is complete in merged PR #68. No review task authorizes source/test, CI, dependency, Firebase/Auth/login, signing, permission, deployment, release or billing changes.
 
 **Android/Coconut is frozen for every AI until the owner explicitly unfreezes it.**
 

@@ -1266,7 +1266,7 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
 - Branch: `agent/chatgpt/wn-008-clippy-lockfile-2026-12-15`.
 - Initial Clippy/Cargo.lock PR #72 was merged at `16620b1c13fbd68c6d440dd3f1350c13f43f805e`; the follow-up C#/packaging PR #73 was merged at `8bff96d2aa472d292fe77b613bb41298dba96488`.
 - CI run #126 (`49491425366`) on the merged build reached .NET compilation after all Rust gates passed; it failed on 15 WPF/WinForms and missing `System.IO` diagnostics. WPF/fake-core scenarios and packaging were not reached.
-- WN-009 now owns the follow-on namespace/import corrections; its branch is `agent/chatgpt/wn-009-winforms-wpf-build-fixes-2026-12-15`.
+- WN-009 follow-on namespace/import corrections were merged in PR #74 at `794ed78878cf998ea0f0e0d010ad8802f30330e7`; CI run #127 still reported two remaining `Color.FromRgb` ambiguity errors in `MainWindow.xaml.cs`, now assigned to WN-010.
 - Local Rust/.NET/PowerShell execution: NOT RUN because those toolchains are absent from this execution environment.
 - Android/Coconut: FROZEN and untouched.
 ### WN-008 CI #123 findings and Windows candidate packaging — 2026-12-15
@@ -1301,5 +1301,33 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
 - Run the Linux cross-target .NET build and the Windows x64 verification gate again.
 - Require the full 23 WPF/fake-core scenarios to pass, then verify self-contained `win-x64` publish, both executable files in the output, ZIP creation and artifact upload.
 - No installer or GitHub release is created by WN-009. Owner-local ASUS ExpertBook P1 smoke remains required.
-- WN-009 is on a separate branch from the latest main and will be delivered as a reviewable PR; no direct merge is performed.
+- WN-009 was submitted in PR #74 and merged at `794ed78878cf998ea0f0e0d010ad8802f30330e7`. Its CI run #127 passed Rust gates but the Linux .NET compile still failed on two remaining WPF/System.Drawing `Color` ambiguities; Windows runtime tests/package remain unverified.
 - W0 remains NOT VERIFIED. Android/Coconut remains FROZEN and untouched.
+
+
+## 30. WN-010 — complete remaining WPF media color qualification — 2026-12-15
+
+### Source evidence
+
+- PR #74 (WN-009) was merged by the owner at main commit `794ed78878cf998ea0f0e0d010ad8802f30330e7`.
+- CI run #127 (`49491826245`) passed Rust formatting, 14/14 Rust tests, Clippy and locked Release build; Linux Windows-targeted .NET compilation failed on exactly two remaining `Color` ambiguity errors at the final branches of `MainWindow.xaml.cs`.
+- The file already defines `using MediaColor = System.Windows.Media.Color;`; one branch used the alias and two branches still referenced the ambiguous `Color.FromRgb`.
+
+### Minimal correction
+
+- Replace the two remaining `Color.FromRgb` references with `MediaColor.FromRgb`.
+- No tray functionality, UI behavior, project settings, imports, dependencies or runtime logic are otherwise changed.
+
+### Acceptance
+
+- Re-run Linux Windows-targeted .NET compile and Windows x64 verification.
+- Require all 23 WPF/fake-core tests, portable self-contained win-x64 publish, EXE presence checks, ZIP creation and Actions artifact upload.
+- Owner-local ASUS ExpertBook P1 smoke remains required after download.
+- WN-010 is delivered on branch `agent/chatgpt/wn-010-finish-wpf-color-alias-2026-12-15` via a reviewable PR; no direct merge.
+- W0 remains NOT VERIFIED. Android/Coconut remains FROZEN and untouched.
+### WN-010 CI #129 follow-up
+
+- Run #129 (`49492174584`) confirmed the two app-side `Color` ambiguities are gone: the next .NET compiler failure moved into the test project and reported exactly two missing `System.IO` symbols (`Stream` and `SeekOrigin`) in `windows/tests/Mark33.Windows.Tests/Program.cs`.
+- Added explicit `using System.IO;` to the Windows test runner. This is a namespace-only compile correction; the 23 scenario definitions and assertions are unchanged.
+- The Linux build reached this test-project compile, so the WPF app project itself compiled successfully in this job. Overall Linux job still FAIL until the test-project compile passes; Windows test/package stage is pending at the time of the correction.
+- Re-run CI after this commit. No verified ZIP exists yet.

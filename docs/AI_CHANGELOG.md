@@ -1310,3 +1310,18 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Verification:** changes are awaiting the PR workflow. No local .NET compiler is available in this environment. The source fixes are not claimed as build-verified.
 - **Acceptance:** Linux .NET compile, Windows x64 build, all 23 WPF/fake-core tests, self-contained win-x64 publish and portable ZIP artifact upload must pass. Owner ASUS smoke remains required; W0 stays NOT VERIFIED.
 - **Boundaries:** WinForms tray behavior retained; no Firebase/Auth/login, signing, permission, deployment, installer, release, billing or Android/Coconut changes. Android/Coconut remains FROZEN.
+
+
+## 2026-12-15 — ChatGPT — WN-010 remaining WPF MediaColor qualification
+
+- **Merge and CI source:** PR #74 merged at `794ed78878cf998ea0f0e0d010ad8802f30330e7`. CI run #127 (`49491826245`) passed Rust fmt, 14/14 tests, Clippy and locked Release; Linux .NET compile reported two remaining ambiguous `Color.FromRgb` calls in `MainWindow.xaml.cs`.
+- **Change:** replace both remaining `Color.FromRgb` calls with the already-declared `MediaColor.FromRgb` alias. No functional UI, tray, project, dependency or permission changes intended.
+- **Path:** `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`.
+- **Branch:** `agent/chatgpt/wn-010-finish-wpf-color-alias-2026-12-15`, created from main `794ed78878cf998ea0f0e0d010ad8802f30330e7`.
+- **Verification:** local .NET toolchain unavailable; source correction awaits CI. The Windows WPF test suite and portable ZIP packaging have not passed/been produced. W0 remains NOT VERIFIED.
+- **Boundaries:** preserve WinForms tray; no Android/Coconut, Firebase/Auth/login, signing, permission, production deploy, release or billing changes.
+### WN-010 CI #129 follow-up — test runner System.IO import
+
+- CI run #129 (`49492174584`) confirms WN-010 removed the two app-side WPF/System.Drawing `Color` ambiguity errors: Linux compilation proceeded into `Mark33.Windows.Tests`.
+- The test runner then failed on unresolved `Stream` and `SeekOrigin` symbols. Added explicit `using System.IO;` to `windows/tests/Mark33.Windows.Tests/Program.cs`.
+- No test scenario or assertion was edited. This follow-up is committed to the existing WN-010 PR branch. CI must rerun; 23 tests and portable packaging are not yet verified. Android/Coconut remains frozen.
