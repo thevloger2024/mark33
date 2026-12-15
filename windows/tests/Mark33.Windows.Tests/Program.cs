@@ -36,6 +36,18 @@ internal static class Program
         await Run("storage parser prefers shared user storage", PhoneDeviceStatusParserTests.ParsesSharedStorage, failures);
         await Run("storage parser rejects malformed rows", PhoneDeviceStatusParserTests.RejectsMalformedStorageRows, failures);
         await Run("read-only phone status command allowlist", ReadOnlyPhoneStatusCommandAllowlistAsync, failures);
+        await Run("public Android identity properties parse safely", PhoneDeviceIdentityParserTests.ParsesPublicDeviceIdentity, failures);
+        await Run("missing and invalid Android identity properties stay unavailable", PhoneDeviceIdentityParserTests.RejectsMissingOrUnsafeRequiredProperties, failures);
+        await Run("Android identity query command allowlist", AndroidIdentityCommandAllowlistAsync, failures);
+        await Run("phone screenshot PNG structure and dimensions", PhoneScreenshotPolicyTests.ValidatesPngStructureAndDimensions, failures);
+        await Run("phone screenshot rejects corrupt and oversized PNGs", PhoneScreenshotPolicyTests.RejectsMalformedOrOversizedPng, failures);
+        await Run("phone screenshot saves locally without overwrite", PhoneScreenshotPolicyTests.SavesPngWithoutOverwriting, failures);
+        await Run("screenshot command is explicitly allowlisted", ScreenshotCommandAllowlistAsync, failures);
+        await Run("screenshot ADB process uses exact safe argv", PhoneScreenshotAdbProcessPolicyTests.BuildsExactAdbScreenshotInvocation, failures);
+        await Run("screenshot process rejects unsafe device serials", PhoneScreenshotAdbProcessPolicyTests.RejectsUnsafeDeviceSerials, failures);
+        await Run("screenshot stdout accepts bounded multi-chunk data", PhoneScreenshotAdbProcessPolicyTests.ReadsMultiChunkDataAtExactLimit, failures);
+        await Run("screenshot stdout drains and rejects over-limit data", PhoneScreenshotAdbProcessPolicyTests.DrainsAndRejectsOversizedOutput, failures);
+        await Run("screenshot stdout honors cancellation and limits", PhoneScreenshotAdbProcessPolicyTests.HonorsCancellationAndValidatesLimit, failures);
         await Run("normal child start, correlation and shutdown", NormalProcessAsync, failures);
         await Run("concurrent starts reuse one supervised core", ConcurrentStartAsync, failures);
         await Run("cancelled stop still cleans up child", CancelledStopAsync, failures);
@@ -55,7 +67,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {36 - failures.Count}/36 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {48 - failures.Count}/48 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
@@ -78,6 +90,40 @@ internal static class Program
         {
             failures.Add($"{name}: {exception.GetType().Name}: {exception.Message}");
         }
+    }
+
+    private static Task ScreenshotCommandAllowlistAsync()
+    {
+        Assert(PhoneToolService.IsAllowedReadOnlyDeviceCommand(
+            ["exec-out", "screencap", "-p"]),
+            "The explicit phone PNG capture command should be allowed.");
+        Assert(!PhoneToolService.IsAllowedReadOnlyDeviceCommand(
+            ["exec-out", "cat", "/data/system/users/0.xml"]),
+            "Arbitrary binary output commands must be denied.");
+        Assert(!PhoneToolService.IsAllowedReadOnlyDeviceCommand(
+            ["shell", "screencap", "-p", "/sdcard/private.png"]),
+            "Phone-side screenshot files must not be created.");
+        return Task.CompletedTask;
+    }
+
+    private static Task AndroidIdentityCommandAllowlistAsync()
+    {
+        Assert(PhoneToolService.IsAllowedReadOnlyDeviceCommand(
+            ["shell", "getprop", "ro.product.manufacturer"]),
+            "The manufacturer property query should be allowed.");
+        Assert(PhoneToolService.IsAllowedReadOnlyDeviceCommand(
+            ["shell", "getprop", "ro.build.version.security_patch"]),
+            "The security patch property query should be allowed.");
+        Assert(!PhoneToolService.IsAllowedReadOnlyDeviceCommand(
+            ["shell", "getprop", "ro.serialno"]),
+            "Device serial-number properties must not be queried.");
+        Assert(!PhoneToolService.IsAllowedReadOnlyDeviceCommand(
+            ["shell", "getprop"]),
+            "Dumping every system property must not be allowed.");
+        Assert(!PhoneToolService.IsAllowedReadOnlyDeviceCommand(
+            ["shell", "getprop", "persist.sys.locale"]),
+            "Unlisted properties must not be queried.");
+        return Task.CompletedTask;
     }
 
     private static Task ReadOnlyPhoneStatusCommandAllowlistAsync()

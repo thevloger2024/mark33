@@ -1474,6 +1474,122 @@ This section supersedes the pending/failing test and no-artifact status recorded
 ### Rollback
 
 Revert WN-014 only. WN-013 file transfer and WN-012 screen control remain in the underlying branch; Android/Coconut remains frozen.
+
+
+## 34. WN-015 — public Android device identity and OS build information — 2026-12-15
+
+### Scope and branch stacking
+
+- Windows-only feature branch stacked on WN-014; target PR base is the WN-014 branch so this PR carries only identity information.
+- Does not wait for WN-014, WN-013 or WN-012 PRs to merge.
+- Android/Coconut remains FROZEN; no Android/Kotlin/Gradle/APK, shared protocol, Firebase/Auth/OAuth, signing, deployment or repo settings changes.
+
+### User-visible tool
+
+- Add **Refresh device information** to the Windows Companion for the currently selected ADB-authorized USB phone.
+- Show only manufacturer, model, Android release, API level and Android security patch date.
+- Do not query or expose serial number, IMEI, SIM/phone number, account data, SSID, BSSID, cell identifiers or all-properties dumps.
+- User explicitly presses refresh; no background polling or network listener.
+
+### Exact ADB property allowlist
+
+Only the exact argument vectors below are accepted:
+- `shell getprop ro.product.manufacturer`
+- `shell getprop ro.product.model`
+- `shell getprop ro.build.version.release`
+- `shell getprop ro.build.version.sdk`
+- `shell getprop ro.build.version.security_patch`
+
+Every property query revalidates the selected ADB-authorized USB device and uses the existing bounded ADB process supervision. Unknown property names and `getprop` with no property are denied.
+
+### Parsing and tests
+
+- Add bounded public identity models, a pure parser and a serialized service.
+- Reject missing/overlong required manufacturer/model/release; strip control characters; accept API only in 1–100; accept security patch only in strict `yyyy-MM-dd` format. Invalid optional metadata stays "Not reported".
+- Add two parser tests and one exact property allowlist test. Preserve all 39 earlier tests; expected Windows suite becomes **42/42**.
+- Run full CI: Rust gates, Windows-targeted .NET compile, Windows x64 Release, all 42 scenarios, official pinned scrcpy archive, 16-file tool manifest and portable ZIP upload.
+- Physical ASUS ExpertBook P1 + POCO M6 5G readout remains owner-local NOT RUN until tested.
+
+### Rollback
+
+Revert only WN-015. Lower stacked batches WN-012/013/014 remain independently reviewable.
+
+
+## 35. WN-016 — one-shot USB phone screenshot to local PNG — 2026-12-15
+
+### Scope and owner instruction
+
+- Windows Companion only; this is stacked on the WN-015 branch and must target that branch for a clean PR diff.
+- Does not wait for WN-015 or any earlier PR to merge.
+- Android/Coconut remains FROZEN; no Android source, Gradle/APK, shared protocol, Firebase/Auth/OAuth, signing, deployment, repo settings or existing workflows are changed.
+
+### User tool and data flow
+
+- Add **Save phone screenshot** for the currently selected ADB-authorized USB phone.
+- A Windows Save File dialog is shown first; no capture occurs until the user chooses a local PNG path.
+- Capture exactly one current frame through fixed ADB arguments: exec-out screencap -p.
+- Save only to the selected PC path. No device-side file, video recording, clipboard, network upload, cloud relay or background capture.
+
+### Safety limits
+
+- Exact ADB allowlist contains exec-out screencap -p; arbitrary binary output commands are rejected.
+- Revalidate the selected phone is authorized over USB before capture.
+- Process timeout: 25 seconds. Stdout is binary-read and continuously drained; stored bytes are capped at 32 MiB. stderr remains bounded.
+- Validate PNG signature, IHDR, dimensions, chunk lengths and CRCs, required IDAT/IEND sequence and absence of trailing data.
+- Maximum dimension 8192 × 8192 and 64 million pixels.
+- Save using a unique temporary file in the chosen local folder, then atomic no-overwrite move. Refuse existing destination files and non-PNG extensions.
+- Active capture is cancelled on app exit; temporary local files are removed on cancellation/failure when possible.
+
+### Verification
+
+- Add three PNG/save policy tests (valid PNG and dimensions; reject corrupted/oversized PNG; local save/no-overwrite) plus one exact screenshot command allowlist test.
+- Preserve all previous 39 scenarios; expected suite becomes **43/43 Windows tests**.
+- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release and all 43 scenarios, pinned official scrcpy bundle and 16-file tool manifest checks, and portable ZIP creation/upload.
+- Actual ASUS ExpertBook P1 + POCO M6 5G screenshot test remains owner-local NOT RUN until performed.
+
+### Rollback
+
+Revert only WN-016. The earlier stacked USB tools remain separately reviewable.
+
+
+## 36. WN-017 — deterministic screenshot ADB process-policy coverage — 2026-12-15
+
+### Scope and stacking
+
+- Second Windows-only batch after WN-016 PR #83; branch `agent/chatgpt/wn-017-screenshot-process-tests-2026-12-15`, based on WN-016 branch `agent/chatgpt/wn-016-usb-phone-screenshot-2026-12-15`.
+- This is process-boundary hardening and deterministic regression coverage only. It adds no user-visible feature and no new ADB command.
+- Android/Coconut remains FROZEN. Do not touch `app/**`, Gradle/APK/signing, shared protocol, Firebase/Auth/OAuth, permissions, release or existing workflow definitions.
+
+### Implementation
+
+- Extract the one-shot screenshot `ProcessStartInfo` construction into `PhoneScreenshotAdbProcessPolicy.cs`; the live service and tests use the same helper.
+- Build only the exact argument vector `-s <validated serial> exec-out screencap -p` using `ArgumentList`; keep shell execution disabled, stdout/stderr redirected and the verified tools directory as working directory.
+- Extract bounded binary stdout reading into the same policy helper. It may retain at most the configured 32 MiB, must continue draining the redirected pipe through EOF after the limit is exceeded, then reject the oversized result.
+- Preserve cancellation propagation and existing 25-second process supervision. No process is started by the deterministic policy tests.
+
+### Exact files — ten
+
+1. `windows/src/Mark33.Windows.App/Services/PhoneScreenshotAdbProcessPolicy.cs` (new)
+2. `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs`
+3. `windows/tests/Mark33.Windows.Tests/PhoneScreenshotAdbProcessPolicyTests.cs` (new)
+4. `windows/tests/Mark33.Windows.Tests/Program.cs`
+5. `windows/README.md`
+6. `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+7. `docs/AI_PROMPTS/CHATGPT_WN-017_PROMPT.md` (new)
+8. `docs/AI_PROMPTS/README.md`
+9. `AI_TEAM_HUB.md`
+10. `docs/AI_CHANGELOG.md` (append-only)
+
+### Verification
+
+- Add five deterministic cases: exact fixed process arguments/redirection; unsafe serial rejection; exact-limit multi-chunk binary read; oversized stream fully drained then rejected; pre-cancelled read propagates cancellation.
+- Preserve all 43 previous Windows scenarios; expected aggregate becomes **48/48**.
+- Run Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release build/test runner, pinned official scrcpy bundle and 16-file manifest checks, and portable ZIP creation/upload.
+- Do not report these tests as PASS until CI actually runs on the WN-017 PR head. Real ASUS/POCO screenshot smoke remains owner-local.
+
+### Rollback
+
+Revert only WN-017; WN-016's one-shot screenshot implementation and earlier USB tool batches remain independently reviewable.
 ### WN-012 final merge and candidate verification — 2026-12-15
 
 - **PR #78:** merged by the owner at `fcf3da07f000ede5a7afaf185952f1666db87f93`; source head `e339157113a0a8dc98ee79e3e656645a98c4fc02`.

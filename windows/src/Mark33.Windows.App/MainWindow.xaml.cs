@@ -16,6 +16,8 @@ public partial class MainWindow : Window
     private readonly PhoneToolService _phoneTools = new();
     private readonly PhoneFileTransferService _phoneFileTransfer;
     private readonly PhoneDeviceStatusService _phoneDeviceStatusService;
+    private readonly PhoneDeviceIdentityService _phoneDeviceIdentityService;
+    private readonly PhoneScreenCaptureService _phoneScreenCaptureService;
     private readonly CancellationTokenSource _phoneToolsCancellation = new();
     private readonly TaskCompletionSource<bool> _loadCompleted = new(
         TaskCreationOptions.RunContinuationsAsynchronously);
@@ -37,6 +39,8 @@ public partial class MainWindow : Window
         InitializeComponent();
         _phoneFileTransfer = new PhoneFileTransferService(_phoneTools);
         _phoneDeviceStatusService = new PhoneDeviceStatusService(_phoneTools);
+        _phoneDeviceIdentityService = new PhoneDeviceIdentityService(_phoneTools);
+        _phoneScreenCaptureService = new PhoneScreenCaptureService(_phoneTools);
         _core.ProcessExited += OnCoreProcessExited;
         Loaded += OnLoaded;
         StateChanged += OnWindowStateChanged;
@@ -118,6 +122,11 @@ public partial class MainWindow : Window
 
     private void OnAndroidDeviceSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
+        PhoneScreenshotStatusText.Text = "Select this phone and press Save phone screenshot to capture it.";
+        PhoneIdentityTitleText.Text = "Device: refresh required for the selected phone";
+        PhoneIdentityBuildText.Text = "Android release and API level have not been read for this selection.";
+        PhoneIdentitySecurityPatchText.Text = "Security patch: not refreshed";
+        PhoneIdentityRefreshTimeText.Text = "No background polling; refresh is manual.";
         PhoneBatteryStatusText.Text = "Battery: refresh required for the selected phone";
         PhoneBatteryDetailsText.Text = "Charging, temperature and voltage have not been read for this selection.";
         PhoneStorageStatusText.Text = "Shared storage: refresh required for the selected phone";
@@ -196,6 +205,106 @@ public partial class MainWindow : Window
         ReceivePhoneFileButton.IsEnabled = canTransfer
             && PhoneFilesListBox.SelectedItem is PhoneDownloadFile;
         RefreshPhoneStatusButton.IsEnabled = canTransfer;
+        RefreshPhoneIdentityButton.IsEnabled = canTransfer;
+        CapturePhoneScreenshotButton.IsEnabled = canTransfer;
+    }
+
+    private async void OnCapturePhoneScreenshotClick(object sender, RoutedEventArgs e)
+    {
+        if (AndroidDeviceComboBox.SelectedItem is not AndroidDeviceInfo selected || !selected.CanOpenScreen)
+        {
+            PhoneScreenshotStatusText.Text = "Select an ADB-authorized USB phone first.";
+            return;
+        }
+
+        using var dialog = new WinForms.SaveFileDialog
+        {
+            Title = "Save the phone screenshot to this PC",
+            FileName = $"MARK33-screenshot-{DateTime.Now:yyyyMMdd-HHmmss}.png",
+            Filter = "PNG image (*.png)|*.png",
+            DefaultExt = "png",
+            AddExtension = true,
+            OverwritePrompt = false,
+            CheckPathExists = true
+        };
+
+        if (dialog.ShowDialog() != WinForms.DialogResult.OK)
+        {
+            return;
+        }
+
+        CapturePhoneScreenshotButton.IsEnabled = false;
+        PhoneScreenshotStatusText.Text = "Capturing the current phone screen and validating PNG data…";
+        try
+        {
+            var result = await _phoneScreenCaptureService.CaptureAndSaveAsync(
+                selected.Serial,
+                dialog.FileName,
+                _phoneToolsCancellation.Token);
+            PhoneScreenshotStatusText.Text = result.Message;
+        }
+        catch (OperationCanceledException) when (_phoneToolsCancellation.IsCancellationRequested)
+        {
+            PhoneScreenshotStatusText.Text = "Screenshot capture cancelled during app shutdown.";
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "PhoneScreenshot");
+            PhoneScreenshotStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+        }
+        finally
+        {
+            UpdatePhoneToolActions();
+        }
+    }
+
+    private async void OnRefreshPhoneIdentityClick(object sender, RoutedEventArgs e)
+    {
+        if (AndroidDeviceComboBox.SelectedItem is not AndroidDeviceInfo selected || !selected.CanOpenScreen)
+        {
+            PhoneIdentityRefreshTimeText.Text = "Select an ADB-authorized USB phone first.";
+            return;
+        }
+
+        RefreshPhoneIdentityButton.IsEnabled = false;
+        PhoneIdentityRefreshTimeText.Text = "Reading public Android product/build properties…";
+        try
+        {
+            var result = await _phoneDeviceIdentityService.RefreshAsync(
+                selected.Serial, _phoneToolsCancellation.Token);
+
+            if (result.Identity is { } identity)
+            {
+                PhoneIdentityTitleText.Text = $"Device: {identity.DisplayName}";
+                PhoneIdentityBuildText.Text =
+                    $"Android {identity.AndroidVersion} · API {identity.ApiLevel}";
+                PhoneIdentitySecurityPatchText.Text =
+                    $"Security patch: {identity.SecurityPatch}";
+            }
+            else
+            {
+                PhoneIdentityTitleText.Text = "Device information: unavailable";
+                PhoneIdentityBuildText.Text = result.Message;
+                PhoneIdentitySecurityPatchText.Text = "Security patch: not available";
+            }
+
+            PhoneIdentityRefreshTimeText.Text = result.Succeeded
+                ? $"Last refreshed: {DateTimeOffset.Now:dd MMM yyyy, HH:mm:ss}"
+                : result.Message;
+        }
+        catch (OperationCanceledException) when (_phoneToolsCancellation.IsCancellationRequested)
+        {
+            PhoneIdentityRefreshTimeText.Text = "Device information refresh cancelled during app shutdown.";
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "PhoneIdentityRefresh");
+            PhoneIdentityRefreshTimeText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+        }
+        finally
+        {
+            UpdatePhoneToolActions();
+        }
     }
 
     private async void OnRefreshPhoneStatusClick(object sender, RoutedEventArgs e)
@@ -883,6 +992,8 @@ public partial class MainWindow : Window
         {
             await _phoneFileTransfer.WaitForIdleAsync();
             await _phoneDeviceStatusService.WaitForIdleAsync();
+            await _phoneDeviceIdentityService.WaitForIdleAsync();
+            await _phoneScreenCaptureService.WaitForIdleAsync();
             try
             {
                 await _phoneTools.DisposeAsync();
