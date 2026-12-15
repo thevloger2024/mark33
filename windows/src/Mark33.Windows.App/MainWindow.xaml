@@ -279,7 +279,7 @@
 
                 <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Margin="2,18,0,0">
                     <TextBlock Text="Quick actions" FontSize="16" FontWeight="Bold" Margin="0,0,0,12" />
-                    <UniformGrid Columns="3">
+                    <UniformGrid Columns="2">
                         <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15" Margin="0,0,10,0">
                             <StackPanel>
                                 <TextBlock Text="▣" FontSize="22" Foreground="{StaticResource AccentBrush}" />
@@ -349,6 +349,43 @@
                                            FontSize="10"
                                            Foreground="{StaticResource MutedText}"
                                            Margin="0,4,0,0"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15">
+                            <StackPanel>
+                                <TextBlock Text="⇄" FontSize="22" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="Phone file transfer" FontWeight="SemiBold" Margin="0,8,0,3" />
+                                <TextBlock Text="Send files to or receive files from the phone Downloads folder. No delete or overwrite." FontSize="10" Foreground="{StaticResource MutedText}" TextWrapping="Wrap" />
+                                <ListBox x:Name="PhoneFilesListBox"
+                                         Height="92"
+                                         Margin="0,10,0,0"
+                                         SelectionChanged="OnPhoneFileSelectionChanged"
+                                         ToolTip="Only simple file names in /sdcard/Download are shown." />
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button x:Name="RefreshPhoneFilesButton"
+                                            Content="Refresh phone files"
+                                            IsEnabled="False"
+                                            Click="OnRefreshPhoneFilesClick"
+                                            FontSize="10" />
+                                    <Button x:Name="SendPhoneFileButton"
+                                            Content="Send file to phone"
+                                            IsEnabled="False"
+                                            Click="OnSendPhoneFileClick"
+                                            Margin="8,0,0,0"
+                                            FontSize="10" />
+                                    <Button x:Name="ReceivePhoneFileButton"
+                                            Content="Save to PC"
+                                            IsEnabled="False"
+                                            Click="OnReceivePhoneFileClick"
+                                            Margin="8,0,0,0"
+                                            FontSize="10" />
+                                </StackPanel>
+                                <TextBlock x:Name="PhoneFileTransferStatusText"
+                                           Text="Select an authorized USB phone to transfer files."
+                                           FontSize="10"
+                                           Foreground="{StaticResource MutedText}"
+                                           Margin="0,8,0,0"
                                            TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
