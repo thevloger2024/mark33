@@ -1606,3 +1606,26 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Corrected branch-head workflow #203 (ID 49541338418) is SUCCESS: Rust checks and Windows-targeted .NET compile PASS; Windows x64 verification PASS; 77/77 Windows tests PASS; portable Windows x64 candidate published and uploaded.
 - Artifact ID 16880446547; ZIP SHA-256 0ee3b01e7f9de215c49c202fac179a53427871cd45dc73c1fde7f45b10c31504.
 - PR #91 stays open for owner merge. Real ASUS/POCO USB discovery smoke remains NOT RUN. Android/Coconut freeze respected: YES.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-023 scrcpy session-exit notification
+
+- **Request / branch:** continued the owner's ten-file Windows-only batching request. Branch `agent/chatgpt/wn-023-scrcpy-session-exit-events-2026-12-15`, stacked on WN-022 branch `agent/chatgpt/wn-022-usb-device-list-parser-hardening-2026-12-15` at base `35c4eb1939aba36aea91e47bcd13683bac6a8161`.
+- **Feature:** after the existing 450 ms scrcpy startup check passes, enable the existing Process `Exited` notification. Notify only when the exiting Process object is still the currently tracked session; old/replaced sessions are ignored. Windows UI marshals the notification onto the WPF Dispatcher and refreshes the Open/Stop controls. No automatic restart is performed.
+- **Intentional stop/shutdown:** detach the Process event before MARK 33 terminates scrcpy. The WPF window unsubscribes its UI handler before service disposal. This prevents normal user Stop/app exit from being reported as an unexpected window close.
+- **Files created:**
+  - `windows/src/Mark33.Windows.App/Services/PhoneScrcpyExitNotificationPolicy.cs` — process-identity policy plus event args.
+  - `windows/tests/Mark33.Windows.Tests/PhoneScrcpySessionExitTests.cs` — five deterministic cases for current session, no active session, stale old process, replacement process and null input.
+- **Files modified:**
+  - `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs` — attach/detach process event, publish current-session exit event, contain subscriber errors through existing redacted diagnostic logging.
+  - `windows/src/Mark33.Windows.App/MainWindow.xaml.cs` — WPF Dispatcher notification and action-state refresh; safe unsubscribe during actual shutdown.
+  - `windows/tests/Mark33.Windows.Tests/Program.cs` — register five scenarios, update total to 82.
+  - `windows/README.md` — update scenario inventory and describe direct scrcpy close handling.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — WN-023 scope, exact files, acceptance and rollback.
+  - `docs/AI_PROMPTS/README.md` — task assignment and permission-boundary registry.
+  - `AI_TEAM_HUB.md` — WN-023 task board and MSG-20261215-56/57 handoff.
+  - `docs/AI_CHANGELOG.md` — this append-only record.
+- **Exact changed-file count:** 10. No XAML layout, CI workflow, protocol or build setting was changed.
+- **Tests:** five new process-free registrations verified in `Program.cs`; expected aggregate 82 (77 prior + 5). No local Rust/.NET run is available in this connector session. WN-023 PR-head CI is pending; do not claim compilation or tests passed until Actions finishes.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G close/reopen screen smoke NOT RUN; owner-local.
+- **Dependencies / permissions / protected workflows:** no dependency change, no ADB command or permission added, no audio/camera/microphone, no shared protocol, Firebase/Auth/OAuth, signing, production deployment or release changes. Android/Coconut freeze respected: YES.
+- **Rollback:** revert WN-023 only; preserve WN-018–WN-022 security and integrity policies.

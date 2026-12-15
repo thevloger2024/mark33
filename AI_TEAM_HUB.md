@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-15 (Asia/Kolkata) — PR #90 WN-021 CI #198 SUCCESS 71/71 + candidate; PR #91 WN-022 corrected CI #203 SUCCESS 77/77 + candidate artifact 16880446547. PRs #86–#91 remain owner-merge pending. WN-023 ADB process-start policy in progress (5 new tests; 82 expected). Android/Coconut FROZEN.
+**Last updated:** 2026-12-15 (Asia/Kolkata) — PR #91 WN-022 corrected CI #203 SUCCESS 77/77 + portable artifact 16880446547; PR #92 WN-023 OPEN, 10-file scrcpy session-exit update stacked on WN-022, 82 total scenarios expected, CI pending. No merge performed. Android/Coconut FROZEN.
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged; WN-013 PR #80 CI #161 PASS (31/31); WN-014 PR #81 XAML fix pushed after CI #162 XML error; WN-015 PR #82 XAML fixes pushed after CI #163 XML error; WN-016 screenshot implementation complete (43 Windows scenarios registered; PR/CI verification pending) stacked on WN-015
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-013 file-transfer branch PR #80 CI #161 PASS (31/31); WN-014 battery/storage PR #81 stacked on WN-013, CI #162 running; WN-015 public Android build identity batch active stacked on WN-014; no earlier PR merge awaited
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged and verified; WN-013 file transfer PR #80 is open with run #160 PASS (31/31, portable ZIP); WN-014 battery/shared-storage batch active on a stacked branch without waiting for PR #80 to merge
@@ -173,6 +173,7 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 | WN-020 | Exact allowlist for every internal ADB argument vector | ChatGPT (GPT-6) | PhoneAdbCommandPolicy.cs, PhoneToolService.cs, policy tests, Program.cs, Windows README, plan/prompt/Hub/changelog | IMPLEMENTATION COMPLETE — PR #89 OPEN. CI #194 SUCCESS: Rust/.NET gates PASS, 66/66 Windows tests PASS, portable candidate uploaded (artifact 16879825843; ZIP digest 09d88104a2b14d5153ae3e60e7c88383226d80030c1fae7df05fc569dc5d5967). Initial CI #193 failed on a test fixture's missing remoteStage local; corrected fixture passed. Owner merge pending. Android/Coconut FROZEN. |
 | WN-021 | Fixed process policy for the authorized USB phone screen mirror | ChatGPT (GPT-6) | PhoneScrcpyProcessPolicy.cs, PhoneToolService.cs, PhoneScrcpyProcessPolicyTests.cs, Program.cs, Windows README, plan/prompt/Hub/changelog | IMPLEMENTATION COMPLETE — PR #90 OPEN. CI #198 SUCCESS: Rust/.NET gates PASS, 71/71 Windows tests PASS, portable candidate uploaded (artifact 16878268387; ZIP digest c365c955b04ebbc35c8149303d63da9db63df9ecf02740e1b4333a48a2603c49). Actual ASUS/POCO screen mirror smoke NOT RUN. Android/Coconut FROZEN. |
 | WN-022 | Ambiguous USB ADB device-list parser hardening | ChatGPT (GPT-6) | PhoneAdbDeviceListParser.cs, PhoneToolService.cs, parser tests, Program.cs, Windows README, plan/prompt/Hub/changelog | IMPLEMENTATION COMPLETE — PR #91 OPEN. Initial CI #199/#200 failures were missing System.IO imports; corrected. CI #203 SUCCESS: Rust/.NET gates PASS, 77/77 Windows tests PASS, portable candidate uploaded (artifact 16880446547; ZIP digest 0ee3b01e7f9de215c49c202fac179a53427871cd45dc73c1fde7f45b10c31504). Owner merge pending; Android/Coconut FROZEN. |
+| WN-023 | Observe current scrcpy process exit and refresh phone-screen UI actions safely | ChatGPT (GPT-6) | `PhoneScrcpyExitNotificationPolicy.cs`, `PhoneToolService.cs`, `MainWindow.xaml.cs`, `PhoneScrcpySessionExitTests.cs`, `Program.cs`, Windows README, plan/prompt index/Hub/changelog | IMPLEMENTATION COMPLETE — five process-free tests registered; 77 prior + 5 = 82 expected. PR #92 OPEN on WN-022; CI pending. No auto-restart or new ADB command. Android/Coconut FROZEN. |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
 
 ### MSG-20261215-47 — ChatGPT coordinator → project owner — WN-017 screenshot process-policy hardening
@@ -289,6 +290,26 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 - CI #203 (run ID 49541338418) on corrected head 28fdb5ab4821e09265ac7501e32c13e8cc97153f: SUCCESS. Rust/.NET gates PASS, Windows x64 verification PASS, 77/77 tests PASS, portable candidate uploaded.
 - Artifact: mark33-windows-x64-candidate, ID 16880446547; ZIP SHA-256 0ee3b01e7f9de215c49c202fac179a53427871cd45dc73c1fde7f45b10c31504.
 - PR #91 remains OPEN for owner merge. Physical USB discovery on ASUS/POCO NOT RUN. Android/Coconut remains FROZEN.
+
+### MSG-20261215-56 — ChatGPT coordinator → project owner — WN-023 scrcpy lifecycle notification
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Base:** WN-022 PR #91 branch `agent/chatgpt/wn-022-usb-device-list-parser-hardening-2026-12-15`, head `35c4eb1939aba36aea91e47bcd13683bac6a8161`.
+- **Feature:** notify the Windows UI when the currently tracked scrcpy window exits outside the Stop button; ignore stale-process exits; refresh Open/Stop enabled state without restarting scrcpy.
+- **Exact ten-file allowlist:** new `PhoneScrcpyExitNotificationPolicy.cs`; `PhoneToolService.cs`; `MainWindow.xaml.cs`; new `PhoneScrcpySessionExitTests.cs`; `Program.cs`; `windows/README.md`; this plan; prompt index; Hub; append-only changelog.
+- **Tests:** five process-free session-identity cases; retain 77 and expect 82 total. No ADB, scrcpy or physical device is used by unit tests.
+- **Safety:** no new device command or permission; no audio/camera/microphone, network, shared protocol, Firebase/Auth/OAuth, signing, deployment or Android source changes. Android/Coconut remains FROZEN.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G close/reopen screen smoke remains owner-local and NOT RUN.
+
+### MSG-20261215-57 — ChatGPT coordinator → project owner — WN-023 implementation completed
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Branch:** `agent/chatgpt/wn-023-scrcpy-session-exit-events-2026-12-15`, stacked on WN-022 branch head `35c4eb1939aba36aea91e47bcd13683bac6a8161`.
+- **Exact ten changed paths:** `windows/src/Mark33.Windows.App/Services/PhoneScrcpyExitNotificationPolicy.cs` (new); `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs`; `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`; `windows/tests/Mark33.Windows.Tests/PhoneScrcpySessionExitTests.cs` (new); `windows/tests/Mark33.Windows.Tests/Program.cs`; `windows/README.md`; `docs/WINDOWS_IMPLEMENTATION_PLAN.md`; `docs/AI_PROMPTS/README.md`; `AI_TEAM_HUB.md`; `docs/AI_CHANGELOG.md`.
+- **Feature:** current scrcpy session exit event updates WPF controls/status; stale processes are ignored; intentional Stop/app shutdown detaches the event; no auto-restart.
+- **Test inventory:** five new process-free policy tests; 82 expected total. Source registration and README count consistency PASS. Compile/test CI pending.
+- **Upstream checks observed:** WN-018 #87 CI #190 PASS; WN-019 #88 #191 PASS; WN-020 #89 #197 PASS; WN-021 #90 #198 PASS. WN-022 #91 #203 was still running at last check.
+- **Safety:** no new device command, permission, dependency, shared protocol, Firebase/Auth/OAuth, signing or deployment change. Android/Coconut remains FROZEN.
 
 ## 11. Active agent claims and handoffs
 

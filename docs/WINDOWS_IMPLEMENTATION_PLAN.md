@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status (2026-12-15):** Main run #181 passed 36/36; PR #86 integration CI #185 PASS 48/48; PR #87 WN-018 CI #190 PASS 55/55; PR #88 WN-019 CI #191 PASS 60/60; PR #89 WN-020 CI #194 PASS 66/66; PR #90 WN-021 CI #198 PASS 71/71; PR #91 WN-022 corrected CI #203 PASS 77/77 and uploaded candidate artifact 16880446547. PRs #86–#91 remain owner-merge pending. WN-023 ADB process-start policy is in progress on WN-022; five additional tests expected (82 total). Android/Coconut remains FROZEN.
+**Status (2026-12-15):** PR #91 WN-022 corrected CI #203 PASS 77/77 and portable artifact 16880446547. PR #92 WN-023 is open on WN-022 with five new lifecycle tests (82 total expected); latest PR-head CI pending. Android/Coconut remains FROZEN.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -1816,3 +1816,46 @@ Revert WN-021 only. Do not change existing ADB pairing authorization or enable a
 ### Rollback
 
 Revert WN-022 only. Preserve current ADB command allowlist, scrcpy launch policy, Android/Coconut freeze and all other device operations.
+
+## 42. WN-023 — observe scrcpy window exit and refresh Windows UI state — 2026-12-15
+
+### Scope and branch
+
+- Windows-only follow-up stacked on WN-022 branch `agent/chatgpt/wn-022-usb-device-list-parser-hardening-2026-12-15`.
+- Improve the existing **Open phone screen** / **Stop phone screen** lifecycle when the user closes the scrcpy window directly or scrcpy exits unexpectedly.
+- This adds no ADB command, network transport, automatic restart, audio, camera/microphone permission or Android change.
+- Android/Coconut remains FROZEN; shared protocol, Firebase/Auth/OAuth, signing, deployment and existing workflows remain untouched.
+
+### Behavior
+
+- Subscribe to the already-launched scrcpy process `Exited` notification after the Process object is published as the active session.
+- Raise a narrow internal `ScreenMirrorExited` event only when the exiting process is still the currently tracked scrcpy process. A stale/previous process must not update the UI for a newer session.
+- The event handler reports only the process exit code; it does not log or expose the device serial, screen content or process command line.
+- Dispatch the UI update onto the WPF dispatcher. Re-enable **Open phone screen** and disable **Stop phone screen** when the scrcpy window is closed outside MARK 33.
+- When the owner uses **Stop phone screen** or exits the app, detach the event before terminating the process so an intentional stop is not misreported as an unexpected exit.
+- Do not auto-restart scrcpy. The owner remains in control and may press Open again after device authorization is rechecked.
+
+### Exact ten-file allowlist
+
+1. `windows/src/Mark33.Windows.App/Services/PhoneScrcpyExitNotificationPolicy.cs` (new)
+2. `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs`
+3. `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`
+4. `windows/tests/Mark33.Windows.Tests/PhoneScrcpySessionExitTests.cs` (new)
+5. `windows/tests/Mark33.Windows.Tests/Program.cs`
+6. `windows/README.md`
+7. `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+8. `docs/AI_PROMPTS/README.md`
+9. `AI_TEAM_HUB.md`
+10. `docs/AI_CHANGELOG.md` (append-only)
+
+### Tests and acceptance
+
+- Add five process-free tests for active process identity, stale process suppression, no-active-session suppression, old-session suppression after a replacement, and null argument rejection.
+- Preserve all 77 previous Windows scenarios; expected aggregate becomes **82/82**.
+- Tests must not start scrcpy, ADB, a child process, a USB device or a screen session.
+- Run Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release/test runner with all 82 scenarios, pinned tool manifest verification and portable ZIP upload.
+- Owner-local ASUS ExpertBook P1 + POCO M6 5G screen-close/reopen smoke remains NOT RUN until actually tested.
+
+### Rollback
+
+Revert WN-023 only. Preserve all WN-018–WN-022 command, integrity, parser and scrcpy launch policies.
