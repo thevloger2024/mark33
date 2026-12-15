@@ -1661,3 +1661,13 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Portable Windows x64 candidate:** published and uploaded, artifact ID `16882405040`.
 - **Physical ASUS ExpertBook P1 + POCO M6 5G close/reopen and screenshot smoke:** NOT RUN; owner-local.
 - **No merge or release:** PR #92 remains owner-review-only. Android/Coconut remains FROZEN.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-024 PNG structure CI #208 success
+
+- **PR:** #93, tested head `6b5549db04218caa6636fd6688234ce045fb31d1`.
+- **Workflow #208:** `49544609754`, conclusion SUCCESS.
+- **Rust and Windows-targeted .NET:** PASS.
+- **Windows x64 verification:** PASS; exact log reports **87/87 Windows tests passed**.
+- **Portable Windows x64 candidate:** published and uploaded as artifact `16881392332`.
+- **Physical ASUS ExpertBook P1 + POCO M6 5G screenshot smoke:** NOT RUN; owner-local.
+- **PR #93 remains open;** no merge/release performed. Android/Coconut remains FROZEN.
