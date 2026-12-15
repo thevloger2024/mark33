@@ -1513,3 +1513,40 @@ Every property query revalidates the selected ADB-authorized USB device and uses
 ### Rollback
 
 Revert only WN-015. Lower stacked batches WN-012/013/014 remain independently reviewable.
+
+
+## 35. WN-016 — one-shot USB phone screenshot to local PNG — 2026-12-15
+
+### Scope and owner instruction
+
+- Windows Companion only; this is stacked on the WN-015 branch and must target that branch for a clean PR diff.
+- Does not wait for WN-015 or any earlier PR to merge.
+- Android/Coconut remains FROZEN; no Android source, Gradle/APK, shared protocol, Firebase/Auth/OAuth, signing, deployment, repo settings or existing workflows are changed.
+
+### User tool and data flow
+
+- Add **Save phone screenshot** for the currently selected ADB-authorized USB phone.
+- A Windows Save File dialog is shown first; no capture occurs until the user chooses a local PNG path.
+- Capture exactly one current frame through fixed ADB arguments: exec-out screencap -p.
+- Save only to the selected PC path. No device-side file, video recording, clipboard, network upload, cloud relay or background capture.
+
+### Safety limits
+
+- Exact ADB allowlist contains exec-out screencap -p; arbitrary binary output commands are rejected.
+- Revalidate the selected phone is authorized over USB before capture.
+- Process timeout: 25 seconds. Stdout is binary-read and continuously drained; stored bytes are capped at 32 MiB. stderr remains bounded.
+- Validate PNG signature, IHDR, dimensions, chunk lengths and CRCs, required IDAT/IEND sequence and absence of trailing data.
+- Maximum dimension 8192 × 8192 and 64 million pixels.
+- Save using a unique temporary file in the chosen local folder, then atomic no-overwrite move. Refuse existing destination files and non-PNG extensions.
+- Active capture is cancelled on app exit; temporary local files are removed on cancellation/failure when possible.
+
+### Verification
+
+- Add three PNG/save policy tests (valid PNG and dimensions; reject corrupted/oversized PNG; local save/no-overwrite) plus one exact screenshot command allowlist test.
+- Preserve all previous 42 scenarios; expected suite becomes **46/46 Windows tests**.
+- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release and all 46 scenarios, pinned official scrcpy bundle and 16-file tool manifest checks, and portable ZIP creation/upload.
+- Actual ASUS ExpertBook P1 + POCO M6 5G screenshot test remains owner-local NOT RUN until performed.
+
+### Rollback
+
+Revert only WN-016. The earlier stacked USB tools remain separately reviewable.
