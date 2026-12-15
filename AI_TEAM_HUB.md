@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-15 (Asia/Kolkata) — Owner merged PRs #80–#85. Main #181 PASS (36/36 + candidate); stacked WN-015/016/017 CI #182/#183/#184 PASS (WN-017 48/48 + candidate). Promotion PR #86 OPEN; its main-based CI #185 pending. WN-018 exact package-manifest inventory hardening in progress (7 new tests; 55 expected). Android/Coconut FROZEN.
+**Last updated:** 2026-12-15 (Asia/Kolkata) — PR #86 mainline promotion run #185 SUCCESS (48/48 + portable candidate); PR #87 WN-018 open, CI #186 running after Linux Rust/.NET gates passed; WN-019 file-transfer SHA-256 verification in progress (5 new tests; 60 expected). Android/Coconut FROZEN.
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged; WN-013 PR #80 CI #161 PASS (31/31); WN-014 PR #81 XAML fix pushed after CI #162 XML error; WN-015 PR #82 XAML fixes pushed after CI #163 XML error; WN-016 screenshot implementation complete (43 Windows scenarios registered; PR/CI verification pending) stacked on WN-015
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-013 file-transfer branch PR #80 CI #161 PASS (31/31); WN-014 battery/storage PR #81 stacked on WN-013, CI #162 running; WN-015 public Android build identity batch active stacked on WN-014; no earlier PR merge awaited
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged and verified; WN-013 file transfer PR #80 is open with run #160 PASS (31/31, portable ZIP); WN-014 battery/shared-storage batch active on a stacked branch without waiting for PR #80 to merge
@@ -169,6 +169,7 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 | WN-016 | One-shot ADB-authorized USB phone screenshot saved as a validated local PNG | ChatGPT (GPT-6) | `PhoneScreenshotModels.cs`, `PhoneScreenshotPolicy.cs`, `PhoneScreenCaptureService.cs`, `PhoneToolService.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `PhoneScreenshotPolicyTests.cs`, `Program.cs`, `windows/README.md`, plan/Hub/prompt/changelog | COMPLETE in stacked branch; PR #83 merged into WN-015. CI #183 SUCCESS, 43/43 and portable ZIP. Promotion of WN-015–017 to main is under PR #86. ASUS/POCO screenshot smoke NOT RUN; Android/Coconut FROZEN. |
 | WN-017 | Deterministic screenshot ADB process-policy coverage (no new command or UI feature) | ChatGPT (GPT-6) | `PhoneScreenshotAdbProcessPolicy.cs`, `PhoneToolService.cs`, `PhoneScreenshotAdbProcessPolicyTests.cs`, `Program.cs`, Windows README, plan/prompt/Hub/changelog | COMPLETE in stacked branch; PR #84 merged into WN-016. CI #184 SUCCESS, 48/48 and portable ZIP. Promotion to main PR #86 OPEN. No real phone used; Android/Coconut FROZEN. |
 | WN-018 | Fail-closed ADB/scrcpy package manifest and exact on-disk inventory verification | ChatGPT (GPT-6) | `PhoneToolManifestPolicy.cs`, `PhoneToolService.cs`, `PhoneToolManifestPolicyTests.cs`, `Program.cs`, Windows README, plan/prompt/Hub/changelog | IN PROGRESS — 7 deterministic manifest cases registered; preserve 48 existing tests, 55 expected. PR pending; CI NOT RUN. No new ADB commands or permissions. Android/Coconut FROZEN. |
+| WN-019 | End-to-end SHA-256 verification for PC↔phone Downloads transfer | ChatGPT (GPT-6) | PhoneFileTransferIntegrityPolicy.cs, PhoneToolService.cs, checksum tests, Program.cs, Windows README, plan/prompt/Hub/changelog | IN PROGRESS — exact Toybox SHA-256 row parser; compares phone digest with PC source/temp before no-overwrite promotion. Five new tests; 60 expected. PR pending, CI NOT RUN. No new ADB command category or permission. Android/Coconut FROZEN. |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
 
 ### MSG-20261215-47 — ChatGPT coordinator → project owner — WN-017 screenshot process-policy hardening
@@ -204,6 +205,22 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 - **Exact ten-file allowlist:** new manifest policy, PhoneToolService, new tests, Program.cs, Windows README, Windows plan, WN-018 prompt, prompt index, Hub and append-only changelog.
 - **CI:** WN-018 tests NOT RUN on this commit until its PR workflow completes. Physical ASUS/POCO device smoke remains NOT RUN.
 - **Safety:** no Android/Coconut, shared protocol, Firebase/Auth/OAuth, signing, permissions, workflow, production deployment or release changes.
+
+
+
+### MSG-20261215-50 — ChatGPT coordinator → project owner — WN-019 phone file-transfer checksum integrity
+
+- Date/time (Asia/Kolkata): 2026-12-15.
+- Base/branch: WN-018 feature branch; agent/chatgpt/wn-019-phone-file-transfer-integrity-2026-12-15.
+- Goal: prevent a file transfer being reported successful when the bytes copied between Windows and the phone differ.
+- PC to phone: hash source before upload; upload only to the unique hidden staging path; run fixed shell sha256sum for that staging path; compare digest before existing no-overwrite mv -n; verify local source did not change mid-transfer.
+- Phone to PC: read remote digest for the safe /sdcard/Download filename; pull into existing unique temporary file; compare its digest before final no-overwrite local move.
+- Policy: parse exactly one 64-hex digest row whose reported path matches the expected remote path; reject malformed, multi-row, mismatched and incomplete output. If the device cannot provide the expected checksum, fail closed rather than report an unverified transfer.
+- Tests: five deterministic parser/comparison tests; expected suite 60 total (55 previous + 5).
+- Exact ten-file allowlist: new transfer integrity policy, PhoneToolService.cs, new parser tests, Program.cs, Windows README, Windows plan, new WN-019 prompt, prompt index, Hub and append-only changelog.
+- CI: WN-019 PR not opened yet; CI NOT RUN. Physical ASUS/POCO USB transfer/checksum smoke NOT RUN.
+- Platform evidence: Android 15 AOSP Toybox applet listing includes sha256sum. The owner device still requires a real smoke test.
+- Safety: no arbitrary ADB shell, no new permission, no Android/Coconut, shared protocol, Firebase/Auth/OAuth, signing, production deployment or release change.
 
 ## 11. Active agent claims and handoffs
 
