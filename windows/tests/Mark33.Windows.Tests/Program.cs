@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using Mark33.Windows.App.Services;
@@ -453,6 +454,7 @@ internal static class Program
 
         var payload = new { value = new string('x', BoundedJsonLineReader.MaximumLineBytes - 512) };
         var timer = Stopwatch.StartNew();
+        string? firstFailure = null;
 
         // Queue enough near-maximum requests to create a concurrent timeout backlog. The
         // supervisor must terminate a helper that does not service this many outstanding
@@ -470,6 +472,10 @@ internal static class Program
                 catch (Exception exception) when (
                     exception is TimeoutException or IOException or OperationCanceledException)
                 {
+                    Interlocked.CompareExchange(
+                        ref firstFailure,
+                        $"{exception.GetType().Name}: {exception.Message}",
+                        null);
                     return true;
                 }
 
@@ -488,7 +494,7 @@ internal static class Program
             "Blocked IPC writes exceeded their bounded timeout and cleanup window.");
         Assert(
             !client.IsRunning,
-            $"The unresponsive helper survived the concurrent request timeout threshold (elapsed {timer.Elapsed}).");
+            $"The unresponsive helper survived the concurrent request timeout threshold (elapsed {timer.Elapsed}; first failure: {firstFailure ?? "none"}).");
     }
 
     private static async Task ForcedShutdownAsync()
@@ -579,6 +585,13 @@ internal static class Program
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr GetStdHandle(int standardHandle);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(IntPtr handle);
+
     private static class FakeCore
     {
         internal static async Task<int> RunAsync(string[] args)
@@ -652,7 +665,19 @@ internal static class Program
 
                 if (command == "health" && mode == "close-output")
                 {
-                    await output.DisposeAsync();
+                    // Console.OpenStandardOutput() is a non-owning console stream on
+                    // Windows; closing the wrapper does not reliably close the inherited
+                    // process handle. Close the actual redirected stdout HANDLE so the
+                    // parent receives EOF while this child remains alive.
+                    var stdoutHandle = GetStdHandle(-11); // STD_OUTPUT_HANDLE
+                    if (stdoutHandle == IntPtr.Zero
+                        || stdoutHandle == new IntPtr(-1)
+                        || !CloseHandle(stdoutHandle))
+                    {
+                        throw new IOException(
+                            $"Could not close the fake core stdout handle (Win32 {Marshal.GetLastWin32Error()}).");
+                    }
+
                     await Task.Delay(Timeout.InfiniteTimeSpan);
                     return 15;
                 }
