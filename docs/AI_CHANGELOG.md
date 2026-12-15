@@ -1693,3 +1693,26 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Dependencies / permissions / protected workflows:** no new dependency, ADB command, permission, shared protocol, Firebase/Auth/OAuth, signing, deployment, release or workflow modification. Android/Coconut freeze respected: YES.
 - **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G battery/storage smoke NOT RUN.
 - **Rollback:** revert WN-025 only; prior PNG/scrcpy and USB features remain.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-026 user-cancellable USB file transfer
+
+- **Request / branch:** continued the owner's ten-file Windows-only implementation batches. Branch `agent/chatgpt/wn-026-cancellable-usb-file-transfer-2026-12-15`, stacked on WN-025 branch `agent/chatgpt/wn-025-duplicate-battery-storage-fields-2026-12-15`.
+- **Feature:** visible Cancel transfer button during an active phone file send or receive. Only one transfer may be active.
+- **Files modified:**
+  - `windows/src/Mark33.Windows.App/MainWindow.xaml` — add a disabled-by-default Cancel transfer control.
+  - `windows/src/Mark33.Windows.App/MainWindow.xaml.cs` — add linked cancellation state policy (same file), wire send/receive transfer tokens, cancel click handler, UI enabled-state logic and orderly shutdown disposal.
+  - `windows/tests/Mark33.Windows.Tests/PhoneFileTransferCancellationTests.cs` — five pure policy cases.
+  - `windows/tests/Mark33.Windows.Tests/Program.cs` — register five tests; update total to 97.
+  - `windows/README.md` — describe cancellation and update scenario inventory.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — append WN-026 scope, behavior, exact files, tests and rollback.
+  - `docs/AI_PROMPTS/CHATGPT_WN-026_PROMPT.md` — task-specific prompt.
+  - `docs/AI_PROMPTS/README.md` — prompt index and stack relation.
+  - `AI_TEAM_HUB.md` — task board and MSG-20261215-62.
+  - `docs/AI_CHANGELOG.md` — this append-only record.
+- **Exact changed-file count:** 10.
+- **Tests:** five cancellation-policy registrations added; expected aggregate 97 (92 prior + 5). Runtime CI not yet run; no PASS claimed.
+- **Cleanup:** relies on existing push temporary remote file cleanup and pull temporary local file cleanup. App shutdown remains linked to transfer cancellation and waits for the transfer service idle gate.
+- **Known boundary:** if a send reaches final remote rename before cancel is pressed during its subsequent list refresh, the final phone file may already exist; status text advises checking Downloads before retrying.
+- **Dependencies / permissions / protected workflows:** no new ADB command, permission, dependency, polling, protocol, Firebase/Auth/OAuth, signing, deployment or release change. Android/Coconut freeze respected: YES.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G cancel-during-transfer smoke NOT RUN.
+- **Rollback:** revert WN-026 only; existing file-transfer integrity checks and cleanup stay intact.

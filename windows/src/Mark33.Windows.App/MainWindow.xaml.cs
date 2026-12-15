@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private readonly PhoneDeviceIdentityService _phoneDeviceIdentityService;
     private readonly PhoneScreenCaptureService _phoneScreenCaptureService;
     private readonly CancellationTokenSource _phoneToolsCancellation = new();
+    private readonly PhoneFileTransferCancellationPolicy _phoneFileTransferCancellation = new();
     private readonly TaskCompletionSource<bool> _loadCompleted = new(
         TaskCreationOptions.RunContinuationsAsynchronously);
     private WinForms.NotifyIcon? _trayIcon;
@@ -228,12 +229,16 @@ public partial class MainWindow : Window
         StopPhoneScreenButton.IsEnabled = _phoneTools.IsScreenRunning
             && !_shutdownInProgress && !_shutdownComplete;
 
+        var transferActive = _phoneFileTransferCancellation.IsActive;
         var canTransfer = selected?.CanOpenScreen == true
-            && !_shutdownInProgress && !_shutdownComplete;
+            && !transferActive && !_shutdownInProgress && !_shutdownComplete;
         RefreshPhoneFilesButton.IsEnabled = canTransfer;
         SendPhoneFileButton.IsEnabled = canTransfer;
         ReceivePhoneFileButton.IsEnabled = canTransfer
             && PhoneFilesListBox.SelectedItem is PhoneDownloadFile;
+        CancelPhoneFileTransferButton.IsEnabled = transferActive
+            && _phoneFileTransferCancellation.CanCancel
+            && !_shutdownInProgress && !_shutdownComplete;
         RefreshPhoneStatusButton.IsEnabled = canTransfer;
         RefreshPhoneIdentityButton.IsEnabled = canTransfer;
         CapturePhoneScreenshotButton.IsEnabled = canTransfer;
@@ -450,20 +455,36 @@ public partial class MainWindow : Window
             return;
         }
 
-        SetFileTransferButtonsEnabled(false);
-        PhoneFileTransferStatusText.Text = "Sending file to /sdcard/Download…";
+        CancellationToken transferToken;
         try
         {
-            var result = await _phoneFileTransfer.SendToPhoneAsync(selected.Serial, dialog.FileName, _phoneToolsCancellation.Token);
+            transferToken = _phoneFileTransferCancellation.Begin(_phoneToolsCancellation.Token);
+        }
+        catch (InvalidOperationException)
+        {
+            PhoneFileTransferStatusText.Text = "Another phone file transfer is already active.";
+            return;
+        }
+
+        SetFileTransferButtonsEnabled(false);
+        CancelPhoneFileTransferButton.IsEnabled = true;
+        PhoneFileTransferStatusText.Text = "Sending file to /sdcard/Download… Press Cancel transfer to stop.";
+        try
+        {
+            var result = await _phoneFileTransfer.SendToPhoneAsync(selected.Serial, dialog.FileName, transferToken);
             PhoneFileTransferStatusText.Text = result.Message;
             if (result.Succeeded)
             {
-                var refreshed = await _phoneFileTransfer.ListPhoneDownloadsAsync(selected.Serial, _phoneToolsCancellation.Token);
+                var refreshed = await _phoneFileTransfer.ListPhoneDownloadsAsync(selected.Serial, transferToken);
                 if (refreshed.Succeeded)
                 {
                     PhoneFilesListBox.ItemsSource = refreshed.Files;
                 }
             }
+        }
+        catch (OperationCanceledException) when (transferToken.IsCancellationRequested)
+        {
+            PhoneFileTransferStatusText.Text = "Transfer cancelled. Verify phone Downloads if the final rename had already completed; partial staging files are cleaned up.";
         }
         catch (Exception exception)
         {
@@ -472,6 +493,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            _phoneFileTransferCancellation.Complete();
             UpdatePhoneToolActions();
         }
     }
@@ -510,13 +532,29 @@ public partial class MainWindow : Window
             return;
         }
 
+        CancellationToken transferToken;
+        try
+        {
+            transferToken = _phoneFileTransferCancellation.Begin(_phoneToolsCancellation.Token);
+        }
+        catch (InvalidOperationException)
+        {
+            PhoneFileTransferStatusText.Text = "Another phone file transfer is already active.";
+            return;
+        }
+
         SetFileTransferButtonsEnabled(false);
-        PhoneFileTransferStatusText.Text = $"Receiving {phoneFile.Name} from phone…";
+        CancelPhoneFileTransferButton.IsEnabled = true;
+        PhoneFileTransferStatusText.Text = $"Receiving {phoneFile.Name} from phone… Press Cancel transfer to stop.";
         try
         {
             var result = await _phoneFileTransfer.ReceiveFromPhoneAsync(
-                selected.Serial, phoneFile.Name, dialog.FileName, _phoneToolsCancellation.Token);
+                selected.Serial, phoneFile.Name, dialog.FileName, transferToken);
             PhoneFileTransferStatusText.Text = result.Message;
+        }
+        catch (OperationCanceledException) when (transferToken.IsCancellationRequested)
+        {
+            PhoneFileTransferStatusText.Text = "Transfer cancelled. Any partial PC file is removed when cleanup succeeds.";
         }
         catch (Exception exception)
         {
@@ -525,7 +563,17 @@ public partial class MainWindow : Window
         }
         finally
         {
+            _phoneFileTransferCancellation.Complete();
             UpdatePhoneToolActions();
+        }
+    }
+
+    private void OnCancelPhoneFileTransferClick(object sender, RoutedEventArgs e)
+    {
+        if (_phoneFileTransferCancellation.TryCancel())
+        {
+            CancelPhoneFileTransferButton.IsEnabled = false;
+            PhoneFileTransferStatusText.Text = "Cancelling transfer and cleaning up partial data…";
         }
     }
 
@@ -1048,6 +1096,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            _phoneFileTransferCancellation.Dispose();
             _phoneToolsCancellation.Dispose();
             _core.ProcessExited -= OnCoreProcessExited;
             DisposeTrayResources();
@@ -1098,3 +1147,102 @@ public partial class MainWindow : Window
         }
     }
 }
+
+internal sealed class PhoneFileTransferCancellationPolicy : IDisposable
+{
+    private readonly object _sync = new();
+    private CancellationTokenSource? _active;
+    private bool _disposed;
+
+    public bool IsActive
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _active is not null;
+            }
+        }
+    }
+
+    public bool CanCancel
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _active is { IsCancellationRequested: false };
+            }
+        }
+    }
+
+    public CancellationToken Begin(CancellationToken ownerToken)
+    {
+        lock (_sync)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_active is not null)
+            {
+                throw new InvalidOperationException("A phone file transfer is already active.");
+            }
+
+            _active = CancellationTokenSource.CreateLinkedTokenSource(ownerToken);
+            return _active.Token;
+        }
+    }
+
+    public bool TryCancel()
+    {
+        lock (_sync)
+        {
+            if (_active is null || _active.IsCancellationRequested)
+            {
+                return false;
+            }
+
+            _active.Cancel();
+            return true;
+        }
+    }
+
+    public void Complete()
+    {
+        CancellationTokenSource? completed;
+        lock (_sync)
+        {
+            completed = _active;
+            _active = null;
+        }
+
+        completed?.Dispose();
+    }
+
+    public void Dispose()
+    {
+        CancellationTokenSource? active;
+        lock (_sync)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            active = _active;
+            _active = null;
+        }
+
+        if (active is not null)
+        {
+            try
+            {
+                active.Cancel();
+            }
+            finally
+            {
+                active.Dispose();
+            }
+        }
+    }
+}
+
