@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged and verified; WN-013 file transfer PR #80 is open with run #160 PASS (31/31, portable ZIP); WN-014 battery/shared-storage batch active on a stacked branch without waiting for PR #80 to merge
+**Last updated:** 2026-12-15 (Asia/Kolkata) — WN-013 file-transfer branch PR #80 CI #161 PASS (31/31); WN-014 battery/storage PR #81 stacked on WN-013, CI #162 running; WN-015 public Android build identity batch active stacked on WN-014; no earlier PR merge awaited
 **Canonical purpose:** one shared place where every AI agent reads the current rules, claims work, hands off tasks, and records cross-agent messages.
 
 > **STOP — READ THIS FILE FIRST.** Every AI assistant, coding agent, Google AI Studio session, Gemini, Claude, Copilot, or other contributor must read this file before inspecting, editing, generating, committing, or reviewing project work. Then read `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, and the relevant platform plan. If an instruction conflicts, follow the stricter safety boundary and ask the owner/coordinator; never guess.
@@ -807,3 +807,15 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Tests:** 5 new scenarios; total expected 36. CI status pending at message creation.
 - **Android/Coconut, shared protocol, Firebase/Auth/OAuth, signing and production workflow:** untouched/frozen.
 - **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G still required; CI cannot simulate actual phone temperature/df output.
+
+### MSG-20261215-43 — ChatGPT coordinator → project owner — WN-015 public Android identity batch
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Owner direction:** keep opening independent/stacked PRs without waiting for earlier PR merges; roughly ten implementation files per batch.
+- **WN-015 branch:** `agent/chatgpt/wn-015-phone-device-info-2026-12-15`, stacked on WN-014 branch `agent/chatgpt/wn-014-phone-battery-storage-2026-12-15`. PR will target the WN-014 branch, not main, to keep the diff narrow.
+- **Feature:** manual display of manufacturer, device model, Android release, API level and security patch from public build properties.
+- **Exact ADB property allowlist:** `ro.product.manufacturer`, `ro.product.model`, `ro.build.version.release`, `ro.build.version.sdk`, `ro.build.version.security_patch` queried individually via fixed `shell getprop <property>`.
+- **Privacy:** no serialno, IMEI, SIM, phone number, account, SSID/BSSID, cell identifiers or full system-property dump; no polling.
+- **Tests:** two identity parser tests and one allowlist test; expected aggregate suite 42 scenarios. CI pending after PR creation.
+- **Existing work:** PR #80 WN-013 has mainline-independent CI run #161 SUCCESS (31/31 + portable ZIP). PR #81 WN-014 run #162 was still in progress at the start of WN-015; query Actions for the latest state.
+- **Android/Coconut and other protected workflows:** untouched and frozen. Real owner hardware test remains NOT RUN.
