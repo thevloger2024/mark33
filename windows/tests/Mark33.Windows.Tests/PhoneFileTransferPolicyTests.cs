@@ -24,6 +24,10 @@ internal static class PhoneFileTransferPolicyTests
             notes.txt
             report-2026_12.pdf
             Photos/
+            shortcut@
+            fifo|
+            socket=
+            package.apk*
             ../private.txt
             invalid;command.txt
             notes.txt
@@ -31,8 +35,10 @@ internal static class PhoneFileTransferPolicyTests
             """;
 
         var files = PhoneFileTransferPolicy.ParseDownloadListing(output);
-        Assert(files.Count == 2, "Only unique safe direct files should be listed.");
-        Assert(files[0].Name == "notes.txt" && files[1].Name == "report-2026_12.pdf",
+        Assert(files.Count == 3, "Only unique regular direct files should be listed.");
+        Assert(files[0].Name == "notes.txt"
+            && files[1].Name == "report-2026_12.pdf"
+            && files[2].Name == "package.apk",
             "The safe phone filenames changed unexpectedly.");
         return Task.CompletedTask;
     }
