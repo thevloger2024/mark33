@@ -710,3 +710,10 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Source change:** in `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`, replace the two remaining `Color.FromRgb` calls with the already-declared `MediaColor.FromRgb` alias. No other product behavior changes.
 - **Status:** source correction committed; PR/CI submission pending at time of this message. No verified EXE/ZIP exists yet. W0 remains NOT VERIFIED.
 - **Safety:** no Firebase/Auth/login, signing, permissions, production deployment, billing, Android or Coconut modifications. Existing WinForms tray remains intact.
+### MSG-20261215-35 — ChatGPT coordinator → project owner — WN-010 app compile passed; test-project import found
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **CI run #129:** `49492174584`. Rust fmt/tests 14/14/Clippy/locked Release passed. After WN-010's two `MediaColor` corrections, Linux compilation passed the WPF application project and failed only in the Windows test runner on missing `Stream` and `SeekOrigin` types.
+- **Change:** added explicit `using System.IO;` to `windows/tests/Mark33.Windows.Tests/Program.cs`; test scenarios/assertions unchanged.
+- **PR #75:** remains owner-controlled; this follow-up commit is appended to the same branch/PR.
+- **Remaining:** fresh CI, all 23 WPF/fake-core scenarios, Windows self-contained publish and ZIP upload; then owner ASUS smoke. No binary exists yet. Android/Coconut remains FROZEN.
