@@ -809,6 +809,15 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Android/Coconut, shared protocol, Firebase/Auth/OAuth, signing and production workflow:** untouched/frozen.
 - **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G still required; CI cannot simulate actual phone temperature/df output.
 
+### MSG-20261215-46 — ChatGPT coordinator → project owner — WN-014 nullable telemetry compile correction
+
+- **Date:** 2026-12-15 (Asia/Kolkata).
+- **Finding:** WN-016 PR #83 CI run #170 reached the Windows-targeted .NET compile and exposed two inherited WN-014 errors in `PhoneDeviceStatusParser.cs`: nullable conditional expressions for battery temperature and voltage lacked explicit nullable target types.
+- **Fix:** declare the outputs as `decimal?` and `int?`; parsing limits and runtime behavior remain unchanged.
+- **WN-014 branch commit:** `082a8e8f31c437d036d8c033ee29ac485360a782`. The same source correction is copied to WN-015/WN-016 stacked heads.
+- **CI:** Rust tests 14/14 PASS; Cargo.lock artifact upload PASS; Linux Windows-targeted .NET compile FAIL at the two lines. Windows x64 gate was still running at the last observation; all post-fix CI remains pending.
+- **Safety:** Android/Coconut stays FROZEN; no other product scope or permissions changed.
+
 ### MSG-20261215-43 — ChatGPT coordinator → project owner — WN-015 public Android identity batch
 
 - **Date/time (Asia/Kolkata):** 2026-12-15.
