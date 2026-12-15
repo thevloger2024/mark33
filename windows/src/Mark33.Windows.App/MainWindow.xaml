@@ -392,7 +392,7 @@
                         <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15">
                             <StackPanel>
                                 <TextBlock Text="◉" FontSize="22" Foreground="{StaticResource AccentBrush}" />
-                                <TextBlock Text="Phone battery & storage" FontWeight="SemiBold" Margin="0,8,0,3" />
+                                <TextBlock Text="Phone battery &amp; storage" FontWeight="SemiBold" Margin="0,8,0,3" />
                                 <TextBlock Text="On-demand read-only status from the selected USB phone." FontSize="10" Foreground="{StaticResource MutedText}" TextWrapping="Wrap" />
                                 <Button x:Name="RefreshPhoneStatusButton"
                                         Content="Refresh phone status"
