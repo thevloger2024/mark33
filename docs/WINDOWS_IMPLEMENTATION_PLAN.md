@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status (2026-12-15):** Main run #181 passed 36/36; PR #86 integration CI #185 PASS 48/48; PR #87 WN-018 CI #190 PASS 55/55; PR #88 WN-019 CI #191 PASS 60/60; PR #89 WN-020 CI #194 PASS 66/66; PR #90 WN-021 CI #198 PASS 71/71; PR #91 WN-022 corrected CI #203 PASS 77/77 and uploaded candidate artifact 16880446547. PRs #86–#91 remain owner-merge pending. WN-023 ADB process-start policy is in progress on WN-022; five additional tests expected (82 total). Android/Coconut remains FROZEN.
+**Status (2026-12-15):** Main run #181 passed 36/36; PR #86 CI #185 PASS 48/48; PR #87 WN-018 CI #190 PASS 55/55; PR #88 WN-019 CI #191 PASS 60/60; PR #89 WN-020 CI #194 PASS 66/66; PR #90 WN-021 CI #198 PASS 71/71; PR #91 WN-022 corrected CI #203 PASS 77/77 and uploaded candidate artifact 16880446547. PRs #86–#91 remain owner-merge pending. WN-023 centralized ADB process-start policy is implemented on WN-022 (five tests; 82 expected), with PR/CI pending. Android/Coconut remains FROZEN.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -1816,3 +1816,48 @@ Revert WN-021 only. Do not change existing ADB pairing authorization or enable a
 ### Rollback
 
 Revert WN-022 only. Preserve current ADB command allowlist, scrcpy launch policy, Android/Coconut freeze and all other device operations.
+
+
+## 42. WN-023 — centralized ADB ProcessStartInfo and UTF-8 process settings — 2026-12-15
+
+### Scope and branch stacking
+
+- Windows Companion only; centralize start-time settings for the existing textual ADB discovery and selected-device commands.
+- Branch: agent/chatgpt/wn-023-adb-process-start-policy-2026-12-15, stacked on WN-022 branch agent/chatgpt/wn-022-usb-device-list-parser-hardening-2026-12-15.
+- The screenshot binary capture continues to use its dedicated process/binary stdout reader. scrcpy uses its dedicated fixed launch policy.
+- No new ADB capability, permission, pairing, protocol, Android or cloud workflow.
+
+### Process policy
+
+- Extract PhoneAdbProcessStartPolicy.CreateStartInfo.
+- Require fully qualified ADB executable and working-directory paths supplied by the verified package.
+- Validate the selected serial when present. No-serial process launch is accepted only for exact devices -l discovery.
+- Validate the argument vector with the central PhoneAdbCommandPolicy before building a ProcessStartInfo.
+- Keep UseShellExecute=false and CreateNoWindow=true; redirect stdout and stderr; set UTF-8 encodings without BOM.
+- Add selected serial in exactly two leading arguments (-s, serial), then append the fixed allowlisted operation vector in exact order.
+- Apply this helper to RunAdbDeviceScanAsync and RunAuthorizedUsbAdbAsync. Preserve their timeout, output drain, cancellation and error handling.
+
+### Exact ten-file allowlist
+
+1. windows/src/Mark33.Windows.App/Services/PhoneAdbProcessStartPolicy.cs (new)
+2. windows/src/Mark33.Windows.App/Services/PhoneToolService.cs
+3. windows/tests/Mark33.Windows.Tests/PhoneAdbProcessStartPolicyTests.cs (new)
+4. windows/tests/Mark33.Windows.Tests/Program.cs
+5. windows/README.md
+6. docs/WINDOWS_IMPLEMENTATION_PLAN.md
+7. docs/AI_PROMPTS/CHATGPT_WN-023_PROMPT.md (new)
+8. docs/AI_PROMPTS/README.md
+9. AI_TEAM_HUB.md
+10. docs/AI_CHANGELOG.md (append-only)
+
+### Tests and acceptance
+
+- Add five deterministic ProcessStartInfo tests: discovery has no selected serial; exact selected serial argument order; shell disabled/no window/redirected UTF-8 no-BOM streams; non-allowlisted commands and invalid serial rejected; relative/missing paths rejected.
+- Preserve all 77 previous Windows scenarios; expected aggregate becomes 82/82.
+- Tests inspect only ProcessStartInfo and the pure policy; they do not launch ADB or a device.
+- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 build and all 82 tests, pinned tool verification and portable ZIP upload.
+- Local build and PR-head CI are NOT RUN until recorded. Real ASUS ExpertBook P1 + POCO M6 5G command smoke is owner-local and NOT RUN.
+
+### Rollback
+
+Revert WN-023 only. Preserve the central ADB command allowlist, all existing USB operations and Android/Coconut freeze.
