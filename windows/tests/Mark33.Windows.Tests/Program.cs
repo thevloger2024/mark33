@@ -39,6 +39,10 @@ internal static class Program
         await Run("public Android identity properties parse safely", PhoneDeviceIdentityParserTests.ParsesPublicDeviceIdentity, failures);
         await Run("missing and invalid Android identity properties stay unavailable", PhoneDeviceIdentityParserTests.RejectsMissingOrUnsafeRequiredProperties, failures);
         await Run("Android identity query command allowlist", AndroidIdentityCommandAllowlistAsync, failures);
+        await Run("phone screenshot PNG structure and dimensions", PhoneScreenshotPolicyTests.ValidatesPngStructureAndDimensions, failures);
+        await Run("phone screenshot rejects corrupt and oversized PNGs", PhoneScreenshotPolicyTests.RejectsMalformedOrOversizedPng, failures);
+        await Run("phone screenshot saves locally without overwrite", PhoneScreenshotPolicyTests.SavesPngWithoutOverwriting, failures);
+        await Run("screenshot command is explicitly allowlisted", ScreenshotCommandAllowlistAsync, failures);
         await Run("normal child start, correlation and shutdown", NormalProcessAsync, failures);
         await Run("concurrent starts reuse one supervised core", ConcurrentStartAsync, failures);
         await Run("cancelled stop still cleans up child", CancelledStopAsync, failures);
@@ -81,6 +85,20 @@ internal static class Program
         {
             failures.Add($"{name}: {exception.GetType().Name}: {exception.Message}");
         }
+    }
+
+    private static Task ScreenshotCommandAllowlistAsync()
+    {
+        Assert(PhoneToolService.IsAllowedReadOnlyDeviceCommand(
+            ["exec-out", "screencap", "-p"]),
+            "The explicit phone PNG capture command should be allowed.");
+        Assert(!PhoneToolService.IsAllowedReadOnlyDeviceCommand(
+            ["exec-out", "cat", "/data/system/users/0.xml"]),
+            "Arbitrary binary output commands must be denied.");
+        Assert(!PhoneToolService.IsAllowedReadOnlyDeviceCommand(
+            ["shell", "screencap", "-p", "/sdcard/private.png"]),
+            "Phone-side screenshot files must not be created.");
+        return Task.CompletedTask;
     }
 
     private static Task AndroidIdentityCommandAllowlistAsync()
