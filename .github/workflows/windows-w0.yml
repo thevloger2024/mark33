@@ -103,3 +103,39 @@ jobs:
       - name: Run complete Windows verification gate
         shell: pwsh
         run: .\windows\scripts\verify.ps1
+
+      - name: Publish portable Windows x64 candidate
+        shell: pwsh
+        run: |
+          $PublishDirectory = Join-Path $env:RUNNER_TEMP "MARK33-Windows-x64"
+          $Archive = Join-Path $env:RUNNER_TEMP "MARK33-Windows-x64.zip"
+
+          if (Test-Path $PublishDirectory) {
+              Remove-Item $PublishDirectory -Recurse -Force
+          }
+          New-Item -ItemType Directory -Path $PublishDirectory | Out-Null
+
+          dotnet publish .\windows\src\Mark33.Windows.App\Mark33.Windows.App.csproj --configuration Release --runtime win-x64 --self-contained true -p:Platform=x64 --output $PublishDirectory
+          if ($LASTEXITCODE -ne 0) {
+              throw "Windows x64 publish failed with exit code $LASTEXITCODE."
+          }
+
+          $AppExecutable = Join-Path $PublishDirectory "Mark33.Windows.Companion.exe"
+          $CoreExecutable = Join-Path $PublishDirectory "core\mark33-core.exe"
+          if (-not (Test-Path $AppExecutable)) {
+              throw "Published MARK 33 desktop executable is missing."
+          }
+          if (-not (Test-Path $CoreExecutable)) {
+              throw "Published Rust core executable is missing."
+          }
+
+          Compress-Archive -Path (Join-Path $PublishDirectory "*") -DestinationPath $Archive -CompressionLevel Optimal -Force
+          Get-FileHash -Path $Archive -Algorithm SHA256
+
+      - name: Upload portable Windows x64 candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: mark33-windows-x64-candidate
+          path: ${{ runner.temp }}\MARK33-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 7
