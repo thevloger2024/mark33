@@ -380,6 +380,12 @@
                                             Click="OnReceivePhoneFileClick"
                                             Margin="8,0,0,0"
                                             FontSize="10" />
+                                    <Button x:Name="CancelPhoneFileTransferButton"
+                                            Content="Cancel transfer"
+                                            IsEnabled="False"
+                                            Click="OnCancelPhoneFileTransferClick"
+                                            Margin="8,0,0,0"
+                                            FontSize="10" />
                                 </StackPanel>
                                 <TextBlock x:Name="PhoneFileTransferStatusText"
                                            Text="Select an authorized USB phone to transfer files."
