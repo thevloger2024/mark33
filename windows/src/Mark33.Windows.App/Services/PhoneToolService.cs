@@ -214,6 +214,304 @@ internal sealed class PhoneToolService : IAsyncDisposable
         }
     }
 
+    internal async Task<PhoneFileListResult> ListPhoneDownloadsAsync(
+        string serial,
+        CancellationToken cancellationToken = default)
+    {
+        var command = await RunAuthorizedUsbAdbAsync(
+            serial,
+            ["shell", "ls", "-1p", PhoneFileTransferPolicy.RemoteDownloadDirectory],
+            TimeSpan.FromSeconds(15),
+            cancellationToken).ConfigureAwait(false);
+
+        if (!command.Succeeded)
+        {
+            return new PhoneFileListResult(false, Array.Empty<PhoneDownloadFile>(), command.Message);
+        }
+
+        var files = PhoneFileTransferPolicy.ParseDownloadListing(command.StandardOutput);
+        var message = files.Count == 0
+            ? "The phone Downloads folder contains no supported files."
+            : $"Found {files.Count} supported file(s) in the phone Downloads folder.";
+        return new PhoneFileListResult(true, files, message);
+    }
+
+    internal async Task<PhoneFileTransferResult> PushPhoneDownloadAsync(
+        string serial,
+        string localSourcePath,
+        string remoteFileName,
+        long expectedLength,
+        CancellationToken cancellationToken = default)
+    {
+        if (!PhoneFileTransferPolicy.IsSafeFileName(remoteFileName))
+        {
+            return new PhoneFileTransferResult(false, "The target phone filename is not allowed.");
+        }
+
+        if (!PhoneFileTransferPolicy.TryValidateLocalSource(
+                localSourcePath, out var fullPath, out var currentLength, out var validationMessage))
+        {
+            return new PhoneFileTransferResult(false, validationMessage);
+        }
+
+        if (currentLength != expectedLength)
+        {
+            return new PhoneFileTransferResult(false, "The selected file changed before transfer. Select it again.");
+        }
+
+        var listedFiles = await ListPhoneDownloadsAsync(serial, cancellationToken).ConfigureAwait(false);
+        if (!listedFiles.Succeeded)
+        {
+            return new PhoneFileTransferResult(false, listedFiles.Message);
+        }
+
+        if (listedFiles.Files.Any(file => string.Equals(
+                file.Name, remoteFileName, StringComparison.Ordinal)))
+        {
+            return new PhoneFileTransferResult(
+                false,
+                "A file with this name already exists in phone Downloads. MARK 33 will not overwrite it.");
+        }
+
+        var remotePath = PhoneFileTransferPolicy.BuildRemotePath(remoteFileName);
+        var command = await RunAuthorizedUsbAdbAsync(
+            serial,
+            ["push", fullPath, remotePath],
+            TimeSpan.FromMinutes(5),
+            cancellationToken).ConfigureAwait(false);
+        if (!command.Succeeded)
+        {
+            return new PhoneFileTransferResult(false, command.Message);
+        }
+
+        var finalInfo = new FileInfo(fullPath);
+        if (!finalInfo.Exists || finalInfo.Length != expectedLength)
+        {
+            return new PhoneFileTransferResult(
+                false,
+                "The local file changed while it was being sent. Check the phone Downloads folder before retrying.");
+        }
+
+        var digest = await ComputeSha256Async(fullPath, cancellationToken).ConfigureAwait(false);
+        return new PhoneFileTransferResult(
+            true,
+            $"Sent {remoteFileName} to phone Downloads ({expectedLength:N0} bytes).",
+            expectedLength,
+            digest);
+    }
+
+    internal async Task<PhoneFileTransferResult> PullPhoneDownloadAsync(
+        string serial,
+        string remoteFileName,
+        string localDestinationPath,
+        CancellationToken cancellationToken = default)
+    {
+        if (!PhoneFileTransferPolicy.IsSafeFileName(remoteFileName))
+        {
+            return new PhoneFileTransferResult(false, "The selected phone filename is not allowed.");
+        }
+
+        if (!PhoneFileTransferPolicy.TryValidateDestination(
+                localDestinationPath, out var destinationPath, out var destinationMessage))
+        {
+            return new PhoneFileTransferResult(false, destinationMessage);
+        }
+
+        var listedFiles = await ListPhoneDownloadsAsync(serial, cancellationToken).ConfigureAwait(false);
+        if (!listedFiles.Succeeded)
+        {
+            return new PhoneFileTransferResult(false, listedFiles.Message);
+        }
+
+        if (!listedFiles.Files.Any(file => string.Equals(
+                file.Name, remoteFileName, StringComparison.Ordinal)))
+        {
+            return new PhoneFileTransferResult(
+                false,
+                "The selected file is no longer in phone Downloads. Refresh the phone file list.");
+        }
+
+        var remotePath = PhoneFileTransferPolicy.BuildRemotePath(remoteFileName);
+        var sizeCommand = await RunAuthorizedUsbAdbAsync(
+            serial,
+            ["shell", "stat", "-c", "%s", remotePath],
+            TimeSpan.FromSeconds(15),
+            cancellationToken).ConfigureAwait(false);
+        if (!sizeCommand.Succeeded
+            || !PhoneFileTransferPolicy.TryParseRemoteFileSize(sizeCommand.StandardOutput, out var remoteSize))
+        {
+            return new PhoneFileTransferResult(
+                false,
+                "Could not safely read the phone file size, or the file exceeds the 512 MiB transfer limit.");
+        }
+
+        var directory = Path.GetDirectoryName(destinationPath);
+        if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
+        {
+            return new PhoneFileTransferResult(false, "The selected PC destination folder is no longer available.");
+        }
+
+        var temporaryPath = Path.Combine(directory, $".mark33-{Guid.NewGuid():N}.part");
+        try
+        {
+            var command = await RunAuthorizedUsbAdbAsync(
+                serial,
+                ["pull", remotePath, temporaryPath],
+                TimeSpan.FromMinutes(5),
+                cancellationToken).ConfigureAwait(false);
+            if (!command.Succeeded)
+            {
+                return new PhoneFileTransferResult(false, command.Message);
+            }
+
+            var downloaded = new FileInfo(temporaryPath);
+            if (!downloaded.Exists || downloaded.Length != remoteSize)
+            {
+                return new PhoneFileTransferResult(
+                    false,
+                    "The downloaded file size did not match the phone's reported size. The partial file will be removed.");
+            }
+
+            var digest = await ComputeSha256Async(temporaryPath, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                File.Move(temporaryPath, destinationPath);
+            }
+            catch (IOException)
+            {
+                return new PhoneFileTransferResult(
+                    false,
+                    "The PC destination now exists or is unavailable. Choose a new filename; existing files are never overwritten.");
+            }
+
+            return new PhoneFileTransferResult(
+                true,
+                $"Received {remoteFileName} from phone Downloads ({remoteSize:N0} bytes).",
+                remoteSize,
+                digest);
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(temporaryPath))
+                {
+                    File.Delete(temporaryPath);
+                }
+            }
+            catch (IOException)
+            {
+                // A partial download is kept only if Windows refuses its cleanup.
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Cleanup failure is reported by Windows; no overwrite is attempted.
+            }
+        }
+    }
+
+    private async Task<AdbCommandExecutionResult> RunAuthorizedUsbAdbAsync(
+        string serial,
+        IReadOnlyList<string> arguments,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
+    {
+        if (!DeviceSerialPattern.IsMatch(serial))
+        {
+            return new AdbCommandExecutionResult(false, -1, string.Empty, "The selected device identifier is invalid.");
+        }
+
+        var tools = await VerifyToolBundleAsync(cancellationToken).ConfigureAwait(false);
+        var scan = await RunAdbDeviceScanAsync(tools, cancellationToken).ConfigureAwait(false);
+        if (!scan.Succeeded)
+        {
+            return new AdbCommandExecutionResult(false, -1, string.Empty, scan.Message);
+        }
+
+        var device = scan.Devices.FirstOrDefault(item =>
+            string.Equals(item.Serial, serial, StringComparison.Ordinal));
+        if (device is null || !device.CanOpenScreen)
+        {
+            return new AdbCommandExecutionResult(
+                false,
+                -1,
+                string.Empty,
+                "The selected phone is not currently ADB-authorized over USB. Reconnect it and scan again.");
+        }
+
+        using var process = new Process
+        {
+            StartInfo = new ProcessStartInfo
+            {
+                FileName = tools.AdbPath,
+                WorkingDirectory = tools.DirectoryPath,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                StandardOutputEncoding = new UTF8Encoding(false),
+                StandardErrorEncoding = new UTF8Encoding(false)
+            }
+        };
+        process.StartInfo.ArgumentList.Add("-s");
+        process.StartInfo.ArgumentList.Add(serial);
+        foreach (var argument in arguments)
+        {
+            process.StartInfo.ArgumentList.Add(argument);
+        }
+
+        using var timeoutSource = new CancellationTokenSource(timeout);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken, timeoutSource.Token);
+        try
+        {
+            if (!process.Start())
+            {
+                return new AdbCommandExecutionResult(false, -1, string.Empty, "ADB did not start.");
+            }
+
+            var stdoutTask = ReadBoundedAsync(
+                process.StandardOutput, MaximumOutputCharacters, linked.Token);
+            var stderrTask = ReadBoundedAsync(
+                process.StandardError, MaximumOutputCharacters, linked.Token);
+            await process.WaitForExitAsync(linked.Token).ConfigureAwait(false);
+            var standardOutput = await stdoutTask.ConfigureAwait(false);
+            _ = await stderrTask.ConfigureAwait(false);
+
+            return process.ExitCode == 0
+                ? new AdbCommandExecutionResult(true, 0, standardOutput, "ADB operation completed.")
+                : new AdbCommandExecutionResult(
+                    false,
+                    process.ExitCode,
+                    standardOutput,
+                    $"ADB operation failed (exit code {process.ExitCode}). Check the USB connection and phone storage access.");
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            TryKill(process);
+            await WaitForExitQuietlyAsync(process).ConfigureAwait(false);
+            throw;
+        }
+        catch (OperationCanceledException)
+        {
+            TryKill(process);
+            await WaitForExitQuietlyAsync(process).ConfigureAwait(false);
+            return new AdbCommandExecutionResult(
+                false, -1, string.Empty,
+                $"The ADB file operation exceeded its {timeout.TotalMinutes:0}-minute safety timeout.");
+        }
+        catch (Exception exception) when (
+            exception is IOException or InvalidOperationException or Win32Exception
+                or UnauthorizedAccessException or InvalidDataException)
+        {
+            TryKill(process);
+            await WaitForExitQuietlyAsync(process).ConfigureAwait(false);
+            return new AdbCommandExecutionResult(
+                false, -1, string.Empty,
+                "The ADB file operation failed because the helper returned an invalid or unavailable response.");
+        }
+    }
+
     public static IReadOnlyList<AndroidDeviceInfo> ParseAdbDevicesList(string output)
     {
         ArgumentNullException.ThrowIfNull(output);
