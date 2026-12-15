@@ -1,5 +1,4 @@
 using System.IO;
-using System.Security.Cryptography;
 
 namespace Mark33.Windows.App.Services;
 
@@ -11,6 +10,12 @@ internal sealed class PhoneFileTransferService
     public PhoneFileTransferService(PhoneToolService phoneTools)
     {
         _phoneTools = phoneTools ?? throw new ArgumentNullException(nameof(phoneTools));
+    }
+
+    public async Task WaitForIdleAsync()
+    {
+        await _operationLock.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+        _operationLock.Release();
     }
 
     public async Task<PhoneFileListResult> ListPhoneDownloadsAsync(
