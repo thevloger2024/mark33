@@ -62,6 +62,11 @@ internal static class Program
         await Run("battery parser rejects impossible level values", PhoneDeviceStatusParserTests.RejectsInvalidBatteryLevelAndHandlesUnknownState, failures);
         await Run("storage parser prefers shared user storage", PhoneDeviceStatusParserTests.ParsesSharedStorage, failures);
         await Run("storage parser rejects malformed rows", PhoneDeviceStatusParserTests.RejectsMalformedStorageRows, failures);
+        await Run("battery parser accepts identical duplicate fields", PhoneDeviceStatusParserTests.ParsesIdenticalDuplicateBatteryFields, failures);
+        await Run("battery parser rejects conflicting duplicate fields", PhoneDeviceStatusParserTests.RejectsConflictingDuplicateBatteryFields, failures);
+        await Run("battery parser rejects conflicting optional fields", PhoneDeviceStatusParserTests.RejectsConflictingOptionalBatteryFields, failures);
+        await Run("storage parser rejects duplicate mount points", PhoneDeviceStatusParserTests.RejectsDuplicateStorageMountPoints, failures);
+        await Run("storage parser preserves primary selection with distinct mounts", PhoneDeviceStatusParserTests.KeepsDistinctMountPointsAndPrefersSharedStorage, failures);
         await Run("read-only phone status command allowlist", ReadOnlyPhoneStatusCommandAllowlistAsync, failures);
         await Run("public Android identity properties parse safely", PhoneDeviceIdentityParserTests.ParsesPublicDeviceIdentity, failures);
         await Run("missing and invalid Android identity properties stay unavailable", PhoneDeviceIdentityParserTests.RejectsMissingOrUnsafeRequiredProperties, failures);
@@ -107,7 +112,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {87 - failures.Count}/87 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {92 - failures.Count}/92 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
