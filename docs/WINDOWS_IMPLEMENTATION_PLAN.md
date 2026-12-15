@@ -1440,7 +1440,7 @@ This section supersedes the pending/failing test and no-artifact status recorded
 ### Verification and release boundary
 
 - Preserve all existing Rust/.NET checks and WPF/fake-core tests; add unit tests for ADB parsing and malformed input.
-- CI must verify archive hash, required executables and manifest hashes, then publish a portable win-x64 ZIP with upstream notices included.
+- CI must verify archive hash, required executables and a bounded manifest covering every extracted tool file, then publish a portable win-x64 ZIP with upstream notices included.
 - Report build/test and package status as PASS/FAIL/NOT RUN; do not infer USB support from CI alone.
-- ASUS ExpertBook P1 and POCO M6 5G USB/A​​DB authorization/scrcpy real-device smoke remains NOT RUN until tested by the owner.
+- ASUS ExpertBook P1 and POCO M6 5G USB/ADB authorization/scrcpy real-device smoke remains NOT RUN until tested by the owner.
 - No installer or production release is authorized by this task. Owner retains PR review/merge authority.
