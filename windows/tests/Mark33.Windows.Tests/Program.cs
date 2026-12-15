@@ -23,6 +23,8 @@ internal static class Program
         await Run("invalid UTF-8 rejected", InvalidUtf8Async, failures);
         await Run("oversized frame rejected before decode", OversizedFrameAsync, failures);
         await Run("maximum frame accepted", MaximumFrameAsync, failures);
+        await Run("ADB parser classifies USB authorization states", AdbParserStatesAsync, failures);
+        await Run("ADB parser filters malformed and duplicate rows", AdbParserFiltersAsync, failures);
         await Run("normal child start, correlation and shutdown", NormalProcessAsync, failures);
         await Run("concurrent starts reuse one supervised core", ConcurrentStartAsync, failures);
         await Run("cancelled stop still cleans up child", CancelledStopAsync, failures);
@@ -42,7 +44,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 W0.1/W0 tests: {23 - failures.Count}/23 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {25 - failures.Count}/25 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
@@ -65,6 +67,46 @@ internal static class Program
         {
             failures.Add($"{name}: {exception.GetType().Name}: {exception.Message}");
         }
+    }
+
+    private static Task AdbParserStatesAsync()
+    {
+        const string output = """
+            List of devices attached
+            POCO123 device product:topaz model:POCO_M6_5G transport_id:1 usb:1-2
+            PHONE456 unauthorized usb:1-3
+            PHONE789 offline usb:1-4
+            192.168.1.20:5555 device product:remote model:Android
+            """;
+
+        var devices = PhoneToolService.ParseAdbDevicesList(output);
+        Assert(devices.Count == 4, "Expected four valid ADB device rows.");
+        Assert(devices[0].IsUsb && devices[0].CanOpenScreen, "Authorized USB phone was not eligible.");
+        Assert(devices[1].State == "unauthorized" && !devices[1].CanOpenScreen,
+            "Unauthorized USB phone must not be eligible.");
+        Assert(devices[2].State == "offline" && !devices[2].CanOpenScreen,
+            "Offline USB phone must not be eligible.");
+        Assert(!devices[3].IsUsb && !devices[3].CanOpenScreen,
+            "Network ADB must not be treated as USB.");
+        return Task.CompletedTask;
+    }
+
+    private static Task AdbParserFiltersAsync()
+    {
+        const string output = """
+            List of devices attached
+            * daemon not running; starting now at tcp:5037
+            BAD;COMMAND device usb:1-2
+            GOOD_123 device usb:1-5 product:test
+            GOOD_123 device usb:1-5 product:test
+            """;
+
+        var devices = PhoneToolService.ParseAdbDevicesList(output);
+        Assert(devices.Count == 1, "Malformed serials and duplicate rows must be ignored.");
+        Assert(devices[0].Serial == "GOOD_123", "The valid USB serial was not preserved.");
+        Assert(PhoneToolService.ParseAdbDevicesList("List of devices attached").Count == 0,
+            "An empty ADB list should return zero devices.");
+        return Task.CompletedTask;
     }
 
     private static async Task MultipleFramesAsync()
