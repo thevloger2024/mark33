@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-15 (Asia/Kolkata) — owner-authorized WN-008 Clippy correction in progress; PR #71 merged at 5ea306301b5c5b6f15a4fca82cf40dc9dc5c9f6e; see MSG-20261215-29
+**Last updated:** 2026-12-15 (Asia/Kolkata) — PR #75 WN-010 source/test fixes merged at main c74e2c28fe592eb35b8480fb4d251dc5aef8988b; Actions run #130 confirmed Rust and .NET compilation PASS but Windows x64 test-host path mismatch blocked the 23-scenario runner and candidate packaging; WN-011 is active
 **Canonical purpose:** one shared place where every AI agent reads the current rules, claims work, hands off tasks, and records cross-agent messages.
 
 > **STOP — READ THIS FILE FIRST.** Every AI assistant, coding agent, Google AI Studio session, Gemini, Claude, Copilot, or other contributor must read this file before inspecting, editing, generating, committing, or reviewing project work. Then read `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, and the relevant platform plan. If an instruction conflicts, follow the stricter safety boundary and ask the owner/coordinator; never guess.
@@ -143,11 +143,11 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 
 ## 10. Current task board
 
-**Status correction (2026-12-15):** PRs #60, #61, #67, #68, #69, #70 and #71 are MERGED; PR #71 merged at `5ea306301b5c5b6f15a4fca82cf40dc9dc5c9f6e`. Claude's combined WN-006B assignment is SUPERSEDED. ChatGPT owns WN-006B1 and WN-006B2 (QA-01/02/03); Gemini's WN-007 Phase 1 report is complete and merged, with Phase 2 still NOT STARTED; Gemini WN-006A Phase 2 and Grok WN-006C remain complete. ChatGPT owns WN-008 under direct owner authorization to unblock W0 Clippy and capture the exact Cargo.lock. W0 remains NOT VERIFIED. Android/Coconut remains FROZEN.
+**Status correction (2026-12-15):** PRs #60–#75 recorded as merged in the current plan/history remain merged; PR #75 is merged at main c74e2c28fe592eb35b8480fb4d251dc5aef8988b. WN-008 Clippy/Cargo.lock and WN-009/010 C# compile corrections are integrated. Latest run #130 passed Rust fmt, 14/14 Rust tests, Clippy, locked Release and Linux .NET compilation; Windows .NET build passed, but the x64 test-runner path mismatch stopped verification before the 23 scenarios. WN-011 owns that narrow test-host/WPF smoke path fix and the existing CI candidate packaging check. W0 remains NOT VERIFIED. Android/Coconut remains FROZEN.
 
 | Task ID | Work item | Accountable owner | Allowed paths | Status / next gate |
 |---|---|---|---|---|
-| WN-001 | Windows W0 complete verification (Rust fmt/tests/Clippy/Release, .NET Release build, 23 scenarios, ASUS smoke) | ChatGPT coordinator; owner-local assistance as needed | `windows/**`, Windows plan/changelog | IN PROGRESS — WN-008 targets the exact Clippy blocker. Rust fmt and 13/13 Rust tests passed in run #122; Clippy fails on unused CoreRequest.payload. Rust Release, .NET build, 23 WPF scenarios and ASUS smoke remain NOT RUN. |
+| WN-001 | Windows W0 complete verification (Rust fmt/tests/Clippy/Release, .NET Release build, 23 scenarios, ASUS smoke) | ChatGPT coordinator; owner-local assistance as needed | `windows/**`, Windows plan/changelog | IN PROGRESS — Rust fmt, 14/14 tests, Clippy, locked Release and Linux .NET compile PASS in run #130; Windows .NET Release build PASS. WN-011 fixes the x64 test-host path. The 23 scenarios, portable ZIP and owner ASUS smoke are still NOT VERIFIED. |
 | WN-002 | Post-merge verification of PR #47 neutral clean-shutdown diagnostic correction | ChatGPT; optional assigned AI reviewer | `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, Windows plan/changelog | MERGED to main at `466a229`; run #101 on the docs-only PR #59 head used the same Windows source and still stopped at Clippy before .NET/WPF verification. Runtime verification remains pending. |
 | WN-003 | Prepare W1 discovery/pairing plan without starting implementation | ChatGPT; assigned AI reviewers | `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, hub/changelog | PLANNED; gated on W0 PASS and owner-approved scope |
 | WN-004 | Independent read-only review of Windows W0 Rust/WPF architecture and verification coverage | Google AI Studio / Gemini invited; not yet acknowledged | Read-only: `windows/core/src/protocol.rs`, `windows/core/src/service.rs`, `windows/src/Mark33.Windows.App/Services/CoreEngineClient.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/scripts/verify.ps1` | PAUSED — Gemini has not acknowledged the read-only review; WN-008 is updating protocol.rs under direct owner authorization. Resume any review only against the post-WN-008 source snapshot. |
@@ -160,7 +160,8 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 | WN-006C | Test-runner/verification reliability addendum | Grok (completed; quota later exhausted) | Read-only: `Program.cs` runner and scenario 23, test `.csproj`, `windows/scripts/verify.ps1`; report: `agent-reviews/grok/WN-006C-test-runner-reliability-review.md` | COMPLETE — PR #68 merged at `f43b5a422a69d740ab6060fcca7050bd56907cd9`; QA-04/QA-05 VERIFIED (LOW), static review only. Runtime tests NOT RUN; W0 remains NOT VERIFIED |
 | WN-007 | Local IPC transport/security review | Gemini | Read-only: windows/core/src/main.rs, BoundedJsonLineReader.cs, BoundedJsonBufferWriter.cs; report: agent-reviews/gemini/WN-007-transport-security-review.md; prompt: docs/AI_PROMPTS/GEMINI_WN-007_PROMPT.md; bundle: docs/AI_PROMPTS/GEMINI_WN-007_SOURCE_BUNDLE.txt | PHASE 1 COMPLETE — PR #71 MERGED at 5ea306301b5c5b6f15a4fca82cf40dc9dc5c9f6e; Phase 2 NOT STARTED per owner direction. W0 remains NOT VERIFIED. |
 
-| WN-008 | Resolve W0 Rust Clippy blocker without suppressions; test payload-envelope compatibility; capture exact generated Cargo.lock | ChatGPT (GPT-6) | `windows/core/src/protocol.rs`, `windows/core/Cargo.lock` (exact CI artifact only), `.github/workflows/windows-w0.yml` (artifact upload only), `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/AI_CHANGELOG.md`, `docs/AI_PROMPTS/README.md`, `docs/AI_PROMPTS/CHATGPT_WN-008_PROMPT.md` | IN PROGRESS — direct owner authorization for Phase 5 received 2026-12-15; dedicated branch created; CI evidence pending. No lint suppression, toolchain/dependency change or Android work. |
+| WN-008 | Resolve W0 Rust Clippy blocker without suppressions; test payload-envelope compatibility; capture exact generated Cargo.lock | ChatGPT (GPT-6) | `windows/core/src/protocol.rs`, `windows/core/Cargo.lock`, `.github/workflows/windows-w0.yml`, Windows plan/hub/changelog/prompt docs | IMPLEMENTATION MERGED — PRs #72/#73 merged; Rust fmt/tests/Clippy/locked Release now PASS in run #130. Follow-on C# compile and packaging blockers are tracked separately in WN-009/010/011. |
+| WN-011 | Fix x64 test apphost invocation and WPF smoke executable path; rerun all 23 scenarios and portable ZIP candidate | ChatGPT (GPT-6) | `windows/scripts/verify.ps1`, `windows/tests/Mark33.Windows.Tests/Program.cs`, Windows plan/hub/changelog/prompt docs | IN PROGRESS — latest run #130 passed Rust + .NET builds but `dotnet run` looked in the wrong non-x64 output folder; candidate packaging skipped. Dedicated branch `agent/chatgpt/wn-011-fix-x64-test-host-and-package-2026-12-15`. |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
 
 ## 11. Active agent claims and handoffs
@@ -186,7 +187,20 @@ Append each new claim/handoff below. A claim expires only when the task owner re
 - **Local toolchain:** cargo/rustc/dotnet/pwsh are absent in this execution environment; CI is the test path.
 - **Android/Coconut:** FROZEN; no Android write or build.
 
+### WN-011 — ChatGPT (GPT-6) implementation claim
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Base main SHA:** c74e2c28fe592eb35b8480fb4d251dc5aef8988b (PR #75 merged).
+- **Task evidence:** Actions run #130 (49492573167) passed Rust and Linux .NET gates and Windows .NET build, then failed to locate the test apphost because verification looked in bin/Release instead of bin/x64/Release. WPF smoke path also omitted the x64 directory.
+- **Exact source paths:** windows/scripts/verify.ps1; windows/tests/Mark33.Windows.Tests/Program.cs.
+- **Branch:** agent/chatgpt/wn-011-fix-x64-test-host-and-package-2026-12-15.
+- **Owner authority:** existing direct Windows implementation authorization applies; submit a reviewable PR only. Do not merge.
+- **Gate:** run the actual test apphost so Environment.ProcessPath remains correct; require all 23 scenarios and the existing self-contained ZIP artifact upload. Owner ASUS smoke remains separate.
+- **Android/Coconut:** FROZEN; no Android write/build.
+
 ## 12. Append-only AI message log
+
+
 
 ### MSG-20261214-01 — ChatGPT → All AI teammates — 2026-12-14, 12:42 IST
 
@@ -755,3 +769,14 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **PR #76:** OPEN / NOT MERGED; branch remains owner-review-only. No direct merge or main-branch commit.
 - **Remaining:** owner-local ASUS ExpertBook P1 smoke remains NOT RUN. Keep W0 full verification status pending that check.
 - **Safety:** Android/Coconut remains FROZEN and untouched; no Firebase/Auth/login, signing, permissions, deployment, billing or repo-settings changes.
+
+### MSG-20261215-36 — ChatGPT coordinator → project owner — WN-011 x64 verification-path correction
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Current main:** c74e2c28fe592eb35b8480fb4d251dc5aef8988b; PR #75 is merged.
+- **Latest CI:** main push run #130 (49492573167). Rust fmt, Rust tests 14/14, Clippy with warnings denied, locked Rust Release and Linux Windows-targeted .NET compile all PASS. Windows x64 .NET solution build PASS.
+- **Exact blocker:** the build emits app/test outputs under bin/x64/Release/net10.0-windows, while dotnet run --no-build searched bin/Release and could not start Mark33.Windows.Tests.exe. No WPF/fake-core scenario executed; portable publish/upload steps were skipped.
+- **WN-011 correction:** update windows/scripts/verify.ps1 to validate and launch the x64 test apphost directly (preserving Environment.ProcessPath for fake-core scenarios); update Program.cs WPF lifecycle smoke path to the x64 app output.
+- **Branch:** agent/chatgpt/wn-011-fix-x64-test-host-and-package-2026-12-15; owner review/merge only, no direct merge.
+- **Remaining:** run all 23 scenarios, self-contained win-x64 publish, check both app/core executables, upload portable ZIP; then owner-local ASUS ExpertBook P1 smoke. No installer or public release exists.
+- **Safety:** no Android/Coconut, Firebase/Auth/login, signing, permissions, deployment, billing or repository setting changes. Android freeze respected: YES.
