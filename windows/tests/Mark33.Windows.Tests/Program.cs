@@ -36,6 +36,9 @@ internal static class Program
         await Run("storage parser prefers shared user storage", PhoneDeviceStatusParserTests.ParsesSharedStorage, failures);
         await Run("storage parser rejects malformed rows", PhoneDeviceStatusParserTests.RejectsMalformedStorageRows, failures);
         await Run("read-only phone status command allowlist", ReadOnlyPhoneStatusCommandAllowlistAsync, failures);
+        await Run("public Android identity properties parse safely", PhoneDeviceIdentityParserTests.ParsesPublicDeviceIdentity, failures);
+        await Run("missing and invalid Android identity properties stay unavailable", PhoneDeviceIdentityParserTests.RejectsMissingOrUnsafeRequiredProperties, failures);
+        await Run("Android identity query command allowlist", AndroidIdentityCommandAllowlistAsync, failures);
         await Run("normal child start, correlation and shutdown", NormalProcessAsync, failures);
         await Run("concurrent starts reuse one supervised core", ConcurrentStartAsync, failures);
         await Run("cancelled stop still cleans up child", CancelledStopAsync, failures);
@@ -55,7 +58,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {36 - failures.Count}/36 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {39 - failures.Count}/39 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
@@ -78,6 +81,26 @@ internal static class Program
         {
             failures.Add($"{name}: {exception.GetType().Name}: {exception.Message}");
         }
+    }
+
+    private static Task AndroidIdentityCommandAllowlistAsync()
+    {
+        Assert(PhoneToolService.IsAllowedReadOnlyDeviceCommand(
+            ["shell", "getprop", "ro.product.manufacturer"]),
+            "The manufacturer property query should be allowed.");
+        Assert(PhoneToolService.IsAllowedReadOnlyDeviceCommand(
+            ["shell", "getprop", "ro.build.version.security_patch"]),
+            "The security patch property query should be allowed.");
+        Assert(!PhoneToolService.IsAllowedReadOnlyDeviceCommand(
+            ["shell", "getprop", "ro.serialno"]),
+            "Device serial-number properties must not be queried.");
+        Assert(!PhoneToolService.IsAllowedReadOnlyDeviceCommand(
+            ["shell", "getprop"]),
+            "Dumping every system property must not be allowed.");
+        Assert(!PhoneToolService.IsAllowedReadOnlyDeviceCommand(
+            ["shell", "getprop", "persist.sys.locale"]),
+            "Unlisted properties must not be queried.");
+        return Task.CompletedTask;
     }
 
     private static Task ReadOnlyPhoneStatusCommandAllowlistAsync()
