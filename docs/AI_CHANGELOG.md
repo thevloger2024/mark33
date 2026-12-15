@@ -1298,3 +1298,13 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Build packaging:** `.github/workflows/windows-w0.yml` now publishes a self-contained `win-x64` candidate only after the verification script passes, validates the desktop and Rust-core EXEs, zips them and uploads a seven-day Actions artifact. No installer, public release or deployment is created.
 - **Tests / current outcome:** only the Rust gates above are verified PASS. C# compile fixes and the packaging step await a fresh CI run. No verified Windows app binary has been produced yet. The 23 WPF/fake-core scenarios remain NOT RUN; owner ASUS smoke remains NOT RUN; W0 remains NOT VERIFIED.
 - **Boundaries:** no Firebase/Auth/login, Android/Coconut, APK, signing, permission, billing, production deployment or repo settings changes. Android/Coconut remains FROZEN.
+
+
+## 2026-12-15 — ChatGPT — correction: PR #72 merged; follow-up changes moved to PR #73
+
+- PR #72 was merged by the project owner at main commit `16620b1c13fbd68c6d440dd3f1350c13f43f805e`. The preceding WN-008 entry's contemporaneous "OPEN / NOT MERGED" status is superseded by this observed repository state.
+- The follow-up branch `agent/chatgpt/wn-008-clippy-lockfile-2026-12-15` is at `69945ea2adbf6103e96d9cac0af81b44e6637a8a`. Comparison to merged main shows eight commits ahead and one merge commit behind; the diff is exactly the eight follow-up files recorded in `AI_TEAM_HUB.md`.
+- Follow-up PR #73 will contain the C# compile corrections, exact Cargo.lock, Windows candidate ZIP packaging step and updated project status documentation. It is not merged.
+- Run #123 results remain: Rust fmt PASS; Rust tests 14/14 PASS; Clippy PASS; locked Release PASS; .NET build FAIL on five identified errors. The WPF/fake-core scenarios did not run. No verified app binary exists yet.
+- Next gate: PR #73 CI, including all WPF/fake-core scenarios and portable win-x64 publish/artifact. Owner-local ASUS smoke is still required; W0 remains NOT VERIFIED.
+- Android/Coconut remains FROZEN and untouched.
