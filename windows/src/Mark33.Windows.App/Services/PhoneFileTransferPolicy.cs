@@ -35,6 +35,9 @@ internal static class PhoneFileTransferPolicy
             && string.Equals(Path.GetFileName(fileName), fileName, StringComparison.Ordinal);
     }
 
+    public static string BuildTemporaryRemotePath() =>
+        $"{RemoteDownloadDirectory}/.mark33-{Guid.NewGuid():N}.part";
+
     public static string BuildRemotePath(string fileName)
     {
         if (!IsSafeFileName(fileName))
