@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status (2026-12-15):** The WN-007 Phase 1 report is now merged in PR #71 at `5ea306301b5c5b6f15a4fca82cf40dc9dc5c9f6e`. Windows W0 remains **NOT VERIFIED**. Latest relevant Actions run #122 (`49373860658`) confirms Rust formatting PASS and 13/13 Rust tests PASS, but Clippy FAILS because `CoreRequest.payload` is not read under `-D warnings`; Rust Release, .NET Release build, the 23 WPF/fake-core scenarios and ASUS laptop smoke remain NOT RUN. The project owner has directly authorized WN-008 to fix this blocker without suppressing warnings and to capture the exact generated Cargo.lock. The current execution environment has no Rust/.NET/PowerShell toolchains, so CI is required for executable evidence. No installer or release is available. Android/Coconut remains FROZEN.
+**Status (2026-12-15):** WN-008 Clippy/Cargo.lock correction, WN-009/010 WPF compile corrections and PR #75 are merged on main c74e2c28fe592eb35b8480fb4d251dc5aef8988b. Latest Actions run #130 (49492573167) passed Rust fmt, 14/14 Rust tests, Clippy, locked Rust Release and Linux Windows-targeted .NET compile; Windows .NET Release build also passed. The Windows verification script then failed before the 23 WPF/fake-core scenarios because it searched bin\Release instead of the actual bin\x64\Release output. Portable packaging was skipped; no app ZIP/EXE artifact is available. WN-011 fixes the test-host and WPF smoke-test paths. W0 remains NOT VERIFIED pending all 23 scenarios, candidate ZIP upload and owner-local ASUS smoke. Android/Coconut remains FROZEN.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -1331,3 +1331,30 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
 - Added explicit `using System.IO;` to the Windows test runner. This is a namespace-only compile correction; the 23 scenario definitions and assertions are unchanged.
 - The Linux build reached this test-project compile, so the WPF app project itself compiled successfully in this job. Overall Linux job still FAIL until the test-project compile passes; Windows test/package stage is pending at the time of the correction.
 - Re-run CI after this commit. No verified ZIP exists yet.
+
+
+## 31. WN-011 — correct x64 test-host paths and complete Windows candidate verification — 2026-12-15
+
+### Source evidence
+
+- Base main: c74e2c28fe592eb35b8480fb4d251dc5aef8988b; PR #75 (WN-010 plus the test-project System.IO import) is merged.
+- Latest main push Actions run #130: 49492573167.
+- Rust formatting, 14/14 Rust unit tests, Clippy with warnings denied and locked Rust Release build passed. Linux Windows-targeted .NET Release compilation passed.
+- Windows x64 .NET solution build passed and produced the app and test assemblies under bin/x64/Release/net10.0-windows.
+- The verification script then invoked dotnet run --no-build, which looked for tests/Mark33.Windows.Tests/bin/Release/net10.0-windows/Mark33.Windows.Tests.exe. The real output path includes the x64 segment, so the runner process could not be started. This is a verification-path mismatch, not evidence that any of the 23 scenarios passed or failed.
+- The WPF lifecycle smoke test in Program.cs similarly searched the app under bin/Release instead of bin/x64/Release. It had not yet run.
+
+### Minimal correction
+
+- In windows/scripts/verify.ps1, validate and launch the built x64 Release test apphost at tests/Mark33.Windows.Tests/bin/x64/Release/net10.0-windows/Mark33.Windows.Tests.exe. Invoke the real apphost so fake-core tests continue to receive a valid Environment.ProcessPath; do not launch the DLL through dotnet.
+- In windows/tests/Mark33.Windows.Tests/Program.cs, update the WPF lifecycle smoke-test executable path to src/Mark33.Windows.App/bin/x64/Release/net10.0-windows/Mark33.Windows.Companion.exe.
+- Keep the 23 existing scenario registrations/assertions, application behavior, core protocol and all verification gates unchanged.
+
+### Acceptance and delivery
+
+- Re-run CI on the dedicated WN-011 PR branch.
+- Require Rust gates, Linux .NET compile, Windows .NET Release build, all 23 WPF/fake-core scenarios, self-contained win-x64 publish, presence of both desktop and Rust core executables, ZIP creation and Actions artifact upload.
+- The artifact is a seven-day portable candidate for owner testing, not an installer or public GitHub release.
+- Owner-local ASUS ExpertBook P1 smoke remains required after the ZIP is downloaded. W0 stays NOT VERIFIED until that gate passes.
+- No direct merge by ChatGPT. Owner retains review/merge control.
+- Android/Coconut, Firebase/Auth/login, signing, permissions, production deployment, billing and repository settings remain untouched.
