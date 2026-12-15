@@ -68,7 +68,14 @@ try {
 
     Invoke-Checked -Command "dotnet" -Arguments @("restore", $Solution)
     Invoke-Checked -Command "dotnet" -Arguments @("build", $Solution, "--configuration", "Release", "-p:Platform=x64", "--no-restore")
-    Invoke-Checked -Command "dotnet" -Arguments @("run", "--project", $TestsProject, "--configuration", "Release", "--no-build")
+    # The solution is built with Platform=x64, so MSBuild places outputs under
+    # bin\x64\Release. Run the actual test apphost; dotnet run defaults to
+    # bin\Release and cannot locate the x64 output directory.
+    $TestsExecutable = Join-Path (Split-Path -Parent $TestsProject) "bin\x64\Release\net10.0-windows\Mark33.Windows.Tests.exe"
+    if (-not (Test-Path -LiteralPath $TestsExecutable -PathType Leaf)) {
+        throw "The x64 Release test runner apphost was not found: $TestsExecutable"
+    }
+    Invoke-Checked -Command $TestsExecutable -Arguments @()
 }
 finally {
     Pop-Location

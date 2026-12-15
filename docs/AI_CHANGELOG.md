@@ -1325,3 +1325,20 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - CI run #129 (`49492174584`) confirms WN-010 removed the two app-side WPF/System.Drawing `Color` ambiguity errors: Linux compilation proceeded into `Mark33.Windows.Tests`.
 - The test runner then failed on unresolved `Stream` and `SeekOrigin` symbols. Added explicit `using System.IO;` to `windows/tests/Mark33.Windows.Tests/Program.cs`.
 - No test scenario or assertion was edited. This follow-up is committed to the existing WN-010 PR branch. CI must rerun; 23 tests and portable packaging are not yet verified. Android/Coconut remains frozen.
+
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-011 x64 test-host and WPF smoke path correction
+
+- Request: produce a verifiable Windows x64 portable candidate for the MARK 33 Windows Companion; do not send an unbuilt binary or weaken the verification gate.
+- Baseline: main c74e2c28fe592eb35b8480fb4d251dc5aef8988b; PR #75 (WN-010 C# color and test-project import corrections) is merged.
+- Latest CI evidence: main push run #130 (49492573167). Rust fmt PASS; Rust tests 14/14 PASS; Clippy with warnings denied PASS; locked Rust Release PASS; Linux Windows-targeted .NET Release compilation PASS; Windows x64 .NET solution build PASS.
+- Failure: Windows verification then attempted to launch the test runner from tests/Mark33.Windows.Tests/bin/Release/net10.0-windows/Mark33.Windows.Tests.exe. The solution was built with Platform=x64, and the actual output was under bin/x64/Release/net10.0-windows; therefore the launch failed before any of the 23 scenarios ran. Portable publish and artifact upload were skipped.
+- Source change 1: windows/scripts/verify.ps1 now checks and launches Mark33.Windows.Tests.exe from the x64 Release output directory directly. This retains a real test apphost process, required because fake-core cases use Environment.ProcessPath.
+- Source change 2: windows/tests/Mark33.Windows.Tests/Program.cs now resolves the WPF lifecycle smoke executable from the x64 Release output directory. The existing 23 scenarios and assertions are unchanged.
+- Documentation: WN-011 added to docs/WINDOWS_IMPLEMENTATION_PLAN.md, AI_TEAM_HUB.md, and docs/AI_PROMPTS/README.md; dedicated task prompt created at docs/AI_PROMPTS/CHATGPT_WN-011_PROMPT.md.
+- Branch: agent/chatgpt/wn-011-fix-x64-test-host-and-package-2026-12-15. Source and documentation commits are submitted via a reviewable PR; ChatGPT does not merge.
+- Tests in this execution: no local Rust/.NET/PowerShell tools are available, so source was not locally built here. CI run #130 is evidence for the pre-fix baseline only. The post-fix PR CI must execute all 23 scenarios, self-contained win-x64 publish, confirm Mark33.Windows.Companion.exe and core/mark33-core.exe, and upload mark33-windows-x64-candidate.
+- Remaining: owner-local ASUS ExpertBook P1 smoke after downloading the artifact. W0 remains NOT VERIFIED; no app ZIP/EXE has yet been verified or made available. No installer or public GitHub release created.
+- Scope: Windows verification script/test harness and canonical plan/Hub/prompt/change log only. No protocol, dependencies, authentication, Firebase, signing, permissions, production deployment, billing or repository settings changed. Android/Coconut remains FROZEN and untouched.
+- Android freeze respected: YES.
+- Rollback: revert the WN-011 PR commits. No user data or production service is modified.
