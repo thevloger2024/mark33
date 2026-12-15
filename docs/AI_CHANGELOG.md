@@ -1320,3 +1320,8 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Branch:** `agent/chatgpt/wn-010-finish-wpf-color-alias-2026-12-15`, created from main `794ed78878cf998ea0f0e0d010ad8802f30330e7`.
 - **Verification:** local .NET toolchain unavailable; source correction awaits CI. The Windows WPF test suite and portable ZIP packaging have not passed/been produced. W0 remains NOT VERIFIED.
 - **Boundaries:** preserve WinForms tray; no Android/Coconut, Firebase/Auth/login, signing, permission, production deploy, release or billing changes.
+### WN-010 CI #129 follow-up — test runner System.IO import
+
+- CI run #129 (`49492174584`) confirms WN-010 removed the two app-side WPF/System.Drawing `Color` ambiguity errors: Linux compilation proceeded into `Mark33.Windows.Tests`.
+- The test runner then failed on unresolved `Stream` and `SeekOrigin` symbols. Added explicit `using System.IO;` to `windows/tests/Mark33.Windows.Tests/Program.cs`.
+- No test scenario or assertion was edited. This follow-up is committed to the existing WN-010 PR branch. CI must rerun; 23 tests and portable packaging are not yet verified. Android/Coconut remains frozen.
