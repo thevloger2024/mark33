@@ -1731,3 +1731,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Compatibility/safety:** the preflight is point-in-time and does not reserve capacity. Existing ADB command allowlist, 512 MiB limit, SHA-256 verification, no-overwrite behavior, temporary-file cleanup and WN-026 cancellation remain in place. No new command, dependency, permission, protocol, workflow, deployment, release or Android/Coconut change.
 - **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G insufficient-space/success/cancellation smoke NOT RUN; owner-local.
 - **Rollback:** revert WN-027 only; retain WN-026 and earlier transfer protections.
+
+## 2026-12-15 — WN-027 CI verification follow-up (PR #100)
+
+- **Exact PR head:** `d940c52d01bb6849a865c56b97e1c358e51a3c54`; PR #100 remains OPEN and unmerged, based on WN-026 head `74abc28a135718e3ce083ea935c3342de4f315e4`.
+- **GitHub Actions:** workflow #220 / run ID `49588023118` SUCCESS on the exact PR head.
+- **Rust/Linux job:** formatting, 14/14 Rust tests, Clippy with warnings denied, locked Release build, lockfile artifact upload and Windows-targeted .NET Release compile PASS.
+- **Windows x64 job:** full verification script PASS; **103/103 Windows scenarios PASS**; self-contained Windows x64 candidate publish and upload PASS.
+- **Portable candidate:** `mark33-windows-x64-candidate`, artifact ID `16904760475`, size 87,950,814 bytes; uploaded artifact ZIP SHA-256 `e9adb1dca17121341a31ac397dc3099adf99afffb2865e74273f89bab6e9526d`.
+- **Build warnings:** the WFO0003 high-DPI manifest warning and CS8602 nullable warnings at the existing phone identity/status parser test files also occur in the prior WN-026 CI #214. These are not introduced by WN-027; both jobs completed successfully with zero build errors.
+- **Local execution:** local Windows/Rust build was NOT RUN from the GitHub integration workspace; the authoritative evidence is hosted CI.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G low-storage rejection, normal transfers and cancel/cleanup smoke remain NOT RUN.
+- **Disposition:** no merge performed; owner review required. Android/Coconut and all protected workflows remain unchanged/frozen.
