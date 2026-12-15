@@ -431,6 +431,44 @@
                                            TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
+                        <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15">
+                            <StackPanel>
+                                <TextBlock Text="▤" FontSize="22" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="Phone model &amp; Android version" FontWeight="SemiBold" Margin="0,8,0,3" />
+                                <TextBlock Text="Reads public product/build properties only; no serial number or account identifiers." FontSize="10" Foreground="{StaticResource MutedText}" TextWrapping="Wrap" />
+                                <Button x:Name="RefreshPhoneIdentityButton"
+                                        Content="Refresh device information"
+                                        IsEnabled="False"
+                                        Click="OnRefreshPhoneIdentityClick"
+                                        Margin="0,10,0,0"
+                                        HorizontalAlignment="Left"
+                                        FontSize="10" />
+                                <TextBlock x:Name="PhoneIdentityTitleText"
+                                           Text="Device: not checked"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Margin="0,10,0,0"
+                                           TextWrapping="Wrap" />
+                                <TextBlock x:Name="PhoneIdentityBuildText"
+                                           Text="Android release and API level appear after refresh."
+                                           FontSize="10"
+                                           Foreground="{StaticResource MutedText}"
+                                           Margin="0,4,0,0"
+                                           TextWrapping="Wrap" />
+                                <TextBlock x:Name="PhoneIdentitySecurityPatchText"
+                                           Text="Security patch: not reported"
+                                           FontSize="10"
+                                           Foreground="{StaticResource MutedText}"
+                                           Margin="0,4,0,0"
+                                           TextWrapping="Wrap" />
+                                <TextBlock x:Name="PhoneIdentityRefreshTimeText"
+                                           Text="No background polling; refresh is manual."
+                                           FontSize="9"
+                                           Foreground="{StaticResource MutedText}"
+                                           Margin="0,8,0,0"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
                     </UniformGrid>
                 </StackPanel>
             </Grid>

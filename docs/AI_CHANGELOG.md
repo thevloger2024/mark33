@@ -1400,6 +1400,18 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Physical ASUS/POCO smoke:** NOT RUN. Android/Coconut FROZEN and untouched.
 - **No changes:** shared protocol, Firebase/Auth/OAuth, signing, permissions, production deployment, installer or release.
 
+## 2026-12-15 — ChatGPT (GPT-6) — WN-015 public Android device identity and OS build properties
+
+- **Owner direction:** continue in parallel stacked PR batches without waiting for earlier merges; aim for roughly ten implementation files per source batch.
+- **Branch:** `agent/chatgpt/wn-015-phone-device-info-2026-12-15`, stacked on WN-014 branch `agent/chatgpt/wn-014-phone-battery-storage-2026-12-15`.
+- **New files:** `windows/src/Mark33.Windows.App/Services/PhoneDeviceIdentityModels.cs`, `PhoneDeviceIdentityParser.cs`, `PhoneDeviceIdentityService.cs`, `windows/tests/Mark33.Windows.Tests/PhoneDeviceIdentityParserTests.cs`, and `docs/AI_PROMPTS/CHATGPT_WN-015_PROMPT.md`.
+- **Updated files:** `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs` (five exact public getprop values in the read-only allowlist), `MainWindow.xaml`, `MainWindow.xaml.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/README.md`, the plan, Hub, prompt index and append-only changelog.
+- **Feature:** manual Refresh-only display of manufacturer, model, Android release, API level and security patch.
+- **Exact property scope:** `ro.product.manufacturer`, `ro.product.model`, `ro.build.version.release`, `ro.build.version.sdk`, `ro.build.version.security_patch`. No serial number, IMEI, SIM, phone number, account, SSID/BSSID, cell identifiers or full getprop dump.
+- **Validation:** strip control characters; require safe manufacturer/model/release strings within bounds; accept API level only 1–100; accept security patch only strict ISO `yyyy-MM-dd`; leave invalid optional data unavailable.
+- **Regression suite:** two identity parser tests plus one exact getprop allowlist test are registered; expected aggregate total **42 Windows scenarios**. CI/package status is pending and must be verified from the new run after PR creation.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G real-device query remains NOT RUN until the owner tests the feature.
+- **Boundaries:** no Android/Coconut source or build, shared protocol, Firebase/Auth/OAuth, signing, permission, production workflow or repo settings changed.
 ## 2026-12-15 — ChatGPT (GPT-6) — WN-012 ADB discovery and scrcpy screen-control tools merged
 
 - **Owner request:** urgent implementation of real tools in the MARK 33 Windows Companion; Android/Coconut freeze remains in force.

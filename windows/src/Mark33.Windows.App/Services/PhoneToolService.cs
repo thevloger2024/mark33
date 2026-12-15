@@ -518,7 +518,15 @@ internal sealed class PhoneToolService : IAsyncDisposable
 
     internal static bool IsAllowedReadOnlyDeviceCommand(IReadOnlyList<string> arguments) =>
         arguments.SequenceEqual(["shell", "dumpsys", "battery"], StringComparer.Ordinal)
-        || arguments.SequenceEqual(["shell", "df", "-k", "/sdcard"], StringComparer.Ordinal);
+        || arguments.SequenceEqual(["shell", "df", "-k", "/sdcard"], StringComparer.Ordinal)
+        || (arguments.Count == 3
+            && arguments[0] == "shell"
+            && arguments[1] == "getprop"
+            && arguments[2] is "ro.product.manufacturer"
+                or "ro.product.model"
+                or "ro.build.version.release"
+                or "ro.build.version.sdk"
+                or "ro.build.version.security_patch");
 
     private async Task<AdbCommandExecutionResult> RunAuthorizedUsbAdbAsync(
         string serial,
