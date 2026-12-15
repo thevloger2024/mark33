@@ -454,9 +454,10 @@ internal static class Program
         var payload = new { value = new string('x', BoundedJsonLineReader.MaximumLineBytes - 512) };
         var timer = Stopwatch.StartNew();
 
-        // Fill even a generously sized anonymous pipe. All calls use the same short
-        // deadline; at least one must be cancelled while its frame is being written.
-        var requests = Enumerable.Range(0, 64)
+        // Apply enough concurrent near-maximum frames to exceed the Windows anonymous
+        // pipe buffer even on runners with generous buffering. All requests share a short
+        // deadline; a queued writer must be cancelled and the stalled helper terminated.
+        var requests = Enumerable.Range(0, 256)
             .Select(async index =>
             {
                 try
