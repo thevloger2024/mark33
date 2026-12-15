@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status (2026-12-15):** Main `5bcd89d667e8bb568300d5c3863f372fee7d5df8` run #181 passed 36/36; mainline promotion PR #86 run #185 SUCCESS passed 48/48 and uploaded a candidate; WN-018 PR #87 run #188 SUCCESS passed 55/55 and uploaded candidate artifact 16877313279. PR #86 and PR #87 remain owner-merge pending. WN-019 checksum-integrity work is separately stacked on WN-018. Android/Coconut remains FROZEN.
+**Status (2026-12-15):** Main 5bcd89d667e8bb568300d5c3863f372fee7d5df8 run #181 passed 36/36; mainline-promotion PR #86 run #185 SUCCESS passed 48/48 and uploaded a candidate; WN-018 PR #87 run #188 SUCCESS passed 55/55 and uploaded artifact 16877313279; WN-019 PR #88 run #191 SUCCESS passed 60/60 and uploaded artifact 16877629544. PRs #86–#88 remain owner-merge pending. WN-020 exact ADB command-policy guard is implemented as a ten-file branch on WN-019; PR/CI pending. Android/Coconut remains FROZEN.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -1686,3 +1686,46 @@ Revert WN-018 only. Do not remove or weaken the WN-012 pinned-binary verificatio
 ### Rollback
 
 Revert WN-019 only. Existing bounded file-transfer operations and their 512 MiB/path/atomic no-overwrite rules remain; Android/Coconut stays FROZEN.
+
+
+## 39. WN-020 — exact allowlist for every internal ADB argument vector — 2026-12-15
+
+### Scope and branch stacking
+
+- Windows Companion security hardening only.
+- Branch: agent/chatgpt/wn-020-exact-adb-command-policy-2026-12-15, stacked on WN-019 branch agent/chatgpt/wn-019-phone-file-transfer-integrity-2026-12-15.
+- Goal: fail closed at the final internal ADB execution boundary, so a future caller cannot accidentally invoke an unapproved shell operation or pass an unexpected argument/path.
+- No Android/Coconut, Firebase/Auth/OAuth, shared protocol, permissions, new ADB capability, workflow or deployment changes.
+
+### Policy scope
+
+- Centralize exact approved ADB argument vectors in PhoneAdbCommandPolicy.
+- Allow only devices -l, fixed battery/storage/status queries, five exact public getprop properties, one-frame exec-out screencap -p, fixed Downloads listing, validated safe Downloads/staging metadata/checksum queries, no-overwrite mv -n, cleanup of MARK 33's own uniquely generated staging file, and validated push / pull vectors.
+- Remote file paths are constrained to one safe direct filename under /sdcard/Download or a generated .mark33-<guid>.part staging name. Pull destinations must be fully qualified local staging paths with the same generated naming rule. Push source is a fully-qualified local path.
+- The policy is called by the internal ADB executor before it starts ADB, and independently guards the direct devices -l discovery invocation and one-shot screenshot path. Unknown vectors fail closed.
+- The public read-only helper remains narrow. No general-purpose shell API is added.
+
+### Exact ten-file allowlist
+
+1. windows/src/Mark33.Windows.App/Services/PhoneAdbCommandPolicy.cs (new)
+2. windows/src/Mark33.Windows.App/Services/PhoneToolService.cs
+3. windows/tests/Mark33.Windows.Tests/PhoneAdbCommandPolicyTests.cs (new)
+4. windows/tests/Mark33.Windows.Tests/Program.cs
+5. windows/README.md
+6. docs/WINDOWS_IMPLEMENTATION_PLAN.md
+7. docs/AI_PROMPTS/CHATGPT_WN-020_PROMPT.md (new)
+8. docs/AI_PROMPTS/README.md
+9. AI_TEAM_HUB.md
+10. docs/AI_CHANGELOG.md (append-only)
+
+### Tests and acceptance
+
+- Add six deterministic policy tests: exact discovery/read-only vectors; fixed Downloads listing/metadata; checksum and safe staging operations; validated push/pull vectors; arbitrary shell/system command rejection; unsafe path/extra argument rejection.
+- Preserve all 60 existing Windows scenarios; expected aggregate 66/66.
+- Tests call the pure policy only; they do not start ADB/scrcpy or access a phone.
+- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 build/all 66 tests, pinned tool verification and portable ZIP upload.
+- Local build and PR-head CI are NOT RUN until recorded. Real ASUS ExpertBook P1 + POCO M6 5G command/USB smoke is owner-local.
+
+### Rollback
+
+Revert WN-020 only. Preserve existing USB workflows and Android/Coconut freeze.
