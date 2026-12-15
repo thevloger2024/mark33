@@ -579,7 +579,7 @@ private const int MaximumOutputCharacters = 64 * 1024;
         }
 
         var arguments = new[] { "exec-out", "screencap", "-p" };
-        if (!IsAllowedReadOnlyDeviceCommand(arguments))
+        if (!PhoneAdbCommandPolicy.IsAllowed(arguments))
         {
             return new PhoneScreenshotCaptureResult(
                 false, null, 0, 0, "The screenshot command is not allowed.");
