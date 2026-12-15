@@ -25,6 +25,11 @@ internal static class Program
         await Run("maximum frame accepted", MaximumFrameAsync, failures);
         await Run("ADB parser classifies USB authorization states", AdbParserStatesAsync, failures);
         await Run("ADB parser filters malformed and duplicate rows", AdbParserFiltersAsync, failures);
+        await Run("phone file names and remote path policy", PhoneFileTransferPolicyTests.ValidatesPhoneFileNames, failures);
+        await Run("phone Downloads listing rejects paths and duplicates", PhoneFileTransferPolicyTests.ParsesDownloadListingSafely, failures);
+        await Run("remote file size is bounded before download", PhoneFileTransferPolicyTests.ParsesRemoteFileSizes, failures);
+        await Run("local source file size and type validation", PhoneFileTransferServiceTests.ValidatesLocalSourceAndSize, failures);
+        await Run("phone file receive never overwrites existing PC files", PhoneFileTransferServiceTests.RefusesExistingOrUnsafeDestinations, failures);
         await Run("normal child start, correlation and shutdown", NormalProcessAsync, failures);
         await Run("concurrent starts reuse one supervised core", ConcurrentStartAsync, failures);
         await Run("cancelled stop still cleans up child", CancelledStopAsync, failures);
@@ -44,7 +49,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {25 - failures.Count}/25 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {30 - failures.Count}/30 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
