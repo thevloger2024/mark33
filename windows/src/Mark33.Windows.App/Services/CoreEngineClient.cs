@@ -220,7 +220,31 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 jsonWriter.Flush();
             }
 
-            await _writeLock.WaitAsync(linkedSource.Token).ConfigureAwait(false);
+            try
+            {
+                await _writeLock.WaitAsync(linkedSource.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (
+                timeoutSource.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+            {
+                // A writer still holding the serialized pipe lock at this request's
+                // deadline indicates that the child is not draining stdin. Terminate it
+                // so queued requests cannot leave a blocked helper alive indefinitely.
+                var terminationFailure = await TerminateAfterIncompleteWriteAsync(process)
+                    .ConfigureAwait(false);
+                var writeFailure = terminationFailure
+                    ?? new IOException(
+                        "The IPC write deadline expired while waiting for the serialized pipe writer; the Rust core was terminated.");
+                FailPending(writeFailure);
+
+                if (terminationFailure is not null)
+                {
+                    throw terminationFailure;
+                }
+
+                throw new TimeoutException($"The core command '{command}' timed out waiting for the IPC writer.");
+            }
+
             try
             {
                 // A frame is written as one logical operation. If its deadline expires
@@ -327,27 +351,32 @@ internal sealed class CoreEngineClient : IAsyncDisposable
             var effectiveTimeout = timeout <= TimeSpan.Zero
                 ? TimeSpan.FromMilliseconds(1)
                 : timeout;
-            var shutdownTimeout = effectiveTimeout < TimeSpan.FromSeconds(2)
-                ? effectiveTimeout
-                : TimeSpan.FromSeconds(2);
+            // If the response pump has already ended, the stdout channel is no
+            // longer available for a shutdown acknowledgement. Do not spend another
+            // request timeout on a dead output channel; close stdin and reap the child.
+            if (_stdoutTask is not { IsCompleted: true })
+            {
+                var shutdownTimeout = effectiveTimeout < TimeSpan.FromSeconds(2)
+                    ? effectiveTimeout
+                    : TimeSpan.FromSeconds(2);
 
-            try
-            {
-                await SendCommandAsync(
-                    "shutdown",
-                    new { },
-                    shutdownTimeout,
-                    cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception exception) when (
-                exception is IOException
-                    or InvalidOperationException
-                    or TimeoutException
-                    or OperationCanceledException
-                   
-                    or ArgumentOutOfRangeException)
-            {
-                // Cleanup continues even when shutdown acknowledgement is unavailable.
+                try
+                {
+                    await SendCommandAsync(
+                        "shutdown",
+                        new { },
+                        shutdownTimeout,
+                        cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception exception) when (
+                    exception is IOException
+                        or InvalidOperationException
+                        or TimeoutException
+                        or OperationCanceledException
+                        or ArgumentOutOfRangeException)
+                {
+                    // Cleanup continues even when shutdown acknowledgement is unavailable.
+                }
             }
 
             try
