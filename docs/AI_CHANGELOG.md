@@ -1606,3 +1606,18 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Corrected branch-head workflow #203 (ID 49541338418) is SUCCESS: Rust checks and Windows-targeted .NET compile PASS; Windows x64 verification PASS; 77/77 Windows tests PASS; portable Windows x64 candidate published and uploaded.
 - Artifact ID 16880446547; ZIP SHA-256 0ee3b01e7f9de215c49c202fac179a53427871cd45dc73c1fde7f45b10c31504.
 - PR #91 stays open for owner merge. Real ASUS/POCO USB discovery smoke remains NOT RUN. Android/Coconut freeze respected: YES.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-023 centralized ADB process-start policy
+
+- **Request / branch:** owner requested continuation in ten-file Windows-only PR batches. Branch agent/chatgpt/wn-023-adb-process-start-policy-2026-12-15, stacked on WN-022.
+- **Goal:** centralize ProcessStartInfo configuration for existing textual ADB discovery and selected-device commands so stdout/stderr redirection, encoding, no-shell startup and ordered argument handling cannot drift.
+- **Files created:** windows/src/Mark33.Windows.App/Services/PhoneAdbProcessStartPolicy.cs (validated, fixed ProcessStartInfo builder); windows/tests/Mark33.Windows.Tests/PhoneAdbProcessStartPolicyTests.cs (five pure ProcessStartInfo tests); docs/AI_PROMPTS/CHATGPT_WN-023_PROMPT.md (full implementation scope/acceptance).
+- **Files modified:** windows/src/Mark33.Windows.App/Services/PhoneToolService.cs (RunAdbDeviceScanAsync and RunAuthorizedUsbAdbAsync use the helper); windows/tests/Mark33.Windows.Tests/Program.cs (five registrations and total 82); windows/README.md (82 scenario inventory and ADB process policy description); docs/WINDOWS_IMPLEMENTATION_PLAN.md (WN-023 task, file list, tests, rollback); docs/AI_PROMPTS/README.md (task index and permission boundary); AI_TEAM_HUB.md (WN-023 task and MSG-20261215-57); docs/AI_CHANGELOG.md (this entry).
+- **Exact changed-file count:** 10.
+- **Process policy:** requires fully qualified verified executable/workdir, central PhoneAdbCommandPolicy-approved operation vectors, no serial only for exact devices -l, safe selected serial for any device-specific operation, shell disabled, hidden console, redirected stdout/stderr, UTF-8 without BOM and ArgumentList-only launch.
+- **Preserved paths:** binary screenshot uses its dedicated ProcessStartInfo and binary stream reader; scrcpy uses PhoneScrcpyProcessPolicy. Their distinct process lifecycles remain untouched.
+- **Test evidence:** five pure policy tests registered; 77 previous tests retained; expected total 82. Local Rust/.NET execution NOT RUN; WN-023 CI NOT RUN until PR creation. Tests never start an ADB process or connect to a phone.
+- **Upstream CI:** WN-022 PR #91 workflow #203 SUCCESS (77/77 + portable candidate artifact 16880446547). PRs #86–#91 remain owner-merge pending.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G USB smoke NOT RUN; owner-local.
+- **Safety:** Android/Coconut freeze respected: YES. No new ADB operation, permission, Firebase/Auth/OAuth, shared protocol, signing, dependency, workflow, production deployment or release change.
+- **Rollback:** revert WN-023 only.
