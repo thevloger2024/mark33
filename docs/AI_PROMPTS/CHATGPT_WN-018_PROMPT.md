@@ -31,7 +31,7 @@ Harden the existing official Genymobile scrcpy v5.1 + ADB runtime integrity chec
 4. Parent traversal and duplicate/case-colliding paths are rejected.
 5. Wrong official archive hash and malformed SHA-256 are rejected.
 6. Both required executable entries are mandatory.
-7. Reparse points are rejected (test only skips this case if the host denies symlink creation).
+7. An unlisted nested package file is rejected by exact recursive inventory comparison.
 
 Tests use temporary package fixtures and fake text files named `adb.exe` / `scrcpy.exe`; they must never launch either program or connect to a phone.
 
