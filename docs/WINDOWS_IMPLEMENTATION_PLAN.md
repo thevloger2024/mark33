@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status (2026-12-15):** PR #91 WN-022 corrected CI #203 PASS 77/77 and portable artifact 16880446547. PR #92 WN-023 is open on WN-022 with five new lifecycle tests (82 total expected); latest PR-head CI pending. Android/Coconut remains FROZEN.
+**Status (2026-12-15):** PR #92 WN-023 CI #207 PASS 82/82 + artifact 16882405040; PR #93 WN-024 CI #208 PASS 87/87 + artifact 16881392332. WN-025 telemetry/storage duplicate-field hardening is in progress on WN-024; five additional tests planned (92 expected). Android/Coconut remains FROZEN.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -1859,3 +1859,103 @@ Revert WN-022 only. Preserve current ADB command allowlist, scrcpy launch policy
 ### Rollback
 
 Revert WN-023 only. Preserve all WN-018–WN-022 command, integrity, parser and scrcpy launch policies.
+
+
+## 43. WN-024 — fail-closed PNG chunk-structure validation — 2026-12-15
+
+### Scope and stacking
+
+- Windows-only hardening stacked on WN-023 branch `agent/chatgpt/wn-023-scrcpy-session-exit-events-2026-12-15`.
+- Strengthen the existing local screenshot PNG structural validator. This is not a decoder, viewer or new capture capability.
+- Preserve existing 32 MiB byte limit, dimensions/pixel ceiling, per-chunk CRC, local selected-folder save and no-overwrite behavior.
+- Android/Coconut remains FROZEN. No Android source, shared protocol, ADB command, permission, Firebase/Auth/OAuth, signing, dependency, CI workflow, deployment or release change.
+
+### Validation rules
+
+- Require a valid PNG chunk type: four ASCII letters, with the reserved third character uppercase.
+- Validate IHDR length and legal color-type / bit-depth combinations. Compression and filter methods must be zero; interlace must be zero or one. Preserve the existing dimension and pixel ceilings.
+- Accept only the four known critical chunks (`IHDR`, `PLTE`, `IDAT`, `IEND`); fail closed on unknown critical chunks while allowing structurally valid ancillary chunks.
+- Validate PLTE placement and content: only color types that permit a palette, one to 256 complete RGB entries, and no more entries than an indexed bit depth supports. Indexed-color images must provide PLTE before IDAT.
+- Require all IDAT chunks to form one consecutive sequence. Keep the existing one-IHDR, non-empty image-data requirement, zero-length IEND and no-trailing-bytes checks.
+- CRC validation remains before accepting a chunk. No image decompression or pixel-content verification is claimed.
+
+### Exact ten-file allowlist
+
+1. `windows/src/Mark33.Windows.App/Services/PhoneScreenshotPngChunkPolicy.cs` (new)
+2. `windows/src/Mark33.Windows.App/Services/PhoneScreenshotPolicy.cs`
+3. `windows/tests/Mark33.Windows.Tests/PhoneScreenshotPngStructurePolicyTests.cs` (new)
+4. `windows/tests/Mark33.Windows.Tests/Program.cs`
+5. `windows/README.md`
+6. `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+7. `docs/AI_PROMPTS/CHATGPT_WN-024_PROMPT.md` (new)
+8. `docs/AI_PROMPTS/README.md`
+9. `AI_TEAM_HUB.md`
+10. `docs/AI_CHANGELOG.md` (append-only)
+
+### Five new deterministic tests
+
+- Accept all supported color-type / bit-depth IHDR combinations.
+- Reject invalid IHDR bit-depth, compression, filter, interlace and dimension values.
+- Validate chunk-name bytes and identify unknown critical versus ancillary chunks.
+- Validate PLTE RGB-entry length, color-type eligibility and indexed palette-size limits.
+- Reject indexed IDAT without a prior PLTE, reject interrupted IDAT sequences and reject unknown critical chunks.
+
+Preserve the 82 previous Windows scenarios; expected aggregate becomes **87/87**. Tests are pure in-memory and do not start ADB, scrcpy, a process or a phone.
+
+### CI and physical validation
+
+- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release build and all 87 registered scenarios, plus pinned tool-manifest and portable ZIP verification.
+- Do not report a PASS until the actual WN-024 PR-head workflow completes.
+- Real ASUS ExpertBook P1 + POCO M6 5G screenshot smoke remains owner-local and NOT RUN.
+
+### Rollback
+
+Revert WN-024 only. Preserve WN-023 scrcpy lifecycle notifications and all earlier USB integrity/allowlist policies.
+
+
+## 44. WN-025 — reject conflicting battery telemetry and duplicate storage mount rows — 2026-12-15
+
+### Scope and stacking
+
+- Windows-only parser correctness hardening stacked on WN-024 branch `agent/chatgpt/wn-024-png-chunk-structure-validation-2026-12-15`.
+- Keep the existing manual, read-only ADB operations (`shell dumpsys battery` and `shell df -k /sdcard`) unchanged. Do not add polling or any new device command.
+- Android/Coconut remains FROZEN; no Android source, shared protocol, Firebase/Auth/OAuth, signing, permissions, dependencies, workflow, deployment or release change.
+
+### Validation rules
+
+- In battery output, keys are already matched case-insensitively. If a key is repeated with the same value, accept it deterministically; if the same key is repeated with a different value, reject the entire battery snapshot rather than silently taking the final line.
+- Apply the same conflict rule to required level/status and all optional battery properties; a conflict in optional data must not be hidden by a last-wins dictionary overwrite.
+- In storage output, reject repeated mountpoint rows rather than choosing one row by input order or largest reported capacity. Distinct mountpoints continue to use the existing primary shared-storage ranking.
+- Keep all existing numeric bounds, overflow checks, units and output models unchanged.
+
+### Exact ten-file allowlist
+
+1. `windows/src/Mark33.Windows.App/Services/PhoneDeviceStatusParsePolicy.cs` (new)
+2. `windows/src/Mark33.Windows.App/Services/PhoneDeviceStatusParser.cs`
+3. `windows/tests/Mark33.Windows.Tests/PhoneDeviceStatusParserTests.cs`
+4. `windows/tests/Mark33.Windows.Tests/Program.cs`
+5. `windows/README.md`
+6. `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+7. `docs/AI_PROMPTS/CHATGPT_WN-025_PROMPT.md` (new)
+8. `docs/AI_PROMPTS/README.md`
+9. `AI_TEAM_HUB.md`
+10. `docs/AI_CHANGELOG.md` (append-only)
+
+### Five new deterministic cases
+
+- Identical duplicate battery field values remain deterministic.
+- Conflicting duplicate required battery level/status values reject the snapshot.
+- Conflicting repeated optional temperature/voltage/technology values reject the snapshot.
+- Duplicate identical storage mountpoint rows are rejected as ambiguous.
+- Distinct storage mountpoints remain selectable under the existing preferred shared-storage ranking.
+
+Preserve the 87 prior Windows scenarios; expected aggregate becomes **92/92**. Tests use static text only and do not contact a device.
+
+### CI and physical validation
+
+- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release and all 92 scenarios, pinned tool-manifest checks and portable ZIP upload.
+- Actual ASUS ExpertBook P1 + POCO M6 5G battery/storage smoke remains owner-local and NOT RUN until physically tested.
+
+### Rollback
+
+Revert WN-025 only. Preserve WN-024 PNG structure validation and all earlier USB/scrcpy behavior.

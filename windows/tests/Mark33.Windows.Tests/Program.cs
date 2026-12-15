@@ -69,6 +69,11 @@ internal static class Program
         await Run("phone screenshot PNG structure and dimensions", PhoneScreenshotPolicyTests.ValidatesPngStructureAndDimensions, failures);
         await Run("phone screenshot rejects corrupt and oversized PNGs", PhoneScreenshotPolicyTests.RejectsMalformedOrOversizedPng, failures);
         await Run("phone screenshot saves locally without overwrite", PhoneScreenshotPolicyTests.SavesPngWithoutOverwriting, failures);
+        await Run("PNG chunk policy accepts supported IHDR combinations", PhoneScreenshotPngStructurePolicyTests.AcceptsSupportedIhdrCombinations, failures);
+        await Run("PNG chunk policy rejects invalid IHDR fields and dimensions", PhoneScreenshotPngStructurePolicyTests.RejectsInvalidIhdrFieldsAndDimensions, failures);
+        await Run("PNG chunk policy validates chunk names and critical types", PhoneScreenshotPngStructurePolicyTests.ValidatesChunkTypeNamesAndCriticalChunks, failures);
+        await Run("PNG chunk policy validates color palettes", PhoneScreenshotPngStructurePolicyTests.ValidatesPaletteRules, failures);
+        await Run("PNG chunk policy enforces palette and IDAT ordering", PhoneScreenshotPngStructurePolicyTests.EnforcesPaletteAndIdatOrdering, failures);
         await Run("screenshot command is explicitly allowlisted", ScreenshotCommandAllowlistAsync, failures);
         await Run("screenshot ADB process uses exact safe argv", PhoneScreenshotAdbProcessPolicyTests.BuildsExactAdbScreenshotInvocation, failures);
         await Run("screenshot process rejects unsafe device serials", PhoneScreenshotAdbProcessPolicyTests.RejectsUnsafeDeviceSerials, failures);
@@ -102,7 +107,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {82 - failures.Count}/82 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {87 - failures.Count}/87 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
