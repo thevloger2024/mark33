@@ -684,6 +684,13 @@ private const int MaximumOutputCharacters = 64 * 1024;
         TimeSpan timeout,
         CancellationToken cancellationToken)
     {
+        if (!PhoneAdbCommandPolicy.IsAllowed(arguments))
+        {
+            return new AdbCommandExecutionResult(
+                false, -1, string.Empty,
+                "The requested ADB operation is not in the fixed command allowlist.");
+        }
+
         if (!DeviceSerialPattern.IsMatch(serial))
         {
             return new AdbCommandExecutionResult(false, -1, string.Empty, "The selected device identifier is invalid.");
@@ -855,6 +862,13 @@ private const int MaximumOutputCharacters = 64 * 1024;
         VerifiedPhoneToolBundle tools,
         CancellationToken cancellationToken)
     {
+        if (!PhoneAdbCommandPolicy.IsAllowed(["devices", "-l"]))
+        {
+            return new AndroidDeviceScanResult(
+                false, Array.Empty<AndroidDeviceInfo>(),
+                "The ADB discovery operation is not in the fixed command allowlist.");
+        }
+
         using var process = new Process
         {
             StartInfo = new ProcessStartInfo
