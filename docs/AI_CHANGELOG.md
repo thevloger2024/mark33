@@ -1488,3 +1488,48 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Remaining owner-local verification:** actual USB device authorization and scrcpy launch on ASUS ExpertBook P1 + POCO M6 5G is NOT RUN by CI and must be tested on that hardware. The W0 physical smoke status remains pending until the owner reports it. Main push workflow #158 (`49505331525`) for merge commit `fcf3da07f000ede5a7afaf185952f1666db87f93` also completed SUCCESS. Both Rust/.NET and Windows x64 jobs, verification gate, 25/25 tests, portable publish and artifact upload passed.
 - **Release/licensing boundary:** this is a portable private candidate, not an installer or public release. Full component-by-component third-party binary license audit remains open before public redistribution.
 - **Android freeze respected:** YES. No Android source, Gradle/APK, shared protocol, Firebase/Auth/OAuth, signing, permissions escalation, cloud resource or repository setting was changed.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-018 fail-closed ADB/scrcpy tool-manifest inventory verification
+
+- **Request / branch:** owner asked for sequential ten-file implementation/PR batches. Branch `agent/chatgpt/wn-018-exact-tool-manifest-verification-2026-12-15`, stacked on the mainline-promotion branch for PR #86.
+- **Finding:** previous runtime validation hashed all files listed by the pinned scrcpy v5.1 manifest and required `adb.exe` and `scrcpy.exe`, but did not compare the manifest set against the complete files present in the package directory. Unlisted extra files could therefore remain outside the integrity allowlist.
+- **Files created:**
+  - `windows/src/Mark33.Windows.App/Services/PhoneToolManifestPolicy.cs` — exact package inventory verification, fixed release version/URL/archive digest, SHA-256 syntax and byte validation, root/relative path safety, required executable coverage, missing/extra/duplicate detection, bounded file count and reparse-point rejection.
+  - `windows/tests/Mark33.Windows.Tests/PhoneToolManifestPolicyTests.cs` — seven deterministic temporary-package cases.
+  - `docs/AI_PROMPTS/CHATGPT_WN-018_PROMPT.md` — task implementation and acceptance prompt.
+- **Files modified:**
+  - `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs` — delegates package verification to the policy; ADB/scrcpy command vectors and runtime behavior otherwise retained.
+  - `windows/tests/Mark33.Windows.Tests/Program.cs` — registers seven additional tests and reports 55 total.
+  - `windows/README.md` — updates the deterministic scenario count to 55 and documents exact inventory verification.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — records WN-018 scope, issue, ten paths, tests and rollback.
+  - `docs/AI_PROMPTS/README.md` — registers WN-018 and the permission boundary.
+  - `AI_TEAM_HUB.md` — records WN-018 task ownership and message MSG-20261215-49.
+  - `docs/AI_CHANGELOG.md` — this append-only entry.
+- **Exact changed-file count:** 10. No workflow, dependency, shared protocol or Android file was modified.
+- **Verification:** seven new registrations and 55/55 expected runner total confirmed in source. Local Rust/.NET execution NOT RUN; WN-018 CI NOT RUN until PR creation. Reparse-point case skips only if the hosted OS denies symbolic-link creation; the other six fixtures remain deterministic.
+- **CI context:** main run #181 is SUCCESS (36/36 + portable candidate); stacked runs #182–#184 are SUCCESS (WN-017 48/48 + portable candidate). Promotion PR #86 main-based workflow #185 is pending at this entry.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G smoke NOT RUN; owner-local.
+- **Dependencies / permissions / protected workflows:** NONE added. No Firebase/Auth/OAuth, shared protocol, Android, signing, permission, deployment or release changes. Android freeze respected: YES.
+- **Rollback:** revert WN-018 only; existing WN-012 pinned tools remain fail-closed and available.
+
+### WN-018 test-fixture correction — deterministic nested inventory test
+
+- Replaced the optional symbolic-link creation test with a deterministic nested-extra-file test so hosted Windows runner privileges cannot turn a security test into a silent skip.
+- The runtime policy still rejects package reparse points; the added test now directly proves that unlisted nested package content is rejected.
+- The WN-018 batch remains exactly ten changed paths. Test suite expectation remains 55 scenarios (48 existing + 7 new).
+
+### WN-018 source review correction — 2026-12-15
+
+- Static API review corrected two path-prefix checks in `PhoneToolManifestPolicy.ValidateRelativePath` to use the supported string overloads for `StartsWith` and `EndsWith`.
+- Updated the test-runner label to state that the added case rejects unlisted nested package files (rather than reparse points); runtime reparse-point rejection remains implemented.
+- This is a source-review correction only. WN-018 CI remains NOT RUN at this append.
+
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-018 CI correction and successful verification
+
+- PR #87 WN-018 source branch initial CI run #186 failed because the test fixture passed an absolute temporary path to a manifest field that must contain a relative package path. Runtime validation correctly rejected it. The production policy was not weakened.
+- Follow-up test commit changed fixture manifest entries to the relative name readme.txt. Intermediate run #187 was triggered on the first partial correction; latest branch head and authoritative run is #188.
+- CI run #188 (ID 49534709960): SUCCESS. Rust formatting/tests/Clippy/locked Release and Windows-targeted .NET compile passed; Windows x64 build and complete verification gate passed; log reports **55/55 Windows tests passed**; portable publish and upload passed.
+- Artifact: mark33-windows-x64-candidate, artifact ID 16877313279; artifact ZIP SHA-256 2873be377bf194bbe4e8b9d80950ee00fae5eb3838f00b4d5bb53820409f4ef4.
+- PR #87 remains open; owner merge pending. No main merge is performed here. Physical ASUS ExpertBook/POCO smoke remains NOT RUN.
+- Android/Coconut freeze respected: YES. No Firebase/Auth/OAuth, signing, permissions, shared protocol, dependency or production release changes.

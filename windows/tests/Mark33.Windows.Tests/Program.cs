@@ -47,6 +47,14 @@ internal static class Program
         await Run("screenshot process rejects unsafe device serials", PhoneScreenshotAdbProcessPolicyTests.RejectsUnsafeDeviceSerials, failures);
         await Run("screenshot stdout accepts bounded multi-chunk data", PhoneScreenshotAdbProcessPolicyTests.ReadsMultiChunkDataAtExactLimit, failures);
         await Run("screenshot stdout drains and rejects over-limit data", PhoneScreenshotAdbProcessPolicyTests.DrainsAndRejectsOversizedOutput, failures);
+
+        await Run("pinned ADB/scrcpy manifest accepts exact inventory", PhoneToolManifestPolicyTests.AcceptsCompletePinnedPackageInventory, failures);
+        await Run("tool manifest rejects unlisted package files", PhoneToolManifestPolicyTests.RejectsUnexpectedUnlistedFiles, failures);
+        await Run("tool manifest rejects missing and tampered files", PhoneToolManifestPolicyTests.RejectsMissingFilesAndChangedHashes, failures);
+        await Run("tool manifest rejects traversal and duplicate paths", PhoneToolManifestPolicyTests.RejectsTraversalAndDuplicatePaths, failures);
+        await Run("tool manifest rejects unpinned and malformed digests", PhoneToolManifestPolicyTests.RejectsUnpinnedArchiveAndInvalidHashes, failures);
+        await Run("tool manifest requires both core executables", PhoneToolManifestPolicyTests.RejectsMissingRequiredExecutables, failures);
+        await Run("tool manifest rejects unlisted nested files", PhoneToolManifestPolicyTests.RejectsUnlistedNestedFiles, failures);
         await Run("screenshot stdout honors cancellation and limits", PhoneScreenshotAdbProcessPolicyTests.HonorsCancellationAndValidatesLimit, failures);
         await Run("normal child start, correlation and shutdown", NormalProcessAsync, failures);
         await Run("concurrent starts reuse one supervised core", ConcurrentStartAsync, failures);
@@ -67,7 +75,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {48 - failures.Count}/48 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {55 - failures.Count}/55 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
