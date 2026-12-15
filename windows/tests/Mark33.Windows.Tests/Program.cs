@@ -31,6 +31,11 @@ internal static class Program
         await Run("remote file size is bounded before download", PhoneFileTransferPolicyTests.ParsesRemoteFileSizes, failures);
         await Run("local source file size and type validation", PhoneFileTransferServiceTests.ValidatesLocalSourceAndSize, failures);
         await Run("phone file receive never overwrites existing PC files", PhoneFileTransferServiceTests.RefusesExistingOrUnsafeDestinations, failures);
+        await Run("battery dump parses charging and temperature", PhoneDeviceStatusParserTests.ParsesBatteryStatus, failures);
+        await Run("battery parser rejects impossible level values", PhoneDeviceStatusParserTests.RejectsInvalidBatteryLevelAndHandlesUnknownState, failures);
+        await Run("storage parser prefers shared user storage", PhoneDeviceStatusParserTests.ParsesSharedStorage, failures);
+        await Run("storage parser rejects malformed rows", PhoneDeviceStatusParserTests.RejectsMalformedStorageRows, failures);
+        await Run("read-only phone status command allowlist", ReadOnlyPhoneStatusCommandAllowlistAsync, failures);
         await Run("normal child start, correlation and shutdown", NormalProcessAsync, failures);
         await Run("concurrent starts reuse one supervised core", ConcurrentStartAsync, failures);
         await Run("cancelled stop still cleans up child", CancelledStopAsync, failures);
@@ -50,7 +55,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {31 - failures.Count}/31 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {36 - failures.Count}/36 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
@@ -73,6 +78,21 @@ internal static class Program
         {
             failures.Add($"{name}: {exception.GetType().Name}: {exception.Message}");
         }
+    }
+
+    private static Task ReadOnlyPhoneStatusCommandAllowlistAsync()
+    {
+        Assert(PhoneToolService.IsAllowedReadOnlyDeviceCommand(["shell", "dumpsys", "battery"]),
+            "Battery status read should be allowed.");
+        Assert(PhoneToolService.IsAllowedReadOnlyDeviceCommand(["shell", "df", "-k", "/sdcard"]),
+            "Shared-storage status read should be allowed.");
+        Assert(!PhoneToolService.IsAllowedReadOnlyDeviceCommand(["shell", "rm", "-rf", "/sdcard"]),
+            "Arbitrary destructive shell command must not be allowed.");
+        Assert(!PhoneToolService.IsAllowedReadOnlyDeviceCommand(["shell", "dumpsys", "account"]),
+            "Other system service dumps must not be exposed.");
+        Assert(!PhoneToolService.IsAllowedReadOnlyDeviceCommand(["df", "-k", "/"]),
+            "Host-level commands must not be allowed.");
+        return Task.CompletedTask;
     }
 
     private static Task AdbParserStatesAsync()

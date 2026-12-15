@@ -1376,3 +1376,43 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Scope: Windows verification script/test harness and canonical plan/Hub/prompt/change log only. No protocol, dependencies, authentication, Firebase, signing, permissions, production deployment, billing or repository settings changed. Android/Coconut remains FROZEN and untouched.
 - Android freeze respected: YES.
 - Rollback: revert the WN-011 PR commits. No user data or production service is modified.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-014 on-demand phone battery and shared-storage status
+
+- **Owner direction:** continue implementation in parallel PR batches without waiting for earlier PRs to merge; target roughly ten implementation files in one batch.
+- **Branch:** `agent/chatgpt/wn-014-phone-battery-storage-2026-12-15`; stacked on WN-013 branch `agent/chatgpt/wn-013-usb-file-transfer-2026-12-15` (which itself carries WN-012 screen control). No direct-main write or Android change.
+- **New files:** `windows/src/Mark33.Windows.App/Services/PhoneDeviceStatusModels.cs`, `PhoneDeviceStatusParser.cs`, `PhoneDeviceStatusService.cs`, `windows/tests/Mark33.Windows.Tests/PhoneDeviceStatusParserTests.cs`, and `docs/AI_PROMPTS/CHATGPT_WN-014_PROMPT.md`.
+- **Updated files:** `PhoneToolService.cs` (two exact read-only ADB commands), `MainWindow.xaml`, `MainWindow.xaml.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/README.md`, and documentation plan/index/Hub.
+- **Feature:** manual Refresh-only snapshot for the currently selected ADB-authorized USB phone. Battery reads parse level, status, USB/AC/Wireless source flags and optional temperature/voltage/technology; storage reads shared `/sdcard` total/used/free through `df -k`.
+- **Allowlist:** only `shell dumpsys battery` and `shell df -k /sdcard` are exposed by the status service. Selected USB authorization is revalidated for every query. No arbitrary shell, background polling or network listener.
+- **Validation:** reject out-of-range battery levels, discard impossible temperature and malformed storage values, use checked KiB-to-byte conversion, and prefer the shared user-storage mount.
+- **Regression suite:** four parser cases plus one exact ADB command-allowlist case are added; expected count **36 Windows scenarios**. CI and package status must be read from the actual run after PR creation.
+- **Physical verification:** ASUS ExpertBook P1 + POCO M6 5G status refresh remains NOT RUN until tested by the owner.
+- **Boundaries:** no Android/Coconut, Gradle/APK, shared protocol, Firebase/Auth/OAuth, signing, permissions, deployment, repository settings or existing workflow changes.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-014 nullable telemetry compile correction
+
+- **Finding:** PR #83 CI run #170 exposed two C# compile errors inherited from WN-014 in `PhoneDeviceStatusParser.cs`: the battery temperature and voltage conditional expressions used `var` with a value-type / `null` branch, so the compiler could not infer nullable types.
+- **Correction:** explicitly declare the parsed values as `decimal?` and `int?`. This preserves the same accepted ranges, parsing and display behavior; no telemetry command or data scope changed.
+- **Commit on WN-014:** `082a8e8f31c437d036d8c033ee29ac485360a782`.
+- **Propagation:** the same two-line source correction is applied to the WN-015 and WN-016 stacked branches so their PR heads include the base fix without changing their feature scope.
+- **Tests:** CI run #170 confirms Rust tests PASS (14/14) and Cargo.lock artifact upload PASS; Linux .NET compilation failed at the two nullable conditional expressions. Windows x64 test/packaging gate was still running at the latest check. Fresh branch-head CI is required.
+- **Physical ASUS/POCO smoke:** NOT RUN. Android/Coconut FROZEN and untouched.
+- **No changes:** shared protocol, Firebase/Auth/OAuth, signing, permissions, production deployment, installer or release.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-012 ADB discovery and scrcpy screen-control tools merged
+
+- **Owner request:** urgent implementation of real tools in the MARK 33 Windows Companion; Android/Coconut freeze remains in force.
+- **Baseline main:** `5281b67bbdd8baf8705a9b2f52fd80a5d77508da`.
+- **Implementation PR:** #78, merged by the owner on 2026-12-15 at `fcf3da07f000ede5a7afaf185952f1666db87f93`. Source head: `e339157113a0a8dc98ee79e3e656645a98c4fc02`.
+- **Actual Windows tools now in the merged code:** verified official Genymobile scrcpy v5.1 Windows x64 bundle including ADB; bounded `adb devices -l` USB discovery; parse of authorized/unauthorized/offline states; selected ADB-authorized USB phone screen open/stop using scrcpy; scrcpy audio forwarding disabled by default. The app clearly states that ADB authorization is not MARK 33 secure pairing.
+- **Safety:** only fixed ADB device discovery command is exposed; no arbitrary ADB shell, silent TCP/IP pairing, cloud relay, or hidden camera/microphone/files access. Android/Coconut and shared protocol schemas were not modified. Telemetry, file transfer, clipboard, camera/microphone, flashlight, secure Coconut pairing and Windows remote controls remain separate unimplemented phases.
+- **Exact implementation files:** `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs` (new), `windows/src/Mark33.Windows.App/MainWindow.xaml`, `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `.github/workflows/windows-w0.yml`, `windows/README.md`, `windows/THIRD_PARTY_NOTICES.md`.
+- **Documentation:** WN-012 task prompt, AI team hub entry, Windows implementation plan and prompt index updated in the merged PR. This append-only changelog entry records final merge and verification.
+- **CI run #157:** ID `49504809988`, head `e339157113a0a8dc98ee79e3e656645a98c4fc02`, SUCCESS. Linux/Rust + Windows-targeted .NET job PASS; Windows x64 WPF/test/package job PASS. Rust formatting, 14/14 Rust tests, Clippy with warnings denied, locked Release build and .NET cross-build PASS. Windows x64 test runner reported **25/25 passed**, including the two new ADB parser scenarios while retaining all 23 existing process/IPC/WPF/tray scenarios. The Windows verification gate, portable publish and artifact upload all completed successfully.
+- **Pinned dependency:** official release URL `https://github.com/Genymobile/scrcpy/releases/download/v5.1/scrcpy-win64-v5.1.zip`; archive SHA-256 `c605b06a5875f54dcceecc499dcee0eca0e3102ecfacf738660c12dbcbdc78d4`. CI rejected any digest mismatch and produced a manifest containing 16 files.
+- **CI artifact:** `mark33-windows-x64-candidate`, artifact ID `16861309725`; GitHub Actions wrapper archive size 87,899,381 bytes; wrapper SHA-256 `412ab45792aab73fde2efa986a0253cd91122bbfb1589fc0fbf593d9a569a5ca`.
+- **Delivered portable ZIP:** `MARK33-Windows-x64-portable-tools.zip`; size approximately 85 MB; SHA-256 `0c25150e27537e747ff3ab5fb6dffed969b814042a440e90dd259e4a1de0ecb9`. ZIP CRC test passed. Verified root desktop executable, Rust core executable, ADB, scrcpy, tool manifest and third-party notices. All 16 manifest file hashes matched their packaged files.
+- **Remaining owner-local verification:** actual USB device authorization and scrcpy launch on ASUS ExpertBook P1 + POCO M6 5G is NOT RUN by CI and must be tested on that hardware. The W0 physical smoke status remains pending until the owner reports it. Main push workflow #158 (`49505331525`) for merge commit `fcf3da07f000ede5a7afaf185952f1666db87f93` also completed SUCCESS. Both Rust/.NET and Windows x64 jobs, verification gate, 25/25 tests, portable publish and artifact upload passed.
+- **Release/licensing boundary:** this is a portable private candidate, not an installer or public release. Full component-by-component third-party binary license audit remains open before public redistribution.
+- **Android freeze respected:** YES. No Android source, Gradle/APK, shared protocol, Firebase/Auth/OAuth, signing, permissions escalation, cloud resource or repository setting was changed.

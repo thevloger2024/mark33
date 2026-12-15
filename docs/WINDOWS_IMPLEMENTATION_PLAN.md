@@ -1444,3 +1444,45 @@ This section supersedes the pending/failing test and no-artifact status recorded
 - Report build/test and package status as PASS/FAIL/NOT RUN; do not infer USB support from CI alone.
 - ASUS ExpertBook P1 and POCO M6 5G USB/ADB authorization/scrcpy real-device smoke remains NOT RUN until tested by the owner.
 - No installer or production release is authorized by this task. Owner retains PR review/merge authority.
+
+
+## 33. WN-014 — on-demand USB phone battery and shared-storage snapshot — 2026-12-15
+
+### Scope and baseline
+
+- This is a stacked, Windows-only feature PR based on WN-013's USB file-transfer branch; it intentionally does not wait for PR #80 to merge.
+- No Android/Coconut source, APK, Gradle, shared protocol, Firebase/Auth/OAuth, deployment, signing, repository settings or existing desktop/tray/core lifecycle changes.
+- The UI performs a single refresh only when the owner presses **Refresh phone status**. There is no periodic polling, background scheduler or network listener.
+
+### Implementation
+
+- Add immutable battery/storage result models and pure parsers.
+- Battery source: fixed `adb -s <selected serial> shell dumpsys battery`. Parse battery level 0–100; status codes 1–5; explicit USB/AC/Wireless powered flags; optional temperature in tenths of a degree, voltage in millivolts, and technology label. Missing/unrecognized optional values remain unavailable; impossible values are discarded.
+- Storage source: fixed `adb -s <selected serial> shell df -k /sdcard`. Parse only well-formed rows with non-negative values, checked KiB-to-byte conversion, valid percentage and a known mountpoint. Prefer the shared user-storage mount rather than Android's internal app-data mount.
+- Every query revalidates that the selected serial is still an ADB-authorized USB device; the existing bundled ADB/scrcpy hash manifest remains verified before process launch.
+- Expose only two exact read-only argument vectors through a dedicated allowlist: `shell dumpsys battery` and `shell df -k /sdcard`. The helper keeps its bounded process timeout and stdout/stderr limits. Any unrecognized command vector is rejected.
+- Add a WPF status card showing battery percent/status/source/temperature/voltage and shared-storage total/used/free; status is reset when another phone is selected.
+- Shutdown cancels in-flight status queries and awaits the status operation lock before disposing the shared phone tool service.
+
+### Verification
+
+- Preserve WN-012/013 regression coverage; add four deterministic parser tests (valid battery; invalid battery/unknown state; shared storage preference and byte conversion; malformed/impossible storage) and one exact command-allowlist test.
+- Expected Windows test total: **36/36** (31 previous + 5 new).
+- Run Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release build/test runner, pinned scrcpy archive and 16-file manifest checks, and portable ZIP creation/upload.
+- ASUS ExpertBook P1 + POCO M6 5G physical status test remains owner-local and NOT RUN until the owner tests it.
+
+### Rollback
+
+Revert WN-014 only. WN-013 file transfer and WN-012 screen control remain in the underlying branch; Android/Coconut remains frozen.
+### WN-012 final merge and candidate verification — 2026-12-15
+
+- **PR #78:** merged by the owner at `fcf3da07f000ede5a7afaf185952f1666db87f93`; source head `e339157113a0a8dc98ee79e3e656645a98c4fc02`.
+- **CI run #157** (`49504809988`): all jobs SUCCESS. Rust fmt, 14/14 Rust unit tests, Clippy with warnings denied, locked Release, Linux Windows-targeted .NET compile, Windows x64 Release build and all **25/25 Windows scenarios** PASS.
+- The two added deterministic tests cover ADB authorized/unauthorized/offline/network rows and malformed/duplicate serial filtering. The earlier 23 process/IPC/WPF/tray/diagnostics scenarios remain and pass.
+- Official scrcpy v5.1 archive URL and SHA-256 are pinned; CI verified the archive before extraction, included the ADB/scrcpy tools and wrote a 16-file hash manifest. Runtime verifies the bundled file hashes before use.
+- **Artifact:** `mark33-windows-x64-candidate`, ID `16861309725`, archive wrapper digest `412ab45792aab73fde2efa986a0253cd91122bbfb1589fc0fbf593d9a569a5ca`.
+- **Portable candidate delivered:** approximately 85 MB; ZIP SHA-256 `0c25150e27537e747ff3ab5fb6dffed969b814042a440e90dd259e4a1de0ecb9`. CRC validation passed; root desktop EXE, Rust core EXE, `adb.exe`, `scrcpy.exe`, manifest and notices confirmed; all 16 manifest file digests matched.
+- **Actual device validation:** ASUS ExpertBook P1 + POCO M6 5G USB authorization and scrcpy smoke still NOT RUN. CI cannot prove physical device compatibility. Do not mark W0 fully verified until the owner reports this test.
+- **License/public release:** full transitive binary licensing audit remains open; no installer or public release was created.
+- **Android/Coconut:** remains FROZEN and untouched. Authenticated Coconut pairing, files, live telemetry, camera/microphone, clipboard, flashlight and remote PC controls remain later work.
+- Main push workflow #158 (`49505331525`) for merge commit `fcf3da07f000ede5a7afaf185952f1666db87f93` also completed SUCCESS: Rust/.NET and Windows x64 jobs, verification gate, 25/25 tests, portable ZIP publish and artifact upload all PASS.

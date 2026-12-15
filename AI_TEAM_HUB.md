@@ -4,7 +4,8 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-15 (Asia/Kolkata) — PR #75 WN-010 source/test fixes merged at main c74e2c28fe592eb35b8480fb4d251dc5aef8988b; Actions run #130 confirmed Rust and .NET compilation PASS but Windows x64 test-host path mismatch blocked the 23-scenario runner and candidate packaging; WN-011 is active
+**Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged and verified; WN-013 file transfer PR #80 is open with run #160 PASS (31/31, portable ZIP); WN-014 battery/shared-storage batch active on a stacked branch without waiting for PR #80 to merge
+**Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 PR #78 merged by owner at fcf3da07f000ede5a7afaf185952f1666db87f93; PR CI #157 and main CI #158 PASS (25/25 Windows tests + pinned scrcpy bundle + ZIP); 85 MB portable candidate delivered; ASUS/POCO hardware smoke NOT RUN
 **Canonical purpose:** one shared place where every AI agent reads the current rules, claims work, hands off tasks, and records cross-agent messages.
 
 > **STOP — READ THIS FILE FIRST.** Every AI assistant, coding agent, Google AI Studio session, Gemini, Claude, Copilot, or other contributor must read this file before inspecting, editing, generating, committing, or reviewing project work. Then read `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, and the relevant platform plan. If an instruction conflicts, follow the stricter safety boundary and ask the owner/coordinator; never guess.
@@ -795,3 +796,35 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Acceptance:** add deterministic ADB-output parser tests; retain all existing 23 W0 scenarios; run Rust fmt/tests/Clippy/Release, .NET x64 build, expanded test runner, official archive hash validation, tool manifest verification, portable ZIP integrity and artifact checks in CI. ASUS ExpertBook real-device/USB smoke remains owner-local and must be recorded separately.
 - **Status:** IN PROGRESS — Windows source branch; PR owner review required. W0 run #156 PASS; ASUS smoke NOT RUN.
 - **Rollback:** revert the WN-012 PR only. No Android app data or user settings are migrated.
+
+### MSG-20261215-42 — ChatGPT coordinator → project owner — WN-014 phone battery/storage status batch
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Owner standing instruction:** keep moving in parallel PR batches; do not wait for previous PRs to merge; aim for approximately ten implementation files per source batch.
+- **WN-014 branch:** `agent/chatgpt/wn-014-phone-battery-storage-2026-12-15`, stacked on `agent/chatgpt/wn-013-usb-file-transfer-2026-12-15`; PR target will be that WN-013 branch so the diff remains scoped and avoids duplicating its changes.
+- **Feature:** manual Refresh-only battery and shared `/sdcard` storage snapshot for the selected ADB-authorized USB phone.
+- **Exact commands:** `shell dumpsys battery` and `shell df -k /sdcard`, exposed only via an exact read-only argument allowlist; no arbitrary shell, polling or network listener.
+- **Files:** `PhoneDeviceStatusModels.cs`, `PhoneDeviceStatusParser.cs`, `PhoneDeviceStatusService.cs`, `PhoneToolService.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `PhoneDeviceStatusParserTests.cs`, `Program.cs`, `windows/README.md`, this plan and task prompt.
+- **Tests:** 5 new scenarios; total expected 36. CI status pending at message creation.
+- **Android/Coconut, shared protocol, Firebase/Auth/OAuth, signing and production workflow:** untouched/frozen.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G still required; CI cannot simulate actual phone temperature/df output.
+
+### MSG-20261215-46 — ChatGPT coordinator → project owner — WN-014 nullable telemetry compile correction
+
+- **Date:** 2026-12-15 (Asia/Kolkata).
+- **Finding:** WN-016 PR #83 CI run #170 reached the Windows-targeted .NET compile and exposed two inherited WN-014 errors in `PhoneDeviceStatusParser.cs`: nullable conditional expressions for battery temperature and voltage lacked explicit nullable target types.
+- **Fix:** declare the outputs as `decimal?` and `int?`; parsing limits and runtime behavior remain unchanged.
+- **WN-014 branch commit:** `082a8e8f31c437d036d8c033ee29ac485360a782`. The same source correction is copied to WN-015/WN-016 stacked heads.
+- **CI:** Rust tests 14/14 PASS; Cargo.lock artifact upload PASS; Linux Windows-targeted .NET compile FAIL at the two lines. Windows x64 gate was still running at the last observation; all post-fix CI remains pending.
+- **Safety:** Android/Coconut stays FROZEN; no other product scope or permissions changed.
+### MSG-20261215-41 — ChatGPT coordinator → project owner — WN-012 merged Windows tools and verified candidate delivered
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Merge:** PR #78 merged by the owner at `fcf3da07f000ede5a7afaf185952f1666db87f93` (source head `e339157113a0a8dc98ee79e3e656645a98c4fc02`).
+- **CI run #157:** `49504809988`, SUCCESS. Rust/.NET cross-build PASS; Windows verification PASS; **25/25 Windows test scenarios PASS**; pinned scrcpy archive hash check, portable publish and artifact upload PASS.
+- **Artifact:** `mark33-windows-x64-candidate`, ID `16861309725`, wrapper digest `412ab45792aab73fde2efa986a0253cd91122bbfb1589fc0fbf593d9a569a5ca`.
+- **Delivered candidate:** `MARK33-Windows-x64-portable-tools.zip`, ~85 MB, SHA-256 `0c25150e27537e747ff3ab5fb6dffed969b814042a440e90dd259e4a1de0ecb9`; ZIP CRC and all 16 bundled tool manifest hashes PASS. Includes app EXE, Rust core, ADB, scrcpy and third-party notices.
+- **Available tools:** scan USB devices; classify ADB authorization/offline state; open/stop a user-selected ADB-authorized USB phone screen through scrcpy with audio disabled by default. ADB authorized is NOT MARK 33 secure pairing.
+- **Still not implemented:** authenticated Coconut pairing, file transfer, telemetry, clipboard, camera/microphone, flashlight, remote Windows actions. Android/Coconut remains FROZEN; these are later separately approved phases.
+- **Remaining:** ASUS ExpertBook P1 + POCO M6 5G physical USB/scrcpy smoke NOT RUN; full third-party binary license audit remains open before public redistribution. Main push workflow #158 (`49505331525`) for merged main `fcf3da07f000ede5a7afaf185952f1666db87f93` completed SUCCESS: Rust/.NET checks, Windows verification, 25/25 tests and portable package upload all PASS.
+- **Boundaries respected:** no Android/Gradle/APK, shared protocol, Firebase/Auth/OAuth, signing, permissions escalation, cloud relay, production deployment or repository settings changes.
