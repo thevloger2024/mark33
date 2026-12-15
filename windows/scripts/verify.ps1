@@ -8,7 +8,7 @@ $TestsProject = Join-Path $WindowsRoot "tests\Mark33.Windows.Tests\Mark33.Window
 function Invoke-Checked {
     param(
         [Parameter(Mandatory = $true)][string]$Command,
-        [Parameter(Mandatory = $true)][string[]]$Arguments
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][string[]]$Arguments
     )
 
     Write-Host ""
