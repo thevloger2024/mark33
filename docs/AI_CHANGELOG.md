@@ -1511,3 +1511,9 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G smoke NOT RUN; owner-local.
 - **Dependencies / permissions / protected workflows:** NONE added. No Firebase/Auth/OAuth, shared protocol, Android, signing, permission, deployment or release changes. Android freeze respected: YES.
 - **Rollback:** revert WN-018 only; existing WN-012 pinned tools remain fail-closed and available.
+
+### WN-018 test-fixture correction — deterministic nested inventory test
+
+- Replaced the optional symbolic-link creation test with a deterministic nested-extra-file test so hosted Windows runner privileges cannot turn a security test into a silent skip.
+- The runtime policy still rejects package reparse points; the added test now directly proves that unlisted nested package content is rejected.
+- The WN-018 batch remains exactly ten changed paths. Test suite expectation remains 55 scenarios (48 existing + 7 new).
