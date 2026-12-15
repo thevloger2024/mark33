@@ -1569,3 +1569,17 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Latest workflow #194 (ID 49538312580) on the corrected branch head succeeded: Rust gates PASS; Windows-targeted .NET compile PASS; Windows x64 verification PASS; 66/66 Windows tests PASS; portable candidate publish and artifact upload PASS.
 - Artifact: mark33-windows-x64-candidate, artifact ID 16879825843; ZIP SHA-256 09d88104a2b14d5153ae3e60e7c88383226d80030c1fae7df05fc569dc5d5967.
 - PR #89 remains open for owner merge. Physical ASUS/POCO USB smoke NOT RUN. Android/Coconut freeze respected: YES.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-021 fixed scrcpy launch process policy
+
+- **Request / branch:** owner requested continued ten-file Windows-only batches. Branch agent/chatgpt/wn-021-scrcpy-launch-policy-2026-12-15, stacked on corrected WN-020.
+- **Goal:** centralize the already-existing scrcpy launch configuration so the app can only launch the selected authorized USB phone with audio disabled and a fixed MARK 33 title.
+- **Files created:** windows/src/Mark33.Windows.App/Services/PhoneScrcpyProcessPolicy.cs (fixed validated ProcessStartInfo builder); windows/tests/Mark33.Windows.Tests/PhoneScrcpyProcessPolicyTests.cs (five deterministic tests); docs/AI_PROMPTS/CHATGPT_WN-021_PROMPT.md (implementation/acceptance prompt).
+- **Files modified:** windows/src/Mark33.Windows.App/Services/PhoneToolService.cs (StartScreenMirrorAsync delegates to the policy after the existing USB authorization scan); windows/tests/Mark33.Windows.Tests/Program.cs (register five cases and update aggregate to 71); windows/README.md (scenario inventory and scrcpy behavior); docs/WINDOWS_IMPLEMENTATION_PLAN.md (WN-021 scope, exact files, tests and rollback); docs/AI_PROMPTS/README.md (task registration); AI_TEAM_HUB.md (WN-021 task and MSG-20261215-54); docs/AI_CHANGELOG.md (this append-only entry).
+- **Exact changed-file count:** 10.
+- **Process policy:** exact executable and working directory supplied by the verified bundle; bounded safe device serial; exact arguments -s serial, --no-audio, --window-title with fixed MARK 33 title; UseShellExecute=false and CreateNoWindow=true. No arbitrary scrcpy options.
+- **Test evidence:** five pure process-start tests registered; 66 existing tests preserved; expected aggregate 71. Local Rust/.NET execution NOT RUN; WN-021 PR-head CI NOT RUN until submission. Tests do not start ADB/scrcpy or access a phone.
+- **Upstream CI context:** WN-018 #190 SUCCESS (55/55); WN-019 #191 SUCCESS (60/60); WN-020 #194 SUCCESS (66/66 + portable candidate artifact 16879825843). PRs #86–#89 remain owner-merge pending.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G screen mirror smoke NOT RUN; owner-local.
+- **Safety:** Android/Coconut freeze respected: YES. Audio forwarding stays disabled. No Firebase/Auth/OAuth, shared protocol, signing, permissions, dependency, production deployment or release changes.
+- **Rollback:** revert WN-021 only.

@@ -116,18 +116,8 @@ private const int MaximumOutputCharacters = 64 * 1024;
                 existing.Dispose();
             }
 
-            var startInfo = new ProcessStartInfo
-            {
-                FileName = tools.ScrcpyPath,
-                WorkingDirectory = tools.DirectoryPath,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-            startInfo.ArgumentList.Add("-s");
-            startInfo.ArgumentList.Add(device.Serial);
-            startInfo.ArgumentList.Add("--no-audio");
-            startInfo.ArgumentList.Add("--window-title");
-            startInfo.ArgumentList.Add("MARK 33 · Android screen");
+            var startInfo = PhoneScrcpyProcessPolicy.CreateStartInfo(
+                tools.ScrcpyPath, tools.DirectoryPath, device.Serial);
 
             var process = new Process { StartInfo = startInfo };
             try
