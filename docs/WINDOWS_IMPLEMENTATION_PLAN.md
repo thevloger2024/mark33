@@ -1457,4 +1457,4 @@ This section supersedes the pending/failing test and no-artifact status recorded
 - **Actual device validation:** ASUS ExpertBook P1 + POCO M6 5G USB authorization and scrcpy smoke still NOT RUN. CI cannot prove physical device compatibility. Do not mark W0 fully verified until the owner reports this test.
 - **License/public release:** full transitive binary licensing audit remains open; no installer or public release was created.
 - **Android/Coconut:** remains FROZEN and untouched. Authenticated Coconut pairing, files, live telemetry, camera/microphone, clipboard, flashlight and remote PC controls remain later work.
-- Main push workflow #158 was triggered by the merge and must be checked independently; do not infer its status from PR run #157.
+- Main push workflow #158 (`49505331525`) for merge commit `fcf3da07f000ede5a7afaf185952f1666db87f93` also completed SUCCESS: Rust/.NET and Windows x64 jobs, verification gate, 25/25 tests, portable ZIP publish and artifact upload all PASS.
