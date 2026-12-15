@@ -208,8 +208,8 @@ internal static class PhoneToolManifestPolicy
             || Path.IsPathRooted(relativePath)
             || relativePath.Contains('\\')
             || relativePath.Contains(':')
-            || relativePath.StartsWith('/', StringComparison.Ordinal)
-            || relativePath.EndsWith('/', StringComparison.Ordinal))
+            || relativePath.StartsWith("/", StringComparison.Ordinal)
+            || relativePath.EndsWith("/", StringComparison.Ordinal))
         {
             throw new InvalidDataException(
                 "The tool manifest contains an invalid relative file path.");
