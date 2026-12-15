@@ -118,6 +118,11 @@ public partial class MainWindow : Window
 
     private void OnAndroidDeviceSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
+        PhoneBatteryStatusText.Text = "Battery: refresh required for the selected phone";
+        PhoneBatteryDetailsText.Text = "Charging, temperature and voltage have not been read for this selection.";
+        PhoneStorageStatusText.Text = "Shared storage: refresh required for the selected phone";
+        PhoneStorageDetailsText.Text = "Used and free space have not been read for this selection.";
+        PhoneStatusRefreshTimeText.Text = "No background polling; refresh is manual.";
         UpdatePhoneToolActions();
         if (AndroidDeviceComboBox.SelectedItem is AndroidDeviceInfo selected)
         {
@@ -314,7 +319,7 @@ public partial class MainWindow : Window
             PhoneFileTransferStatusText.Text = result.Message;
             if (result.Succeeded)
             {
-                var refreshed = await _phoneFileTransfer.ListPhoneDownloadsAsync(selected.Serial);
+                var refreshed = await _phoneFileTransfer.ListPhoneDownloadsAsync(selected.Serial, _phoneToolsCancellation.Token);
                 if (refreshed.Succeeded)
                 {
                     PhoneFilesListBox.ItemsSource = refreshed.Files;
