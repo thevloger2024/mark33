@@ -1402,3 +1402,16 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Regression suite:** two identity parser tests plus one exact getprop allowlist test are registered; expected aggregate total **42 Windows scenarios**. CI/package status is pending and must be verified from the new run after PR creation.
 - **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G real-device query remains NOT RUN until the owner tests the feature.
 - **Boundaries:** no Android/Coconut source or build, shared protocol, Firebase/Auth/OAuth, signing, permission, production workflow or repo settings changed.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-016 one-shot USB phone screenshot to local PNG
+
+- **Owner direction:** continue parallel stacked batches without waiting for earlier PR merges.
+- **Branch:** agent/chatgpt/wn-016-usb-phone-screenshot-2026-12-15, stacked on agent/chatgpt/wn-015-phone-device-info-2026-12-15.
+- **New files:** windows/src/Mark33.Windows.App/Services/PhoneScreenshotModels.cs, PhoneScreenshotPolicy.cs, PhoneScreenCaptureService.cs, windows/tests/Mark33.Windows.Tests/PhoneScreenshotPolicyTests.cs, and docs/AI_PROMPTS/CHATGPT_WN-016_PROMPT.md.
+- **Updated files:** PhoneToolService.cs (exact exec-out screencap -p allowlist and bounded binary capture), MainWindow.xaml, MainWindow.xaml.cs, Program.cs, windows/README.md, plan, Hub, prompt index and append-only changelog.
+- **Feature:** the user chooses a local PNG path first; MARK 33 then captures a single screenshot over the selected ADB-authorized USB device and saves it only on the local PC. No phone-side file, video, clipboard or cloud upload.
+- **Safety:** 25-second process timeout, 32 MiB binary cap, 8192 maximum dimension, 64M pixel cap, PNG signature/IHDR/chunk-length/CRC/IDAT/IEND checks and no-overwrite atomic local save. Capture is cancelled on app exit.
+- **Tests:** three screenshot policy/save scenarios plus one exact ADB allowlist scenario. Existing 42 test registrations preserved; expected total **46 Windows tests**. CI must be run after PR creation.
+- **Recent blockers corrected:** WN-014 run #162 and WN-015 run #163 both failed on unescaped ampersands in newly added XAML text; corresponding source branches now contain &amp; corrections. No gate was weakened.
+- **Physical validation:** actual screenshot capture on ASUS ExpertBook P1 + POCO M6 5G remains NOT RUN.
+- **Boundaries:** Android/Coconut, shared protocol, Firebase/Auth/OAuth, signing, permissions, deployment, release and repo settings remain unchanged.
