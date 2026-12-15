@@ -1671,3 +1671,25 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Portable Windows x64 candidate:** published and uploaded as artifact `16881392332`.
 - **Physical ASUS ExpertBook P1 + POCO M6 5G screenshot smoke:** NOT RUN; owner-local.
 - **PR #93 remains open;** no merge/release performed. Android/Coconut remains FROZEN.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-025 duplicate telemetry/storage parser hardening
+
+- **Request / branch:** continued the owner's ten-file Windows-only batch process. Branch `agent/chatgpt/wn-025-duplicate-battery-storage-fields-2026-12-15`, stacked on WN-024 branch `agent/chatgpt/wn-024-png-chunk-structure-validation-2026-12-15`.
+- **Files created:**
+  - `windows/src/Mark33.Windows.App/Services/PhoneDeviceStatusParsePolicy.cs` — consistent duplicate field policy and unique mountpoint policy.
+- **Files modified:**
+  - `windows/src/Mark33.Windows.App/Services/PhoneDeviceStatusParser.cs` — accepts identical repeated battery fields; returns no battery snapshot for conflicting same-key values; rejects any repeated exact storage mountpoint.
+  - `windows/tests/Mark33.Windows.Tests/PhoneDeviceStatusParserTests.cs` — five deterministic parser cases.
+  - `windows/tests/Mark33.Windows.Tests/Program.cs` — five new registrations and 92-scenario total.
+  - `windows/README.md` — update scenario inventory.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — append WN-025 design, tests and rollback.
+  - `docs/AI_PROMPTS/CHATGPT_WN-025_PROMPT.md` — task prompt.
+  - `docs/AI_PROMPTS/README.md` — register WN-025 and stack dependency.
+  - `AI_TEAM_HUB.md` — task board and MSG-20261215-61.
+  - `docs/AI_CHANGELOG.md` — this entry.
+- **Exact changed-file count:** 10.
+- **Tests:** five registrations added; expected total 92 (87 previous + 5). Source registration/count consistency checked; actual CI pending. Local Rust/.NET execution NOT RUN.
+- **Behavior preserved:** same two manual read-only ADB commands, same numeric limits, shared-storage priority, no background polling.
+- **Dependencies / permissions / protected workflows:** no new dependency, ADB command, permission, shared protocol, Firebase/Auth/OAuth, signing, deployment, release or workflow modification. Android/Coconut freeze respected: YES.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G battery/storage smoke NOT RUN.
+- **Rollback:** revert WN-025 only; prior PNG/scrcpy and USB features remain.
