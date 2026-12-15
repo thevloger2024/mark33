@@ -48,7 +48,6 @@ internal static class PhoneAdbCommandPolicyTests
         var source = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "source-file.pdf"));
         var localStage = Path.GetFullPath(Path.Combine(
             Path.GetTempPath(), $".mark33-{Guid.NewGuid():N}.part"));
-        var remoteStage = PhoneFileTransferPolicy.BuildTemporaryRemotePath();
         var remoteFile = PhoneFileTransferPolicy.BuildRemotePath("source-file.pdf");
 
         AssertAllowed(["push", source, remoteStage]);
@@ -87,7 +86,6 @@ internal static class PhoneAdbCommandPolicyTests
         AssertDenied(["exec-out", "screencap", "-p", "extra"]);
         AssertDenied([]);
         AssertDenied(null);
-        _ = remoteStage;
         return Task.CompletedTask;
     }
 
@@ -96,7 +94,7 @@ internal static class PhoneAdbCommandPolicyTests
         if (!PhoneAdbCommandPolicy.IsAllowed(arguments))
         {
             throw new InvalidOperationException(
-                $"Expected fixed ADB vector to be allowed: {string.Join(' ', arguments)}");
+                $"Expected fixed ADB vector to be allowed: {string.Join(" ", arguments)}");
         }
     }
 
