@@ -1400,6 +1400,78 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Physical ASUS/POCO smoke:** NOT RUN. Android/Coconut FROZEN and untouched.
 - **No changes:** shared protocol, Firebase/Auth/OAuth, signing, permissions, production deployment, installer or release.
 
+## 2026-12-15 — ChatGPT (GPT-6) — WN-015 public Android device identity and OS build properties
+
+- **Owner direction:** continue in parallel stacked PR batches without waiting for earlier merges; aim for roughly ten implementation files per source batch.
+- **Branch:** `agent/chatgpt/wn-015-phone-device-info-2026-12-15`, stacked on WN-014 branch `agent/chatgpt/wn-014-phone-battery-storage-2026-12-15`.
+- **New files:** `windows/src/Mark33.Windows.App/Services/PhoneDeviceIdentityModels.cs`, `PhoneDeviceIdentityParser.cs`, `PhoneDeviceIdentityService.cs`, `windows/tests/Mark33.Windows.Tests/PhoneDeviceIdentityParserTests.cs`, and `docs/AI_PROMPTS/CHATGPT_WN-015_PROMPT.md`.
+- **Updated files:** `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs` (five exact public getprop values in the read-only allowlist), `MainWindow.xaml`, `MainWindow.xaml.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/README.md`, the plan, Hub, prompt index and append-only changelog.
+- **Feature:** manual Refresh-only display of manufacturer, model, Android release, API level and security patch.
+- **Exact property scope:** `ro.product.manufacturer`, `ro.product.model`, `ro.build.version.release`, `ro.build.version.sdk`, `ro.build.version.security_patch`. No serial number, IMEI, SIM, phone number, account, SSID/BSSID, cell identifiers or full getprop dump.
+- **Validation:** strip control characters; require safe manufacturer/model/release strings within bounds; accept API level only 1–100; accept security patch only strict ISO `yyyy-MM-dd`; leave invalid optional data unavailable.
+- **Regression suite:** two identity parser tests plus one exact getprop allowlist test are registered; expected aggregate total **42 Windows scenarios**. CI/package status is pending and must be verified from the new run after PR creation.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G real-device query remains NOT RUN until the owner tests the feature.
+- **Boundaries:** no Android/Coconut source or build, shared protocol, Firebase/Auth/OAuth, signing, permission, production workflow or repo settings changed.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-016 one-shot USB phone screenshot to local PNG
+
+- **Owner direction:** continue parallel stacked batches without waiting for earlier PR merges.
+- **Branch:** agent/chatgpt/wn-016-usb-phone-screenshot-2026-12-15, stacked on agent/chatgpt/wn-015-phone-device-info-2026-12-15.
+- **New files:** windows/src/Mark33.Windows.App/Services/PhoneScreenshotModels.cs, PhoneScreenshotPolicy.cs, PhoneScreenCaptureService.cs, windows/tests/Mark33.Windows.Tests/PhoneScreenshotPolicyTests.cs, and docs/AI_PROMPTS/CHATGPT_WN-016_PROMPT.md.
+- **Updated files:** PhoneToolService.cs (exact exec-out screencap -p allowlist and bounded binary capture), MainWindow.xaml, MainWindow.xaml.cs, Program.cs, windows/README.md, plan, Hub, prompt index and append-only changelog.
+- **Feature:** the user chooses a local PNG path first; MARK 33 then captures a single screenshot over the selected ADB-authorized USB device and saves it only on the local PC. No phone-side file, video, clipboard or cloud upload.
+- **Safety:** 25-second process timeout, 32 MiB binary cap, 8192 maximum dimension, 64M pixel cap, PNG signature/IHDR/chunk-length/CRC/IDAT/IEND checks and no-overwrite atomic local save. Capture is cancelled on app exit.
+- **Tests:** three screenshot policy/save scenarios plus one exact ADB allowlist scenario. Existing 42 test registrations preserved; expected total **46 Windows tests**. CI must be run after PR creation.
+- **Recent blockers corrected:** WN-014 run #162 and WN-015 run #163 both failed on unescaped ampersands in newly added XAML text; corresponding source branches now contain &amp; corrections. No gate was weakened.
+- **Physical validation:** actual screenshot capture on ASUS ExpertBook P1 + POCO M6 5G remains NOT RUN.
+- **Boundaries:** Android/Coconut, shared protocol, Firebase/Auth/OAuth, signing, permissions, deployment, release and repo settings remain unchanged.
+
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-016 regression test-count correction
+
+- **Reason:** reconcile the WN-016 aggregate test count against the actual WN-015 base branch and registered test runner.
+- **Verified base:** `agent/chatgpt/wn-015-phone-device-info-2026-12-15` at `3f1cc7b85535889e6cd7c9c6e0c6a46563ef2706`.
+- **Evidence:** WN-015 registers 39 total Windows scenarios (23 original + 2 ADB + 6 file-transfer + 5 battery/storage + 3 public identity). WN-016 adds three PNG/save policy tests and one exact ADB command-allowlist test. Therefore the correct aggregate is **39 + 4 = 43**, not 46.
+- **Corrected records:** `docs/WINDOWS_IMPLEMENTATION_PLAN.md` and `docs/AI_PROMPTS/CHATGPT_WN-016_PROMPT.md`. The existing WN-016 implementation already prints `43/43` in `windows/tests/Mark33.Windows.Tests/Program.cs` and documents 43 scenarios in `windows/README.md`; those records were not changed.
+- **Branch/head:** `agent/chatgpt/wn-016-usb-phone-screenshot-2026-12-15`, prior head `214d9cc878ecc28a6d2d32c4771174365df1852b`.
+- **Validation:** GitHub source comparison and registration review PASS. Rust/.NET/Windows runtime CI NOT RUN at this append. Physical ASUS ExpertBook P1 + POCO M6 5G screenshot smoke NOT RUN.
+- **Deployment/release:** none. No merge performed.
+- **Safety:** Android/Coconut FROZEN and untouched; no shared protocol, Firebase/Auth/OAuth, signing, permissions, production deployment or release changes.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-017 screenshot ADB process-policy hardening
+
+- **Request / branch:** owner requested a second approximately ten-file implementation batch after WN-016. Branch `agent/chatgpt/wn-017-screenshot-process-tests-2026-12-15`, stacked on WN-016 branch `agent/chatgpt/wn-016-usb-phone-screenshot-2026-12-15`. PR submission pending at this append.
+- **Purpose:** isolate the already-approved one-shot screenshot ADB process configuration and bounded binary stdout reader so they are directly testable. No new UI, ADB command, permission or user-data scope was added.
+- **Files created:**
+  - `windows/src/Mark33.Windows.App/Services/PhoneScreenshotAdbProcessPolicy.cs` — exact serial validation, `ProcessStartInfo` creation using argument-list entries, shell disabled, hidden process, and redirected stdout/stderr; bounded binary output reader drains to EOF and retains no bytes past the configured cap.
+  - `windows/tests/Mark33.Windows.Tests/PhoneScreenshotAdbProcessPolicyTests.cs` — five deterministic in-memory policy cases (exact argv/redirection, unsafe serial, exact-limit chunked data, drain-and-reject overflow, cancellation/limit validation).
+  - `docs/AI_PROMPTS/CHATGPT_WN-017_PROMPT.md` — task-specific implementation/acceptance prompt.
+- **Files modified:**
+  - `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs` — use the extracted shared policy for screenshot process start and bounded stdout; remove the duplicate private reader. The selected USB authorization recheck, 25-second timeout, stderr drain, PNG validator and kill-on-cancel/error behavior remain in place.
+  - `windows/tests/Mark33.Windows.Tests/Program.cs` — register five additional tests and update aggregate runner output from 43 to 48.
+  - `windows/README.md` — update deterministic scenario inventory to 48.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — append WN-017 scope, exact file list, tests and gates.
+  - `docs/AI_PROMPTS/README.md` — register WN-017 prompt and freeze boundaries.
+  - `AI_TEAM_HUB.md` — claim/update WN-017 and record owner handoff.
+  - `docs/AI_CHANGELOG.md` — append this complete batch record.
+- **Exact changed-file count:** 10. No unrelated source files were changed.
+- **Test evidence:** five new registrations are present; expected total 48 (43 prior + 5). These deterministic cases use only `ProcessStartInfo` data and in-memory streams; they do not start ADB/scrcpy or contact a phone. Source registration review PASS. Local Rust/.NET execution NOT RUN; WN-017 CI NOT RUN until PR creation.
+- **Inherited CI issue tracking:** the WN-016 initial CI #170 found the WN-014 nullable telemetry compile defect; it has been fixed as `decimal?` / `int?` and propagated into WN-014/WN-015/WN-016 branches. Fresh stacked PR-head CI is required.
+- **Dependencies / permissions / protected workflows:** no dependency change, no new permission, no Firebase/Auth/OAuth, no shared protocol, no signing, no release or deployment change. Android/Coconut freeze respected: YES.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G screenshot smoke NOT RUN; owner-local.
+- **Rollback:** revert WN-017 only. WN-016 screenshot feature and all earlier USB batches remain separately reviewable.
+
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-014/015/016 stacked CI follow-up and WN-017 PR submission
+
+- **WN-014 / PR #81:** workflow #172 (`49526628058`) SUCCESS. Rust and Windows-targeted .NET job passed; Windows x64 build/test gate passed; portable candidate publish and artifact upload passed.
+- **WN-015 / PR #82:** workflow #174 (`49526978569`) SUCCESS. Rust and Windows-targeted .NET job passed; Windows x64 build/test gate passed; portable candidate publish and artifact upload passed.
+- **WN-016 / PR #83:** workflow #175 (`49526997738`) SUCCESS. Exact log reports **43/43 Windows scenarios passed**; Rust and Windows-targeted .NET gates passed; portable Windows x64 candidate published and uploaded as artifact ID `16871283444`, artifact ZIP SHA-256 `ff1b50f131ba94f175d49a48b8ba8cfcbb9ffe7e0b5cff8e27174bc353c5f0f8`.
+- **WN-017 / PR #84:** opened against WN-016, exact diff of 10 files, head `6f22abb0934da79f2deaaeb7c293e76d5c6c1618`. Workflow #176 (`49527879767`) was queued/running at the time of this log; no outcome asserted here.
+- **Earlier CI:** WN-016's first run #170 failed on the inherited nullable telemetry declarations; those have since been corrected and the fresh WN-014/015/016 runs above passed. Preserve the initial failure as history; this section records the successful reruns.
+- **Physical validation:** actual ASUS ExpertBook P1 + POCO M6 5G screenshot smoke remains NOT RUN and requires the owner's local device.
+- **Merge/release:** no PR merged; no public release or deployment performed.
+- **Safety:** Android/Coconut freeze respected: YES. No Firebase/Auth/OAuth, signing, permission, shared protocol or production workflow changed.
 ## 2026-12-15 — ChatGPT (GPT-6) — WN-012 ADB discovery and scrcpy screen-control tools merged
 
 - **Owner request:** urgent implementation of real tools in the MARK 33 Windows Companion; Android/Coconut freeze remains in force.
