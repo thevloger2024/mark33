@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status (2026-12-15):** PR #92 WN-023 CI #207 PASS 82/82 + artifact 16882405040; PR #93 WN-024 CI #208 PASS 87/87 + artifact 16881392332. WN-025 duplicate battery/storage parser hardening is implemented on a ten-file branch with five new tests (92 total expected); PR-head CI pending. Android/Coconut remains FROZEN.
+**Status (2026-12-15):** PR #92 WN-023 CI #207 PASS 82/82 + artifact 16882405040; PR #93 WN-024 CI #208 PASS 87/87 + artifact 16881392332; PR #94 WN-025 expected 92 scenarios, CI pending. WN-026 user-cancellable phone file transfers are implemented on WN-025 with five tests (97 total expected); PR/CI pending. Android/Coconut remains FROZEN.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -2007,3 +2007,54 @@ Preserve the 87 prior Windows scenarios; expected aggregate becomes **92/92**. T
 ### Rollback
 
 Revert WN-025 only. Preserve WN-024 PNG validation and all earlier USB/scrcpy behavior.
+
+## 45. WN-026 — user-cancellable USB file transfers — 2026-12-15
+
+### Scope and stacking
+
+- Windows-only WPF UI improvement stacked on WN-025 branch `agent/chatgpt/wn-025-duplicate-battery-storage-fields-2026-12-15`.
+- Add a visible Cancel transfer action only while a send/receive operation is active.
+- Reuse the existing cancellation tokens and cleanup logic: interrupted uploads remove MARK 33's generated remote staging file; interrupted downloads delete the local temporary partial file when cleanup succeeds.
+- App shutdown remains linked to the transfer token and continues to wait for the transfer service to become idle.
+- Do not add new ADB commands, transfer methods, polling, progress estimates or network behavior. Android/Coconut remains FROZEN.
+
+### Behavior and lifecycle
+
+- A small cancellation policy owns at most one active linked CancellationTokenSource. A second concurrent transfer is rejected rather than replacing the first token.
+- When a transfer begins, disable refresh/send/receive buttons and enable Cancel transfer.
+- A user cancellation disables the cancel button immediately, updates status to indicate cleanup, and signals the active operation token.
+- On normal completion/cancellation, clear the active source and restore the normal device-dependent action state.
+- App-shutdown cancellation propagates through the linked token; the existing transfer service cleanup and `WaitForIdleAsync` shutdown sequence remain in place.
+- The send path may finish its final atomic phone rename just before a user cancel arrives during the subsequent listing refresh. The UI tells the owner to check Downloads before retrying if cancellation is reported at that boundary; no claim is made that a committed final file is rolled back.
+
+### Exact ten-file allowlist
+
+1. `windows/src/Mark33.Windows.App/MainWindow.xaml`
+2. `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`
+3. `windows/tests/Mark33.Windows.Tests/PhoneFileTransferCancellationTests.cs` (new)
+4. `windows/tests/Mark33.Windows.Tests/Program.cs`
+5. `windows/README.md`
+6. `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+7. `docs/AI_PROMPTS/CHATGPT_WN-026_PROMPT.md` (new)
+8. `docs/AI_PROMPTS/README.md`
+9. `AI_TEAM_HUB.md`
+10. `docs/AI_CHANGELOG.md` (append-only)
+
+### Five deterministic tests
+
+- No active transfer means Cancel is unavailable.
+- An active transfer exposes cancellation and the token is signalled exactly once.
+- Normal completion clears active/cancellable state without marking the token cancelled.
+- App-owner shutdown cancellation propagates to the active transfer token.
+- Concurrent overlapping transfers are rejected; a new one can begin after completion.
+
+Preserve the 92 prior Windows scenarios; expected aggregate becomes **97/97**. Tests use only CancellationTokenSource and no ADB, scrcpy, filesystem transfer, phone or child process.
+
+### CI and physical validation
+
+- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release and all 97 scenarios, pinned tool-manifest checks and portable ZIP upload.
+- Actual ASUS ExpertBook P1 + POCO M6 5G cancel-during-upload/download smoke remains owner-local and NOT RUN.
+
+### Rollback
+
+Revert WN-026 only. Existing USB file transfer, SHA-256 verification, no-overwrite and staging cleanup logic remain intact.
