@@ -1415,3 +1415,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Recent blockers corrected:** WN-014 run #162 and WN-015 run #163 both failed on unescaped ampersands in newly added XAML text; corresponding source branches now contain &amp; corrections. No gate was weakened.
 - **Physical validation:** actual screenshot capture on ASUS ExpertBook P1 + POCO M6 5G remains NOT RUN.
 - **Boundaries:** Android/Coconut, shared protocol, Firebase/Auth/OAuth, signing, permissions, deployment, release and repo settings remain unchanged.
+
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-016 regression test-count correction
+
+- **Reason:** reconcile the WN-016 aggregate test count against the actual WN-015 base branch and registered test runner.
+- **Verified base:** `agent/chatgpt/wn-015-phone-device-info-2026-12-15` at `3f1cc7b85535889e6cd7c9c6e0c6a46563ef2706`.
+- **Evidence:** WN-015 registers 39 total Windows scenarios (23 original + 2 ADB + 6 file-transfer + 5 battery/storage + 3 public identity). WN-016 adds three PNG/save policy tests and one exact ADB command-allowlist test. Therefore the correct aggregate is **39 + 4 = 43**, not 46.
+- **Corrected records:** `docs/WINDOWS_IMPLEMENTATION_PLAN.md` and `docs/AI_PROMPTS/CHATGPT_WN-016_PROMPT.md`. The existing WN-016 implementation already prints `43/43` in `windows/tests/Mark33.Windows.Tests/Program.cs` and documents 43 scenarios in `windows/README.md`; those records were not changed.
+- **Branch/head:** `agent/chatgpt/wn-016-usb-phone-screenshot-2026-12-15`, prior head `214d9cc878ecc28a6d2d32c4771174365df1852b`.
+- **Validation:** GitHub source comparison and registration review PASS. Rust/.NET/Windows runtime CI NOT RUN at this append. Physical ASUS ExpertBook P1 + POCO M6 5G screenshot smoke NOT RUN.
+- **Deployment/release:** none. No merge performed.
+- **Safety:** Android/Coconut FROZEN and untouched; no shared protocol, Firebase/Auth/OAuth, signing, permissions, production deployment or release changes.
