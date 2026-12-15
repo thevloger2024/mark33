@@ -1337,3 +1337,9 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
 - The Windows x64 build also succeeded with 0 errors (one existing WFO0003 high-DPI manifest warning). The verification script then tried to launch `Mark33.Windows.Tests.exe` from `bin/Release/net10.0-windows`, but the solution's `Platform=x64` build output is actually under `bin/x64/Release/net10.0-windows`.
 - Updated `windows/scripts/verify.ps1` to require the x64 test DLL at the exact build output path and invoke it with `dotnet <dll>`. This avoids an implicit default output path and does not alter test logic.
 - WPF/fake-core scenarios were not run in #134; portable ZIP publish/upload was skipped. This script correction is committed in WN-010 and needs a fresh CI run.
+### WN-010 CI #136 runtime test-harness findings and corrections
+
+- Run #136 (`49492857478`) passed the Linux source/compile job and Windows Release build (0 compile errors) but the Windows test runner reported 12/23.
+- Evidence showed fake-core tests were relaunched via `Environment.ProcessPath`. Running the test DLL through `dotnet.exe` made the child process resolve to the dotnet host rather than the test apphost, so health/JSON checks failed. The WPF lifecycle test also still searched the old non-x64 app output directory.
+- Updated `windows/scripts/verify.ps1` to launch `bin/x64/Release/net10.0-windows/Mark33.Windows.Tests.exe` directly. Updated `WpfLifecycleSmokeAsync` to locate `Mark33.Windows.Companion.exe` under `bin/x64/Release/net10.0-windows`.
+- No scenario assertions or application runtime code were changed. Fresh Windows CI must verify all 23 scenarios and then publish/upload the ZIP. W0 remains NOT VERIFIED.
