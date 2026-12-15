@@ -63,6 +63,12 @@ internal static class Program
         await Run("file transfer completion clears active cancellation state", PhoneFileTransferCancellationTests.CompletionClearsActiveTransfer, failures);
         await Run("file transfer cancellation is linked to app shutdown", PhoneFileTransferCancellationTests.FollowsOwnerShutdownCancellation, failures);
         await Run("file transfer cancellation rejects overlapping sessions", PhoneFileTransferCancellationTests.RejectsOverlappingTransferSessions, failures);
+        await Run("phone transfer space policy accepts an exact fit", PhoneFileTransferSpacePolicyTests.AcceptsExactFit, failures);
+        await Run("phone transfer space policy rejects one byte short", PhoneFileTransferSpacePolicyTests.RejectsOneByteShort, failures);
+        await Run("phone transfer space policy allows zero bytes with zero free space", PhoneFileTransferSpacePolicyTests.AllowsZeroByteTransferWithoutFreeSpace, failures);
+        await Run("phone transfer space policy rejects negative requested bytes", PhoneFileTransferSpacePolicyTests.RejectsNegativeRequiredBytes, failures);
+        await Run("phone transfer space policy rejects negative available bytes", PhoneFileTransferSpacePolicyTests.RejectsNegativeAvailableBytes, failures);
+        await Run("phone transfer space policy preserves the 512 MiB limit", PhoneFileTransferSpacePolicyTests.RejectsTransferAboveMaximum, failures);
         await Run("battery dump parses charging and temperature", PhoneDeviceStatusParserTests.ParsesBatteryStatus, failures);
         await Run("battery parser rejects impossible level values", PhoneDeviceStatusParserTests.RejectsInvalidBatteryLevelAndHandlesUnknownState, failures);
         await Run("storage parser prefers shared user storage", PhoneDeviceStatusParserTests.ParsesSharedStorage, failures);
@@ -117,7 +123,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {97 - failures.Count}/97 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {103 - failures.Count}/103 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
