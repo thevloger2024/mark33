@@ -434,7 +434,7 @@
                         <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15">
                             <StackPanel>
                                 <TextBlock Text="▤" FontSize="22" Foreground="{StaticResource AccentBrush}" />
-                                <TextBlock Text="Phone model & Android version" FontWeight="SemiBold" Margin="0,8,0,3" />
+                                <TextBlock Text="Phone model &amp; Android version" FontWeight="SemiBold" Margin="0,8,0,3" />
                                 <TextBlock Text="Reads public product/build properties only; no serial number or account identifiers." FontSize="10" Foreground="{StaticResource MutedText}" TextWrapping="Wrap" />
                                 <Button x:Name="RefreshPhoneIdentityButton"
                                         Content="Refresh device information"
