@@ -42,6 +42,8 @@ private const int MaximumOutputCharacters = 64 * 1024;
     private Process? _screenProcess;
     private int _disposed;
 
+    public event EventHandler<PhoneScrcpyExitedEventArgs>? ScreenMirrorExited;
+
     public bool IsScreenRunning
     {
         get
@@ -120,10 +122,12 @@ private const int MaximumOutputCharacters = 64 * 1024;
                 tools.ScrcpyPath, tools.DirectoryPath, device.Serial);
 
             var process = new Process { StartInfo = startInfo };
+            process.Exited += OnScreenMirrorProcessExited;
             try
             {
                 if (!process.Start())
                 {
+                    process.Exited -= OnScreenMirrorProcessExited;
                     process.Dispose();
                     return new PhoneToolOperationResult(false, "Windows could not start scrcpy.");
                 }
@@ -134,11 +138,15 @@ private const int MaximumOutputCharacters = 64 * 1024;
                 {
                     var exitCode = process.ExitCode;
                     Interlocked.CompareExchange(ref _screenProcess, null, process);
+                    process.Exited -= OnScreenMirrorProcessExited;
                     process.Dispose();
                     return new PhoneToolOperationResult(
                         false,
                         $"scrcpy exited during startup (exit code {exitCode}). Check USB debugging and the phone screen.");
                 }
+
+                // Attach Exited notification only after the existing startup check succeeds.
+                process.EnableRaisingEvents = true;
 
                 return new PhoneToolOperationResult(
                     true,
@@ -147,6 +155,7 @@ private const int MaximumOutputCharacters = 64 * 1024;
             catch
             {
                 Interlocked.CompareExchange(ref _screenProcess, null, process);
+                process.Exited -= OnScreenMirrorProcessExited;
                 TryKill(process);
                 process.Dispose();
                 throw;
@@ -171,6 +180,7 @@ private const int MaximumOutputCharacters = 64 * 1024;
 
             try
             {
+                process.Exited -= OnScreenMirrorProcessExited;
                 if (IsAlive(process))
                 {
                     TryKill(process);
@@ -196,6 +206,47 @@ private const int MaximumOutputCharacters = 64 * 1024;
         finally
         {
             _screenLock.Release();
+        }
+    }
+
+    private void OnScreenMirrorProcessExited(object? sender, EventArgs eventArgs)
+    {
+        if (sender is not Process process
+            || !PhoneScrcpyExitNotificationPolicy.IsCurrentSession(
+                Volatile.Read(ref _screenProcess), process))
+        {
+            return;
+        }
+
+        int exitCode;
+        try
+        {
+            exitCode = process.ExitCode;
+        }
+        catch (Exception exception) when (
+            exception is InvalidOperationException or Win32Exception)
+        {
+            DiagnosticLog.RecordException(exception, "ScrcpyExitCode");
+            exitCode = -1;
+        }
+
+        var handlers = ScreenMirrorExited;
+        if (handlers is null)
+        {
+            return;
+        }
+
+        var notification = new PhoneScrcpyExitedEventArgs(exitCode);
+        foreach (EventHandler<PhoneScrcpyExitedEventArgs> handler in handlers.GetInvocationList())
+        {
+            try
+            {
+                handler(this, notification);
+            }
+            catch (Exception exception)
+            {
+                DiagnosticLog.RecordException(exception, "ScrcpyExitSubscriber");
+            }
         }
     }
 
