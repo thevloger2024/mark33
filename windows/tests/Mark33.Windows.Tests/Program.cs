@@ -62,7 +62,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {39 - failures.Count}/39 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {43 - failures.Count}/43 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
