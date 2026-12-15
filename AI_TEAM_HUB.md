@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-15 (Asia/Kolkata) — WN-014 PR #81 CI #172 PASS; WN-015 PR #82 CI #174 PASS; WN-016 PR #83 CI #175 PASS (43/43 + portable ZIP); WN-017 PR #84 OPEN, CI #176 running. Android/Coconut FROZEN.
+**Last updated:** 2026-12-15 (Asia/Kolkata) — Owner merged PRs #80–#85. Main #181 PASS (36/36 + candidate); stacked WN-015/016/017 CI #182/#183/#184 PASS (WN-017 48/48 + candidate). Promotion PR #86 OPEN; its main-based CI #185 pending. WN-018 exact package-manifest inventory hardening in progress (7 new tests; 55 expected). Android/Coconut FROZEN.
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged; WN-013 PR #80 CI #161 PASS (31/31); WN-014 PR #81 XAML fix pushed after CI #162 XML error; WN-015 PR #82 XAML fixes pushed after CI #163 XML error; WN-016 screenshot implementation complete (43 Windows scenarios registered; PR/CI verification pending) stacked on WN-015
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-013 file-transfer branch PR #80 CI #161 PASS (31/31); WN-014 battery/storage PR #81 stacked on WN-013, CI #162 running; WN-015 public Android build identity batch active stacked on WN-014; no earlier PR merge awaited
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged and verified; WN-013 file transfer PR #80 is open with run #160 PASS (31/31, portable ZIP); WN-014 battery/shared-storage batch active on a stacked branch without waiting for PR #80 to merge
@@ -166,8 +166,9 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 
 | WN-008 | Resolve W0 Rust Clippy blocker without suppressions; test payload-envelope compatibility; capture exact generated Cargo.lock | ChatGPT (GPT-6) | `windows/core/src/protocol.rs`, `windows/core/Cargo.lock`, `.github/workflows/windows-w0.yml`, Windows plan/hub/changelog/prompt docs | IMPLEMENTATION MERGED — PRs #72/#73 merged; Rust fmt/tests/Clippy/locked Release now PASS in run #130. Follow-on C# compile and packaging blockers are tracked separately in WN-009/010/011. |
 | WN-011 | Fix x64 test apphost invocation and WPF smoke executable path; rerun all 23 scenarios and portable ZIP candidate | ChatGPT (GPT-6) | `windows/scripts/verify.ps1`, `windows/tests/Mark33.Windows.Tests/Program.cs`, Windows plan/hub/changelog/prompt docs | IN PROGRESS — latest run #130 passed Rust + .NET builds but `dotnet run` looked in the wrong non-x64 output folder; candidate packaging skipped. Dedicated branch `agent/chatgpt/wn-011-fix-x64-test-host-and-package-2026-12-15`. |
-| WN-016 | One-shot ADB-authorized USB phone screenshot saved as a validated local PNG | ChatGPT (GPT-6) | `PhoneScreenshotModels.cs`, `PhoneScreenshotPolicy.cs`, `PhoneScreenCaptureService.cs`, `PhoneToolService.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `PhoneScreenshotPolicyTests.cs`, `Program.cs`, `windows/README.md`, plan/Hub/prompt/changelog | IMPLEMENTATION COMPLETE — 4 new screenshot tests; 39 prior + 4 = 43. PR #83 OPEN, owner review required. CI #175 SUCCESS: Rust/Windows-targeted .NET gates PASS, 43/43 scenarios PASS, portable Windows x64 candidate published/uploaded (artifact 16871283444). ASUS/POCO physical screenshot smoke NOT RUN. Android/Coconut FROZEN. |
-| WN-017 | Deterministic screenshot ADB process-policy coverage (no new command or UI feature) | ChatGPT (GPT-6) | `PhoneScreenshotAdbProcessPolicy.cs`, `PhoneToolService.cs`, `PhoneScreenshotAdbProcessPolicyTests.cs`, `Program.cs`, Windows README, plan/prompt/Hub/changelog | IMPLEMENTATION COMPLETE — 5 new deterministic tests registered; 43 prior + 5 = 48. PR #84 OPEN, stacked on WN-016. CI #176 queued/running at last check; result pending. No real process/phone used. Android/Coconut FROZEN. |
+| WN-016 | One-shot ADB-authorized USB phone screenshot saved as a validated local PNG | ChatGPT (GPT-6) | `PhoneScreenshotModels.cs`, `PhoneScreenshotPolicy.cs`, `PhoneScreenCaptureService.cs`, `PhoneToolService.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `PhoneScreenshotPolicyTests.cs`, `Program.cs`, `windows/README.md`, plan/Hub/prompt/changelog | COMPLETE in stacked branch; PR #83 merged into WN-015. CI #183 SUCCESS, 43/43 and portable ZIP. Promotion of WN-015–017 to main is under PR #86. ASUS/POCO screenshot smoke NOT RUN; Android/Coconut FROZEN. |
+| WN-017 | Deterministic screenshot ADB process-policy coverage (no new command or UI feature) | ChatGPT (GPT-6) | `PhoneScreenshotAdbProcessPolicy.cs`, `PhoneToolService.cs`, `PhoneScreenshotAdbProcessPolicyTests.cs`, `Program.cs`, Windows README, plan/prompt/Hub/changelog | COMPLETE in stacked branch; PR #84 merged into WN-016. CI #184 SUCCESS, 48/48 and portable ZIP. Promotion to main PR #86 OPEN. No real phone used; Android/Coconut FROZEN. |
+| WN-018 | Fail-closed ADB/scrcpy package manifest and exact on-disk inventory verification | ChatGPT (GPT-6) | `PhoneToolManifestPolicy.cs`, `PhoneToolService.cs`, `PhoneToolManifestPolicyTests.cs`, `Program.cs`, Windows README, plan/prompt/Hub/changelog | IN PROGRESS — 7 deterministic manifest cases registered; preserve 48 existing tests, 55 expected. PR pending; CI NOT RUN. No new ADB commands or permissions. Android/Coconut FROZEN. |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
 
 ### MSG-20261215-47 — ChatGPT coordinator → project owner — WN-017 screenshot process-policy hardening
@@ -190,6 +191,19 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 - **WN-017 PR #84:** opened against WN-016. Head `6f22abb0934da79f2deaaeb7c293e76d5c6c1618`; 10 changed files. CI run #176 (`49527879767`) was queued/running; no test outcome claimed at message creation.
 - **Physical test:** ASUS ExpertBook P1 + POCO M6 5G actual phone screenshot smoke remains NOT RUN.
 - **Safety:** no merge performed. Android/Coconut remains FROZEN and untouched.
+
+### MSG-20261215-49 — ChatGPT coordinator → project owner — WN-018 exact tool-manifest inventory hardening
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Main baseline:** `5bcd89d667e8bb568300d5c3863f372fee7d5df8`; main run #181 SUCCESS (36/36 + portable candidate).
+- **Promotion PR #86:** WN-015/016/017 source is present in the stacked feature branch with CI #182/#183/#184 SUCCESS (WN-017 48/48 + portable candidate), but still requires mainline promotion and fresh PR #86 CI #185.
+- **WN-018 branch:** `agent/chatgpt/wn-018-exact-tool-manifest-verification-2026-12-15`, stacked on PR #86's integration branch.
+- **Finding:** runtime manifest verification hashed every listed file but did not require the list to match the complete package directory; unlisted extras could remain outside the integrity allowlist.
+- **Change:** extract `PhoneToolManifestPolicy`; require exact file-set equality, valid per-file SHA-256, pinned version/URL/archive digest, both executable entries, path safety, and no reparse points.
+- **Tests:** seven temporary-package cases; expected Windows suite grows from 48 to 55. They do not start ADB/scrcpy or contact a phone.
+- **Exact ten-file allowlist:** new manifest policy, PhoneToolService, new tests, Program.cs, Windows README, Windows plan, WN-018 prompt, prompt index, Hub and append-only changelog.
+- **CI:** WN-018 tests NOT RUN on this commit until its PR workflow completes. Physical ASUS/POCO device smoke remains NOT RUN.
+- **Safety:** no Android/Coconut, shared protocol, Firebase/Auth/OAuth, signing, permissions, workflow, production deployment or release changes.
 
 ## 11. Active agent claims and handoffs
 
