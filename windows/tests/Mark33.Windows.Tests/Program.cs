@@ -452,13 +452,13 @@ internal static class Program
         var start = await client.StartAsync();
         Assert(start.Started, $"Core failed to start: {start.Message}");
 
-        var payload = new { value = new string('x', BoundedJsonLineReader.MaximumLineBytes - 512) };
+        var payload = new { value = new string('x', (BoundedJsonLineReader.MaximumLineBytes - 4096) / 8) };
         var timer = Stopwatch.StartNew();
         string? firstFailure = null;
 
-        // Queue enough near-maximum requests to create a concurrent timeout backlog. The
-        // supervisor must terminate a helper that does not service this many outstanding
-        // requests, while a single timed-out request remains recoverable.
+        // Queue many valid bounded frames (small enough for the fixed serializer's worst-case
+        // size hint) to fill the redirected stdin pipe and create concurrent timeouts. The
+        // supervisor must terminate a helper that stops reading, while one timeout recovers.
         var requests = Enumerable.Range(0, 256)
             .Select(async index =>
             {
