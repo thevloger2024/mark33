@@ -38,6 +38,11 @@ internal static class Program
         await Run("scrcpy process rejects a missing executable path", PhoneScrcpyProcessPolicyTests.RejectsMissingExecutablePath, failures);
         await Run("scrcpy process rejects a missing working directory", PhoneScrcpyProcessPolicyTests.RejectsMissingWorkingDirectory, failures);
         await Run("scrcpy process keeps audio off and the window title fixed", PhoneScrcpyProcessPolicyTests.KeepsAudioDisabledAndWindowTitleFixed, failures);
+        await Run("scrcpy exit notifies for the current process", PhoneScrcpySessionExitTests.NotifiesForTheCurrentScrcpyProcess, failures);
+        await Run("scrcpy exit is ignored without a tracked session", PhoneScrcpySessionExitTests.IgnoresExitWhenNoSessionIsTracked, failures);
+        await Run("scrcpy exit ignores a stale previous process", PhoneScrcpySessionExitTests.IgnoresAStalePreviousProcess, failures);
+        await Run("scrcpy exit accepts only the replacement session", PhoneScrcpySessionExitTests.AcceptsOnlyTheReplacementSession, failures);
+        await Run("scrcpy exit policy rejects a missing process", PhoneScrcpySessionExitTests.RejectsMissingExitedProcess, failures);
         await Run("ADB device parser keeps USB and network states distinct", PhoneAdbDeviceListParserTests.ParsesAuthorizedUsbAndNetworkDevices, failures);
         await Run("ADB device parser represents non-authorized states", PhoneAdbDeviceListParserTests.ParsesUnauthorizedOfflineAndNoPermissionStates, failures);
         await Run("ADB device parser drops conflicting duplicate serials", PhoneAdbDeviceListParserTests.DropsConflictingDuplicateSerials, failures);
@@ -97,7 +102,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {77 - failures.Count}/77 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {82 - failures.Count}/82 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
