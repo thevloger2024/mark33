@@ -1597,3 +1597,12 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Physical validation:** actual USB discovery on ASUS ExpertBook P1 + POCO M6 5G NOT RUN; owner-local.
 - **Safety:** Android/Coconut freeze respected: YES. No new ADB operation, permissions, pairing, shared protocol, Firebase/Auth/OAuth, signing, workflow, deployment or release change.
 - **Rollback:** revert WN-022 only.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-022 import corrections and successful CI #203
+
+- Initial PR #91 CI #199 reported System.IO.InvalidDataException missing in PhoneAdbDeviceListParser.cs. Added the explicit using System.IO.
+- CI #200 then reported the same missing namespace in PhoneAdbDeviceListParserTests.cs. Added the explicit using System.IO in the new test file.
+- Existing duplicate parser regression AdbParserFiltersAsync was updated to reflect the intentional safety rule that any serial reported twice is ambiguous and must be excluded entirely.
+- Corrected branch-head workflow #203 (ID 49541338418) is SUCCESS: Rust checks and Windows-targeted .NET compile PASS; Windows x64 verification PASS; 77/77 Windows tests PASS; portable Windows x64 candidate published and uploaded.
+- Artifact ID 16880446547; ZIP SHA-256 0ee3b01e7f9de215c49c202fac179a53427871cd45dc73c1fde7f45b10c31504.
+- PR #91 stays open for owner merge. Real ASUS/POCO USB discovery smoke remains NOT RUN. Android/Coconut freeze respected: YES.
