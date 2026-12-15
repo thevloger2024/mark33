@@ -326,7 +326,7 @@ internal sealed class PhoneToolService : IAsyncDisposable
         {
             var relativePath = ReadRequiredString(file, "path");
             var expectedHash = ReadRequiredString(file, "sha256");
-            var segments = relativePath.Split(new[] { '/', '\\\\' }, StringSplitOptions.RemoveEmptyEntries);
+            var segments = relativePath.Split(new[] { '/', '\\' }, StringSplitOptions.RemoveEmptyEntries);
             if (Path.IsPathRooted(relativePath)
                 || segments.Length == 0
                 || segments.Any(segment => segment is "." or "..")
