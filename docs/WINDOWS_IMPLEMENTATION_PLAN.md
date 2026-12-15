@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status (2026-12-15):** Main run #181 passed 36/36; PR #86 integration CI #185 PASS 48/48; PR #87 WN-018 CI #190 PASS 55/55; PR #88 WN-019 CI #191 PASS 60/60; PR #89 WN-020 latest CI #194 PASS 66/66 with portable candidate artifact 16879825843. PRs #86–#89 remain owner-merge pending. WN-021 fixed scrcpy launch-policy work is in progress as a ten-file batch on the corrected WN-020 stack; five new scenarios expected (71 total). Android/Coconut remains FROZEN.
+**Status (2026-12-15):** Main run #181 passed 36/36; PR #86 integration CI #185 PASS 48/48; PR #87 WN-018 CI #190 PASS 55/55; PR #88 WN-019 CI #191 PASS 60/60; PR #89 WN-020 CI #194 PASS 66/66; PR #90 WN-021 CI #198 PASS 71/71 with portable candidate artifact 16878268387. PRs #86–#90 remain owner-merge pending. WN-022 ADB device-list parser hardening is in progress on WN-021; six new tests expected (77 total). Android/Coconut remains FROZEN.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -1773,3 +1773,46 @@ Revert WN-020 only. Preserve existing USB workflows and Android/Coconut freeze.
 ### Rollback
 
 Revert WN-021 only. Do not change existing ADB pairing authorization or enable audio forwarding.
+
+
+## 41. WN-022 — ambiguous USB ADB device-list parser hardening — 2026-12-15
+
+### Scope and branch stacking
+
+- Windows Companion only; harden the existing ADB devices -l response parser before presenting USB phones as selectable.
+- Branch: agent/chatgpt/wn-022-usb-device-list-parser-hardening-2026-12-15, stacked on WN-021 branch agent/chatgpt/wn-021-scrcpy-launch-policy-2026-12-15.
+- No new ADB command, permission, network transport, pairing, Android source or cloud workflow.
+
+### Parser behavior
+
+- Extract the pure device-list parser into PhoneAdbDeviceListParser; preserve the public PhoneToolService.ParseAdbDevicesList wrapper used by existing tests/callers.
+- Keep the bounded serial syntax (1–128 safe characters), preserve the special two-token no permissions state, and classify USB separately from network ADB based on the existing usb transport detail.
+- If any serial appears more than once, remove it from the selectable result and mark it ambiguous; do not let the first row win when later rows conflict or duplicate.
+- Ignore overlong individual rows, malformed serials, control-character tokens, daemon messages and malformed rows.
+- Reject complete parser input above 64 KiB with a deterministic InvalidDataException. The live command already has bounded output; this adds defense to direct callers and tests.
+- The existing CanOpenScreen requirement remains authorized state AND USB transport. Unauthorized, offline, no-permission and network ADB devices remain ineligible.
+
+### Exact ten-file allowlist
+
+1. windows/src/Mark33.Windows.App/Services/PhoneAdbDeviceListParser.cs (new)
+2. windows/src/Mark33.Windows.App/Services/PhoneToolService.cs
+3. windows/tests/Mark33.Windows.Tests/PhoneAdbDeviceListParserTests.cs (new)
+4. windows/tests/Mark33.Windows.Tests/Program.cs
+5. windows/README.md
+6. docs/WINDOWS_IMPLEMENTATION_PLAN.md
+7. docs/AI_PROMPTS/CHATGPT_WN-022_PROMPT.md (new)
+8. docs/AI_PROMPTS/README.md
+9. AI_TEAM_HUB.md
+10. docs/AI_CHANGELOG.md (append-only)
+
+### Tests and acceptance
+
+- Add six deterministic parser cases: authorized USB vs network; unauthorized/offline/no permissions; conflicting duplicate serial exclusion; identical duplicate and malformed rows; overlong/control-character row rejection; oversized whole-input rejection.
+- Preserve all 71 existing Windows scenarios; expected aggregate becomes 77/77.
+- Tests use only in-memory strings; no ADB, scrcpy, USB phone or process is started.
+- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 build and all 77 tests, pinned tool integrity and portable ZIP upload.
+- ASUS ExpertBook P1 + POCO M6 5G USB state smoke remains owner-local and NOT RUN until performed.
+
+### Rollback
+
+Revert WN-022 only. Preserve current ADB command allowlist, scrcpy launch policy, Android/Coconut freeze and all other device operations.
