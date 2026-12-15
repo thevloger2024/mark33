@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status (2026-12-15):** Main is `5bcd89d667e8bb568300d5c3863f372fee7d5df8` after owner merges #80–#85; main workflow #181 passed Rust/.NET gates, **36/36** Windows tests and portable candidate upload. WN-015/016/017 are in their merged stacked feature branches and have fresh CI runs #182/#183/#184 SUCCESS (WN-017: **48/48** plus portable ZIP), but are not yet in main; promotion PR #86 is open and main-based CI #185 is pending. WN-018 exact ADB/scrcpy manifest-inventory verification is being implemented as a ten-file Windows-only batch on a branch stacked on PR #86. Android/Coconut remains FROZEN.
+**Status (2026-12-15):** Main `5bcd89d667e8bb568300d5c3863f372fee7d5df8` run #181 passed 36/36; mainline promotion PR #86 run #185 SUCCESS passed 48/48 and uploaded a candidate; WN-018 PR #87 run #188 SUCCESS passed 55/55 and uploaded candidate artifact 16877313279. PR #86 and PR #87 remain owner-merge pending. WN-019 checksum-integrity work is separately stacked on WN-018. Android/Coconut remains FROZEN.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
