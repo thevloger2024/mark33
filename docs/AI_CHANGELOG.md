@@ -1583,3 +1583,26 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G screen mirror smoke NOT RUN; owner-local.
 - **Safety:** Android/Coconut freeze respected: YES. Audio forwarding stays disabled. No Firebase/Auth/OAuth, shared protocol, signing, permissions, dependency, production deployment or release changes.
 - **Rollback:** revert WN-021 only.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-022 ambiguous USB ADB device-list parser hardening
+
+- **Request / branch:** owner asked to continue sequential ten-file Windows-only batches. Branch agent/chatgpt/wn-022-usb-device-list-parser-hardening-2026-12-15, stacked on WN-021.
+- **Goal:** ensure an ADB serial reported multiple times with conflicting state is not selectable just because its first row looked authorized.
+- **Files created:** windows/src/Mark33.Windows.App/Services/PhoneAdbDeviceListParser.cs — bounded pure parser; windows/tests/Mark33.Windows.Tests/PhoneAdbDeviceListParserTests.cs — six deterministic parser tests; docs/AI_PROMPTS/CHATGPT_WN-022_PROMPT.md — full scope and acceptance prompt.
+- **Files modified:** windows/src/Mark33.Windows.App/Services/PhoneToolService.cs — preserve existing ParseAdbDevicesList wrapper but delegate to isolated parser; windows/tests/Mark33.Windows.Tests/Program.cs — register six scenarios and update total 77; windows/README.md — update scenario inventory and classification rule; docs/WINDOWS_IMPLEMENTATION_PLAN.md — append WN-022 details, files, tests and rollback; docs/AI_PROMPTS/README.md — register WN-022; AI_TEAM_HUB.md — task board and MSG-20261215-55; docs/AI_CHANGELOG.md — this append-only entry.
+- **Exact changed-file count:** 10.
+- **Parser rules:** duplicate serials are removed from the result and marked ambiguous; no-permissions is preserved as one state; USB requires the existing usb transport detail; screen eligibility remains authorized AND USB. Malformed serials, control characters, overlong rows and inputs >64 KiB fail closed.
+- **Test evidence:** six pure in-memory parser tests registered; 71 previous tests retained, expected 77 total. Local Rust/.NET execution NOT RUN; WN-022 CI NOT RUN until PR submission.
+- **Upstream CI:** WN-021 PR #90 workflow #198 SUCCESS (71/71 + portable artifact 16878268387). PRs #86–#90 remain owner-merge pending.
+- **Physical validation:** actual USB discovery on ASUS ExpertBook P1 + POCO M6 5G NOT RUN; owner-local.
+- **Safety:** Android/Coconut freeze respected: YES. No new ADB operation, permissions, pairing, shared protocol, Firebase/Auth/OAuth, signing, workflow, deployment or release change.
+- **Rollback:** revert WN-022 only.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-022 import corrections and successful CI #203
+
+- Initial PR #91 CI #199 reported System.IO.InvalidDataException missing in PhoneAdbDeviceListParser.cs. Added the explicit using System.IO.
+- CI #200 then reported the same missing namespace in PhoneAdbDeviceListParserTests.cs. Added the explicit using System.IO in the new test file.
+- Existing duplicate parser regression AdbParserFiltersAsync was updated to reflect the intentional safety rule that any serial reported twice is ambiguous and must be excluded entirely.
+- Corrected branch-head workflow #203 (ID 49541338418) is SUCCESS: Rust checks and Windows-targeted .NET compile PASS; Windows x64 verification PASS; 77/77 Windows tests PASS; portable Windows x64 candidate published and uploaded.
+- Artifact ID 16880446547; ZIP SHA-256 0ee3b01e7f9de215c49c202fac179a53427871cd45dc73c1fde7f45b10c31504.
+- PR #91 stays open for owner merge. Real ASUS/POCO USB discovery smoke remains NOT RUN. Android/Coconut freeze respected: YES.
