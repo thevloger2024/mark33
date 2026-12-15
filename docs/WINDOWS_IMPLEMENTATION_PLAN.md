@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status (2026-12-15):** WN-008 Clippy/Cargo.lock correction, WN-009/010 WPF compile corrections and PR #75 are merged on main c74e2c28fe592eb35b8480fb4d251dc5aef8988b. Latest Actions run #130 (49492573167) passed Rust fmt, 14/14 Rust tests, Clippy, locked Rust Release and Linux Windows-targeted .NET compile; Windows .NET Release build also passed. The Windows verification script then failed before the 23 WPF/fake-core scenarios because it searched bin\Release instead of the actual bin\x64\Release output. Portable packaging was skipped; no app ZIP/EXE artifact is available. WN-011 fixes the test-host and WPF smoke-test paths. W0 remains NOT VERIFIED pending all 23 scenarios, candidate ZIP upload and owner-local ASUS smoke. Android/Coconut remains FROZEN.
+**Status (2026-12-15):** Main is `5bcd89d667e8bb568300d5c3863f372fee7d5df8` after owner merges #80–#85; main workflow #181 passed Rust/.NET gates, **36/36** Windows tests and portable candidate upload. WN-015/016/017 are in their merged stacked feature branches and have fresh CI runs #182/#183/#184 SUCCESS (WN-017: **48/48** plus portable ZIP), but are not yet in main; promotion PR #86 is open and main-based CI #185 is pending. WN-018 exact ADB/scrcpy manifest-inventory verification is being implemented as a ten-file Windows-only batch on a branch stacked on PR #86. Android/Coconut remains FROZEN.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -1602,3 +1602,45 @@ Revert only WN-017; WN-016's one-shot screenshot implementation and earlier USB 
 - **License/public release:** full transitive binary licensing audit remains open; no installer or public release was created.
 - **Android/Coconut:** remains FROZEN and untouched. Authenticated Coconut pairing, files, live telemetry, camera/microphone, clipboard, flashlight and remote PC controls remain later work.
 - Main push workflow #158 (`49505331525`) for merge commit `fcf3da07f000ede5a7afaf185952f1666db87f93` also completed SUCCESS: Rust/.NET and Windows x64 jobs, verification gate, 25/25 tests, portable ZIP publish and artifact upload all PASS.
+
+
+## 37. WN-018 — fail-closed ADB/scrcpy package manifest inventory verification — 2026-12-15
+
+### Scope and branch stacking
+
+- Windows-only security/reliability hardening for the existing pinned Genymobile scrcpy v5.1 + ADB package.
+- Branch: `agent/chatgpt/wn-018-exact-tool-manifest-verification-2026-12-15`, stacked on the mainline-promotion branch for PR #86.
+- No new executable, dependency, ADB command, UI feature, permission, Android change, shared protocol change or network capability.
+
+### Finding and correction
+
+- Existing runtime verification hashes every path listed in `tool-manifest.json` and requires both `adb.exe` and `scrcpy.exe`.
+- It did not compare that verified manifest list with the complete on-disk package inventory. An extra, unlisted file could therefore remain in the executable's package folder without being covered by the hash allowlist.
+- Extract manifest validation into `PhoneToolManifestPolicy`; require exact set equality between the manifest inventory and all package files except the manifest control file itself.
+- Reject missing/unlisted files, duplicate paths, rooted/parent-traversal paths, invalid SHA-256 values, mismatched pinned release metadata, malformed executable hashes, package reparse points and inventory counts outside 2–128.
+- Continue to hash each listed file, verify both required executables, and preserve the official version, URL and published archive SHA-256.
+
+### Exact ten files
+
+1. `windows/src/Mark33.Windows.App/Services/PhoneToolManifestPolicy.cs` (new)
+2. `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs`
+3. `windows/tests/Mark33.Windows.Tests/PhoneToolManifestPolicyTests.cs` (new)
+4. `windows/tests/Mark33.Windows.Tests/Program.cs`
+5. `windows/README.md`
+6. `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+7. `docs/AI_PROMPTS/CHATGPT_WN-018_PROMPT.md` (new)
+8. `docs/AI_PROMPTS/README.md`
+9. `AI_TEAM_HUB.md`
+10. `docs/AI_CHANGELOG.md` (append-only)
+
+### Tests and acceptance
+
+- Add seven deterministic temporary-package tests: valid exact inventory; reject unlisted extra file; reject missing/tampered manifest file; reject traversal and duplicate paths; reject wrong pinned archive metadata and malformed digest; require both executable entries; reject package reparse points when the OS permits test symlink creation.
+- Preserve the existing 48 scenarios; expected aggregate becomes **55/55 Windows tests**.
+- No real ADB/scrcpy process, phone, USB session or device data is used by these tests.
+- Require full Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release and all 55 scenarios, pinned official archive validation and portable ZIP upload.
+- CI and actual ASUS/POCO hardware checks remain pending until recorded. Do not mark the new tests PASS from source registration alone.
+
+### Rollback
+
+Revert WN-018 only. Do not remove or weaken the WN-012 pinned-binary verification or earlier USB features. Android/Coconut remains FROZEN.
