@@ -564,6 +564,21 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                             new AggregateException(exception, killException));
                     }
                 }
+
+                if (!HasExited(process))
+                {
+                    using var exitDeadline = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                    try
+                    {
+                        await process.WaitForExitAsync(exitDeadline.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException waitException)
+                    {
+                        failure = new IOException(
+                            "The Rust core remained alive after stdout failure termination.",
+                            new AggregateException(exception, waitException));
+                    }
+                }
             }
 
             FailPending(failure);
