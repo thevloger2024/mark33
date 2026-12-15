@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status (2026-12-15):** Main run #181 passed 36/36; PR #86 mainline promotion CI #185 SUCCESS 48/48; PR #87 WN-018 CI #190 SUCCESS 55/55; PR #88 WN-019 CI #191 SUCCESS 60/60; PR #89 WN-020 CI #194 SUCCESS 66/66, with portable candidate artifact 16879825843. PRs #86–#89 remain owner-merge pending. WN-021 fixed scrcpy launch-policy batch is in progress on WN-020 (five additional tests expected; 71 total). Android/Coconut FROZEN.
+**Status (2026-12-15):** Main run #181 passed 36/36; PR #86 integration CI #185 PASS 48/48; PR #87 WN-018 CI #190 PASS 55/55; PR #88 WN-019 CI #191 PASS 60/60; PR #89 WN-020 latest CI #194 PASS 66/66 with portable candidate artifact 16879825843. PRs #86–#89 remain owner-merge pending. WN-021 fixed scrcpy launch-policy work is in progress as a ten-file batch on the corrected WN-020 stack; five new scenarios expected (71 total). Android/Coconut remains FROZEN.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -1729,3 +1729,47 @@ Revert WN-019 only. Existing bounded file-transfer operations and their 512 MiB/
 ### Rollback
 
 Revert WN-020 only. Preserve existing USB workflows and Android/Coconut freeze.
+
+
+## 40. WN-021 — fixed scrcpy launch process policy — 2026-12-15
+
+### Scope and branch stacking
+
+- Windows Companion only; harden the existing Open phone screen action.
+- Branch: agent/chatgpt/wn-021-scrcpy-launch-policy-2026-12-15, stacked on the corrected WN-020 branch.
+- No new remote-control capability, network listener, camera/microphone, audio forwarding or ADB command is introduced.
+- Android/Coconut remains FROZEN.
+
+### Implementation
+
+- Extract ProcessStartInfo construction into PhoneScrcpyProcessPolicy.
+- Validate the selected serial against the same bounded safe serial character set.
+- Use only the verified bundled scrcpy executable and its verified tools working directory.
+- Exact fixed arguments: -s <selected authorized serial> --no-audio --window-title "MARK 33 · Android screen".
+- Preserve UseShellExecute=false and CreateNoWindow=true.
+- PhoneToolService uses this helper only after the existing ADB-authorized USB re-scan succeeds. It keeps the current process lifecycle, 450 ms startup check, error path, stop and shutdown behavior.
+
+### Exact ten-file allowlist
+
+1. windows/src/Mark33.Windows.App/Services/PhoneScrcpyProcessPolicy.cs (new)
+2. windows/src/Mark33.Windows.App/Services/PhoneToolService.cs
+3. windows/tests/Mark33.Windows.Tests/PhoneScrcpyProcessPolicyTests.cs (new)
+4. windows/tests/Mark33.Windows.Tests/Program.cs
+5. windows/README.md
+6. docs/WINDOWS_IMPLEMENTATION_PLAN.md
+7. docs/AI_PROMPTS/CHATGPT_WN-021_PROMPT.md (new)
+8. docs/AI_PROMPTS/README.md
+9. AI_TEAM_HUB.md
+10. docs/AI_CHANGELOG.md (append-only)
+
+### Tests and acceptance
+
+- Five pure process-policy tests: exact executable/working directory/arguments; unsafe serial rejection; blank executable rejection; blank working directory rejection; audio-off/window-title/argument-count invariant.
+- Preserve 66 existing Windows scenarios; expected aggregate becomes 71/71.
+- No real scrcpy process, ADB process, phone, USB connection or screen is opened by these tests.
+- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 build and all 71 scenarios, pinned tool integrity and portable ZIP upload.
+- Owner-local ASUS ExpertBook P1 + POCO M6 5G screen-mirror smoke remains NOT RUN until actually performed.
+
+### Rollback
+
+Revert WN-021 only. Do not change existing ADB pairing authorization or enable audio forwarding.
