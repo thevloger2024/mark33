@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status (2026-12-15):** PR #92 WN-023 CI #207 PASS 82/82 + artifact 16882405040; PR #93 WN-024 CI #208 PASS 87/87 + artifact 16881392332. WN-025 telemetry/storage duplicate-field hardening is in progress on WN-024; five additional tests planned (92 expected). Android/Coconut remains FROZEN.
+**Status (2026-12-15):** PR #92 WN-023 CI #207 PASS 82/82 + artifact 16882405040; PR #93 WN-024 CI #208 PASS 87/87 + artifact 16881392332. WN-025 duplicate battery/storage parser hardening is implemented on a ten-file branch with five new tests (92 total expected); PR-head CI pending. Android/Coconut remains FROZEN.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -1959,3 +1959,51 @@ Preserve the 87 prior Windows scenarios; expected aggregate becomes **92/92**. T
 ### Rollback
 
 Revert WN-025 only. Preserve WN-024 PNG structure validation and all earlier USB/scrcpy behavior.
+
+
+## 44. WN-025 — reject conflicting battery telemetry and duplicate storage mount rows — 2026-12-15
+
+### Scope and stacking
+
+- Windows-only parser correctness hardening stacked on WN-024 branch `agent/chatgpt/wn-024-png-chunk-structure-validation-2026-12-15`.
+- Keep the existing manual, read-only ADB operations (`shell dumpsys battery` and `shell df -k /sdcard`) unchanged. Do not add polling or any new device command.
+- Android/Coconut remains FROZEN; no Android source, shared protocol, Firebase/Auth/OAuth, signing, permissions, dependencies, workflow, deployment or release change.
+
+### Validation rules
+
+- Battery keys remain case-insensitive. A repeated key with the same value is tolerated; a repeated key with a different value rejects the battery snapshot instead of allowing the last line to win.
+- Apply the conflict rule to all recognized and unrecognized non-empty battery fields; conflicting optional temperature, voltage or technology values are not silently hidden.
+- Storage rows with the same exact mountpoint are considered ambiguous and reject the storage snapshot. Distinct mountpoints continue to use the existing shared-storage ranking.
+- Preserve all existing numeric bounds, checked byte conversions, units and output models.
+
+### Exact ten-file allowlist
+
+1. `windows/src/Mark33.Windows.App/Services/PhoneDeviceStatusParsePolicy.cs` (new)
+2. `windows/src/Mark33.Windows.App/Services/PhoneDeviceStatusParser.cs`
+3. `windows/tests/Mark33.Windows.Tests/PhoneDeviceStatusParserTests.cs`
+4. `windows/tests/Mark33.Windows.Tests/Program.cs`
+5. `windows/README.md`
+6. `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+7. `docs/AI_PROMPTS/CHATGPT_WN-025_PROMPT.md` (new)
+8. `docs/AI_PROMPTS/README.md`
+9. `AI_TEAM_HUB.md`
+10. `docs/AI_CHANGELOG.md` (append-only)
+
+### Five new deterministic cases
+
+- Identical duplicate battery field values remain deterministic.
+- Conflicting duplicate required battery level values (including case-variant keys) reject the snapshot.
+- Conflicting optional telemetry values reject the snapshot.
+- Duplicate storage mountpoint rows are rejected as ambiguous even when the rows are identical.
+- Distinct mountpoints remain parseable and the preferred shared-storage ranking remains unchanged.
+
+Preserve the 87 prior Windows scenarios; expected aggregate becomes **92/92**. Tests use static text only and never contact a device.
+
+### CI and physical validation
+
+- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release and all 92 scenarios, pinned tool-manifest checks and portable ZIP upload.
+- Actual ASUS ExpertBook P1 + POCO M6 5G battery/storage smoke remains owner-local and NOT RUN until physically tested.
+
+### Rollback
+
+Revert WN-025 only. Preserve WN-024 PNG validation and all earlier USB/scrcpy behavior.
