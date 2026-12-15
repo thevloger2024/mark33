@@ -1460,3 +1460,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Dependencies / permissions / protected workflows:** no dependency change, no new permission, no Firebase/Auth/OAuth, no shared protocol, no signing, no release or deployment change. Android/Coconut freeze respected: YES.
 - **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G screenshot smoke NOT RUN; owner-local.
 - **Rollback:** revert WN-017 only. WN-016 screenshot feature and all earlier USB batches remain separately reviewable.
+
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-014/015/016 stacked CI follow-up and WN-017 PR submission
+
+- **WN-014 / PR #81:** workflow #172 (`49526628058`) SUCCESS. Rust and Windows-targeted .NET job passed; Windows x64 build/test gate passed; portable candidate publish and artifact upload passed.
+- **WN-015 / PR #82:** workflow #174 (`49526978569`) SUCCESS. Rust and Windows-targeted .NET job passed; Windows x64 build/test gate passed; portable candidate publish and artifact upload passed.
+- **WN-016 / PR #83:** workflow #175 (`49526997738`) SUCCESS. Exact log reports **43/43 Windows scenarios passed**; Rust and Windows-targeted .NET gates passed; portable Windows x64 candidate published and uploaded as artifact ID `16871283444`, artifact ZIP SHA-256 `ff1b50f131ba94f175d49a48b8ba8cfcbb9ffe7e0b5cff8e27174bc353c5f0f8`.
+- **WN-017 / PR #84:** opened against WN-016, exact diff of 10 files, head `6f22abb0934da79f2deaaeb7c293e76d5c6c1618`. Workflow #176 (`49527879767`) was queued/running at the time of this log; no outcome asserted here.
+- **Earlier CI:** WN-016's first run #170 failed on the inherited nullable telemetry declarations; those have since been corrected and the fresh WN-014/015/016 runs above passed. Preserve the initial failure as history; this section records the successful reruns.
+- **Physical validation:** actual ASUS ExpertBook P1 + POCO M6 5G screenshot smoke remains NOT RUN and requires the owner's local device.
+- **Merge/release:** no PR merged; no public release or deployment performed.
+- **Safety:** Android/Coconut freeze respected: YES. No Firebase/Auth/OAuth, signing, permission, shared protocol or production workflow changed.
