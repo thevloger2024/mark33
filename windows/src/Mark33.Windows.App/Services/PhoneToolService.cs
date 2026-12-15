@@ -500,6 +500,26 @@ internal sealed class PhoneToolService : IAsyncDisposable
         }
     }
 
+    internal Task<AdbCommandExecutionResult> RunReadOnlyDeviceCommandAsync(
+        string serial,
+        IReadOnlyList<string> arguments,
+        TimeSpan timeout,
+        CancellationToken cancellationToken = default)
+    {
+        if (!IsAllowedReadOnlyDeviceCommand(arguments))
+        {
+            return Task.FromResult(new AdbCommandExecutionResult(
+                false, -1, string.Empty,
+                "This read-only phone status command is not allowed."));
+        }
+
+        return RunAuthorizedUsbAdbAsync(serial, arguments, timeout, cancellationToken);
+    }
+
+    internal static bool IsAllowedReadOnlyDeviceCommand(IReadOnlyList<string> arguments) =>
+        arguments.SequenceEqual(["shell", "dumpsys", "battery"], StringComparer.Ordinal)
+        || arguments.SequenceEqual(["shell", "df", "-k", "/sdcard"], StringComparer.Ordinal);
+
     private async Task<AdbCommandExecutionResult> RunAuthorizedUsbAdbAsync(
         string serial,
         IReadOnlyList<string> arguments,
@@ -588,7 +608,9 @@ internal sealed class PhoneToolService : IAsyncDisposable
             await WaitForExitQuietlyAsync(process).ConfigureAwait(false);
             return new AdbCommandExecutionResult(
                 false, -1, string.Empty,
-                $"The ADB file operation exceeded its {timeout.TotalMinutes:0}-minute safety timeout.");
+                timeout >= TimeSpan.FromMinutes(1)
+                    ? $"The ADB operation exceeded its {timeout.TotalMinutes:0.#}-minute safety timeout."
+                    : $"The ADB operation exceeded its {timeout.TotalSeconds:0}-second safety timeout.");
         }
         catch (Exception exception) when (
             exception is IOException or InvalidOperationException or Win32Exception
