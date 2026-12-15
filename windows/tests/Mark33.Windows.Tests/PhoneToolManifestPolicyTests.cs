@@ -60,13 +60,13 @@ internal static class PhoneToolManifestPolicyTests
     {
         using var wrongArchive = await PackageFixture.CreateAsync();
         await wrongArchive.WriteManifestAsync(
-            wrongArchive.ReadmePath, wrongArchive.ReadmeHash, archiveHash: new string('0', 64));
+            "readme.txt", wrongArchive.ReadmeHash, archiveHash: new string('0', 64));
         await AssertThrowsAsync<InvalidDataException>(
             () => PhoneToolManifestPolicy.VerifyAsync(wrongArchive.DirectoryPath),
             "A non-pinned official archive hash must be rejected.");
 
         using var malformedHash = await PackageFixture.CreateAsync();
-        await malformedHash.WriteManifestAsync(malformedHash.ReadmePath, "not-a-sha256");
+        await malformedHash.WriteManifestAsync("readme.txt", "not-a-sha256");
         await AssertThrowsAsync<InvalidDataException>(
             () => PhoneToolManifestPolicy.VerifyAsync(malformedHash.DirectoryPath),
             "A malformed SHA-256 digest must be rejected.");
@@ -75,7 +75,7 @@ internal static class PhoneToolManifestPolicyTests
     public static async Task RejectsMissingRequiredExecutables()
     {
         using var fixture = await PackageFixture.CreateAsync();
-        await fixture.WriteManifestAsync(fixture.ReadmePath, fixture.ReadmeHash, includeAdb: false);
+        await fixture.WriteManifestAsync("readme.txt", fixture.ReadmeHash, includeAdb: false);
         await AssertThrowsAsync<InvalidDataException>(
             () => PhoneToolManifestPolicy.VerifyAsync(fixture.DirectoryPath),
             "The manifest must explicitly cover adb.exe and scrcpy.exe.");
@@ -139,7 +139,7 @@ internal static class PhoneToolManifestPolicyTests
             await File.WriteAllTextAsync(Path.Combine(directory, "scrcpy.exe"), "fake-scrcpy-binary");
             await File.WriteAllTextAsync(fixture.ReadmePath, "pinned tool notice");
             fixture.ReadmeHash = await HashFileAsync(fixture.ReadmePath);
-            await fixture.WriteManifestAsync(fixture.ReadmePath, fixture.ReadmeHash);
+            await fixture.WriteManifestAsync("readme.txt", fixture.ReadmeHash);
             return fixture;
         }
 
