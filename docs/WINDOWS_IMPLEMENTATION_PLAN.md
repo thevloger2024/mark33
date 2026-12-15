@@ -1644,3 +1644,45 @@ Revert only WN-017; WN-016's one-shot screenshot implementation and earlier USB 
 ### Rollback
 
 Revert WN-018 only. Do not remove or weaken the WN-012 pinned-binary verification or earlier USB features. Android/Coconut remains FROZEN.
+
+
+## 38. WN-019 — end-to-end SHA-256 verification for USB file transfer — 2026-12-15
+
+### Scope and branch stacking
+
+- Windows-only integrity improvement to the existing fixed /sdcard/Download file-transfer workflow.
+- Branch: agent/chatgpt/wn-019-phone-file-transfer-integrity-2026-12-15, stacked on WN-018 branch agent/chatgpt/wn-018-exact-tool-manifest-verification-2026-12-15.
+- No new UI action, permission, package, ADB command category, background activity, remote directory or file type is added.
+
+### Implementation
+
+- Add a strict pure parser for one Toybox sha256sum output row. Require a 64-hex digest and the exact expected remote path; reject malformed, multi-line, path-mismatched and truncated output.
+- PC to phone: compute the local source digest; upload to MARK 33 unique hidden staging path; invoke only the fixed argument vector shell sha256sum followed by that generated staging path; compare the phone digest against the source digest before the existing no-overwrite mv -n promotion. Re-hash the local source at the end to detect a source file changed during transfer.
+- Phone to PC: after the existing regular-file/type and size checks, invoke only the fixed shell sha256sum operation for the already-safe Downloads path; download into the existing unique local temporary file; compare its local SHA-256 against the phone digest before the existing no-overwrite final move.
+- A missing command, unsupported checksum output, path mismatch or digest mismatch fails closed. Temporary files are cleaned up using the current cleanup path. Existing 512 MiB bounds and fixed Downloads directory remain unchanged.
+- The Android 15 AOSP Toybox applet list includes sha256sum. Physical POCO validation remains owner-local.
+
+### Exact ten-file allowlist
+
+1. windows/src/Mark33.Windows.App/Services/PhoneFileTransferIntegrityPolicy.cs (new)
+2. windows/src/Mark33.Windows.App/Services/PhoneToolService.cs
+3. windows/tests/Mark33.Windows.Tests/PhoneFileTransferIntegrityPolicyTests.cs (new)
+4. windows/tests/Mark33.Windows.Tests/Program.cs
+5. windows/README.md
+6. docs/WINDOWS_IMPLEMENTATION_PLAN.md
+7. docs/AI_PROMPTS/CHATGPT_WN-019_PROMPT.md (new)
+8. docs/AI_PROMPTS/README.md
+9. AI_TEAM_HUB.md
+10. docs/AI_CHANGELOG.md (append-only)
+
+### Tests and acceptance
+
+- Add five deterministic pure parser/comparison scenarios: exact Toybox checksum row; binary marker; remote path and digest mismatch; malformed/truncated digest; empty/multiple-row output.
+- Preserve all 55 previous Windows scenarios; expected aggregate becomes 60/60.
+- No real ADB process, shell, scrcpy process, USB phone or remote file is used by these tests.
+- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 build and all 60 scenarios, plus portable ZIP upload.
+- Real ASUS ExpertBook P1 + POCO M6 5G transfer/checksum smoke is owner-local and NOT RUN until performed.
+
+### Rollback
+
+Revert WN-019 only. Existing bounded file-transfer operations and their 512 MiB/path/atomic no-overwrite rules remain; Android/Coconut stays FROZEN.

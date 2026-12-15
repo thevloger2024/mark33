@@ -27,6 +27,11 @@ internal static class Program
         await Run("ADB parser filters malformed and duplicate rows", AdbParserFiltersAsync, failures);
         await Run("phone file names and remote path policy", PhoneFileTransferPolicyTests.ValidatesPhoneFileNames, failures);
         await Run("phone transfer staging paths are unique and scoped", PhoneFileTransferPolicyTests.CreatesPrivateTemporaryPhonePaths, failures);
+        await Run("phone transfer parses exact remote SHA-256 output", PhoneFileTransferIntegrityPolicyTests.ParsesExactToyboxSha256Output, failures);
+        await Run("phone transfer parses SHA-256 binary marker", PhoneFileTransferIntegrityPolicyTests.ParsesBinaryModeSha256Output, failures);
+        await Run("phone transfer rejects mismatched remote path or digest", PhoneFileTransferIntegrityPolicyTests.RejectsUnexpectedRemotePaths, failures);
+        await Run("phone transfer rejects malformed SHA-256 rows", PhoneFileTransferIntegrityPolicyTests.RejectsMalformedSha256Rows, failures);
+        await Run("phone transfer rejects empty or multi-line checksums", PhoneFileTransferIntegrityPolicyTests.RejectsEmptyAndMultiLineSha256Output, failures);
         await Run("phone Downloads listing rejects paths and duplicates", PhoneFileTransferPolicyTests.ParsesDownloadListingSafely, failures);
         await Run("remote file size is bounded before download", PhoneFileTransferPolicyTests.ParsesRemoteFileSizes, failures);
         await Run("local source file size and type validation", PhoneFileTransferServiceTests.ValidatesLocalSourceAndSize, failures);
@@ -75,7 +80,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {55 - failures.Count}/55 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {60 - failures.Count}/60 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");

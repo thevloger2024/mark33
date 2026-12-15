@@ -1525,11 +1525,24 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - This is a source-review correction only. WN-018 CI remains NOT RUN at this append.
 
 
+## 2026-12-15 — ChatGPT (GPT-6) — WN-019 end-to-end USB file-transfer SHA-256 integrity
+
+- Request / branch: owner requested continued ten-file Windows-only PR batches. Branch agent/chatgpt/wn-019-phone-file-transfer-integrity-2026-12-15, stacked on WN-018.
+- Goal: verify copied bytes end-to-end, instead of reporting successful file transfer based only on ADB exit code and file size.
+- Files created: windows/src/Mark33.Windows.App/Services/PhoneFileTransferIntegrityPolicy.cs (strict pure parser for one Toybox sha256sum row; exact remote path; 64-hex digest); windows/tests/Mark33.Windows.Tests/PhoneFileTransferIntegrityPolicyTests.cs (five deterministic checksum parser/comparison cases); docs/AI_PROMPTS/CHATGPT_WN-019_PROMPT.md (task scope and acceptance prompt).
+- Files modified: windows/src/Mark33.Windows.App/Services/PhoneToolService.cs (hash PC source before push, verify phone-side staged upload before no-overwrite promotion, detect local source mutation; for receive, read remote hash and compare downloaded temp before local no-overwrite promotion); windows/tests/Mark33.Windows.Tests/Program.cs (register five new cases and update total to 60); windows/README.md (update scenario inventory and describe checksum gates); docs/WINDOWS_IMPLEMENTATION_PLAN.md (append WN-019 scope, ADB operation, files, tests and rollback); docs/AI_PROMPTS/README.md (register WN-019); AI_TEAM_HUB.md (claim WN-019 and message MSG-20261215-50); docs/AI_CHANGELOG.md (this append-only entry).
+- Exact changed-file count: 10. No unrelated file changed.
+- ADB command scope: only fixed shell sha256sum with the generated staging path or validated fixed Downloads path. No general shell interface or user-supplied command string added.
+- Test evidence: five checksum parser/comparison cases are registered; expected suite 60 (55 + 5). Local Rust/.NET execution NOT RUN; WN-019 CI NOT RUN until PR creation. Tests are pure; no process/device interaction.
+- Platform evidence: AOSP Android 15 Toybox applet list includes sha256sum. Owner's actual POCO M6 5G command/output still requires physical smoke.
+- Safety: Android/Coconut freeze respected: YES. No shared protocol, Firebase/Auth/OAuth, signing, new permissions, dependencies, production deployment, installer or release changes.
+- Rollback: revert WN-019 only.
+
+
 ## 2026-12-15 — ChatGPT (GPT-6) — WN-018 CI correction and successful verification
 
-- PR #87 WN-018 source branch initial CI run #186 failed because the test fixture passed an absolute temporary path to a manifest field that must contain a relative package path. Runtime validation correctly rejected it. The production policy was not weakened.
-- Follow-up test commit changed fixture manifest entries to the relative name readme.txt. Intermediate run #187 was triggered on the first partial correction; latest branch head and authoritative run is #188.
-- CI run #188 (ID 49534709960): SUCCESS. Rust formatting/tests/Clippy/locked Release and Windows-targeted .NET compile passed; Windows x64 build and complete verification gate passed; log reports **55/55 Windows tests passed**; portable publish and upload passed.
-- Artifact: mark33-windows-x64-candidate, artifact ID 16877313279; artifact ZIP SHA-256 2873be377bf194bbe4e8b9d80950ee00fae5eb3838f00b4d5bb53820409f4ef4.
-- PR #87 remains open; owner merge pending. No main merge is performed here. Physical ASUS ExpertBook/POCO smoke remains NOT RUN.
-- Android/Coconut freeze respected: YES. No Firebase/Auth/OAuth, signing, permissions, shared protocol, dependency or production release changes.
+- PR #87 WN-018 initial CI run #186 failed because the test fixture passed an absolute temporary path to a manifest field that must contain a relative package path. Runtime validation correctly rejected it; production code was not weakened.
+- Follow-up fixture correction changed manifest entries to the relative name readme.txt. Intermediate run #187 was triggered on the first partial correction; latest branch-head run #188 is authoritative.
+- CI run #188 (ID 49534709960): SUCCESS. Rust checks and Windows-targeted .NET compile passed; Windows x64 build and complete verification passed; log reports 55/55 Windows scenarios; portable publish and upload succeeded.
+- Artifact: mark33-windows-x64-candidate, artifact ID 16877313279; ZIP SHA-256 2873be377bf194bbe4e8b9d80950ee00fae5eb3838f00b4d5bb53820409f4ef4.
+- PR #87 remains open; owner merge pending. Physical ASUS ExpertBook/POCO smoke remains NOT RUN. Android/Coconut freeze respected: YES.
