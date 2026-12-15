@@ -41,7 +41,7 @@ public partial class App : System.Windows.Application
         {
             try
             {
-                MessageBox.Show(
+                System.Windows.MessageBox.Show(
                     "MARK 33 encountered an unexpected desktop error. The app will remain open when recovery is safe. A redacted fault record may be available under LocalAppData\\MARK33\\Logs.",
                     "MARK 33 Companion",
                     MessageBoxButton.OK,

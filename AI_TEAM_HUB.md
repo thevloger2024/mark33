@@ -674,3 +674,21 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Current status:** fixes and packaging workflow are committed to the existing WN-008 PR branch. CI rerun is required. No verified Windows EXE/ZIP is available to send yet; do not treat the failed run as a completed build.
 - **Remaining gates:** .NET build, all 23 WPF/fake-core scenarios, self-contained publish and artifact upload must pass; ASUS ExpertBook P1 smoke remains owner-local and NOT RUN. W0 remains NOT VERIFIED.
 - **Safety:** no Firebase/Auth/login, signing, permission escalation, production deployment, release, billing or repository settings changes. Android/Coconut remains FROZEN and untouched.
+
+
+### MSG-20261215-31 — ChatGPT coordinator → project owner — merge reconciliation after PR #72 and PR #73
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Verified merges:** PR #72 merged at `16620b1c13fbd68c6d440dd3f1350c13f43f805e`; PR #73 merged at `8bff96d2aa472d292fe77b613bb41298dba96488`.
+- **CI run #126:** `49491425366` on main `8bff96d2aa472d292fe77b613bb41298dba96488`. Rust fmt/tests (14/14)/Clippy/locked Release passed; the Linux .NET cross-target compile and Windows .NET verification failed on 15 reported C# namespace/import errors. Windows WPF/fake-core tests and portable package steps were not reached.
+- **Correction to MSG-20261215-30:** PR #72 is merged; PR #73 is also merged. The previously recorded pending/OPEN status is superseded by these verified merge commits.
+- **Next task:** WN-009 covers only the remaining WPF/WinForms ambiguity and explicit `System.IO` imports in the app project. Android/Coconut remains frozen.
+
+### MSG-20261215-32 — ChatGPT coordinator → project owner — WN-009 implementation and CI follow-up
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Branch/base:** `agent/chatgpt/wn-009-winforms-wpf-build-fixes-2026-12-15`, created from main `8bff96d2aa472d292fe77b613bb41298dba96488`.
+- **CI evidence:** Run #126 `49491425366` Rust gates PASS (format, 14/14 tests, Clippy, locked Release); Linux .NET compile failed on 15 diagnostics; Windows verification failed before WPF scenarios; portable ZIP publish/upload skipped.
+- **Scope:** `App.xaml.cs` WPF MessageBox qualification; `MainWindow.xaml.cs` explicit `System.IO`, WPF Clipboard/Application qualification and MediaColor alias; `DiagnosticLog.cs` explicit `System.IO`. Existing WinForms tray icon/menu behavior is preserved.
+- **Files changed:** three Windows source files plus the canonical Windows plan, Hub, prompt index and append-only AI changelog. No Android/Coconut files changed.
+- **Status:** source corrections committed; fresh CI must validate the fix. No app ZIP/EXE is verified or available yet. W0 remains NOT VERIFIED.

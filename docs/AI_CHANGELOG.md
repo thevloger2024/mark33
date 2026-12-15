@@ -1298,3 +1298,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Build packaging:** `.github/workflows/windows-w0.yml` now publishes a self-contained `win-x64` candidate only after the verification script passes, validates the desktop and Rust-core EXEs, zips them and uploads a seven-day Actions artifact. No installer, public release or deployment is created.
 - **Tests / current outcome:** only the Rust gates above are verified PASS. C# compile fixes and the packaging step await a fresh CI run. No verified Windows app binary has been produced yet. The 23 WPF/fake-core scenarios remain NOT RUN; owner ASUS smoke remains NOT RUN; W0 remains NOT VERIFIED.
 - **Boundaries:** no Firebase/Auth/login, Android/Coconut, APK, signing, permission, billing, production deployment or repo settings changes. Android/Coconut remains FROZEN.
+
+
+## 2026-12-15 — ChatGPT — WN-009 WPF/WinForms build diagnostics and narrow namespace corrections
+
+- **Merge checkpoints:** PR #72 merged at `16620b1c13fbd68c6d440dd3f1350c13f43f805e`; PR #73 merged at `8bff96d2aa472d292fe77b613bb41298dba96488`.
+- **CI run:** #126, ID `49491425366`, on main. Rust fmt, 14/14 Rust tests, Clippy and locked Release PASS; .NET compile failed on 15 WPF/WinForms ambiguity and missing System.IO diagnostics. WPF tests and packaging were not reached.
+- **Task:** WN-009 — correct only the compiler-reported WPF/WinForms name collisions and missing IO imports; preserve the existing WinForms notification-area tray.
+- **Source paths:** `windows/src/Mark33.Windows.App/App.xaml.cs` (fully qualify WPF MessageBox); `windows/src/Mark33.Windows.App/MainWindow.xaml.cs` (import System.IO, qualify WPF Clipboard/Application and alias System.Windows.Media.Color as MediaColor); `windows/src/Mark33.Windows.App/Services/DiagnosticLog.cs` (import System.IO).
+- **Branch:** `agent/chatgpt/wn-009-winforms-wpf-build-fixes-2026-12-15`, based on main `8bff96d2aa472d292fe77b613bb41298dba96488`.
+- **Verification:** changes are awaiting the PR workflow. No local .NET compiler is available in this environment. The source fixes are not claimed as build-verified.
+- **Acceptance:** Linux .NET compile, Windows x64 build, all 23 WPF/fake-core tests, self-contained win-x64 publish and portable ZIP artifact upload must pass. Owner ASUS smoke remains required; W0 stays NOT VERIFIED.
+- **Boundaries:** WinForms tray behavior retained; no Firebase/Auth/login, signing, permission, deployment, installer, release, billing or Android/Coconut changes. Android/Coconut remains FROZEN.
