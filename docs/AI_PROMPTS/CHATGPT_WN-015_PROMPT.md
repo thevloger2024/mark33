@@ -50,7 +50,7 @@ Do not query or display serial numbers, IMEI, IMSI, SIM/phone number, accounts, 
 
 ## Acceptance
 
-Preserve all previous 39 scenarios and add two parser cases plus one allowlist case for **42 total**. Run Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release and all 42 scenarios. Repackage the existing official scrcpy bundle and verify its 16-file manifest and portable ZIP. ASUS ExpertBook P1 + POCO M6 5G physical validation remains owner-local NOT RUN until the owner tests it.
+Preserve all previous 36 scenarios and add two parser cases plus one allowlist case for **39 total**. Run Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release and all 42 scenarios. Repackage the existing official scrcpy bundle and verify its 16-file manifest and portable ZIP. ASUS ExpertBook P1 + POCO M6 5G physical validation remains owner-local NOT RUN until the owner tests it.
 
 ## Exclusions
 
