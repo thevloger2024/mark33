@@ -564,22 +564,9 @@ internal sealed class PhoneToolService : IAsyncDisposable
 
         using var process = new Process
         {
-            StartInfo = new ProcessStartInfo
-            {
-                FileName = tools.AdbPath,
-                WorkingDirectory = tools.DirectoryPath,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            }
+            StartInfo = PhoneScreenshotAdbProcessPolicy.CreateStartInfo(
+                tools.AdbPath, tools.DirectoryPath, serial)
         };
-        process.StartInfo.ArgumentList.Add("-s");
-        process.StartInfo.ArgumentList.Add(serial);
-        foreach (var argument in arguments)
-        {
-            process.StartInfo.ArgumentList.Add(argument);
-        }
 
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(
@@ -591,7 +578,7 @@ internal sealed class PhoneToolService : IAsyncDisposable
                 return new PhoneScreenshotCaptureResult(false, null, 0, 0, "ADB did not start.");
             }
 
-            var imageTask = ReadBoundedBinaryAsync(
+            var imageTask = PhoneScreenshotAdbProcessPolicy.ReadBoundedBinaryAsync(
                 process.StandardOutput.BaseStream,
                 PhoneScreenshotPolicy.MaximumPngBytes,
                 linked.Token);
@@ -650,42 +637,6 @@ internal sealed class PhoneToolService : IAsyncDisposable
                     ? "The phone screenshot exceeded the 32 MiB capture limit."
                     : "The phone screenshot could not be read from the selected USB device.");
         }
-    }
-
-    private static async Task<byte[]> ReadBoundedBinaryAsync(
-        Stream stream,
-        int maximumBytes,
-        CancellationToken cancellationToken)
-    {
-        using var output = new MemoryStream(capacity: Math.Min(maximumBytes, 256 * 1024));
-        var buffer = new byte[64 * 1024];
-        var exceededLimit = false;
-
-        while (true)
-        {
-            var count = await stream.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false);
-            if (count == 0)
-            {
-                break;
-            }
-
-            if (!exceededLimit && output.Length + count <= maximumBytes)
-            {
-                output.Write(buffer, 0, count);
-            }
-            else
-            {
-                // Continue draining until EOF so the redirected pipe cannot deadlock the child.
-                exceededLimit = true;
-            }
-        }
-
-        if (exceededLimit)
-        {
-            throw new InvalidDataException("The screenshot exceeded the configured byte limit.");
-        }
-
-        return output.ToArray();
     }
 
     private async Task<AdbCommandExecutionResult> RunAuthorizedUsbAdbAsync(

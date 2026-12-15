@@ -1550,6 +1550,46 @@ Revert only WN-015. Lower stacked batches WN-012/013/014 remain independently re
 ### Rollback
 
 Revert only WN-016. The earlier stacked USB tools remain separately reviewable.
+
+
+## 36. WN-017 — deterministic screenshot ADB process-policy coverage — 2026-12-15
+
+### Scope and stacking
+
+- Second Windows-only batch after WN-016 PR #83; branch `agent/chatgpt/wn-017-screenshot-process-tests-2026-12-15`, based on WN-016 branch `agent/chatgpt/wn-016-usb-phone-screenshot-2026-12-15`.
+- This is process-boundary hardening and deterministic regression coverage only. It adds no user-visible feature and no new ADB command.
+- Android/Coconut remains FROZEN. Do not touch `app/**`, Gradle/APK/signing, shared protocol, Firebase/Auth/OAuth, permissions, release or existing workflow definitions.
+
+### Implementation
+
+- Extract the one-shot screenshot `ProcessStartInfo` construction into `PhoneScreenshotAdbProcessPolicy.cs`; the live service and tests use the same helper.
+- Build only the exact argument vector `-s <validated serial> exec-out screencap -p` using `ArgumentList`; keep shell execution disabled, stdout/stderr redirected and the verified tools directory as working directory.
+- Extract bounded binary stdout reading into the same policy helper. It may retain at most the configured 32 MiB, must continue draining the redirected pipe through EOF after the limit is exceeded, then reject the oversized result.
+- Preserve cancellation propagation and existing 25-second process supervision. No process is started by the deterministic policy tests.
+
+### Exact files — ten
+
+1. `windows/src/Mark33.Windows.App/Services/PhoneScreenshotAdbProcessPolicy.cs` (new)
+2. `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs`
+3. `windows/tests/Mark33.Windows.Tests/PhoneScreenshotAdbProcessPolicyTests.cs` (new)
+4. `windows/tests/Mark33.Windows.Tests/Program.cs`
+5. `windows/README.md`
+6. `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+7. `docs/AI_PROMPTS/CHATGPT_WN-017_PROMPT.md` (new)
+8. `docs/AI_PROMPTS/README.md`
+9. `AI_TEAM_HUB.md`
+10. `docs/AI_CHANGELOG.md` (append-only)
+
+### Verification
+
+- Add five deterministic cases: exact fixed process arguments/redirection; unsafe serial rejection; exact-limit multi-chunk binary read; oversized stream fully drained then rejected; pre-cancelled read propagates cancellation.
+- Preserve all 43 previous Windows scenarios; expected aggregate becomes **48/48**.
+- Run Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release build/test runner, pinned official scrcpy bundle and 16-file manifest checks, and portable ZIP creation/upload.
+- Do not report these tests as PASS until CI actually runs on the WN-017 PR head. Real ASUS/POCO screenshot smoke remains owner-local.
+
+### Rollback
+
+Revert only WN-017; WN-016's one-shot screenshot implementation and earlier USB tool batches remain independently reviewable.
 ### WN-012 final merge and candidate verification — 2026-12-15
 
 - **PR #78:** merged by the owner at `fcf3da07f000ede5a7afaf185952f1666db87f93`; source head `e339157113a0a8dc98ee79e3e656645a98c4fc02`.
