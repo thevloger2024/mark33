@@ -1331,3 +1331,9 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - The Windows script then failed to launch the test executable because `dotnet run --no-build` searched `bin/Release/net10.0-windows` while the solution was built with `Platform=x64` into `bin/x64/Release/net10.0-windows`.
 - Updated `windows/scripts/verify.ps1` to verify and invoke the test assembly at `bin/x64/Release/net10.0-windows/Mark33.Windows.Tests.dll` directly using `dotnet`. No tests/scenarios were altered.
 - WPF/fake-core tests were not run in #134, and portable packaging was skipped. Awaiting fresh CI. Android/Coconut remains FROZEN.
+### WN-010 CI #136 — launch actual test apphost and x64 WPF executable
+
+- Run #136 (`49492857478`) passed the Linux Rust/.NET job and compiled the Windows x64 solution with 0 errors. The WPF/fake-core test runner was reached but reported 12/23.
+- The test runner's fake child uses `Environment.ProcessPath`; launching the DLL through `dotnet.exe` made fake-core child starts invoke the dotnet host instead of `Mark33.Windows.Tests.exe`, causing malformed/absent JSON and health timeouts. The WPF lifecycle test also searched the wrong app output directory.
+- Updated `windows/scripts/verify.ps1` to directly execute `bin/x64/Release/net10.0-windows/Mark33.Windows.Tests.exe`. Updated `WpfLifecycleSmokeAsync` in `Program.cs` to use the x64 WPF app executable path.
+- No tests or assertions changed; no app runtime source changed. New CI required for all 23 tests and ZIP packaging. Android/Coconut remains FROZEN.
