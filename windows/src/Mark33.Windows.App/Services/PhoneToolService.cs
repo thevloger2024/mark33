@@ -220,7 +220,7 @@ internal sealed class PhoneToolService : IAsyncDisposable
     {
         var command = await RunAuthorizedUsbAdbAsync(
             serial,
-            ["shell", "ls", "-1p", PhoneFileTransferPolicy.RemoteDownloadDirectory],
+            ["shell", "ls", "-1F", PhoneFileTransferPolicy.RemoteDownloadDirectory],
             TimeSpan.FromSeconds(15),
             cancellationToken).ConfigureAwait(false);
 
@@ -408,6 +408,19 @@ internal sealed class PhoneToolService : IAsyncDisposable
         }
 
         var remotePath = PhoneFileTransferPolicy.BuildRemotePath(remoteFileName);
+        var typeCommand = await RunAuthorizedUsbAdbAsync(
+            serial,
+            ["shell", "stat", "-c", "%F", remotePath],
+            TimeSpan.FromSeconds(15),
+            cancellationToken).ConfigureAwait(false);
+        if (!typeCommand.Succeeded
+            || !string.Equals(typeCommand.StandardOutput.Trim(), "regular file", StringComparison.OrdinalIgnoreCase))
+        {
+            return new PhoneFileTransferResult(
+                false,
+                "Only regular files can be received. Folders, symbolic links and special files are not downloaded.");
+        }
+
         var sizeCommand = await RunAuthorizedUsbAdbAsync(
             serial,
             ["shell", "stat", "-c", "%s", remotePath],
