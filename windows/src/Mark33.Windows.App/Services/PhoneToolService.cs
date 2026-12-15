@@ -370,7 +370,8 @@ internal sealed class PhoneToolService : IAsyncDisposable
         }
         catch (Exception exception) when (
             exception is IOException or InvalidOperationException or Win32Exception
-                or UnauthorizedAccessException)
+                or UnauthorizedAccessException or InvalidDataException or JsonException
+                or CryptographicException)
         {
             // Only the per-transfer hidden staging file is targeted; any cleanup issue is non-destructive.
         }
