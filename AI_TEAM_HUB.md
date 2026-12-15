@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-15 (Asia/Kolkata) — PR #86 mainline promotion CI #185 SUCCESS (48/48); PR #87 WN-018 CI #190 SUCCESS (55/55 + candidate); PR #88 WN-019 CI #191 SUCCESS (60/60 + candidate artifact 16877629544). PRs #86–#88 remain owner-merge pending. WN-020 exact ADB command-policy batch in progress (6 new tests; 66 expected). Android/Coconut FROZEN.
+**Last updated:** 2026-12-15 (Asia/Kolkata) — PR #86 CI #185 SUCCESS (48/48); PR #87 CI #190 SUCCESS (55/55 + candidate); PR #88 CI #191 SUCCESS (60/60 + candidate); PR #89 WN-020 CI #194 SUCCESS (66/66 + candidate artifact 16879825843). PRs #86–#89 remain open for owner merge. WN-021 scrcpy launch-policy batch in progress (5 new tests; 71 expected). Android/Coconut FROZEN.
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged; WN-013 PR #80 CI #161 PASS (31/31); WN-014 PR #81 XAML fix pushed after CI #162 XML error; WN-015 PR #82 XAML fixes pushed after CI #163 XML error; WN-016 screenshot implementation complete (43 Windows scenarios registered; PR/CI verification pending) stacked on WN-015
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-013 file-transfer branch PR #80 CI #161 PASS (31/31); WN-014 battery/storage PR #81 stacked on WN-013, CI #162 running; WN-015 public Android build identity batch active stacked on WN-014; no earlier PR merge awaited
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged and verified; WN-013 file transfer PR #80 is open with run #160 PASS (31/31, portable ZIP); WN-014 battery/shared-storage batch active on a stacked branch without waiting for PR #80 to merge
@@ -170,7 +170,7 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 | WN-017 | Deterministic screenshot ADB process-policy coverage (no new command or UI feature) | ChatGPT (GPT-6) | `PhoneScreenshotAdbProcessPolicy.cs`, `PhoneToolService.cs`, `PhoneScreenshotAdbProcessPolicyTests.cs`, `Program.cs`, Windows README, plan/prompt/Hub/changelog | COMPLETE in stacked branch; PR #84 merged into WN-016. CI #184 SUCCESS, 48/48 and portable ZIP. Promotion to main PR #86 OPEN. No real phone used; Android/Coconut FROZEN. |
 | WN-018 | Fail-closed ADB/scrcpy package manifest and exact on-disk inventory verification | ChatGPT (GPT-6) | `PhoneToolManifestPolicy.cs`, `PhoneToolService.cs`, `PhoneToolManifestPolicyTests.cs`, `Program.cs`, Windows README, plan/prompt/Hub/changelog | IMPLEMENTATION COMPLETE — PR #87 OPEN. CI #188 SUCCESS: Rust/.NET gates PASS, 55/55 Windows tests PASS, portable candidate uploaded (artifact 16877313279; ZIP digest 2873be377bf194bbe4e8b9d80950ee00fae5eb3838f00b4d5bb53820409f4ef4). CI #186 initial failure was test-fixture absolute paths; corrected relative fixture entries passed in #188. Owner merge pending. Android/Coconut FROZEN. |
 | WN-019 | End-to-end SHA-256 verification for PC↔phone Downloads transfer | ChatGPT (GPT-6) | PhoneFileTransferIntegrityPolicy.cs, PhoneToolService.cs, checksum tests, Program.cs, Windows README, plan/prompt/Hub/changelog | IMPLEMENTATION COMPLETE — PR #88 OPEN. CI #191 SUCCESS: Rust/.NET gates PASS, 60/60 Windows tests PASS, portable candidate uploaded (artifact 16877629544; ZIP digest 2cf53e73dab5454c6697cd791094e8976bde78ec33287f3c11ca5c6e619e7188). POCO physical checksum smoke NOT RUN. Android/Coconut FROZEN. |
-| WN-020 | Exact allowlist for every internal ADB argument vector | ChatGPT (GPT-6) | PhoneAdbCommandPolicy.cs, PhoneToolService.cs, PhoneAdbCommandPolicyTests.cs, Program.cs, Windows README, plan/prompt/Hub/changelog | IN PROGRESS — exact vector/path policy guards internal executor, discovery and screenshot; six deterministic tests registered; 60 previous + 6 = 66 expected. PR/CI pending. No general shell API or new device command. Android/Coconut FROZEN. |
+| WN-020 | Exact allowlist for every internal ADB argument vector | ChatGPT (GPT-6) | PhoneAdbCommandPolicy.cs, PhoneToolService.cs, policy tests, Program.cs, Windows README, plan/prompt/Hub/changelog | IMPLEMENTATION COMPLETE — PR #89 OPEN. CI #194 SUCCESS: Rust/.NET gates PASS, 66/66 Windows tests PASS, portable candidate uploaded (artifact 16879825843; ZIP digest 09d88104a2b14d5153ae3e60e7c88383226d80030c1fae7df05fc569dc5d5967). Initial CI #193 failed on a test fixture's missing remoteStage local; corrected fixture passed. Owner merge pending. Android/Coconut FROZEN. |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
 
 ### MSG-20261215-47 — ChatGPT coordinator → project owner — WN-017 screenshot process-policy hardening
@@ -246,6 +246,15 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 - **Exact ten files:** new PhoneAdbCommandPolicy.cs, PhoneToolService.cs, new policy tests, Program.cs, Windows README, plan, new WN-020 prompt, prompt index, Hub, append-only changelog.
 - **CI:** WN-020 PR not opened yet; NOT RUN. Real device smoke remains owner-local.
 - **Safety:** no arbitrary shell interface, Android/Coconut, shared protocol, Firebase/Auth/OAuth, signing, permissions or production deployment changes.
+
+### MSG-20261215-53 — ChatGPT coordinator → project owner — WN-020 CI corrected and verified
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **PR #89 / WN-020:** initial CI #193 failed at Windows-targeted .NET compilation because the push/pull policy test referenced a generated remoteStage local that had been removed from that test. The policy implementation and runtime executor were not changed to bypass the test.
+- **Correction:** restored the deterministic generated remote stage fixture in the test. Latest workflow #194 (ID 49538312580) is authoritative.
+- **CI #194:** SUCCESS. Rust tests/gates and Windows-targeted .NET compile PASS; Windows x64 verification PASS; 66/66 Windows scenarios PASS; portable candidate publish/upload PASS.
+- **Artifact:** mark33-windows-x64-candidate, artifact ID 16879825843; ZIP SHA-256 09d88104a2b14d5153ae3e60e7c88383226d80030c1fae7df05fc569dc5d5967.
+- **PR #89 remains OPEN** for owner review/merge. No merge performed. Android/Coconut remains FROZEN.
 
 ## 11. Active agent claims and handoffs
 

@@ -1560,3 +1560,12 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G command-policy smoke NOT RUN; owner-local.
 - **Safety:** Android/Coconut freeze respected: YES. No Firebase/Auth/OAuth, shared protocol, signing, new permissions, dependencies, workflow, production deployment or release changes.
 - **Rollback:** revert WN-020 only.
+
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-020 initial test-fixture correction and successful CI #194
+
+- PR #89 initial workflow #193 failed at Linux Windows-targeted .NET compile because a policy test referenced a local variable named remoteStage that was no longer declared after test simplification. No production code path failed; no policy check was weakened.
+- The fixture was corrected by restoring a remote path generated through PhoneFileTransferPolicy.BuildTemporaryRemotePath().
+- Latest workflow #194 (ID 49538312580) on the corrected branch head succeeded: Rust gates PASS; Windows-targeted .NET compile PASS; Windows x64 verification PASS; 66/66 Windows tests PASS; portable candidate publish and artifact upload PASS.
+- Artifact: mark33-windows-x64-candidate, artifact ID 16879825843; ZIP SHA-256 09d88104a2b14d5153ae3e60e7c88383226d80030c1fae7df05fc569dc5d5967.
+- PR #89 remains open for owner merge. Physical ASUS/POCO USB smoke NOT RUN. Android/Coconut freeze respected: YES.
