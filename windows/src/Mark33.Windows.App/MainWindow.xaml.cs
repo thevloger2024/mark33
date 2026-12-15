@@ -1,10 +1,12 @@
 using System.ComponentModel;
+using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Mark33.Windows.App.Services;
 using WinForms = System.Windows.Forms;
+using MediaColor = System.Windows.Media.Color;
 
 namespace Mark33.Windows.App;
 
@@ -281,7 +283,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            Clipboard.SetText(DiagnosticReportFormatter.Format(_lastDiagnostics, DateTimeOffset.Now));
+            System.Windows.Clipboard.SetText(DiagnosticReportFormatter.Format(_lastDiagnostics, DateTimeOffset.Now));
             DiagnosticsCopyStatusText.Text = "Safe support summary copied. It contains no machine paths or log contents.";
         }
         catch (Exception exception)
@@ -434,7 +436,7 @@ public partial class MainWindow : Window
         CoreStatusDetail.Text = detail;
         CoreStatusDot.Fill = color switch
         {
-            "#58D6B0" => new SolidColorBrush(Color.FromRgb(0x58, 0xD6, 0xB0)),
+            "#58D6B0" => new SolidColorBrush(MediaColor.FromRgb(0x58, 0xD6, 0xB0)),
             "#E07A7A" => new SolidColorBrush(Color.FromRgb(0xE0, 0x7A, 0x7A)),
             _ => new SolidColorBrush(Color.FromRgb(0xE7, 0xB5, 0x66))
         };
@@ -558,7 +560,7 @@ public partial class MainWindow : Window
                 Environment.ExitCode = _smokeTestPassed ? 0 : 1;
             }
 
-            Application.Current.Shutdown();
+            System.Windows.Application.Current.Shutdown();
         }
     }
 
