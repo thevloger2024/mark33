@@ -389,6 +389,48 @@
                                            TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
+                        <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15">
+                            <StackPanel>
+                                <TextBlock Text="◉" FontSize="22" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="Phone battery & storage" FontWeight="SemiBold" Margin="0,8,0,3" />
+                                <TextBlock Text="On-demand read-only status from the selected USB phone." FontSize="10" Foreground="{StaticResource MutedText}" TextWrapping="Wrap" />
+                                <Button x:Name="RefreshPhoneStatusButton"
+                                        Content="Refresh phone status"
+                                        IsEnabled="False"
+                                        Click="OnRefreshPhoneStatusClick"
+                                        Margin="0,10,0,0"
+                                        HorizontalAlignment="Left"
+                                        FontSize="10" />
+                                <TextBlock x:Name="PhoneBatteryStatusText"
+                                           Text="Battery: not checked"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Margin="0,10,0,0" />
+                                <TextBlock x:Name="PhoneBatteryDetailsText"
+                                           Text="Charging, temperature and voltage appear after refresh."
+                                           FontSize="10"
+                                           Foreground="{StaticResource MutedText}"
+                                           Margin="0,4,0,0"
+                                           TextWrapping="Wrap" />
+                                <TextBlock x:Name="PhoneStorageStatusText"
+                                           Text="Shared storage: not checked"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Margin="0,10,0,0" />
+                                <TextBlock x:Name="PhoneStorageDetailsText"
+                                           Text="Used and free space in /sdcard appear after refresh."
+                                           FontSize="10"
+                                           Foreground="{StaticResource MutedText}"
+                                           Margin="0,4,0,0"
+                                           TextWrapping="Wrap" />
+                                <TextBlock x:Name="PhoneStatusRefreshTimeText"
+                                           Text="No background polling; refresh is manual."
+                                           FontSize="9"
+                                           Foreground="{StaticResource MutedText}"
+                                           Margin="0,8,0,0"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
                     </UniformGrid>
                 </StackPanel>
             </Grid>
