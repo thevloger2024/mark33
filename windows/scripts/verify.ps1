@@ -68,15 +68,13 @@ try {
 
     Invoke-Checked -Command "dotnet" -Arguments @("restore", $Solution)
     Invoke-Checked -Command "dotnet" -Arguments @("build", $Solution, "--configuration", "Release", "-p:Platform=x64", "--no-restore")
-    # The solution was built with Platform=x64, so its output is under bin\\x64.
-    # Resolve and launch that exact framework-dependent assembly instead of dotnet run's
-    # default bin\\Release path (which does not match the solution build output).
-    $TestsAssembly = Join-Path (Split-Path -Parent $TestsProject) "bin\\x64\\Release\\net10.0-windows\\Mark33.Windows.Tests.dll"
-    if (-not (Test-Path $TestsAssembly)) {
-        throw "The x64 WPF test assembly was not produced: $TestsAssembly"
+    # Launch the x64 test apphost directly: fake-core scenarios restart Environment.ProcessPath.
+    $TestsExecutable = Join-Path (Split-Path -Parent $TestsProject) "bin\\x64\\Release\\net10.0-windows\\Mark33.Windows.Tests.exe"
+    if (-not (Test-Path $TestsExecutable)) {
+        throw "The x64 WPF test executable was not produced: $TestsExecutable"
     }
 
-    Invoke-Checked -Command "dotnet" -Arguments @($TestsAssembly)
+    Invoke-Checked -Command $TestsExecutable -Arguments @()
 }
 finally {
     Pop-Location
