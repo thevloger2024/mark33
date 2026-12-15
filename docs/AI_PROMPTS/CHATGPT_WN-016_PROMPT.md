@@ -48,7 +48,7 @@ Only exec-out screencap -p is added to the exact ADB command allowlist. Revalida
 
 ## Acceptance
 
-Keep all existing 42 scenarios and add four screenshot PNG/save/allowlist tests for **46 total**. Run all Rust/.NET and Windows x64 gates, package the pinned official scrcpy bundle, verify its 16-file manifest and upload the portable candidate. Physical ASUS ExpertBook P1 + POCO M6 5G screenshot smoke remains owner-local NOT RUN until performed.
+Keep all existing 39 scenarios and add four screenshot PNG/save/allowlist tests for **43 total**. Run all Rust/.NET and Windows x64 gates, package the pinned official scrcpy bundle, verify its 16-file manifest and upload the portable candidate. Physical ASUS ExpertBook P1 + POCO M6 5G screenshot smoke remains owner-local NOT RUN until performed.
 
 ## Exclusions
 
