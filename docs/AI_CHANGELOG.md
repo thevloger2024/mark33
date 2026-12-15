@@ -1546,3 +1546,17 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - CI run #188 (ID 49534709960): SUCCESS. Rust checks and Windows-targeted .NET compile passed; Windows x64 build and complete verification passed; log reports 55/55 Windows scenarios; portable publish and upload succeeded.
 - Artifact: mark33-windows-x64-candidate, artifact ID 16877313279; ZIP SHA-256 2873be377bf194bbe4e8b9d80950ee00fae5eb3838f00b4d5bb53820409f4ef4.
 - PR #87 remains open; owner merge pending. Physical ASUS ExpertBook/POCO smoke remains NOT RUN. Android/Coconut freeze respected: YES.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-020 exact internal ADB command-vector policy
+
+- **Request / branch:** owner requested continuing ten-file Windows-only batches with one PR per batch. Branch agent/chatgpt/wn-020-exact-adb-command-policy-2026-12-15, stacked on WN-019.
+- **Goal:** put a fail-closed exact argument-vector allowlist at the internal ADB process-launch boundary to prevent future unapproved shell commands or unexpected paths.
+- **Files created:** windows/src/Mark33.Windows.App/Services/PhoneAdbCommandPolicy.cs — fixed command vectors and safe normal/staging path validation; windows/tests/Mark33.Windows.Tests/PhoneAdbCommandPolicyTests.cs — six pure allow/deny policy tests; docs/AI_PROMPTS/CHATGPT_WN-020_PROMPT.md — implementation/acceptance prompt.
+- **Files modified:** windows/src/Mark33.Windows.App/Services/PhoneToolService.cs — central policy at the internal ADB executor, direct discovery and one-shot screenshot paths; windows/tests/Mark33.Windows.Tests/Program.cs — six registrations and total 66; windows/README.md — 66 scenario inventory and policy description; docs/WINDOWS_IMPLEMENTATION_PLAN.md — WN-020 scope, operation set, paths, tests and rollback; docs/AI_PROMPTS/README.md — WN-020 registration; AI_TEAM_HUB.md — task claim and MSG-20261215-52; docs/AI_CHANGELOG.md — this entry.
+- **Exact changed-file count:** 10.
+- **Command policy:** only existing fixed ADB operation families are allowed. There is no general-purpose shell API. Remote file operations are limited to safe one-level paths in fixed Downloads or the generated MARK 33 temporary stage; push/pull use validated path forms.
+- **Test evidence:** six new deterministic pure policy tests are registered; 60 existing scenarios retained; expected total 66. Local Rust/.NET execution NOT RUN; WN-020 CI NOT RUN until PR submission. The tests do not invoke a process or connect a phone.
+- **Current upstream verification:** PR #87 WN-018 CI #190 SUCCESS (55/55 + candidate); PR #88 WN-019 CI #191 SUCCESS (60/60 + candidate artifact 16877629544). Both remain open for owner merge.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G command-policy smoke NOT RUN; owner-local.
+- **Safety:** Android/Coconut freeze respected: YES. No Firebase/Auth/OAuth, shared protocol, signing, new permissions, dependencies, workflow, production deployment or release changes.
+- **Rollback:** revert WN-020 only.
