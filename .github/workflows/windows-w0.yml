@@ -120,14 +120,77 @@ jobs:
               throw "Windows x64 publish failed with exit code $LASTEXITCODE."
           }
 
+          # Fetch only the pinned official Genymobile release. Never follow a floating latest URL.
+          $ScrcpyUrl = "https://github.com/Genymobile/scrcpy/releases/download/v5.1/scrcpy-win64-v5.1.zip"
+          $ExpectedScrcpySha256 = "c605b06a5875f54dcceecc499dcee0eca0e3102ecfacf738660c12dbcbdc78d4"
+          $ScrcpyArchive = Join-Path $env:RUNNER_TEMP "scrcpy-win64-v5.1.zip"
+          $ScrcpyExtractDirectory = Join-Path $env:RUNNER_TEMP "scrcpy-extract-v5.1"
+          Invoke-WebRequest -Uri $ScrcpyUrl -OutFile $ScrcpyArchive
+          $ObservedScrcpySha256 = (Get-FileHash -Path $ScrcpyArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($ObservedScrcpySha256 -ne $ExpectedScrcpySha256) {
+              throw "Official scrcpy v5.1 archive SHA-256 mismatch; refusing to package unverified tools."
+          }
+
+          if (Test-Path $ScrcpyExtractDirectory) {
+              Remove-Item $ScrcpyExtractDirectory -Recurse -Force
+          }
+          Expand-Archive -Path $ScrcpyArchive -DestinationPath $ScrcpyExtractDirectory -Force
+          $ScrcpyExecutable = Get-ChildItem -LiteralPath $ScrcpyExtractDirectory -Filter "scrcpy.exe" -File -Recurse | Select-Object -First 1
+          $AdbExecutable = Get-ChildItem -LiteralPath $ScrcpyExtractDirectory -Filter "adb.exe" -File -Recurse | Select-Object -First 1
+          if ($null -eq $ScrcpyExecutable -or $null -eq $AdbExecutable) {
+              throw "The pinned scrcpy archive did not contain both scrcpy.exe and adb.exe."
+          }
+          if ($ScrcpyExecutable.Directory.FullName -ne $AdbExecutable.Directory.FullName) {
+              throw "scrcpy.exe and adb.exe must be packaged from the same official release folder."
+          }
+
+          $ScrcpySourceDirectory = $ScrcpyExecutable.Directory.FullName
+          $ScrcpyDirectory = Join-Path $PublishDirectory "tools\scrcpy"
+          New-Item -ItemType Directory -Path $ScrcpyDirectory -Force | Out-Null
+          Copy-Item -Path (Join-Path $ScrcpySourceDirectory "*") -Destination $ScrcpyDirectory -Recurse -Force
+
+          $AdbSha256 = (Get-FileHash -Path (Join-Path $ScrcpyDirectory "adb.exe") -Algorithm SHA256).Hash.ToLowerInvariant()
+          $ScrcpyExeSha256 = (Get-FileHash -Path (Join-Path $ScrcpyDirectory "scrcpy.exe") -Algorithm SHA256).Hash.ToLowerInvariant()
+          $ToolFiles = @(
+              Get-ChildItem -LiteralPath $ScrcpyDirectory -File -Recurse | ForEach-Object {
+                  $RelativePath = [System.IO.Path]::GetRelativePath($ScrcpyDirectory, $_.FullName).Replace("\", "/")
+                  [ordered]@{
+                      path = $RelativePath
+                      sha256 = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+                  }
+              }
+          )
+          $ToolManifest = [ordered]@{
+              version = "5.1"
+              archiveUrl = $ScrcpyUrl
+              archiveSha256 = $ObservedScrcpySha256
+              adbSha256 = $AdbSha256
+              scrcpySha256 = $ScrcpyExeSha256
+              files = $ToolFiles
+          }
+          $ToolManifest | ConvertTo-Json -Depth 5 | Set-Content -Path (Join-Path $ScrcpyDirectory "tool-manifest.json") -Encoding utf8
+
           $AppExecutable = Join-Path $PublishDirectory "Mark33.Windows.Companion.exe"
           $CoreExecutable = Join-Path $PublishDirectory "core\mark33-core.exe"
+          $BundledAdb = Join-Path $PublishDirectory "tools\scrcpy\adb.exe"
+          $BundledScrcpy = Join-Path $PublishDirectory "tools\scrcpy\scrcpy.exe"
+          $ToolManifestPath = Join-Path $PublishDirectory "tools\scrcpy\tool-manifest.json"
           if (-not (Test-Path $AppExecutable)) {
               throw "Published MARK 33 desktop executable is missing."
           }
           if (-not (Test-Path $CoreExecutable)) {
               throw "Published Rust core executable is missing."
           }
+          if (-not (Test-Path $BundledAdb) -or -not (Test-Path $BundledScrcpy) -or -not (Test-Path $ToolManifestPath)) {
+              throw "Verified ADB/scrcpy tool bundle is incomplete."
+          }
+          $BundledManifest = Get-Content -Raw $ToolManifestPath | ConvertFrom-Json
+          if ((Get-FileHash -Path $BundledAdb -Algorithm SHA256).Hash.ToLowerInvariant() -ne $BundledManifest.adbSha256 -or
+              (Get-FileHash -Path $BundledScrcpy -Algorithm SHA256).Hash.ToLowerInvariant() -ne $BundledManifest.scrcpySha256 -or
+              $BundledManifest.archiveSha256 -ne $ExpectedScrcpySha256) {
+              throw "Published ADB/scrcpy files do not match the verified package manifest."
+          }
+          Copy-Item -Path ".\windows\THIRD_PARTY_NOTICES.md" -Destination (Join-Path $PublishDirectory "THIRD_PARTY_NOTICES.md") -Force
 
           Compress-Archive -Path (Join-Path $PublishDirectory "*") -DestinationPath $Archive -CompressionLevel Optimal -Force
           Get-FileHash -Path $Archive -Algorithm SHA256

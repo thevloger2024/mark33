@@ -116,20 +116,50 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="PHONE CONNECTION" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold" />
-                        <TextBlock Text="No trusted phone paired yet" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" />
-                        <TextBlock Text="Install Coconut on Android, then complete the secure pairing wizard."
+                        <TextBlock Text="ANDROID USB TOOLS" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold" />
+                        <TextBlock x:Name="PhoneConnectionTitleText" Text="No phone scanned yet" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" />
+                        <TextBlock x:Name="PhoneConnectionDetailText"
+                                   Text="Connect your Android phone by USB, enable USB debugging and scan for devices."
                                    Foreground="{StaticResource MutedText}"
                                    FontSize="12"
                                    TextWrapping="Wrap"
                                    MaxWidth="620" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
-                        <Button Content="Pair a phone" IsEnabled="False" Padding="18,11" />
-                        <TextBlock Text="Pairing arrives in the next phase"
+                        <TextBlock Text="ADB authorization is separate from MARK 33 secure pairing."
                                    Foreground="{StaticResource MutedText}"
                                    FontSize="10"
-                                   HorizontalAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Margin="0,8,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Width="330">
+                        <ComboBox x:Name="AndroidDeviceComboBox"
+                                  Height="32"
+                                  MinWidth="310"
+                                  SelectionChanged="OnAndroidDeviceSelectionChanged"
+                                  ToolTip="Select a USB-connected Android device authorized for USB debugging." />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                            <Button x:Name="ScanAndroidDevicesButton"
+                                    Content="Scan USB devices"
+                                    Click="OnScanAndroidDevicesClick"
+                                    Padding="12,8" />
+                            <Button x:Name="OpenPhoneScreenButton"
+                                    Content="Open phone screen"
+                                    IsEnabled="False"
+                                    Click="OnOpenPhoneScreenClick"
+                                    Margin="8,0,0,0"
+                                    Padding="12,8" />
+                            <Button x:Name="StopPhoneScreenButton"
+                                    Content="Stop"
+                                    IsEnabled="False"
+                                    Click="OnStopPhoneScreenClick"
+                                    Margin="8,0,0,0"
+                                    Padding="12,8" />
+                        </StackPanel>
+                        <TextBlock x:Name="AndroidToolsStatusText"
+                                   Text="Bundled ADB/scrcpy tools are verified when you scan."
+                                   Foreground="{StaticResource MutedText}"
+                                   FontSize="10"
+                                   TextWrapping="Wrap"
+                                   HorizontalAlignment="Right"
                                    Margin="0,8,0,0" />
                     </StackPanel>
                 </Grid>
@@ -255,7 +285,13 @@
                                 <TextBlock Text="▣" FontSize="22" Foreground="{StaticResource AccentBrush}" />
                                 <TextBlock Text="Open phone screen" FontWeight="SemiBold" Margin="0,8,0,3" />
                                 <TextBlock Text="One-click scrcpy access" FontSize="10" Foreground="{StaticResource MutedText}" />
-                                <Button Content="Not available yet" IsEnabled="False" Margin="0,12,0,0" HorizontalAlignment="Left" FontSize="10" />
+                                <Button x:Name="QuickOpenPhoneScreenButton"
+                                        Content="Open selected phone"
+                                        IsEnabled="False"
+                                        Click="OnOpenPhoneScreenClick"
+                                        Margin="0,12,0,0"
+                                        HorizontalAlignment="Left"
+                                        FontSize="10" />
                             </StackPanel>
                         </Border>
                         <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15" Margin="0,0,10,0">

@@ -13,6 +13,7 @@ namespace Mark33.Windows.App;
 public partial class MainWindow : Window
 {
     private readonly CoreEngineClient _core = new();
+    private readonly PhoneToolService _phoneTools = new();
     private readonly TaskCompletionSource<bool> _loadCompleted = new(
         TaskCreationOptions.RunContinuationsAsynchronously);
     private WinForms.NotifyIcon? _trayIcon;
@@ -59,6 +60,124 @@ public partial class MainWindow : Window
     private async void OnCoreRetryClick(object sender, RoutedEventArgs e)
     {
         await StartCoreAsync(restart: true);
+    }
+
+    private async void OnScanAndroidDevicesClick(object sender, RoutedEventArgs e)
+    {
+        ScanAndroidDevicesButton.IsEnabled = false;
+        AndroidToolsStatusText.Text = "Verifying bundled tools and scanning USB devices…";
+        PhoneConnectionTitleText.Text = "Scanning Android devices…";
+        PhoneConnectionDetailText.Text = "Only the fixed ADB device-list command is being used.";
+        try
+        {
+            var result = await _phoneTools.ScanDevicesAsync();
+            AndroidDeviceComboBox.ItemsSource = result.Devices;
+            AndroidDeviceComboBox.SelectedIndex = result.Devices.Count == 1 ? 0 : -1;
+            AndroidToolsStatusText.Text = result.Message;
+
+            if (!result.Succeeded)
+            {
+                PhoneConnectionTitleText.Text = "ADB tools unavailable";
+                PhoneConnectionDetailText.Text = "The bundled ADB/scrcpy package could not be verified or the local scan failed.";
+            }
+            else if (result.Devices.Count == 0)
+            {
+                PhoneConnectionTitleText.Text = "No Android device detected";
+                PhoneConnectionDetailText.Text = "Connect the phone by USB, unlock it, enable USB debugging and accept this computer's RSA authorization prompt.";
+            }
+            else
+            {
+                var usbCount = result.Devices.Count(device => device.IsUsb);
+                var authorizedCount = result.Devices.Count(device => device.CanOpenScreen);
+                PhoneConnectionTitleText.Text = $"{result.Devices.Count} device(s) detected · {authorizedCount} authorized USB";
+                PhoneConnectionDetailText.Text = usbCount == 0
+                    ? "No USB transport was reported. Wireless ADB/emulator entries are shown but cannot start this USB screen tool."
+                    : "Select an authorized USB device to open its screen. ADB authorization does not create a MARK 33 trusted pairing.";
+            }
+
+            UpdatePhoneToolActions();
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "AndroidDeviceScan");
+            AndroidToolsStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+            PhoneConnectionTitleText.Text = "Device scan failed";
+            PhoneConnectionDetailText.Text = "Check the USB cable, USB debugging, device authorization and the bundled tool package.";
+        }
+        finally
+        {
+            ScanAndroidDevicesButton.IsEnabled = true;
+            UpdatePhoneToolActions();
+        }
+    }
+
+    private void OnAndroidDeviceSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        UpdatePhoneToolActions();
+        if (AndroidDeviceComboBox.SelectedItem is AndroidDeviceInfo selected)
+        {
+            PhoneConnectionDetailText.Text = selected.CanOpenScreen
+                ? "ADB authorized over USB. This is not yet a MARK 33 secure paired session."
+                : $"Device state: {selected.State}; transport: {(selected.IsUsb ? "USB" : "network/other")}. Only authorized USB devices can open a screen.";
+        }
+    }
+
+    private async void OnOpenPhoneScreenClick(object sender, RoutedEventArgs e)
+    {
+        if (AndroidDeviceComboBox.SelectedItem is not AndroidDeviceInfo selected || !selected.CanOpenScreen)
+        {
+            AndroidToolsStatusText.Text = "Select an ADB-authorized USB device first.";
+            return;
+        }
+
+        OpenPhoneScreenButton.IsEnabled = false;
+        QuickOpenPhoneScreenButton.IsEnabled = false;
+        AndroidToolsStatusText.Text = "Rechecking device authorization and starting screen sharing…";
+        try
+        {
+            var result = await _phoneTools.StartScreenMirrorAsync(selected.Serial);
+            AndroidToolsStatusText.Text = result.Message;
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "StartPhoneScreen");
+            AndroidToolsStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+        }
+        finally
+        {
+            UpdatePhoneToolActions();
+        }
+    }
+
+    private async void OnStopPhoneScreenClick(object sender, RoutedEventArgs e)
+    {
+        StopPhoneScreenButton.IsEnabled = false;
+        AndroidToolsStatusText.Text = "Stopping the screen-sharing process…";
+        try
+        {
+            var result = await _phoneTools.StopScreenMirrorAsync();
+            AndroidToolsStatusText.Text = result.Message;
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "StopPhoneScreen");
+            AndroidToolsStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+        }
+        finally
+        {
+            UpdatePhoneToolActions();
+        }
+    }
+
+    private void UpdatePhoneToolActions()
+    {
+        var selected = AndroidDeviceComboBox.SelectedItem as AndroidDeviceInfo;
+        var canOpen = selected?.CanOpenScreen == true && !_phoneTools.IsScreenRunning
+            && !_shutdownInProgress && !_shutdownComplete;
+        OpenPhoneScreenButton.IsEnabled = canOpen;
+        QuickOpenPhoneScreenButton.IsEnabled = canOpen;
+        StopPhoneScreenButton.IsEnabled = _phoneTools.IsScreenRunning
+            && !_shutdownInProgress && !_shutdownComplete;
     }
 
     private void OnCoreProcessExited(string exitMessage)
@@ -538,6 +657,15 @@ public partial class MainWindow : Window
         _shutdownInProgress = true;
         try
         {
+            try
+            {
+                await _phoneTools.DisposeAsync();
+            }
+            catch (Exception phoneException)
+            {
+                DiagnosticLog.RecordException(phoneException, "PhoneToolsShutdown");
+            }
+
             await _core.DisposeAsync();
         }
         catch (Exception exception)
