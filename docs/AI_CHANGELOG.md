@@ -1523,3 +1523,17 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Static API review corrected two path-prefix checks in `PhoneToolManifestPolicy.ValidateRelativePath` to use the supported string overloads for `StartsWith` and `EndsWith`.
 - Updated the test-runner label to state that the added case rejects unlisted nested package files (rather than reparse points); runtime reparse-point rejection remains implemented.
 - This is a source-review correction only. WN-018 CI remains NOT RUN at this append.
+
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-019 end-to-end USB file-transfer SHA-256 integrity
+
+- Request / branch: owner requested continued ten-file Windows-only PR batches. Branch agent/chatgpt/wn-019-phone-file-transfer-integrity-2026-12-15, stacked on WN-018.
+- Goal: verify copied bytes end-to-end, instead of reporting successful file transfer based only on ADB exit code and file size.
+- Files created: windows/src/Mark33.Windows.App/Services/PhoneFileTransferIntegrityPolicy.cs (strict pure parser for one Toybox sha256sum row; exact remote path; 64-hex digest); windows/tests/Mark33.Windows.Tests/PhoneFileTransferIntegrityPolicyTests.cs (five deterministic checksum parser/comparison cases); docs/AI_PROMPTS/CHATGPT_WN-019_PROMPT.md (task scope and acceptance prompt).
+- Files modified: windows/src/Mark33.Windows.App/Services/PhoneToolService.cs (hash PC source before push, verify phone-side staged upload before no-overwrite promotion, detect local source mutation; for receive, read remote hash and compare downloaded temp before local no-overwrite promotion); windows/tests/Mark33.Windows.Tests/Program.cs (register five new cases and update total to 60); windows/README.md (update scenario inventory and describe checksum gates); docs/WINDOWS_IMPLEMENTATION_PLAN.md (append WN-019 scope, ADB operation, files, tests and rollback); docs/AI_PROMPTS/README.md (register WN-019); AI_TEAM_HUB.md (claim WN-019 and message MSG-20261215-50); docs/AI_CHANGELOG.md (this append-only entry).
+- Exact changed-file count: 10. No unrelated file changed.
+- ADB command scope: only fixed shell sha256sum with the generated staging path or validated fixed Downloads path. No general shell interface or user-supplied command string added.
+- Test evidence: five checksum parser/comparison cases are registered; expected suite 60 (55 + 5). Local Rust/.NET execution NOT RUN; WN-019 CI NOT RUN until PR creation. Tests are pure; no process/device interaction.
+- Platform evidence: AOSP Android 15 Toybox applet list includes sha256sum. Owner's actual POCO M6 5G command/output still requires physical smoke.
+- Safety: Android/Coconut freeze respected: YES. No shared protocol, Firebase/Auth/OAuth, signing, new permissions, dependencies, production deployment, installer or release changes.
+- Rollback: revert WN-019 only.
