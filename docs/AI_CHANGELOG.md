@@ -1517,3 +1517,9 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Replaced the optional symbolic-link creation test with a deterministic nested-extra-file test so hosted Windows runner privileges cannot turn a security test into a silent skip.
 - The runtime policy still rejects package reparse points; the added test now directly proves that unlisted nested package content is rejected.
 - The WN-018 batch remains exactly ten changed paths. Test suite expectation remains 55 scenarios (48 existing + 7 new).
+
+### WN-018 source review correction — 2026-12-15
+
+- Static API review corrected two path-prefix checks in `PhoneToolManifestPolicy.ValidateRelativePath` to use the supported string overloads for `StartsWith` and `EndsWith`.
+- Updated the test-runner label to state that the added case rejects unlisted nested package files (rather than reparse points); runtime reparse-point rejection remains implemented.
+- This is a source-review correction only. WN-018 CI remains NOT RUN at this append.
