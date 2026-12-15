@@ -115,6 +115,11 @@ jobs:
           }
           New-Item -ItemType Directory -Path $PublishDirectory | Out-Null
 
+          dotnet publish .\windows\src\Mark33.Windows.App\Mark33.Windows.App.csproj --configuration Release --runtime win-x64 --self-contained true -p:Platform=x64 --output $PublishDirectory
+          if ($LASTEXITCODE -ne 0) {
+              throw "Windows x64 publish failed with exit code $LASTEXITCODE."
+          }
+
           # Fetch only the pinned official Genymobile release. Never follow a floating latest URL.
           $ScrcpyUrl = "https://github.com/Genymobile/scrcpy/releases/download/v5.1/scrcpy-win64-v5.1.zip"
           $ExpectedScrcpySha256 = "c605b06a5875f54dcceecc499dcee0eca0e3102ecfacf738660c12dbcbdc78d4"
@@ -146,19 +151,24 @@ jobs:
 
           $AdbSha256 = (Get-FileHash -Path (Join-Path $ScrcpyDirectory "adb.exe") -Algorithm SHA256).Hash.ToLowerInvariant()
           $ScrcpyExeSha256 = (Get-FileHash -Path (Join-Path $ScrcpyDirectory "scrcpy.exe") -Algorithm SHA256).Hash.ToLowerInvariant()
+          $ToolFiles = @(
+              Get-ChildItem -LiteralPath $ScrcpyDirectory -File -Recurse | ForEach-Object {
+                  $RelativePath = [System.IO.Path]::GetRelativePath($ScrcpyDirectory, $_.FullName).Replace("\", "/")
+                  [ordered]@{
+                      path = $RelativePath
+                      sha256 = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+                  }
+              }
+          )
           $ToolManifest = [ordered]@{
               version = "5.1"
               archiveUrl = $ScrcpyUrl
               archiveSha256 = $ObservedScrcpySha256
               adbSha256 = $AdbSha256
               scrcpySha256 = $ScrcpyExeSha256
+              files = $ToolFiles
           }
-          $ToolManifest | ConvertTo-Json -Depth 3 | Set-Content -Path (Join-Path $ScrcpyDirectory "tool-manifest.json") -Encoding utf8
-
-          dotnet publish .\windows\src\Mark33.Windows.App\Mark33.Windows.App.csproj --configuration Release --runtime win-x64 --self-contained true -p:Platform=x64 --output $PublishDirectory
-          if ($LASTEXITCODE -ne 0) {
-              throw "Windows x64 publish failed with exit code $LASTEXITCODE."
-          }
+          $ToolManifest | ConvertTo-Json -Depth 5 | Set-Content -Path (Join-Path $ScrcpyDirectory "tool-manifest.json") -Encoding utf8
 
           $AppExecutable = Join-Path $PublishDirectory "Mark33.Windows.Companion.exe"
           $CoreExecutable = Join-Path $PublishDirectory "core\mark33-core.exe"
