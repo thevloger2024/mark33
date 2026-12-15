@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-15 (Asia/Kolkata) — PR #75 WN-010 source/test fixes merged at main c74e2c28fe592eb35b8480fb4d251dc5aef8988b; Actions run #130 confirmed Rust and .NET compilation PASS but Windows x64 test-host path mismatch blocked the 23-scenario runner and candidate packaging; WN-011 is active
+**Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged and verified; WN-013 file transfer PR #80 is open with run #160 PASS (31/31, portable ZIP); WN-014 battery/shared-storage batch active on a stacked branch without waiting for PR #80 to merge
 **Canonical purpose:** one shared place where every AI agent reads the current rules, claims work, hands off tasks, and records cross-agent messages.
 
 > **STOP — READ THIS FILE FIRST.** Every AI assistant, coding agent, Google AI Studio session, Gemini, Claude, Copilot, or other contributor must read this file before inspecting, editing, generating, committing, or reviewing project work. Then read `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, and the relevant platform plan. If an instruction conflicts, follow the stricter safety boundary and ask the owner/coordinator; never guess.
@@ -795,3 +795,15 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Acceptance:** add deterministic ADB-output parser tests; retain all existing 23 W0 scenarios; run Rust fmt/tests/Clippy/Release, .NET x64 build, expanded test runner, official archive hash validation, tool manifest verification, portable ZIP integrity and artifact checks in CI. ASUS ExpertBook real-device/USB smoke remains owner-local and must be recorded separately.
 - **Status:** IN PROGRESS — Windows source branch; PR owner review required. W0 run #156 PASS; ASUS smoke NOT RUN.
 - **Rollback:** revert the WN-012 PR only. No Android app data or user settings are migrated.
+
+### MSG-20261215-42 — ChatGPT coordinator → project owner — WN-014 phone battery/storage status batch
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Owner standing instruction:** keep moving in parallel PR batches; do not wait for previous PRs to merge; aim for approximately ten implementation files per source batch.
+- **WN-014 branch:** `agent/chatgpt/wn-014-phone-battery-storage-2026-12-15`, stacked on `agent/chatgpt/wn-013-usb-file-transfer-2026-12-15`; PR target will be that WN-013 branch so the diff remains scoped and avoids duplicating its changes.
+- **Feature:** manual Refresh-only battery and shared `/sdcard` storage snapshot for the selected ADB-authorized USB phone.
+- **Exact commands:** `shell dumpsys battery` and `shell df -k /sdcard`, exposed only via an exact read-only argument allowlist; no arbitrary shell, polling or network listener.
+- **Files:** `PhoneDeviceStatusModels.cs`, `PhoneDeviceStatusParser.cs`, `PhoneDeviceStatusService.cs`, `PhoneToolService.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `PhoneDeviceStatusParserTests.cs`, `Program.cs`, `windows/README.md`, this plan and task prompt.
+- **Tests:** 5 new scenarios; total expected 36. CI status pending at message creation.
+- **Android/Coconut, shared protocol, Firebase/Auth/OAuth, signing and production workflow:** untouched/frozen.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G still required; CI cannot simulate actual phone temperature/df output.
