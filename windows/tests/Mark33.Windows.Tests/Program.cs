@@ -38,6 +38,12 @@ internal static class Program
         await Run("scrcpy process rejects a missing executable path", PhoneScrcpyProcessPolicyTests.RejectsMissingExecutablePath, failures);
         await Run("scrcpy process rejects a missing working directory", PhoneScrcpyProcessPolicyTests.RejectsMissingWorkingDirectory, failures);
         await Run("scrcpy process keeps audio off and the window title fixed", PhoneScrcpyProcessPolicyTests.KeepsAudioDisabledAndWindowTitleFixed, failures);
+        await Run("ADB device parser keeps USB and network states distinct", PhoneAdbDeviceListParserTests.ParsesAuthorizedUsbAndNetworkDevices, failures);
+        await Run("ADB device parser represents non-authorized states", PhoneAdbDeviceListParserTests.ParsesUnauthorizedOfflineAndNoPermissionStates, failures);
+        await Run("ADB device parser drops conflicting duplicate serials", PhoneAdbDeviceListParserTests.DropsConflictingDuplicateSerials, failures);
+        await Run("ADB device parser drops identical duplicates and malformed rows", PhoneAdbDeviceListParserTests.DropsIdenticalDuplicateSerialsAndMalformedRows, failures);
+        await Run("ADB device parser rejects overlong and control-character rows", PhoneAdbDeviceListParserTests.IgnoresOversizedRowsAndControlCharacters, failures);
+        await Run("ADB device parser rejects oversized list output", PhoneAdbDeviceListParserTests.RejectsOversizedDeviceListOutput, failures);
         await Run("phone transfer parses exact remote SHA-256 output", PhoneFileTransferIntegrityPolicyTests.ParsesExactToyboxSha256Output, failures);
         await Run("phone transfer parses SHA-256 binary marker", PhoneFileTransferIntegrityPolicyTests.ParsesBinaryModeSha256Output, failures);
         await Run("phone transfer rejects mismatched remote path or digest", PhoneFileTransferIntegrityPolicyTests.RejectsUnexpectedRemotePaths, failures);
@@ -91,7 +97,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {71 - failures.Count}/71 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {77 - failures.Count}/77 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
