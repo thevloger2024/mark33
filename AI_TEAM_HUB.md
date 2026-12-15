@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-15 (Asia/Kolkata) — PR #75 WN-010 source/test fixes merged at main c74e2c28fe592eb35b8480fb4d251dc5aef8988b; Actions run #130 confirmed Rust and .NET compilation PASS but Windows x64 test-host path mismatch blocked the 23-scenario runner and candidate packaging; WN-011 is active
+**Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 PR #78 merged by owner at fcf3da07f000ede5a7afaf185952f1666db87f93; CI #157 PASS (25/25 Windows tests + pinned scrcpy bundle + ZIP); new 85 MB portable candidate delivered; ASUS/POCO hardware smoke NOT RUN
 **Canonical purpose:** one shared place where every AI agent reads the current rules, claims work, hands off tasks, and records cross-agent messages.
 
 > **STOP — READ THIS FILE FIRST.** Every AI assistant, coding agent, Google AI Studio session, Gemini, Claude, Copilot, or other contributor must read this file before inspecting, editing, generating, committing, or reviewing project work. Then read `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, and the relevant platform plan. If an instruction conflicts, follow the stricter safety boundary and ask the owner/coordinator; never guess.
@@ -795,3 +795,15 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Acceptance:** add deterministic ADB-output parser tests; retain all existing 23 W0 scenarios; run Rust fmt/tests/Clippy/Release, .NET x64 build, expanded test runner, official archive hash validation, tool manifest verification, portable ZIP integrity and artifact checks in CI. ASUS ExpertBook real-device/USB smoke remains owner-local and must be recorded separately.
 - **Status:** IN PROGRESS — Windows source branch; PR owner review required. W0 run #156 PASS; ASUS smoke NOT RUN.
 - **Rollback:** revert the WN-012 PR only. No Android app data or user settings are migrated.
+
+### MSG-20261215-41 — ChatGPT coordinator → project owner — WN-012 merged Windows tools and verified candidate delivered
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Merge:** PR #78 merged by the owner at `fcf3da07f000ede5a7afaf185952f1666db87f93` (source head `e339157113a0a8dc98ee79e3e656645a98c4fc02`).
+- **CI run #157:** `49504809988`, SUCCESS. Rust/.NET cross-build PASS; Windows verification PASS; **25/25 Windows test scenarios PASS**; pinned scrcpy archive hash check, portable publish and artifact upload PASS.
+- **Artifact:** `mark33-windows-x64-candidate`, ID `16861309725`, wrapper digest `412ab45792aab73fde2efa986a0253cd91122bbfb1589fc0fbf593d9a569a5ca`.
+- **Delivered candidate:** `MARK33-Windows-x64-portable-tools.zip`, ~85 MB, SHA-256 `0c25150e27537e747ff3ab5fb6dffed969b814042a440e90dd259e4a1de0ecb9`; ZIP CRC and all 16 bundled tool manifest hashes PASS. Includes app EXE, Rust core, ADB, scrcpy and third-party notices.
+- **Available tools:** scan USB devices; classify ADB authorization/offline state; open/stop a user-selected ADB-authorized USB phone screen through scrcpy with audio disabled by default. ADB authorized is NOT MARK 33 secure pairing.
+- **Still not implemented:** authenticated Coconut pairing, file transfer, telemetry, clipboard, camera/microphone, flashlight, remote Windows actions. Android/Coconut remains FROZEN; these are later separately approved phases.
+- **Remaining:** ASUS ExpertBook P1 + POCO M6 5G physical USB/scrcpy smoke NOT RUN; full third-party binary license audit remains open before public redistribution. Main push run #158 was triggered by the merge and must be checked separately.
+- **Boundaries respected:** no Android/Gradle/APK, shared protocol, Firebase/Auth/OAuth, signing, permissions escalation, cloud relay, production deployment or repository settings changes.
