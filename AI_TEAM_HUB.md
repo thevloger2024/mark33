@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-15 (Asia/Kolkata) — PR #86 CI #185 SUCCESS (48/48); PR #87 CI #190 SUCCESS (55/55 + candidate); PR #88 CI #191 SUCCESS (60/60 + candidate); PR #89 WN-020 CI #194 SUCCESS (66/66 + candidate artifact 16879825843). PRs #86–#89 remain open for owner merge. WN-021 scrcpy launch-policy batch in progress (5 new tests; 71 expected). Android/Coconut FROZEN.
+**Last updated:** 2026-12-15 (Asia/Kolkata) — PR #86 CI #185 PASS 48/48; PR #87 CI #190 PASS 55/55; PR #88 CI #191 PASS 60/60; PR #89 WN-020 CI #194 PASS 66/66 + portable candidate artifact 16879825843. PRs #86–#89 remain owner-merge pending. WN-021 fixed scrcpy launch policy in progress (5 new tests; 71 expected). Android/Coconut FROZEN.
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged; WN-013 PR #80 CI #161 PASS (31/31); WN-014 PR #81 XAML fix pushed after CI #162 XML error; WN-015 PR #82 XAML fixes pushed after CI #163 XML error; WN-016 screenshot implementation complete (43 Windows scenarios registered; PR/CI verification pending) stacked on WN-015
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-013 file-transfer branch PR #80 CI #161 PASS (31/31); WN-014 battery/storage PR #81 stacked on WN-013, CI #162 running; WN-015 public Android build identity batch active stacked on WN-014; no earlier PR merge awaited
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged and verified; WN-013 file transfer PR #80 is open with run #160 PASS (31/31, portable ZIP); WN-014 battery/shared-storage batch active on a stacked branch without waiting for PR #80 to merge
@@ -171,6 +171,7 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 | WN-018 | Fail-closed ADB/scrcpy package manifest and exact on-disk inventory verification | ChatGPT (GPT-6) | `PhoneToolManifestPolicy.cs`, `PhoneToolService.cs`, `PhoneToolManifestPolicyTests.cs`, `Program.cs`, Windows README, plan/prompt/Hub/changelog | IMPLEMENTATION COMPLETE — PR #87 OPEN. CI #188 SUCCESS: Rust/.NET gates PASS, 55/55 Windows tests PASS, portable candidate uploaded (artifact 16877313279; ZIP digest 2873be377bf194bbe4e8b9d80950ee00fae5eb3838f00b4d5bb53820409f4ef4). CI #186 initial failure was test-fixture absolute paths; corrected relative fixture entries passed in #188. Owner merge pending. Android/Coconut FROZEN. |
 | WN-019 | End-to-end SHA-256 verification for PC↔phone Downloads transfer | ChatGPT (GPT-6) | PhoneFileTransferIntegrityPolicy.cs, PhoneToolService.cs, checksum tests, Program.cs, Windows README, plan/prompt/Hub/changelog | IMPLEMENTATION COMPLETE — PR #88 OPEN. CI #191 SUCCESS: Rust/.NET gates PASS, 60/60 Windows tests PASS, portable candidate uploaded (artifact 16877629544; ZIP digest 2cf53e73dab5454c6697cd791094e8976bde78ec33287f3c11ca5c6e619e7188). POCO physical checksum smoke NOT RUN. Android/Coconut FROZEN. |
 | WN-020 | Exact allowlist for every internal ADB argument vector | ChatGPT (GPT-6) | PhoneAdbCommandPolicy.cs, PhoneToolService.cs, policy tests, Program.cs, Windows README, plan/prompt/Hub/changelog | IMPLEMENTATION COMPLETE — PR #89 OPEN. CI #194 SUCCESS: Rust/.NET gates PASS, 66/66 Windows tests PASS, portable candidate uploaded (artifact 16879825843; ZIP digest 09d88104a2b14d5153ae3e60e7c88383226d80030c1fae7df05fc569dc5d5967). Initial CI #193 failed on a test fixture's missing remoteStage local; corrected fixture passed. Owner merge pending. Android/Coconut FROZEN. |
+| WN-021 | Fixed process policy for the authorized USB phone screen mirror | ChatGPT (GPT-6) | PhoneScrcpyProcessPolicy.cs, PhoneToolService.cs, PhoneScrcpyProcessPolicyTests.cs, Program.cs, Windows README, plan/prompt/Hub/changelog | IN PROGRESS — five deterministic process policy tests; preserve 66 prior, 71 expected. Fixed selected serial, verified bundled executable/directory, audio off and fixed title. PR/CI pending. Android/Coconut FROZEN. |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
 
 ### MSG-20261215-47 — ChatGPT coordinator → project owner — WN-017 screenshot process-policy hardening
@@ -255,6 +256,18 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 - **CI #194:** SUCCESS. Rust tests/gates and Windows-targeted .NET compile PASS; Windows x64 verification PASS; 66/66 Windows scenarios PASS; portable candidate publish/upload PASS.
 - **Artifact:** mark33-windows-x64-candidate, artifact ID 16879825843; ZIP SHA-256 09d88104a2b14d5153ae3e60e7c88383226d80030c1fae7df05fc569dc5d5967.
 - **PR #89 remains OPEN** for owner review/merge. No merge performed. Android/Coconut remains FROZEN.
+
+### MSG-20261215-54 — ChatGPT coordinator → project owner — WN-021 fixed scrcpy launch policy
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Base/branch:** corrected WN-020 branch; agent/chatgpt/wn-021-scrcpy-launch-policy-2026-12-15.
+- **Goal:** make the existing scrcpy process arguments deterministic and testable. This does not add a new control feature or any Android permission.
+- **Exact launch:** verified bundled scrcpy executable and verified tools working directory; only -s <selected authorized serial>, --no-audio and the fixed MARK 33 window title; shell execution remains disabled and no console window is opened.
+- **Gate:** StartScreenMirrorAsync continues to re-scan and require selected ADB-authorized USB status before calling this policy. Existing process lifecycle/startup/stop behavior is retained.
+- **Tests:** five pure process-policy cases; expected aggregate is 71 (66 existing + 5). They never launch scrcpy or open a real phone screen.
+- **Exact ten-file allowlist:** new PhoneScrcpyProcessPolicy, PhoneToolService, new policy tests, Program.cs, Windows README, implementation plan, new WN-021 prompt, prompt index, Hub and append-only changelog.
+- **CI:** WN-021 PR not yet opened; CI NOT RUN. Physical ASUS/POCO screen mirror smoke NOT RUN.
+- **Safety:** audio remains disabled; Android/Coconut, shared protocol, Firebase/Auth/OAuth, signing, permissions and production deployment are unchanged.
 
 ## 11. Active agent claims and handoffs
 
