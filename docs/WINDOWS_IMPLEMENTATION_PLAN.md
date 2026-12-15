@@ -1401,3 +1401,46 @@ This section supersedes the pending/failing test and no-artifact status recorded
 - Owner-local ASUS ExpertBook P1 smoke remains required after the ZIP is downloaded. W0 stays NOT VERIFIED until that gate passes.
 - No direct merge by ChatGPT. Owner retains review/merge control.
 - Android/Coconut, Firebase/Auth/login, signing, permissions, production deployment, billing and repository settings remain untouched.
+
+
+## 32. WN-012 — first usable Windows phone tools: verified ADB discovery + scrcpy screen control — 2026-12-15
+
+### Owner authorization and verified baseline
+
+- The owner explicitly requested the Windows Companion be upgraded from a dashboard-only foundation to real tools.
+- Base main: `5281b67bbdd8baf8705a9b2f52fd80a5d77508da`.
+- Latest main Actions run #156 (`49501076960`) completed SUCCESS: Rust gates, Windows x64 build, 23/23 WPF/fake-core scenarios and portable ZIP package all PASS. Owner ASUS ExpertBook P1 hardware smoke remains NOT RUN.
+
+### First usable vertical slice
+
+- Bundle official Genymobile scrcpy Windows x64 v5.1 with its accompanying ADB, using the published official archive URL and SHA-256:
+  - URL: `https://github.com/Genymobile/scrcpy/releases/download/v5.1/scrcpy-win64-v5.1.zip`
+  - SHA-256: `c605b06a5875f54dcceecc499dcee0eca0e3102ecfacf738660c12dbcbdc78d4`
+- The Windows packaging workflow downloads only this pinned official archive, checks its SHA-256 before extraction, retains the upstream files/notices, and writes a manifest with the archive and executable hashes. A mismatch blocks packaging.
+- Runtime verifies the bundled ADB/scrcpy executable hashes against the manifest before execution.
+- Add a bounded ADB scanner that runs only the fixed `adb devices -l` command, enforces timeout/output limits and parses `device`, `unauthorized`, `offline` and unknown states. Malformed serials and unexpected states cannot launch scrcpy.
+- Let the owner select an ADB-authorized device and start/stop the matching scrcpy session. Always pass the device serial as a separate process argument; do not construct a shell command. Disable audio forwarding by default.
+- Display an explicit explanation: **ADB authorized is not MARK 33 paired**. The current work does not pretend the secure Coconut identity/session workflow is implemented.
+
+### Exact Windows ownership and paths
+
+- New `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs`.
+- Update only the WPF device/tool UI in `windows/src/Mark33.Windows.App/MainWindow.xaml` and `MainWindow.xaml.cs`.
+- Add deterministic parser/tool-integrity tests to `windows/tests/Mark33.Windows.Tests/Program.cs`; retain all existing W0 process/tray scenarios unchanged.
+- Update the existing `.github/workflows/windows-w0.yml` packaging step to include the pinned tool bundle after successful tests.
+- Update `windows/README.md` and `windows/THIRD_PARTY_NOTICES.md` with actual support boundaries, pinned provenance, licenses and bundled-tool notices.
+- Update this plan, the AI prompt index, the new `docs/AI_PROMPTS/CHATGPT_WN-012_PROMPT.md`, the Hub and append `docs/AI_CHANGELOG.md` only after the completed batch is verified.
+
+### Explicit exclusions and later phases
+
+- No changes to Android/Coconut, root `app/**`, Gradle/APK/signing, `shared/**`, protocol v1/v2, Firebase/Auth/OAuth, or deployment/repository settings.
+- No arbitrary ADB shell, silent wireless ADB pairing, remote shell, hidden capture, camera/microphone recording, file-system browsing, file transfer, clipboard sync, telemetry, wake, or Windows control in this first batch.
+- Next separately verified Windows slices: secure owner-approved pairing over a local authenticated transport; explicit capability negotiation; consent-scoped file/media transfer and telemetry; individually approved camera/microphone; then allowlisted PC input/app/power actions. Android integration remains blocked by the owner freeze until explicit unfreeze and coordinated shared-protocol approval.
+
+### Verification and release boundary
+
+- Preserve all existing Rust/.NET checks and WPF/fake-core tests; add unit tests for ADB parsing and malformed input.
+- CI must verify archive hash, required executables and manifest hashes, then publish a portable win-x64 ZIP with upstream notices included.
+- Report build/test and package status as PASS/FAIL/NOT RUN; do not infer USB support from CI alone.
+- ASUS ExpertBook P1 and POCO M6 5G USB/A​​DB authorization/scrcpy real-device smoke remains NOT RUN until tested by the owner.
+- No installer or production release is authorized by this task. Owner retains PR review/merge authority.
