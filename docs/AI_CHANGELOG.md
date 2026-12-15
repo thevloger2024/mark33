@@ -1537,3 +1537,12 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Platform evidence: AOSP Android 15 Toybox applet list includes sha256sum. Owner's actual POCO M6 5G command/output still requires physical smoke.
 - Safety: Android/Coconut freeze respected: YES. No shared protocol, Firebase/Auth/OAuth, signing, new permissions, dependencies, production deployment, installer or release changes.
 - Rollback: revert WN-019 only.
+
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-018 CI correction and successful verification
+
+- PR #87 WN-018 initial CI run #186 failed because the test fixture passed an absolute temporary path to a manifest field that must contain a relative package path. Runtime validation correctly rejected it; production code was not weakened.
+- Follow-up fixture correction changed manifest entries to the relative name readme.txt. Intermediate run #187 was triggered on the first partial correction; latest branch-head run #188 is authoritative.
+- CI run #188 (ID 49534709960): SUCCESS. Rust checks and Windows-targeted .NET compile passed; Windows x64 build and complete verification passed; log reports 55/55 Windows scenarios; portable publish and upload succeeded.
+- Artifact: mark33-windows-x64-candidate, artifact ID 16877313279; ZIP SHA-256 2873be377bf194bbe4e8b9d80950ee00fae5eb3838f00b4d5bb53820409f4ef4.
+- PR #87 remains open; owner merge pending. Physical ASUS ExpertBook/POCO smoke remains NOT RUN. Android/Coconut freeze respected: YES.
