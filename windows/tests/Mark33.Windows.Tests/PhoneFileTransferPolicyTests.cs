@@ -37,6 +37,17 @@ internal static class PhoneFileTransferPolicyTests
         return Task.CompletedTask;
     }
 
+    public static Task CreatesPrivateTemporaryPhonePaths()
+    {
+        var first = PhoneFileTransferPolicy.BuildTemporaryRemotePath();
+        var second = PhoneFileTransferPolicy.BuildTemporaryRemotePath();
+        Assert(first.StartsWith($"{PhoneFileTransferPolicy.RemoteDownloadDirectory}/.mark33-", StringComparison.Ordinal),
+            "Temporary path must remain in the fixed Downloads directory.");
+        Assert(first.EndsWith(".part", StringComparison.Ordinal), "Temporary path extension mismatch.");
+        Assert(first != second, "Temporary phone paths must be unique.");
+        return Task.CompletedTask;
+    }
+
     public static Task ParsesRemoteFileSizes()
     {
         Assert(PhoneFileTransferPolicy.TryParseRemoteFileSize("1024\r\n", out var size) && size == 1024,
