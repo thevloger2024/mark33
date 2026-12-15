@@ -1488,3 +1488,26 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Remaining owner-local verification:** actual USB device authorization and scrcpy launch on ASUS ExpertBook P1 + POCO M6 5G is NOT RUN by CI and must be tested on that hardware. The W0 physical smoke status remains pending until the owner reports it. Main push workflow #158 (`49505331525`) for merge commit `fcf3da07f000ede5a7afaf185952f1666db87f93` also completed SUCCESS. Both Rust/.NET and Windows x64 jobs, verification gate, 25/25 tests, portable publish and artifact upload passed.
 - **Release/licensing boundary:** this is a portable private candidate, not an installer or public release. Full component-by-component third-party binary license audit remains open before public redistribution.
 - **Android freeze respected:** YES. No Android source, Gradle/APK, shared protocol, Firebase/Auth/OAuth, signing, permissions escalation, cloud resource or repository setting was changed.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-018 fail-closed ADB/scrcpy tool-manifest inventory verification
+
+- **Request / branch:** owner asked for sequential ten-file implementation/PR batches. Branch `agent/chatgpt/wn-018-exact-tool-manifest-verification-2026-12-15`, stacked on the mainline-promotion branch for PR #86.
+- **Finding:** previous runtime validation hashed all files listed by the pinned scrcpy v5.1 manifest and required `adb.exe` and `scrcpy.exe`, but did not compare the manifest set against the complete files present in the package directory. Unlisted extra files could therefore remain outside the integrity allowlist.
+- **Files created:**
+  - `windows/src/Mark33.Windows.App/Services/PhoneToolManifestPolicy.cs` — exact package inventory verification, fixed release version/URL/archive digest, SHA-256 syntax and byte validation, root/relative path safety, required executable coverage, missing/extra/duplicate detection, bounded file count and reparse-point rejection.
+  - `windows/tests/Mark33.Windows.Tests/PhoneToolManifestPolicyTests.cs` — seven deterministic temporary-package cases.
+  - `docs/AI_PROMPTS/CHATGPT_WN-018_PROMPT.md` — task implementation and acceptance prompt.
+- **Files modified:**
+  - `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs` — delegates package verification to the policy; ADB/scrcpy command vectors and runtime behavior otherwise retained.
+  - `windows/tests/Mark33.Windows.Tests/Program.cs` — registers seven additional tests and reports 55 total.
+  - `windows/README.md` — updates the deterministic scenario count to 55 and documents exact inventory verification.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — records WN-018 scope, issue, ten paths, tests and rollback.
+  - `docs/AI_PROMPTS/README.md` — registers WN-018 and the permission boundary.
+  - `AI_TEAM_HUB.md` — records WN-018 task ownership and message MSG-20261215-49.
+  - `docs/AI_CHANGELOG.md` — this append-only entry.
+- **Exact changed-file count:** 10. No workflow, dependency, shared protocol or Android file was modified.
+- **Verification:** seven new registrations and 55/55 expected runner total confirmed in source. Local Rust/.NET execution NOT RUN; WN-018 CI NOT RUN until PR creation. Reparse-point case skips only if the hosted OS denies symbolic-link creation; the other six fixtures remain deterministic.
+- **CI context:** main run #181 is SUCCESS (36/36 + portable candidate); stacked runs #182–#184 are SUCCESS (WN-017 48/48 + portable candidate). Promotion PR #86 main-based workflow #185 is pending at this entry.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G smoke NOT RUN; owner-local.
+- **Dependencies / permissions / protected workflows:** NONE added. No Firebase/Auth/OAuth, shared protocol, Android, signing, permission, deployment or release changes. Android freeze respected: YES.
+- **Rollback:** revert WN-018 only; existing WN-012 pinned tools remain fail-closed and available.
