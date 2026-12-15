@@ -80,5 +80,7 @@ internal sealed class PhoneDeviceIdentityService
         return result.StandardOutput.Trim();
     }
 
-    private sealed class PhoneIdentityQueryException(string message) : Exception(message);
+    private sealed class PhoneIdentityQueryException(string message) : Exception(message)
+    {
+    }
 }
