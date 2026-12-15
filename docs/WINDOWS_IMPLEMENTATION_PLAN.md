@@ -4,7 +4,7 @@
 **Product:** MARK 33 Companion for Windows  
 **Android peer:** Coconut (Google AI Studio)  
 **Repository:** thevloger2024/mark33  
-**Status (2026-12-15):** PR #91 WN-022 CI #203 PASS 77/77; PR #92 WN-023 current-head CI #207 PASS 82/82 and uploaded candidate artifact 16882405040. WN-024 PNG structure hardening is implemented in its ten-file branch with five new tests (87 total expected); PR-head CI pending. Android/Coconut remains FROZEN.
+**Status (2026-12-15):** PR #92 WN-023 CI #207 PASS 82/82 + artifact 16882405040; PR #93 WN-024 CI #208 PASS 87/87 + artifact 16881392332. WN-025 telemetry/storage duplicate-field hardening is in progress on WN-024; five additional tests planned (92 expected). Android/Coconut remains FROZEN.
 
 ## 1. Chosen stack
 - **C# / WPF / .NET 10 LTS** for desktop UI, system tray, logged-in user session and Windows-specific APIs. Use the latest .NET 10 servicing patch.
@@ -1911,3 +1911,51 @@ Preserve the 82 previous Windows scenarios; expected aggregate becomes **87/87**
 ### Rollback
 
 Revert WN-024 only. Preserve WN-023 scrcpy lifecycle notifications and all earlier USB integrity/allowlist policies.
+
+
+## 44. WN-025 — reject conflicting battery telemetry and duplicate storage mount rows — 2026-12-15
+
+### Scope and stacking
+
+- Windows-only parser correctness hardening stacked on WN-024 branch `agent/chatgpt/wn-024-png-chunk-structure-validation-2026-12-15`.
+- Keep the existing manual, read-only ADB operations (`shell dumpsys battery` and `shell df -k /sdcard`) unchanged. Do not add polling or any new device command.
+- Android/Coconut remains FROZEN; no Android source, shared protocol, Firebase/Auth/OAuth, signing, permissions, dependencies, workflow, deployment or release change.
+
+### Validation rules
+
+- In battery output, keys are already matched case-insensitively. If a key is repeated with the same value, accept it deterministically; if the same key is repeated with a different value, reject the entire battery snapshot rather than silently taking the final line.
+- Apply the same conflict rule to required level/status and all optional battery properties; a conflict in optional data must not be hidden by a last-wins dictionary overwrite.
+- In storage output, reject repeated mountpoint rows rather than choosing one row by input order or largest reported capacity. Distinct mountpoints continue to use the existing primary shared-storage ranking.
+- Keep all existing numeric bounds, overflow checks, units and output models unchanged.
+
+### Exact ten-file allowlist
+
+1. `windows/src/Mark33.Windows.App/Services/PhoneDeviceStatusParsePolicy.cs` (new)
+2. `windows/src/Mark33.Windows.App/Services/PhoneDeviceStatusParser.cs`
+3. `windows/tests/Mark33.Windows.Tests/PhoneDeviceStatusParserTests.cs`
+4. `windows/tests/Mark33.Windows.Tests/Program.cs`
+5. `windows/README.md`
+6. `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+7. `docs/AI_PROMPTS/CHATGPT_WN-025_PROMPT.md` (new)
+8. `docs/AI_PROMPTS/README.md`
+9. `AI_TEAM_HUB.md`
+10. `docs/AI_CHANGELOG.md` (append-only)
+
+### Five new deterministic cases
+
+- Identical duplicate battery field values remain deterministic.
+- Conflicting duplicate required battery level/status values reject the snapshot.
+- Conflicting repeated optional temperature/voltage/technology values reject the snapshot.
+- Duplicate identical storage mountpoint rows are rejected as ambiguous.
+- Distinct storage mountpoints remain selectable under the existing preferred shared-storage ranking.
+
+Preserve the 87 prior Windows scenarios; expected aggregate becomes **92/92**. Tests use static text only and do not contact a device.
+
+### CI and physical validation
+
+- Require Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release and all 92 scenarios, pinned tool-manifest checks and portable ZIP upload.
+- Actual ASUS ExpertBook P1 + POCO M6 5G battery/storage smoke remains owner-local and NOT RUN until physically tested.
+
+### Rollback
+
+Revert WN-025 only. Preserve WN-024 PNG structure validation and all earlier USB/scrcpy behavior.
