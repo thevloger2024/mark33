@@ -519,6 +519,7 @@ internal sealed class PhoneToolService : IAsyncDisposable
     internal static bool IsAllowedReadOnlyDeviceCommand(IReadOnlyList<string> arguments) =>
         arguments.SequenceEqual(["shell", "dumpsys", "battery"], StringComparer.Ordinal)
         || arguments.SequenceEqual(["shell", "df", "-k", "/sdcard"], StringComparer.Ordinal)
+        || arguments.SequenceEqual(["exec-out", "screencap", "-p"], StringComparer.Ordinal)
         || (arguments.Count == 3
             && arguments[0] == "shell"
             && arguments[1] == "getprop"
@@ -527,6 +528,165 @@ internal sealed class PhoneToolService : IAsyncDisposable
                 or "ro.build.version.release"
                 or "ro.build.version.sdk"
                 or "ro.build.version.security_patch");
+
+    internal async Task<PhoneScreenshotCaptureResult> CapturePhoneScreenshotAsync(
+        string serial,
+        CancellationToken cancellationToken = default)
+    {
+        if (!DeviceSerialPattern.IsMatch(serial))
+        {
+            return new PhoneScreenshotCaptureResult(
+                false, null, 0, 0, "The selected device identifier is invalid.");
+        }
+
+        var arguments = new[] { "exec-out", "screencap", "-p" };
+        if (!IsAllowedReadOnlyDeviceCommand(arguments))
+        {
+            return new PhoneScreenshotCaptureResult(
+                false, null, 0, 0, "The screenshot command is not allowed.");
+        }
+
+        var tools = await VerifyToolBundleAsync(cancellationToken).ConfigureAwait(false);
+        var scan = await RunAdbDeviceScanAsync(tools, cancellationToken).ConfigureAwait(false);
+        if (!scan.Succeeded)
+        {
+            return new PhoneScreenshotCaptureResult(false, null, 0, 0, scan.Message);
+        }
+
+        var device = scan.Devices.FirstOrDefault(item =>
+            string.Equals(item.Serial, serial, StringComparison.Ordinal));
+        if (device is null || !device.CanOpenScreen)
+        {
+            return new PhoneScreenshotCaptureResult(
+                false, null, 0, 0,
+                "The selected phone is not currently ADB-authorized over USB. Reconnect it and scan again.");
+        }
+
+        using var process = new Process
+        {
+            StartInfo = new ProcessStartInfo
+            {
+                FileName = tools.AdbPath,
+                WorkingDirectory = tools.DirectoryPath,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            }
+        };
+        process.StartInfo.ArgumentList.Add("-s");
+        process.StartInfo.ArgumentList.Add(serial);
+        foreach (var argument in arguments)
+        {
+            process.StartInfo.ArgumentList.Add(argument);
+        }
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken, timeout.Token);
+        try
+        {
+            if (!process.Start())
+            {
+                return new PhoneScreenshotCaptureResult(false, null, 0, 0, "ADB did not start.");
+            }
+
+            var imageTask = ReadBoundedBinaryAsync(
+                process.StandardOutput.BaseStream,
+                PhoneScreenshotPolicy.MaximumPngBytes,
+                linked.Token);
+            var errorTask = ReadBoundedAsync(
+                process.StandardError,
+                MaximumOutputCharacters,
+                linked.Token);
+
+            await process.WaitForExitAsync(linked.Token).ConfigureAwait(false);
+            var pngBytes = await imageTask.ConfigureAwait(false);
+            _ = await errorTask.ConfigureAwait(false);
+
+            if (process.ExitCode != 0)
+            {
+                return new PhoneScreenshotCaptureResult(
+                    false, null, 0, 0,
+                    $"Android screenshot capture failed (ADB exit code {process.ExitCode}).");
+            }
+
+            if (!PhoneScreenshotPolicy.TryValidatePng(
+                    pngBytes, out var width, out var height, out var validationMessage))
+            {
+                return new PhoneScreenshotCaptureResult(
+                    false, null, 0, 0, validationMessage);
+            }
+
+            return new PhoneScreenshotCaptureResult(
+                true,
+                pngBytes,
+                width,
+                height,
+                $"Captured phone screen at {width} × {height} pixels.");
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            TryKill(process);
+            await WaitForExitQuietlyAsync(process).ConfigureAwait(false);
+            throw;
+        }
+        catch (OperationCanceledException)
+        {
+            TryKill(process);
+            await WaitForExitQuietlyAsync(process).ConfigureAwait(false);
+            return new PhoneScreenshotCaptureResult(
+                false, null, 0, 0, "Phone screenshot capture timed out after 25 seconds.");
+        }
+        catch (Exception exception) when (
+            exception is IOException or InvalidOperationException or Win32Exception
+                or UnauthorizedAccessException or InvalidDataException)
+        {
+            TryKill(process);
+            await WaitForExitQuietlyAsync(process).ConfigureAwait(false);
+            return new PhoneScreenshotCaptureResult(
+                false, null, 0, 0,
+                exception is InvalidDataException
+                    ? "The phone screenshot exceeded the 32 MiB capture limit."
+                    : "The phone screenshot could not be read from the selected USB device.");
+        }
+    }
+
+    private static async Task<byte[]> ReadBoundedBinaryAsync(
+        Stream stream,
+        int maximumBytes,
+        CancellationToken cancellationToken)
+    {
+        using var output = new MemoryStream(capacity: Math.Min(maximumBytes, 256 * 1024));
+        var buffer = new byte[64 * 1024];
+        var exceededLimit = false;
+
+        while (true)
+        {
+            var count = await stream.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false);
+            if (count == 0)
+            {
+                break;
+            }
+
+            if (!exceededLimit && output.Length + count <= maximumBytes)
+            {
+                output.Write(buffer, 0, count);
+            }
+            else
+            {
+                // Continue draining until EOF so the redirected pipe cannot deadlock the child.
+                exceededLimit = true;
+            }
+        }
+
+        if (exceededLimit)
+        {
+            throw new InvalidDataException("The screenshot exceeded the configured byte limit.");
+        }
+
+        return output.ToArray();
+    }
 
     private async Task<AdbCommandExecutionResult> RunAuthorizedUsbAdbAsync(
         string serial,

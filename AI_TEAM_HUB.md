@@ -4,6 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
+**Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged; WN-013 PR #80 CI #161 PASS (31/31); WN-014 PR #81 XAML fix pushed after CI #162 XML error; WN-015 PR #82 XAML fixes pushed after CI #163 XML error; WN-016 screenshot implementation complete (43 Windows scenarios registered; PR/CI verification pending) stacked on WN-015
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-013 file-transfer branch PR #80 CI #161 PASS (31/31); WN-014 battery/storage PR #81 stacked on WN-013, CI #162 running; WN-015 public Android build identity batch active stacked on WN-014; no earlier PR merge awaited
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged and verified; WN-013 file transfer PR #80 is open with run #160 PASS (31/31, portable ZIP); WN-014 battery/shared-storage batch active on a stacked branch without waiting for PR #80 to merge
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 PR #78 merged by owner at fcf3da07f000ede5a7afaf185952f1666db87f93; PR CI #157 and main CI #158 PASS (25/25 Windows tests + pinned scrcpy bundle + ZIP); 85 MB portable candidate delivered; ASUS/POCO hardware smoke NOT RUN
@@ -164,6 +165,7 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 
 | WN-008 | Resolve W0 Rust Clippy blocker without suppressions; test payload-envelope compatibility; capture exact generated Cargo.lock | ChatGPT (GPT-6) | `windows/core/src/protocol.rs`, `windows/core/Cargo.lock`, `.github/workflows/windows-w0.yml`, Windows plan/hub/changelog/prompt docs | IMPLEMENTATION MERGED — PRs #72/#73 merged; Rust fmt/tests/Clippy/locked Release now PASS in run #130. Follow-on C# compile and packaging blockers are tracked separately in WN-009/010/011. |
 | WN-011 | Fix x64 test apphost invocation and WPF smoke executable path; rerun all 23 scenarios and portable ZIP candidate | ChatGPT (GPT-6) | `windows/scripts/verify.ps1`, `windows/tests/Mark33.Windows.Tests/Program.cs`, Windows plan/hub/changelog/prompt docs | IN PROGRESS — latest run #130 passed Rust + .NET builds but `dotnet run` looked in the wrong non-x64 output folder; candidate packaging skipped. Dedicated branch `agent/chatgpt/wn-011-fix-x64-test-host-and-package-2026-12-15`. |
+| WN-016 | One-shot ADB-authorized USB phone screenshot saved as a validated local PNG | ChatGPT (GPT-6) | `PhoneScreenshotModels.cs`, `PhoneScreenshotPolicy.cs`, `PhoneScreenCaptureService.cs`, `PhoneToolService.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `PhoneScreenshotPolicyTests.cs`, `Program.cs`, `windows/README.md`, plan/Hub/prompt/changelog | IMPLEMENTATION COMPLETE — 4 new screenshot tests; verified source registration is 39 prior + 4 new = 43 total. PR to WN-015 pending; CI and physical ASUS/POCO screenshot smoke NOT RUN. Android/Coconut FROZEN. |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
 
 ## 11. Active agent claims and handoffs
@@ -818,6 +820,7 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **WN-014 branch commit:** `082a8e8f31c437d036d8c033ee29ac485360a782`. The same source correction is copied to WN-015/WN-016 stacked heads.
 - **CI:** Rust tests 14/14 PASS; Cargo.lock artifact upload PASS; Linux Windows-targeted .NET compile FAIL at the two lines. Windows x64 gate was still running at the last observation; all post-fix CI remains pending.
 - **Safety:** Android/Coconut stays FROZEN; no other product scope or permissions changed.
+
 ### MSG-20261215-43 — ChatGPT coordinator → project owner — WN-015 public Android identity batch
 
 - **Date/time (Asia/Kolkata):** 2026-12-15.
@@ -829,6 +832,28 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Tests:** two identity parser tests and one allowlist test; expected aggregate suite 42 scenarios. CI pending after PR creation.
 - **Existing work:** PR #80 WN-013 has mainline-independent CI run #161 SUCCESS (31/31 + portable ZIP). PR #81 WN-014 run #162 was still in progress at the start of WN-015; query Actions for the latest state.
 - **Android/Coconut and other protected workflows:** untouched and frozen. Real owner hardware test remains NOT RUN.
+
+### MSG-20261215-44 — ChatGPT coordinator → project owner — WN-016 one-shot phone screenshot
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Owner direction:** keep advancing through stacked PRs without waiting for earlier merges.
+- **WN-016 branch:** agent/chatgpt/wn-016-usb-phone-screenshot-2026-12-15, stacked on WN-015 branch agent/chatgpt/wn-015-phone-device-info-2026-12-15; PR will target WN-015 to keep the diff narrow.
+- **Feature:** user-initiated one-frame phone screenshot to a local Windows PNG path.
+- **ADB operation:** exact exec-out screencap -p only, after selected USB authorization is revalidated. No device-side screenshot file, video, clipboard, background capture or cloud upload.
+- **Limits:** 25-second process deadline, 32 MiB maximum PNG, 8192 dimension/64M-pixel ceiling, CRC/chunk validation, local no-overwrite atomic save.
+- **Tests:** three screenshot policy/save tests plus one screenshot command allowlist test; expected aggregate total 46.
+- **CI findings:** WN-014 run #162 failed on unescaped XAML ampersand in the battery-card title; corrected on its branch. WN-015 run #163 failed on the corresponding unescaped XAML ampersands; both titles corrected on its branch. Do not report those failed runs as green; new branch-head runs are required.
+- **Android/Coconut remains frozen and untouched. Real ASUS/POCO screenshot smoke remains NOT RUN.
+
+
+### MSG-20261215-45 — ChatGPT coordinator → project owner — WN-016 test-count correction
+
+- **Date:** 2026-12-15 (Asia/Kolkata).
+- **Verified base:** WN-015 feature branch `agent/chatgpt/wn-015-phone-device-info-2026-12-15` has 39 registered Windows scenarios, not 42.
+- **Correction:** WN-016 adds four screenshot scenarios; the correct aggregate is **43**, not 46. `windows/README.md` and `Program.cs` already print 43/43 at branch head `214d9cc878ecc28a6d2d32c4771174365df1852b`.
+- **Documentation correction:** WN-016 task prompt and implementation plan now state 39 existing + 4 new = 43. The earlier WN-016 changelog entry is retained as historical text; a corrective append is added instead of rewriting it.
+- **Verification:** source/plan/prompt consistency checked from GitHub; runtime CI has not yet been run for this branch head. ASUS ExpertBook P1 + POCO M6 5G screenshot smoke remains NOT RUN.
+- **Safety:** Android/Coconut remains FROZEN and untouched; no shared protocol, Firebase/Auth/OAuth, signing, permission, deployment or release changes.
 ### MSG-20261215-41 — ChatGPT coordinator → project owner — WN-012 merged Windows tools and verified candidate delivered
 
 - **Date/time (Asia/Kolkata):** 2026-12-15.
