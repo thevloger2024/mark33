@@ -706,24 +706,9 @@ private const int MaximumOutputCharacters = 64 * 1024;
 
         using var process = new Process
         {
-            StartInfo = new ProcessStartInfo
-            {
-                FileName = tools.AdbPath,
-                WorkingDirectory = tools.DirectoryPath,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                StandardOutputEncoding = new UTF8Encoding(false),
-                StandardErrorEncoding = new UTF8Encoding(false)
-            }
+            StartInfo = PhoneAdbProcessStartPolicy.CreateStartInfo(
+                tools.AdbPath, tools.DirectoryPath, serial, arguments)
         };
-        process.StartInfo.ArgumentList.Add("-s");
-        process.StartInfo.ArgumentList.Add(serial);
-        foreach (var argument in arguments)
-        {
-            process.StartInfo.ArgumentList.Add(argument);
-        }
 
         using var timeoutSource = new CancellationTokenSource(timeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(
@@ -818,20 +803,9 @@ private const int MaximumOutputCharacters = 64 * 1024;
 
         using var process = new Process
         {
-            StartInfo = new ProcessStartInfo
-            {
-                FileName = tools.AdbPath,
-                WorkingDirectory = tools.DirectoryPath,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                StandardOutputEncoding = new UTF8Encoding(false),
-                StandardErrorEncoding = new UTF8Encoding(false)
-            }
+            StartInfo = PhoneAdbProcessStartPolicy.CreateStartInfo(
+                tools.AdbPath, tools.DirectoryPath, serial: null, ["devices", "-l"])
         };
-        process.StartInfo.ArgumentList.Add("devices");
-        process.StartInfo.ArgumentList.Add("-l");
 
         using var timeout = new CancellationTokenSource(AdbTimeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
