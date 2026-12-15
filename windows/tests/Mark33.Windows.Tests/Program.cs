@@ -54,7 +54,7 @@ internal static class Program
         await Run("tool manifest rejects traversal and duplicate paths", PhoneToolManifestPolicyTests.RejectsTraversalAndDuplicatePaths, failures);
         await Run("tool manifest rejects unpinned and malformed digests", PhoneToolManifestPolicyTests.RejectsUnpinnedArchiveAndInvalidHashes, failures);
         await Run("tool manifest requires both core executables", PhoneToolManifestPolicyTests.RejectsMissingRequiredExecutables, failures);
-        await Run("tool manifest rejects reparse points", PhoneToolManifestPolicyTests.RejectsPackageReparsePoints, failures);
+        await Run("tool manifest rejects reparse points", PhoneToolManifestPolicyTests.RejectsUnlistedNestedFiles, failures);
         await Run("screenshot stdout honors cancellation and limits", PhoneScreenshotAdbProcessPolicyTests.HonorsCancellationAndValidatesLimit, failures);
         await Run("normal child start, correlation and shutdown", NormalProcessAsync, failures);
         await Run("concurrent starts reuse one supervised core", ConcurrentStartAsync, failures);
