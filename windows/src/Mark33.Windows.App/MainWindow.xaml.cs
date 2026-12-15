@@ -15,6 +15,7 @@ public partial class MainWindow : Window
     private readonly CoreEngineClient _core = new();
     private readonly PhoneToolService _phoneTools = new();
     private readonly PhoneFileTransferService _phoneFileTransfer = new(_phoneTools);
+    private readonly CancellationTokenSource _phoneToolsCancellation = new();
     private readonly TaskCompletionSource<bool> _loadCompleted = new(
         TaskCreationOptions.RunContinuationsAsynchronously);
     private WinForms.NotifyIcon? _trayIcon;
@@ -71,7 +72,7 @@ public partial class MainWindow : Window
         PhoneConnectionDetailText.Text = "Only the fixed ADB device-list command is being used.";
         try
         {
-            var result = await _phoneTools.ScanDevicesAsync();
+            var result = await _phoneTools.ScanDevicesAsync(_phoneToolsCancellation.Token);
             AndroidDeviceComboBox.ItemsSource = result.Devices;
             AndroidDeviceComboBox.SelectedIndex = result.Devices.Count == 1 ? 0 : -1;
             AndroidToolsStatusText.Text = result.Message;
@@ -136,7 +137,7 @@ public partial class MainWindow : Window
         AndroidToolsStatusText.Text = "Rechecking device authorization and starting screen sharing…";
         try
         {
-            var result = await _phoneTools.StartScreenMirrorAsync(selected.Serial);
+            var result = await _phoneTools.StartScreenMirrorAsync(selected.Serial, _phoneToolsCancellation.Token);
             AndroidToolsStatusText.Text = result.Message;
         }
         catch (Exception exception)
@@ -200,7 +201,7 @@ public partial class MainWindow : Window
         PhoneFileTransferStatusText.Text = "Reading the phone Downloads folder…";
         try
         {
-            var result = await _phoneFileTransfer.ListPhoneDownloadsAsync(selected.Serial);
+            var result = await _phoneFileTransfer.ListPhoneDownloadsAsync(selected.Serial, _phoneToolsCancellation.Token);
             PhoneFilesListBox.ItemsSource = result.Files;
             PhoneFileTransferStatusText.Text = result.Message;
         }
@@ -239,7 +240,7 @@ public partial class MainWindow : Window
         PhoneFileTransferStatusText.Text = "Sending file to /sdcard/Download…";
         try
         {
-            var result = await _phoneFileTransfer.SendToPhoneAsync(selected.Serial, dialog.FileName);
+            var result = await _phoneFileTransfer.SendToPhoneAsync(selected.Serial, dialog.FileName, _phoneToolsCancellation.Token);
             PhoneFileTransferStatusText.Text = result.Message;
             if (result.Succeeded)
             {
@@ -300,7 +301,7 @@ public partial class MainWindow : Window
         try
         {
             var result = await _phoneFileTransfer.ReceiveFromPhoneAsync(
-                selected.Serial, phoneFile.Name, dialog.FileName);
+                selected.Serial, phoneFile.Name, dialog.FileName, _phoneToolsCancellation.Token);
             PhoneFileTransferStatusText.Text = result.Message;
         }
         catch (Exception exception)
@@ -802,8 +803,10 @@ public partial class MainWindow : Window
         }
 
         _shutdownInProgress = true;
+        _phoneToolsCancellation.Cancel();
         try
         {
+            await _phoneFileTransfer.WaitForIdleAsync();
             try
             {
                 await _phoneTools.DisposeAsync();
@@ -827,6 +830,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            _phoneToolsCancellation.Dispose();
             _core.ProcessExited -= OnCoreProcessExited;
             DisposeTrayResources();
             _shutdownComplete = true;
