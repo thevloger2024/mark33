@@ -1444,3 +1444,17 @@ This section supersedes the pending/failing test and no-artifact status recorded
 - Report build/test and package status as PASS/FAIL/NOT RUN; do not infer USB support from CI alone.
 - ASUS ExpertBook P1 and POCO M6 5G USB/ADB authorization/scrcpy real-device smoke remains NOT RUN until tested by the owner.
 - No installer or production release is authorized by this task. Owner retains PR review/merge authority.
+
+
+### WN-012 final merge and candidate verification — 2026-12-15
+
+- **PR #78:** merged by the owner at `fcf3da07f000ede5a7afaf185952f1666db87f93`; source head `e339157113a0a8dc98ee79e3e656645a98c4fc02`.
+- **CI run #157** (`49504809988`): all jobs SUCCESS. Rust fmt, 14/14 Rust unit tests, Clippy with warnings denied, locked Release, Linux Windows-targeted .NET compile, Windows x64 Release build and all **25/25 Windows scenarios** PASS.
+- The two added deterministic tests cover ADB authorized/unauthorized/offline/network rows and malformed/duplicate serial filtering. The earlier 23 process/IPC/WPF/tray/diagnostics scenarios remain and pass.
+- Official scrcpy v5.1 archive URL and SHA-256 are pinned; CI verified the archive before extraction, included the ADB/scrcpy tools and wrote a 16-file hash manifest. Runtime verifies the bundled file hashes before use.
+- **Artifact:** `mark33-windows-x64-candidate`, ID `16861309725`, archive wrapper digest `412ab45792aab73fde2efa986a0253cd91122bbfb1589fc0fbf593d9a569a5ca`.
+- **Portable candidate delivered:** approximately 85 MB; ZIP SHA-256 `0c25150e27537e747ff3ab5fb6dffed969b814042a440e90dd259e4a1de0ecb9`. CRC validation passed; root desktop EXE, Rust core EXE, `adb.exe`, `scrcpy.exe`, manifest and notices confirmed; all 16 manifest file digests matched.
+- **Actual device validation:** ASUS ExpertBook P1 + POCO M6 5G USB authorization and scrcpy smoke still NOT RUN. CI cannot prove physical device compatibility. Do not mark W0 fully verified until the owner reports this test.
+- **License/public release:** full transitive binary licensing audit remains open; no installer or public release was created.
+- **Android/Coconut:** remains FROZEN and untouched. Authenticated Coconut pairing, files, live telemetry, camera/microphone, clipboard, flashlight and remote PC controls remain later work.
+- Main push workflow #158 (`49505331525`) for merge commit `fcf3da07f000ede5a7afaf185952f1666db87f93` also completed SUCCESS: Rust/.NET and Windows x64 jobs, verification gate, 25/25 tests, portable ZIP publish and artifact upload all PASS.
