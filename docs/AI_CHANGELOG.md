@@ -1523,3 +1523,13 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Static API review corrected two path-prefix checks in `PhoneToolManifestPolicy.ValidateRelativePath` to use the supported string overloads for `StartsWith` and `EndsWith`.
 - Updated the test-runner label to state that the added case rejects unlisted nested package files (rather than reparse points); runtime reparse-point rejection remains implemented.
 - This is a source-review correction only. WN-018 CI remains NOT RUN at this append.
+
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-018 CI correction and successful verification
+
+- PR #87 WN-018 source branch initial CI run #186 failed because the test fixture passed an absolute temporary path to a manifest field that must contain a relative package path. Runtime validation correctly rejected it. The production policy was not weakened.
+- Follow-up test commit changed fixture manifest entries to the relative name readme.txt. Intermediate run #187 was triggered on the first partial correction; latest branch head and authoritative run is #188.
+- CI run #188 (ID 49534709960): SUCCESS. Rust formatting/tests/Clippy/locked Release and Windows-targeted .NET compile passed; Windows x64 build and complete verification gate passed; log reports **55/55 Windows tests passed**; portable publish and upload passed.
+- Artifact: mark33-windows-x64-candidate, artifact ID 16877313279; artifact ZIP SHA-256 2873be377bf194bbe4e8b9d80950ee00fae5eb3838f00b4d5bb53820409f4ef4.
+- PR #87 remains open; owner merge pending. No main merge is performed here. Physical ASUS ExpertBook/POCO smoke remains NOT RUN.
+- Android/Coconut freeze respected: YES. No Firebase/Auth/OAuth, signing, permissions, shared protocol, dependency or production release changes.
