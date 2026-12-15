@@ -65,7 +65,7 @@ internal static partial class PhoneDeviceStatusParser
         }
 
         var temperature = TryGetInt(fields, "temperature", out var rawTemperature)
-            && rawTemperature is >= 0 and <= 1500
+            && rawTemperature is >= 0 and <= 1000
                 ? decimal.Round(rawTemperature / 10m, 1, MidpointRounding.AwayFromZero)
                 : null;
 
