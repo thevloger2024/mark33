@@ -204,8 +204,8 @@ internal static class Program
             """;
 
         var devices = PhoneToolService.ParseAdbDevicesList(output);
-        Assert(devices.Count == 1, "Malformed serials and duplicate rows must be ignored.");
-        Assert(devices[0].Serial == "GOOD_123", "The valid USB serial was not preserved.");
+        Assert(devices.Count == 0,
+            "A serial with duplicate ADB rows must be excluded as ambiguous.");
         Assert(PhoneToolService.ParseAdbDevicesList("List of devices attached").Count == 0,
             "An empty ADB list should return zero devices.");
         return Task.CompletedTask;
