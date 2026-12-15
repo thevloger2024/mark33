@@ -1343,3 +1343,19 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
 - Evidence showed fake-core tests were relaunched via `Environment.ProcessPath`. Running the test DLL through `dotnet.exe` made the child process resolve to the dotnet host rather than the test apphost, so health/JSON checks failed. The WPF lifecycle test also still searched the old non-x64 app output directory.
 - Updated `windows/scripts/verify.ps1` to launch `bin/x64/Release/net10.0-windows/Mark33.Windows.Tests.exe` directly. Updated `WpfLifecycleSmokeAsync` to locate `Mark33.Windows.Companion.exe` under `bin/x64/Release/net10.0-windows`.
 - No scenario assertions or application runtime code were changed. Fresh Windows CI must verify all 23 scenarios and then publish/upload the ZIP. W0 remains NOT VERIFIED.
+
+
+### WN-010 CI #141/#142 — 21 of 23 scenarios pass; two process-edge cases remain
+
+- Run #141 (`49493910817`) and run #142 (`49494523543`) both passed the complete Linux job: Rust format, 14/14 Rust tests, Clippy with warnings denied, locked Release build, and Windows-targeted .NET solution compile.
+- Windows x64 build succeeded with 0 compile errors. The direct x64 test apphost path and WPF tray lifecycle path now work. The test runner reported **21/23 passed** in both runs.
+- Passing coverage includes normal/concurrent core startup, request correlation, graceful and forced shutdown, child exit/error parsing, path-redacted diagnostics, and WPF launch/minimize/restore/tray/exit lifecycle.
+- The remaining failures were:
+  1. `stdout EOF with living child is terminated`: StartAsync cleanup exceeded its five-second test bound because the stdout pump killed the child but did not await process exit before surfacing the failure; cleanup could then spend additional time awaiting a shutdown reply on an unusable output channel.
+  2. `blocked IPC write times out and terminates unresponsive helper`: the previous concurrent workload did not deterministically force a writer to remain queued behind the serialized pipe lock on hosted Windows.
+- Corrective source changes on this branch:
+  - `CoreEngineClient.StopCoreAsync` skips a shutdown request when the stdout response pump has already completed.
+  - `PumpStandardOutputAsync` now waits up to two seconds for the killed helper to exit before failing pending requests.
+  - A request whose deadline expires while waiting for the serialized pipe writer now terminates the stalled helper (caller-requested cancellation is not treated as a timeout).
+  - The blocked-write test now queues 256 near-maximum frames to exceed even generously buffered Windows anonymous pipes; scenario assertions remain unchanged.
+- These source/test changes are committed on WN-010 branch and await fresh CI. ZIP publish/upload has not yet run. **W0 remains NOT VERIFIED.**

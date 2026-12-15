@@ -1337,3 +1337,13 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - The test runner's fake child uses `Environment.ProcessPath`; launching the DLL through `dotnet.exe` made fake-core child starts invoke the dotnet host instead of `Mark33.Windows.Tests.exe`, causing malformed/absent JSON and health timeouts. The WPF lifecycle test also searched the wrong app output directory.
 - Updated `windows/scripts/verify.ps1` to directly execute `bin/x64/Release/net10.0-windows/Mark33.Windows.Tests.exe`. Updated `WpfLifecycleSmokeAsync` in `Program.cs` to use the x64 WPF app executable path.
 - No tests or assertions changed; no app runtime source changed. New CI required for all 23 tests and ZIP packaging. Android/Coconut remains FROZEN.
+
+
+## 2026-12-15 — ChatGPT — WN-010 CI #141/#142 process-supervision edge-case corrections
+
+- **CI evidence:** run #141 (`49493910817`) and #142 (`49494523543`) both passed Rust format, 14/14 tests, Clippy, locked Release and Linux Windows-targeted .NET compile. Windows app/test solution built with 0 errors. Windows scenario runner passed 21/23; packaging skipped.
+- **Failing scenarios:** stdout EOF with a living child was not cleaned up within five seconds; blocked IPC write test did not consistently fill the hosted Windows pipe and the helper remained alive.
+- **Runtime changes:** in `CoreEngineClient.cs`, skip shutdown IPC when the stdout pump is already complete; after stdout failure, await child exit for up to two seconds; if a request deadline expires while waiting for the serialized write lock, terminate the stalled core and fail pending requests. Explicit user cancellation is excluded from this timeout path.
+- **Test pressure:** in `Program.cs`, blocked-write scenario queues 256 near-maximum frames instead of 64 to exceed the Windows anonymous pipe buffer more reliably. Existing 23 scenario names/assertions are unchanged.
+- **Latest source commits:** stdout EOF cleanup `d800d1ec5db508866cf4113bb4d1fe571e0f5582`; deterministic IPC pressure `38fc87e9dcfbccf48ac5910676b9e13b41548d03`. Also includes preceding timeout/launcher corrections.
+- **Verification:** pending run #143. No Windows ZIP/EXE artifact exists; W0 remains NOT VERIFIED. ASUS smoke remains NOT RUN; Android/Coconut remains FROZEN.

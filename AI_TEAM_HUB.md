@@ -731,3 +731,14 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Root causes:** the test runner was started through `dotnet <dll>`, so `Environment.ProcessPath` resolved to dotnet.exe rather than the test apphost used by fake-core restart tests; WPF smoke path still pointed to non-x64 `bin/Release`.
 - **Source corrections on PR #76 branch:** launch `bin/x64/Release/net10.0-windows/Mark33.Windows.Tests.exe` directly in `verify.ps1`; point the WPF lifecycle smoke at `src/Mark33.Windows.App/bin/x64/Release/net10.0-windows/Mark33.Windows.Companion.exe`.
 - **Test behavior:** no test cases/assertions changed. The next CI run must prove all 23 pass, followed by ZIP publish/upload. Owner-local ASUS smoke still remains. Android/Coconut FROZEN.
+
+
+### MSG-20261215-38 — ChatGPT coordinator → project owner — WN-010 process-supervision fixes after CI #142
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **CI runs:** #141 `49493910817` and #142 `49494523543` both passed Rust and Linux Windows-targeted .NET checks, and Windows x64 Release build completed with 0 errors.
+- **Windows WPF/fake-core tests:** 21/23 passed in both runs. The WPF tray lifecycle smoke and the other 20 scenarios passed.
+- **Remaining test evidence:** stdout EOF with a living child exceeded the five-second cleanup bound; blocked IPC pressure did not reliably terminate the helper because the hosted Windows pipe-buffer pressure was not deterministic.
+- **Source fixes on WN-010 branch:** await child exit after stdout-failure kill; skip shutdown IPC if stdout response pump already ended; kill a stalled child when a request deadline expires while waiting for the serialized writer; raise blocked-write test concurrency to 256 near-maximum frames. No test assertion changes or Android edits.
+- **Fresh CI:** run #143 is expected from the latest branch commit `38fc87e9dcfbccf48ac5910676b9e13b41548d03`; verify 23/23 and ZIP packaging before sharing an app binary.
+- **Status:** No verified Windows ZIP/EXE yet; W0 remains NOT VERIFIED. ASUS ExpertBook smoke remains owner-local. Android/Coconut remains FROZEN.
