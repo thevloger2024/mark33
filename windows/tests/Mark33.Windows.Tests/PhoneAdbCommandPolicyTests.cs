@@ -46,6 +46,7 @@ internal static class PhoneAdbCommandPolicyTests
     public static Task AllowsOnlyValidatedPushAndPullVectors()
     {
         var source = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "source-file.pdf"));
+        var remoteStage = PhoneFileTransferPolicy.BuildTemporaryRemotePath();
         var localStage = Path.GetFullPath(Path.Combine(
             Path.GetTempPath(), $".mark33-{Guid.NewGuid():N}.part"));
         var remoteFile = PhoneFileTransferPolicy.BuildRemotePath("source-file.pdf");
