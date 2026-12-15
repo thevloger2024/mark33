@@ -310,7 +310,50 @@ internal sealed class PhoneToolService : IAsyncDisposable
         if (!string.Equals(actualAdbHash, adbHash, StringComparison.OrdinalIgnoreCase)
             || !string.Equals(actualScrcpyHash, scrcpyHash, StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidDataException("A bundled tool failed its integrity check.");
+            throw new InvalidDataException("A bundled executable failed its integrity check.");
+        }
+
+        if (!root.TryGetProperty("files", out var fileList)
+            || fileList.ValueKind != JsonValueKind.Array
+            || fileList.GetArrayLength() is < 2 or > 128)
+        {
+            throw new InvalidDataException("The bundled file-integrity list is missing or outside its bounds.");
+        }
+
+        var verifiedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var rootPath = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        foreach (var file in fileList.EnumerateArray())
+        {
+            var relativePath = ReadRequiredString(file, "path");
+            var expectedHash = ReadRequiredString(file, "sha256");
+            var segments = relativePath.Split(new[] { '/', '\\\\' }, StringSplitOptions.RemoveEmptyEntries);
+            if (Path.IsPathRooted(relativePath)
+                || segments.Length == 0
+                || segments.Any(segment => segment is "." or "..")
+                || !verifiedFiles.Add(relativePath))
+            {
+                throw new InvalidDataException("The tool manifest contains an unsafe or duplicate relative path.");
+            }
+
+            var fullPath = Path.GetFullPath(Path.Combine(
+                directory,
+                relativePath.Replace('/', Path.DirectorySeparatorChar)));
+            if (!fullPath.StartsWith(rootPath, StringComparison.OrdinalIgnoreCase)
+                || !File.Exists(fullPath))
+            {
+                throw new InvalidDataException("A bundled tool file is missing or outside its package folder.");
+            }
+
+            var actualHash = await ComputeSha256Async(fullPath, cancellationToken).ConfigureAwait(false);
+            if (!string.Equals(actualHash, expectedHash, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException("A bundled tool dependency failed its integrity check.");
+            }
+        }
+
+        if (!verifiedFiles.Contains("adb.exe") || !verifiedFiles.Contains("scrcpy.exe"))
+        {
+            throw new InvalidDataException("The integrity list does not cover both required executables.");
         }
 
         return new ToolBundle(directory, adbPath, scrcpyPath);
