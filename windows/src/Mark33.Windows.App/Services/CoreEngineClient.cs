@@ -8,6 +8,7 @@ namespace Mark33.Windows.App.Services;
 internal sealed class CoreEngineClient : IAsyncDisposable
 {
     private static readonly byte[] NewLine = [(byte)'\n'];
+    private const int ConcurrentTimedOutRequestTerminationThreshold = 8;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
@@ -22,6 +23,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
     private Process? _process;
     private Task? _stdoutTask;
     private Task? _stderrTask;
+    private int _stdoutFailed;
     private int _disposed;
 
     internal CoreEngineClient(
@@ -127,6 +129,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 }
 
                 _process = process;
+                Volatile.Write(ref _stdoutFailed, 0);
                 _stdoutTask = PumpStandardOutputAsync(process);
                 _stderrTask = DrainStandardErrorAsync(process);
             }
@@ -305,6 +308,23 @@ internal sealed class CoreEngineClient : IAsyncDisposable
         catch (OperationCanceledException) when (
             timeoutSource.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
+            // A single request timing out does not poison a healthy core (the recovery
+            // scenario deliberately checks this). A large simultaneous timeout backlog,
+            // however, means the helper is not servicing requests and should be reaped.
+            if (_pending.Count >= ConcurrentTimedOutRequestTerminationThreshold)
+            {
+                var terminationFailure = await TerminateAfterIncompleteWriteAsync(process)
+                    .ConfigureAwait(false);
+                if (terminationFailure is not null)
+                {
+                    FailPending(terminationFailure);
+                    throw terminationFailure;
+                }
+
+                FailPending(new IOException(
+                    "The Rust core exceeded the concurrent request timeout threshold and was terminated."));
+            }
+
             throw new TimeoutException($"The core command '{command}' timed out.");
         }
         finally
@@ -354,7 +374,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
             // If the response pump has already ended, the stdout channel is no
             // longer available for a shutdown acknowledgement. Do not spend another
             // request timeout on a dead output channel; close stdin and reap the child.
-            if (_stdoutTask is not { IsCompleted: true })
+            if (Volatile.Read(ref _stdoutFailed) == 0 && _stdoutTask is not { IsCompleted: true })
             {
                 var shutdownTimeout = effectiveTimeout < TimeSpan.FromSeconds(2)
                     ? effectiveTimeout
@@ -429,12 +449,15 @@ internal sealed class CoreEngineClient : IAsyncDisposable
             }
         }
 
-        if (_stdoutTask is not null)
+        if (_stdoutTask is not null && _stderrTask is not null)
+        {
+            await IgnoreFailureAsync(Task.WhenAll(_stdoutTask, _stderrTask)).ConfigureAwait(false);
+        }
+        else if (_stdoutTask is not null)
         {
             await IgnoreFailureAsync(_stdoutTask).ConfigureAwait(false);
         }
-
-        if (_stderrTask is not null)
+        else if (_stderrTask is not null)
         {
             await IgnoreFailureAsync(_stderrTask).ConfigureAwait(false);
         }
@@ -444,6 +467,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
         _process = null;
         _stdoutTask = null;
         _stderrTask = null;
+        Volatile.Write(ref _stdoutFailed, 0);
     }
 
     private static async Task<IOException?> TerminateAfterIncompleteWriteAsync(Process process)
@@ -525,7 +549,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
             {
                 // Process exit notification and pipe EOF are not guaranteed to be
                 // observed in the same scheduler turn. Allow a short orderly-exit window.
-                using var exitGracePeriod = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+                using var exitGracePeriod = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
                 try
                 {
                     await process.WaitForExitAsync(exitGracePeriod.Token).ConfigureAwait(false);
@@ -544,6 +568,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
                 or InvalidOperationException
                 or OperationCanceledException)
         {
+            Volatile.Write(ref _stdoutFailed, 1);
             var failure = exception is CoreProtocolException
                 ? exception
                 : new IOException("The Rust core output channel closed unexpectedly.", exception);
@@ -567,7 +592,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
 
                 if (!HasExited(process))
                 {
-                    using var exitDeadline = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                    using var exitDeadline = new CancellationTokenSource(TimeSpan.FromSeconds(1));
                     try
                     {
                         await process.WaitForExitAsync(exitDeadline.Token).ConfigureAwait(false);
