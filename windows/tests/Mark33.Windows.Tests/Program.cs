@@ -38,7 +38,7 @@ internal static class Program
         await Run("child stderr is drained under pressure", StderrFloodAsync, failures);
         await Run("request timeout does not poison next request", TimeoutRecoveryAsync, failures);
         await Run("ignored shutdown is bounded and terminates child", ForcedShutdownAsync, failures);
-        await Run("blocked IPC write times out and terminates unresponsive helper", BlockedWriteAsync, failures);
+        await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
         Console.WriteLine($"MARK 33 W0.1/W0 tests: {23 - failures.Count}/23 passed.");
@@ -445,7 +445,7 @@ internal static class Program
             "The later response did not match its request.");
     }
 
-    private static async Task BlockedWriteAsync()
+    private static async Task ConcurrentRequestBacklogAsync()
     {
         await using var client = CreateClient("stop-reading-after-health");
         var start = await client.StartAsync();
@@ -454,9 +454,9 @@ internal static class Program
         var payload = new { value = new string('x', BoundedJsonLineReader.MaximumLineBytes - 512) };
         var timer = Stopwatch.StartNew();
 
-        // Apply enough concurrent near-maximum frames to exceed the Windows anonymous
-        // pipe buffer even on runners with generous buffering. All requests share a short
-        // deadline; a queued writer must be cancelled and the stalled helper terminated.
+        // Queue enough near-maximum requests to create a concurrent timeout backlog. The
+        // supervisor must terminate a helper that does not service this many outstanding
+        // requests, while a single timed-out request remains recoverable.
         var requests = Enumerable.Range(0, 256)
             .Select(async index =>
             {
@@ -488,7 +488,7 @@ internal static class Program
             "Blocked IPC writes exceeded their bounded timeout and cleanup window.");
         Assert(
             !client.IsRunning,
-            "The unresponsive helper survived cancellation of an incomplete IPC frame.");
+            "The unresponsive helper survived the concurrent request timeout threshold.");
     }
 
     private static async Task ForcedShutdownAsync()
