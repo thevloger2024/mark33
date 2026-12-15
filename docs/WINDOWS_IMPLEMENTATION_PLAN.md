@@ -1264,7 +1264,9 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
 ### Current WN-008 delivery status
 
 - Branch: `agent/chatgpt/wn-008-clippy-lockfile-2026-12-15`.
-- First PR submission and CI result: pending.
+- Initial implementation PR #72 was merged by the owner at `16620b1c13fbd68c6d440dd3f1350c13f43f805e`.
+- Follow-up branch contains eight corrective commits after the merged PR; latest branch head is `69945ea2adbf6103e96d9cac0af81b44e6637a8a`. It is being submitted separately as PR #73.
+- CI run #123 showed Rust fmt, 14/14 Rust tests, Clippy and locked Release PASS; .NET compile failed on five diagnosed C# errors. Corrective fixes are now present in the follow-up diff; rerun pending.
 - Local Rust/.NET/PowerShell execution: NOT RUN because those toolchains are absent from this execution environment.
 - Android/Coconut: FROZEN and untouched.
 ### WN-008 CI #123 findings and Windows candidate packaging — 2026-12-15
@@ -1275,5 +1277,5 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
 - Corrective commits on the WN-008 branch qualify the WPF base as `System.Windows.Application` and add explicit `System.IO` imports to the two IPC service files. No runtime behavior or project dependency was intentionally changed.
 - The exact `Cargo.lock` was extracted from Actions artifact `windows-core-cargo-lock` (artifact ID `16815750798`, run #123) and committed as `windows/core/Cargo.lock`; SHA-256 of the extracted file: `4974ed277734d1a7cd317832ff2383235d8c999a56f3b305f0c74847dcaccdc4`.
 - A Windows x64 candidate packaging step is now defined after the complete verification gate. It publishes a self-contained WPF application, verifies both `Mark33.Windows.Companion.exe` and `core/mark33-core.exe`, creates a ZIP and uploads it as a seven-day Actions artifact. It is not a GitHub release or installer.
-- **Current delivery:** PR #72 remains owner-review-only and unmerged. The five C# errors are patched; the new workflow run must pass before a portable ZIP can be supplied. No verified app ZIP or EXE exists yet.
+- **Current delivery:** PR #72 is merged. Its follow-up build fixes and portable packaging changes are submitted separately in PR #73 (not merged). The fresh Windows workflow must pass before a portable ZIP can be supplied. No verified app ZIP or EXE exists yet.
 - **Still required:** all 23 WPF/fake-core scenarios, candidate publish and ZIP upload, followed by owner-local ASUS ExpertBook P1 smoke. W0 remains NOT VERIFIED until the full gates pass.
