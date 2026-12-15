@@ -1325,3 +1325,9 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
 - Owner-local ASUS ExpertBook P1 smoke remains required after download.
 - WN-010 is delivered on branch `agent/chatgpt/wn-010-finish-wpf-color-alias-2026-12-15` via a reviewable PR; no direct merge.
 - W0 remains NOT VERIFIED. Android/Coconut remains FROZEN and untouched.
+### WN-010 CI #129 follow-up
+
+- Run #129 (`49492174584`) confirmed the two app-side `Color` ambiguities are gone: the next .NET compiler failure moved into the test project and reported exactly two missing `System.IO` symbols (`Stream` and `SeekOrigin`) in `windows/tests/Mark33.Windows.Tests/Program.cs`.
+- Added explicit `using System.IO;` to the Windows test runner. This is a namespace-only compile correction; the 23 scenario definitions and assertions are unchanged.
+- The Linux build reached this test-project compile, so the WPF app project itself compiled successfully in this job. Overall Linux job still FAIL until the test-project compile passes; Windows test/package stage is pending at the time of the correction.
+- Re-run CI after this commit. No verified ZIP exists yet.
