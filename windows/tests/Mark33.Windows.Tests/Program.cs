@@ -44,6 +44,11 @@ internal static class Program
         await Run("ADB device parser drops identical duplicates and malformed rows", PhoneAdbDeviceListParserTests.DropsIdenticalDuplicateSerialsAndMalformedRows, failures);
         await Run("ADB device parser rejects overlong and control-character rows", PhoneAdbDeviceListParserTests.IgnoresOversizedRowsAndControlCharacters, failures);
         await Run("ADB device parser rejects oversized list output", PhoneAdbDeviceListParserTests.RejectsOversizedDeviceListOutput, failures);
+        await Run("ADB process policy builds fixed discovery without serial", PhoneAdbProcessStartPolicyTests.BuildsFixedDiscoveryWithoutDeviceSerial, failures);
+        await Run("ADB process policy inserts selected serial before command", PhoneAdbProcessStartPolicyTests.BuildsSelectedDeviceArgumentsInExactOrder, failures);
+        await Run("ADB process policy configures no-shell UTF-8 redirects", PhoneAdbProcessStartPolicyTests.UsesNoShellBoundedConsoleAndUtf8Configuration, failures);
+        await Run("ADB process policy rejects unapproved commands and serials", PhoneAdbProcessStartPolicyTests.RejectsNonAllowlistedCommandsAndInvalidSerials, failures);
+        await Run("ADB process policy rejects relative tool paths", PhoneAdbProcessStartPolicyTests.RejectsRelativeOrMissingToolPaths, failures);
         await Run("phone transfer parses exact remote SHA-256 output", PhoneFileTransferIntegrityPolicyTests.ParsesExactToyboxSha256Output, failures);
         await Run("phone transfer parses SHA-256 binary marker", PhoneFileTransferIntegrityPolicyTests.ParsesBinaryModeSha256Output, failures);
         await Run("phone transfer rejects mismatched remote path or digest", PhoneFileTransferIntegrityPolicyTests.RejectsUnexpectedRemotePaths, failures);
@@ -97,7 +102,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {77 - failures.Count}/77 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {82 - failures.Count}/82 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
