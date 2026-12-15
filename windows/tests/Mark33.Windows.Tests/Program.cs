@@ -62,6 +62,11 @@ internal static class Program
         await Run("battery parser rejects impossible level values", PhoneDeviceStatusParserTests.RejectsInvalidBatteryLevelAndHandlesUnknownState, failures);
         await Run("storage parser prefers shared user storage", PhoneDeviceStatusParserTests.ParsesSharedStorage, failures);
         await Run("storage parser rejects malformed rows", PhoneDeviceStatusParserTests.RejectsMalformedStorageRows, failures);
+        await Run("battery parser accepts identical duplicate fields", PhoneDeviceStatusParserTests.ParsesIdenticalDuplicateBatteryFields, failures);
+        await Run("battery parser rejects conflicting duplicate fields", PhoneDeviceStatusParserTests.RejectsConflictingDuplicateBatteryFields, failures);
+        await Run("battery parser rejects conflicting optional fields", PhoneDeviceStatusParserTests.RejectsConflictingOptionalBatteryFields, failures);
+        await Run("storage parser rejects duplicate mount points", PhoneDeviceStatusParserTests.RejectsDuplicateStorageMountPoints, failures);
+        await Run("storage parser preserves primary selection with distinct mounts", PhoneDeviceStatusParserTests.KeepsDistinctMountPointsAndPrefersSharedStorage, failures);
         await Run("read-only phone status command allowlist", ReadOnlyPhoneStatusCommandAllowlistAsync, failures);
         await Run("public Android identity properties parse safely", PhoneDeviceIdentityParserTests.ParsesPublicDeviceIdentity, failures);
         await Run("missing and invalid Android identity properties stay unavailable", PhoneDeviceIdentityParserTests.RejectsMissingOrUnsafeRequiredProperties, failures);
@@ -69,6 +74,11 @@ internal static class Program
         await Run("phone screenshot PNG structure and dimensions", PhoneScreenshotPolicyTests.ValidatesPngStructureAndDimensions, failures);
         await Run("phone screenshot rejects corrupt and oversized PNGs", PhoneScreenshotPolicyTests.RejectsMalformedOrOversizedPng, failures);
         await Run("phone screenshot saves locally without overwrite", PhoneScreenshotPolicyTests.SavesPngWithoutOverwriting, failures);
+        await Run("PNG chunk policy accepts supported IHDR combinations", PhoneScreenshotPngStructurePolicyTests.AcceptsSupportedIhdrCombinations, failures);
+        await Run("PNG chunk policy rejects invalid IHDR fields and dimensions", PhoneScreenshotPngStructurePolicyTests.RejectsInvalidIhdrFieldsAndDimensions, failures);
+        await Run("PNG chunk policy validates chunk names and critical types", PhoneScreenshotPngStructurePolicyTests.ValidatesChunkTypeNamesAndCriticalChunks, failures);
+        await Run("PNG chunk policy validates color palettes", PhoneScreenshotPngStructurePolicyTests.ValidatesPaletteRules, failures);
+        await Run("PNG chunk policy enforces palette and IDAT ordering", PhoneScreenshotPngStructurePolicyTests.EnforcesPaletteAndIdatOrdering, failures);
         await Run("screenshot command is explicitly allowlisted", ScreenshotCommandAllowlistAsync, failures);
         await Run("screenshot ADB process uses exact safe argv", PhoneScreenshotAdbProcessPolicyTests.BuildsExactAdbScreenshotInvocation, failures);
         await Run("screenshot process rejects unsafe device serials", PhoneScreenshotAdbProcessPolicyTests.RejectsUnsafeDeviceSerials, failures);
@@ -102,7 +112,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {82 - failures.Count}/82 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {92 - failures.Count}/92 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");

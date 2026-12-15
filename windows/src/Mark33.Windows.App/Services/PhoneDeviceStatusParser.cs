@@ -24,9 +24,11 @@ internal static partial class PhoneDeviceStatusParser
 
             var key = rawLine[..separator].Trim();
             var value = rawLine[(separator + 1)..].Trim();
-            if (key.Length > 0 && value.Length > 0)
+            if (key.Length > 0 && value.Length > 0
+                && !PhoneDeviceStatusParsePolicy.TryAddConsistentField(fields, key, value))
             {
-                fields[key] = value;
+                // A duplicate field with a different value makes the battery snapshot ambiguous.
+                return null;
             }
         }
 
@@ -93,6 +95,7 @@ internal static partial class PhoneDeviceStatusParser
         ArgumentNullException.ThrowIfNull(output);
 
         var rows = new List<PhoneStorageSnapshot>();
+        var seenMountPoints = new HashSet<string>(StringComparer.Ordinal);
         foreach (var rawLine in output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
         {
             var match = StorageRowPattern.Match(rawLine);
@@ -120,12 +123,19 @@ internal static partial class PhoneDeviceStatusParser
                 var totalBytes = checked(totalKiB * 1024);
                 var usedBytes = checked(usedKiB * 1024);
                 var freeBytes = checked(freeKiB * 1024);
+                var mountPoint = match.Groups[6].Value;
+                if (!PhoneDeviceStatusParsePolicy.TryAddUniqueMountPoint(seenMountPoints, mountPoint))
+                {
+                    // Duplicate mount entries cannot safely be resolved by input order or size.
+                    return null;
+                }
+
                 rows.Add(new PhoneStorageSnapshot(
                     totalBytes,
                     usedBytes,
                     freeBytes,
                     usedPercent,
-                    match.Groups[6].Value));
+                    mountPoint));
             }
             catch (OverflowException)
             {
