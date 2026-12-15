@@ -804,7 +804,7 @@ private const int MaximumOutputCharacters = 64 * 1024;
         using var process = new Process
         {
             StartInfo = PhoneAdbProcessStartPolicy.CreateStartInfo(
-                tools.AdbPath, tools.DirectoryPath, serial: null, ["devices", "-l"])
+                tools.AdbPath, tools.DirectoryPath, serial: null, arguments: ["devices", "-l"])
         };
 
         using var timeout = new CancellationTokenSource(AdbTimeout);
