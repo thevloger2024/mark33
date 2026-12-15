@@ -14,7 +14,7 @@ public partial class MainWindow : Window
 {
     private readonly CoreEngineClient _core = new();
     private readonly PhoneToolService _phoneTools = new();
-    private readonly PhoneFileTransferService _phoneFileTransfer = new(_phoneTools);
+    private readonly PhoneFileTransferService _phoneFileTransfer;
     private readonly CancellationTokenSource _phoneToolsCancellation = new();
     private readonly TaskCompletionSource<bool> _loadCompleted = new(
         TaskCreationOptions.RunContinuationsAsynchronously);
@@ -34,6 +34,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _phoneFileTransfer = new PhoneFileTransferService(_phoneTools);
         _core.ProcessExited += OnCoreProcessExited;
         Loaded += OnLoaded;
         StateChanged += OnWindowStateChanged;
