@@ -6,7 +6,7 @@ This file must be kept current before distributing a build.
 - WN-012 adds a pinned official Genymobile scrcpy v5.1 Windows x64 release bundle, including its accompanying ADB executable, to the portable candidate package. The archive SHA-256 is checked before extraction and the original upstream files are preserved.
 - Rust core depends on serde and serde_json. Their exact resolved versions and license metadata must be recorded in Cargo.lock and the license audit before private packaging.
 - WPF and Windows Forms types are provided by the .NET Windows Desktop framework.
-- No Firebase SDK, cloud client, paid API, telemetry SDK or external runtime is included.
+- No Firebase SDK, cloud client, paid API or telemetry SDK is included.
 
 ## Packaging gate
 Do not distribute or claim a self-contained final installer until:
