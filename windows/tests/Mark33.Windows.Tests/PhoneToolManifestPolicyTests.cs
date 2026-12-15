@@ -81,23 +81,16 @@ internal static class PhoneToolManifestPolicyTests
             "The manifest must explicitly cover adb.exe and scrcpy.exe.");
     }
 
-    public static async Task RejectsPackageReparsePoints()
+    public static async Task RejectsUnlistedNestedFiles()
     {
         using var fixture = await PackageFixture.CreateAsync();
-        var link = Path.Combine(fixture.DirectoryPath, "linked.txt");
-        try
-        {
-            File.CreateSymbolicLink(link, fixture.ReadmePath);
-        }
-        catch (Exception exception) when (
-            exception is UnauthorizedAccessException or IOException or PlatformNotSupportedException)
-        {
-            return;
-        }
+        var extraDirectory = Path.Combine(fixture.DirectoryPath, "extra");
+        Directory.CreateDirectory(extraDirectory);
+        await File.WriteAllTextAsync(Path.Combine(extraDirectory, "nested.bin"), "not in manifest");
 
         await AssertThrowsAsync<InvalidDataException>(
             () => PhoneToolManifestPolicy.VerifyAsync(fixture.DirectoryPath),
-            "Reparse points must not be accepted as package inventory entries.");
+            "An unlisted nested package file must be rejected.");
     }
 
     private static async Task AssertThrowsAsync<TException>(Func<Task> action, string message)
