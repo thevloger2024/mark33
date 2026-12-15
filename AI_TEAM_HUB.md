@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-15 (Asia/Kolkata) — Owner merged PRs #80–#85. Main #181 PASS (36/36 + candidate); stacked WN-015/016/017 CI #182/#183/#184 PASS (WN-017 48/48 + candidate). Promotion PR #86 OPEN; its main-based CI #185 pending. WN-018 exact package-manifest inventory hardening in progress (7 new tests; 55 expected). Android/Coconut FROZEN.
+**Last updated:** 2026-12-15 (Asia/Kolkata) — PR #86 promotion CI #185 SUCCESS (48/48 + portable candidate). PR #87 WN-018 CI #188 SUCCESS (55/55 + portable candidate, artifact 16877313279); initial #186 failure was a test-fixture absolute-path issue corrected in the branch. PR #87 remains open for owner merge. WN-019 is being prepared on WN-018. Android/Coconut FROZEN.
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged; WN-013 PR #80 CI #161 PASS (31/31); WN-014 PR #81 XAML fix pushed after CI #162 XML error; WN-015 PR #82 XAML fixes pushed after CI #163 XML error; WN-016 screenshot implementation complete (43 Windows scenarios registered; PR/CI verification pending) stacked on WN-015
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-013 file-transfer branch PR #80 CI #161 PASS (31/31); WN-014 battery/storage PR #81 stacked on WN-013, CI #162 running; WN-015 public Android build identity batch active stacked on WN-014; no earlier PR merge awaited
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged and verified; WN-013 file transfer PR #80 is open with run #160 PASS (31/31, portable ZIP); WN-014 battery/shared-storage batch active on a stacked branch without waiting for PR #80 to merge
@@ -168,7 +168,7 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 | WN-011 | Fix x64 test apphost invocation and WPF smoke executable path; rerun all 23 scenarios and portable ZIP candidate | ChatGPT (GPT-6) | `windows/scripts/verify.ps1`, `windows/tests/Mark33.Windows.Tests/Program.cs`, Windows plan/hub/changelog/prompt docs | IN PROGRESS — latest run #130 passed Rust + .NET builds but `dotnet run` looked in the wrong non-x64 output folder; candidate packaging skipped. Dedicated branch `agent/chatgpt/wn-011-fix-x64-test-host-and-package-2026-12-15`. |
 | WN-016 | One-shot ADB-authorized USB phone screenshot saved as a validated local PNG | ChatGPT (GPT-6) | `PhoneScreenshotModels.cs`, `PhoneScreenshotPolicy.cs`, `PhoneScreenCaptureService.cs`, `PhoneToolService.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `PhoneScreenshotPolicyTests.cs`, `Program.cs`, `windows/README.md`, plan/Hub/prompt/changelog | COMPLETE in stacked branch; PR #83 merged into WN-015. CI #183 SUCCESS, 43/43 and portable ZIP. Promotion of WN-015–017 to main is under PR #86. ASUS/POCO screenshot smoke NOT RUN; Android/Coconut FROZEN. |
 | WN-017 | Deterministic screenshot ADB process-policy coverage (no new command or UI feature) | ChatGPT (GPT-6) | `PhoneScreenshotAdbProcessPolicy.cs`, `PhoneToolService.cs`, `PhoneScreenshotAdbProcessPolicyTests.cs`, `Program.cs`, Windows README, plan/prompt/Hub/changelog | COMPLETE in stacked branch; PR #84 merged into WN-016. CI #184 SUCCESS, 48/48 and portable ZIP. Promotion to main PR #86 OPEN. No real phone used; Android/Coconut FROZEN. |
-| WN-018 | Fail-closed ADB/scrcpy package manifest and exact on-disk inventory verification | ChatGPT (GPT-6) | `PhoneToolManifestPolicy.cs`, `PhoneToolService.cs`, `PhoneToolManifestPolicyTests.cs`, `Program.cs`, Windows README, plan/prompt/Hub/changelog | IN PROGRESS — 7 deterministic manifest cases registered; preserve 48 existing tests, 55 expected. PR pending; CI NOT RUN. No new ADB commands or permissions. Android/Coconut FROZEN. |
+| WN-018 | Fail-closed ADB/scrcpy package manifest and exact on-disk inventory verification | ChatGPT (GPT-6) | `PhoneToolManifestPolicy.cs`, `PhoneToolService.cs`, `PhoneToolManifestPolicyTests.cs`, `Program.cs`, Windows README, plan/prompt/Hub/changelog | IMPLEMENTATION COMPLETE — PR #87 OPEN. CI #188 SUCCESS: Rust/.NET gates PASS, **55/55 Windows tests PASS**, portable candidate uploaded (artifact 16877313279; ZIP digest 2873be377bf194bbe4e8b9d80950ee00fae5eb3838f00b4d5bb53820409f4ef4). Initial CI #186 failed only because valid fixture path was absolute; corrected relative paths passed in #188. Owner merge pending. Android/Coconut FROZEN. |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
 
 ### MSG-20261215-47 — ChatGPT coordinator → project owner — WN-017 screenshot process-policy hardening
@@ -204,6 +204,18 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 - **Exact ten-file allowlist:** new manifest policy, PhoneToolService, new tests, Program.cs, Windows README, Windows plan, WN-018 prompt, prompt index, Hub and append-only changelog.
 - **CI:** WN-018 tests NOT RUN on this commit until its PR workflow completes. Physical ASUS/POCO device smoke remains NOT RUN.
 - **Safety:** no Android/Coconut, shared protocol, Firebase/Auth/OAuth, signing, permissions, workflow, production deployment or release changes.
+
+
+
+### MSG-20261215-51 — ChatGPT coordinator → project owner — WN-018 verification complete after fixture correction
+
+- Date/time (Asia/Kolkata): 2026-12-15.
+- PR #87 head: 1cdb0f3e60843193c07a407893ca560e3f945875 before the test-fixture correction; latest branch head is e00a0a7c6d9e8aac772fd9ea10cfd462bec8b1a4.
+- Initial CI #186 failed at two tests because the test fixture wrote an absolute temporary file path into the manifest where the policy correctly requires relative package paths. This was a test-data bug, not a runtime policy failure.
+- Follow-up commit corrected fixture manifests to use the relative readme.txt entry. Intermediate CI #187 was started on the first partial correction; latest CI #188 uses the corrected head and is authoritative.
+- CI #188 (run ID 49534709960): SUCCESS. Rust/.NET gates PASS; Windows x64 tests **55/55 PASS**; portable candidate publish/upload PASS.
+- Artifact: mark33-windows-x64-candidate, ID 16877313279, ZIP SHA-256 2873be377bf194bbe4e8b9d80950ee00fae5eb3838f00b4d5bb53820409f4ef4.
+- PR #87 remains OPEN and owner merge is pending. Android/Coconut remains FROZEN and untouched.
 
 ## 11. Active agent claims and handoffs
 
