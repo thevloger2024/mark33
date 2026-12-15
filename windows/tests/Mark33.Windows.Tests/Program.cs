@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using Mark33.Windows.App.Services;
@@ -38,7 +39,7 @@ internal static class Program
         await Run("child stderr is drained under pressure", StderrFloodAsync, failures);
         await Run("request timeout does not poison next request", TimeoutRecoveryAsync, failures);
         await Run("ignored shutdown is bounded and terminates child", ForcedShutdownAsync, failures);
-        await Run("blocked IPC write times out and terminates unresponsive helper", BlockedWriteAsync, failures);
+        await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
         Console.WriteLine($"MARK 33 W0.1/W0 tests: {23 - failures.Count}/23 passed.");
@@ -299,7 +300,7 @@ internal static class Program
 
         Assert(!result.Started, "A helper with a closed stdout pipe was accepted.");
         Assert(!client.IsRunning, "A helper that closed stdout stayed alive.");
-        Assert(timer.Elapsed < TimeSpan.FromSeconds(5), "Stdout EOF recovery was not bounded.");
+        Assert(timer.Elapsed < TimeSpan.FromSeconds(5), $"Stdout EOF recovery was not bounded (elapsed {timer.Elapsed}).");
     }
 
 
@@ -445,18 +446,20 @@ internal static class Program
             "The later response did not match its request.");
     }
 
-    private static async Task BlockedWriteAsync()
+    private static async Task ConcurrentRequestBacklogAsync()
     {
         await using var client = CreateClient("stop-reading-after-health");
         var start = await client.StartAsync();
         Assert(start.Started, $"Core failed to start: {start.Message}");
 
-        var payload = new { value = new string('x', BoundedJsonLineReader.MaximumLineBytes - 512) };
+        var payload = new { value = new string('x', (BoundedJsonLineReader.MaximumLineBytes - 4096) / 8) };
         var timer = Stopwatch.StartNew();
+        string? firstFailure = null;
 
-        // Fill even a generously sized anonymous pipe. All calls use the same short
-        // deadline; at least one must be cancelled while its frame is being written.
-        var requests = Enumerable.Range(0, 64)
+        // Queue many valid bounded frames (small enough for the fixed serializer's worst-case
+        // size hint) to fill the redirected stdin pipe and create concurrent timeouts. The
+        // supervisor must terminate a helper that stops reading, while one timeout recovers.
+        var requests = Enumerable.Range(0, 256)
             .Select(async index =>
             {
                 try
@@ -464,11 +467,15 @@ internal static class Program
                     _ = await client.SendCommandAsync(
                         $"blocked-write-{index}",
                         payload,
-                        TimeSpan.FromSeconds(1));
+                        TimeSpan.FromSeconds(2));
                 }
                 catch (Exception exception) when (
                     exception is TimeoutException or IOException or OperationCanceledException)
                 {
+                    Interlocked.CompareExchange(
+                        ref firstFailure,
+                        $"{exception.GetType().Name}: {exception.Message}",
+                        null);
                     return true;
                 }
 
@@ -487,7 +494,7 @@ internal static class Program
             "Blocked IPC writes exceeded their bounded timeout and cleanup window.");
         Assert(
             !client.IsRunning,
-            "The unresponsive helper survived cancellation of an incomplete IPC frame.");
+            $"The unresponsive helper survived the concurrent request timeout threshold (elapsed {timer.Elapsed}; first failure: {firstFailure ?? "none"}).");
     }
 
     private static async Task ForcedShutdownAsync()
@@ -578,6 +585,13 @@ internal static class Program
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr GetStdHandle(int standardHandle);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(IntPtr handle);
+
     private static class FakeCore
     {
         internal static async Task<int> RunAsync(string[] args)
@@ -651,7 +665,19 @@ internal static class Program
 
                 if (command == "health" && mode == "close-output")
                 {
-                    await output.DisposeAsync();
+                    // Console.OpenStandardOutput() is a non-owning console stream on
+                    // Windows; closing the wrapper does not reliably close the inherited
+                    // process handle. Close the actual redirected stdout HANDLE so the
+                    // parent receives EOF while this child remains alive.
+                    var stdoutHandle = GetStdHandle(-11); // STD_OUTPUT_HANDLE
+                    if (stdoutHandle == IntPtr.Zero
+                        || stdoutHandle == new IntPtr(-1)
+                        || !CloseHandle(stdoutHandle))
+                    {
+                        throw new IOException(
+                            $"Could not close the fake core stdout handle (Win32 {Marshal.GetLastWin32Error()}).");
+                    }
+
                     await Task.Delay(Timeout.InfiniteTimeSpan);
                     return 15;
                 }

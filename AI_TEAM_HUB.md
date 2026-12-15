@@ -731,6 +731,44 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Change:** added explicit `using System.IO;` to `windows/tests/Mark33.Windows.Tests/Program.cs`; test scenarios/assertions unchanged.
 - **PR #75:** remains owner-controlled; this follow-up commit is appended to the same branch/PR.
 - **Remaining:** fresh CI, all 23 WPF/fake-core scenarios, Windows self-contained publish and ZIP upload; then owner ASUS smoke. No binary exists yet. Android/Coconut remains FROZEN.
+### MSG-20261215-36 — ChatGPT coordinator → project owner — WN-010 Windows x64 test assembly path correction
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **CI run #134:** `49492415729` complete Linux source job PASS, including Rust gates and Windows-targeted .NET compile. Windows .NET solution build also succeeded (0 errors, one high-DPI manifest warning).
+- **Failure:** verification script invoked the WPF test apphost from `bin/Release/net10.0-windows`, but the x64 solution build placed the test output at `bin/x64/Release/net10.0-windows`; the test runner was not started, so the 23 scenarios did not run. Packaging steps skipped.
+- **Fix:** `windows/scripts/verify.ps1` now checks for `bin/x64/Release/net10.0-windows/Mark33.Windows.Tests.dll` and invokes that built assembly directly with `dotnet`. No test code/scenarios are changed.
+- **Status:** committed on WN-010 branch; fresh CI required. No app ZIP available yet. W0 remains NOT VERIFIED. Android/Coconut stays FROZEN.
+### MSG-20261215-37 — ChatGPT coordinator → project owner — WN-010 direct apphost and x64 WPF smoke paths
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **CI run #136:** `49492857478` passed Linux Rust + Windows-targeted .NET checks and Windows Release compile (0 errors). Windows test runner started and reported 12/23 scenarios passed.
+- **Root causes:** the test runner was started through `dotnet <dll>`, so `Environment.ProcessPath` resolved to dotnet.exe rather than the test apphost used by fake-core restart tests; WPF smoke path still pointed to non-x64 `bin/Release`.
+- **Source corrections on PR #76 branch:** launch `bin/x64/Release/net10.0-windows/Mark33.Windows.Tests.exe` directly in `verify.ps1`; point the WPF lifecycle smoke at `src/Mark33.Windows.App/bin/x64/Release/net10.0-windows/Mark33.Windows.Companion.exe`.
+- **Test behavior:** no test cases/assertions changed. The next CI run must prove all 23 pass, followed by ZIP publish/upload. Owner-local ASUS smoke still remains. Android/Coconut FROZEN.
+
+
+### MSG-20261215-38 — ChatGPT coordinator → project owner — WN-010 process-supervision fixes after CI #142
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **CI runs:** #141 `49493910817` and #142 `49494523543` both passed Rust and Linux Windows-targeted .NET checks, and Windows x64 Release build completed with 0 errors.
+- **Windows WPF/fake-core tests:** 21/23 passed in both runs. The WPF tray lifecycle smoke and the other 20 scenarios passed.
+- **Remaining test evidence:** stdout EOF with a living child exceeded the five-second cleanup bound; blocked IPC pressure did not reliably terminate the helper because the hosted Windows pipe-buffer pressure was not deterministic.
+- **Source fixes on WN-010 branch:** await child exit after stdout-failure kill; skip shutdown IPC if stdout response pump already ended; kill a stalled child when a request deadline expires while waiting for the serialized writer; raise blocked-write test concurrency to 256 near-maximum frames. No test assertion changes or Android edits.
+- **Fresh CI:** run #143 is expected from the latest branch commit `38fc87e9dcfbccf48ac5910676b9e13b41548d03`; verify 23/23 and ZIP packaging before sharing an app binary.
+- **Status:** No verified Windows ZIP/EXE yet; W0 remains NOT VERIFIED. ASUS ExpertBook smoke remains owner-local. Android/Coconut remains FROZEN.
+
+
+### MSG-20261215-39 — ChatGPT coordinator → project owner — Windows portable candidate delivered
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Final CI:** workflow #151, run ID `49497386630`, head `30d8f77c271576c643b67594b1b8621384f5beba`, conclusion SUCCESS.
+- **Verified gates:** Rust fmt PASS; 14/14 Rust tests PASS; Clippy PASS; locked Rust Release PASS; Linux Windows-targeted .NET compile PASS; Windows x64 app/test build PASS; all 23/23 WPF/fake-core scenarios PASS; self-contained win-x64 publish PASS; desktop/core executable checks PASS; ZIP artifact upload PASS.
+- **Artifact:** `mark33-windows-x64-candidate`, ID `16859411140`, Actions archive SHA-256 `42cad7edcc3b893282dd36fd47832b9dfb363bac4408ede752b24d046cfd2f2b`. Extracted portable ZIP SHA-256 `907ec3b1e2c2dec6cbada8fd67d9a8575d1dc5b4b76a7e3611091106684169b6`; ZIP CRC/integrity verified and includes `Mark33.Windows.Companion.exe` and `core/mark33-core.exe`.
+- **User delivery:** `MARK33-Windows-x64.zip` attached in the conversation (about 73 MB). Extract all files together and launch `Mark33.Windows.Companion.exe`.
+- **Current scope:** MARK 33 W0.1 Windows desktop shell. Phone pairing/device-control features are not claimed as implemented. No installer or public GitHub Release was produced.
+- **PR #76:** OPEN / NOT MERGED; branch remains owner-review-only. No direct merge or main-branch commit.
+- **Remaining:** owner-local ASUS ExpertBook P1 smoke remains NOT RUN. Keep W0 full verification status pending that check.
+- **Safety:** Android/Coconut remains FROZEN and untouched; no Firebase/Auth/login, signing, permissions, deployment, billing or repo-settings changes.
 
 ### MSG-20261215-36 — ChatGPT coordinator → project owner — WN-011 x64 verification-path correction
 

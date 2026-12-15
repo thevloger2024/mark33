@@ -31,6 +31,9 @@
 | Gemini | WN-007 — local IPC transport/security review | [GEMINI_WN-007_PROMPT.md](GEMINI_WN-007_PROMPT.md) | `agent-reviews/gemini/WN-007-transport-security-review.md` (PR #71 merged) |
 | ChatGPT | WN-008 — resolve W0 Rust Clippy blocker and capture exact Cargo.lock | [CHATGPT_WN-008_PROMPT.md](CHATGPT_WN-008_PROMPT.md) | PR #72 merged; exact Cargo.lock committed; PR #73 merged with first C# and portable packaging fixes |
 | ChatGPT | WN-009 — resolve WPF/WinForms compile diagnostics | PR #74 merged; first C# namespace/import corrections | `App.xaml.cs`, `MainWindow.xaml.cs`, `DiagnosticLog.cs`; preserve existing tray functionality |
+| ChatGPT | WN-010 — finish Windows x64 build/test and portable candidate | Active branch; Rust/.NET builds pass; latest CI #142 reports 21/23 Windows scenarios | `CoreEngineClient.cs`, `Program.cs`, `verify.ps1`; process cleanup, deterministic blocked-write pressure, x64 apphost/tray smoke paths |
+
+The original WN-006 base report is complete and merged in PR #60. Claude's combined WN-006B task is superseded; ChatGPT owns WN-006B1 (QA-01/QA-03) and WN-006B2 (QA-02). Gemini WN-006A Phase 2 is complete: QA-06 and WN6A-GAP-01…04 are verified test-coverage gaps only. Gemini WN-007 Phase 1 read-only report is complete and source-reconciled; PR #71 is MERGED at 5ea306301b5c5b6f15a4fca82cf40dc9dc5c9f6e. Phase 2 has NOT STARTED because the owner instructed Gemini to stop after Phase 1. ChatGPT's WN-008 PRs #72 and #73 are merged. WN-009 is merged in PR #74. WN-010 is the current Windows x64 verification task. Rust/.NET build and 21/23 Windows scenarios pass; two process-supervision edge cases are being corrected. W0 remains NOT VERIFIED until 23/23, ZIP packaging and owner-local ASUS smoke pass. Grok WN-006C is complete; QA-04/QA-05 are VERIFIED (LOW) by static review only. W0 remains NOT VERIFIED.
 | ChatGPT | WN-011 — correct x64 test-host and WPF smoke paths; verify 23 scenarios and portable ZIP | [CHATGPT_WN-011_PROMPT.md](CHATGPT_WN-011_PROMPT.md) | `windows/scripts/verify.ps1`, `windows/tests/Mark33.Windows.Tests/Program.cs`; Windows verification and candidate artifact only |
 | ChatGPT | WN-010 — finish remaining WPF media color alias errors | COMPLETE — PR #75 merged at `c74e2c28fe592eb35b8480fb4d251dc5aef8988b`; app and test project now compile | `MainWindow.xaml.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs` |
 
@@ -80,3 +83,9 @@ WN-004, WN-005, WN-007 and WN-006A/B1/B2/C are read-only reviews. WN-008 through
 ## Current verification status
 
 Consult the latest AI_TEAM_HUB.md and docs/WINDOWS_IMPLEMENTATION_PLAN.md for the current W0/CI status. Do not copy old SHA values or hard-coded Actions run numbers into a new report.
+
+### WN-010 latest result — 2026-12-15
+
+- CI workflow #151 (`49497386630`) succeeded: Rust gates, Linux .NET cross-compile, Windows x64 build, **23/23 WPF/fake-core scenarios**, portable self-contained publish and ZIP upload all PASS.
+- Portable artifact `mark33-windows-x64-candidate` (Actions artifact ID `16859411140`) has been downloaded, inner ZIP extracted, ZIP integrity checked, and the root desktop EXE plus `core/mark33-core.exe` verified.
+- The portable Windows ZIP has been delivered in the conversation. Owner ASUS ExpertBook P1 smoke remains required; Android/Coconut stays FROZEN.

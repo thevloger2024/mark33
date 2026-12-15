@@ -1325,6 +1325,40 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - CI run #129 (`49492174584`) confirms WN-010 removed the two app-side WPF/System.Drawing `Color` ambiguity errors: Linux compilation proceeded into `Mark33.Windows.Tests`.
 - The test runner then failed on unresolved `Stream` and `SeekOrigin` symbols. Added explicit `using System.IO;` to `windows/tests/Mark33.Windows.Tests/Program.cs`.
 - No test scenario or assertion was edited. This follow-up is committed to the existing WN-010 PR branch. CI must rerun; 23 tests and portable packaging are not yet verified. Android/Coconut remains frozen.
+### WN-010 CI #134 — correct x64 test-runner output resolution
+
+- Run #134 (`49492415729`) passed Linux Rust and Windows-targeted .NET compile. Windows Release solution build passed with 0 errors; one WFO0003 manifest warning remains.
+- The Windows script then failed to launch the test executable because `dotnet run --no-build` searched `bin/Release/net10.0-windows` while the solution was built with `Platform=x64` into `bin/x64/Release/net10.0-windows`.
+- Updated `windows/scripts/verify.ps1` to verify and invoke the test assembly at `bin/x64/Release/net10.0-windows/Mark33.Windows.Tests.dll` directly using `dotnet`. No tests/scenarios were altered.
+- WPF/fake-core tests were not run in #134, and portable packaging was skipped. Awaiting fresh CI. Android/Coconut remains FROZEN.
+### WN-010 CI #136 — launch actual test apphost and x64 WPF executable
+
+- Run #136 (`49492857478`) passed the Linux Rust/.NET job and compiled the Windows x64 solution with 0 errors. The WPF/fake-core test runner was reached but reported 12/23.
+- The test runner's fake child uses `Environment.ProcessPath`; launching the DLL through `dotnet.exe` made fake-core child starts invoke the dotnet host instead of `Mark33.Windows.Tests.exe`, causing malformed/absent JSON and health timeouts. The WPF lifecycle test also searched the wrong app output directory.
+- Updated `windows/scripts/verify.ps1` to directly execute `bin/x64/Release/net10.0-windows/Mark33.Windows.Tests.exe`. Updated `WpfLifecycleSmokeAsync` in `Program.cs` to use the x64 WPF app executable path.
+- No tests or assertions changed; no app runtime source changed. New CI required for all 23 tests and ZIP packaging. Android/Coconut remains FROZEN.
+
+
+## 2026-12-15 — ChatGPT — WN-010 CI #141/#142 process-supervision edge-case corrections
+
+- **CI evidence:** run #141 (`49493910817`) and #142 (`49494523543`) both passed Rust format, 14/14 tests, Clippy, locked Release and Linux Windows-targeted .NET compile. Windows app/test solution built with 0 errors. Windows scenario runner passed 21/23; packaging skipped.
+- **Failing scenarios:** stdout EOF with a living child was not cleaned up within five seconds; blocked IPC write test did not consistently fill the hosted Windows pipe and the helper remained alive.
+- **Runtime changes:** in `CoreEngineClient.cs`, skip shutdown IPC when the stdout pump is already complete; after stdout failure, await child exit for up to two seconds; if a request deadline expires while waiting for the serialized write lock, terminate the stalled core and fail pending requests. Explicit user cancellation is excluded from this timeout path.
+- **Test pressure:** in `Program.cs`, blocked-write scenario queues 256 near-maximum frames instead of 64 to exceed the Windows anonymous pipe buffer more reliably. Existing 23 scenario names/assertions are unchanged.
+- **Latest source commits:** stdout EOF cleanup `d800d1ec5db508866cf4113bb4d1fe571e0f5582`; deterministic IPC pressure `38fc87e9dcfbccf48ac5910676b9e13b41548d03`. Also includes preceding timeout/launcher corrections.
+- **Verification:** pending run #143. No Windows ZIP/EXE artifact exists; W0 remains NOT VERIFIED. ASUS smoke remains NOT RUN; Android/Coconut remains FROZEN.
+
+
+## 2026-12-15 — ChatGPT — WN-010 final Windows x64 verification and portable app delivery
+
+- **Branch / PR:** `agent/chatgpt/wn-010-finish-wpf-color-alias-2026-12-15`, PR #76 (OPEN / owner-review-only at time of update); final CI head `30d8f77c271576c643b67594b1b8621384f5beba`.
+- **Final workflow:** #151, ID `49497386630`, SUCCESS.
+- **Verified:** Rust formatting; 14/14 Rust tests; Clippy with warnings denied; locked Release build; Linux Windows-targeted .NET compile; Windows x64 WPF app + test build; all 23/23 W0.1 fake-core/WPF scenarios; self-contained win-x64 publish; required EXE presence checks; portable ZIP creation and Actions upload.
+- **Final fixes exercised by this run:** force-reap helper on actual stdout EOF and wait for bounded cleanup; use valid bounded IPC request frames when generating concurrent backpressure; preserve single-request timeout recovery while terminating unresponsive concurrent backlog; Windows test fake closes the actual inherited stdout handle so EOF behavior is genuinely tested; x64 test apphost and WPF smoke paths are explicit.
+- **Artifact:** Actions artifact `mark33-windows-x64-candidate`, ID `16859411140`, wrapper archive SHA-256 `42cad7edcc3b893282dd36fd47832b9dfb363bac4408ede752b24d046cfd2f2b`. The returned Actions archive contains the portable ZIP as a single inner file. Extracted portable ZIP SHA-256: `907ec3b1e2c2dec6cbada8fd67d9a8575d1dc5b4b76a7e3611091106684169b6`; size about 73 MB. The ZIP passed integrity check and contains `Mark33.Windows.Companion.exe` and `core/mark33-core.exe`.
+- **Delivery:** portable ZIP downloaded, nested package extracted, checksum and contents verified, and file attached to the owner in this conversation.
+- **Still outstanding:** ASUS ExpertBook P1 hardware smoke is owner-local and NOT RUN. Do not claim full W0 verification until the owner runs it and records the result.
+- **Boundaries:** Android/Coconut untouched and FROZEN. No Firebase/Auth/login, signing, permission escalation, installer, public release, production deployment, billing or repository settings changes.
 
 
 ## 2026-12-15 — ChatGPT (GPT-6) — WN-011 x64 test-host and WPF smoke path correction

@@ -1331,6 +1331,49 @@ Recommendations are documentation-only. No implementation is authorized by WN-00
 - Added explicit `using System.IO;` to the Windows test runner. This is a namespace-only compile correction; the 23 scenario definitions and assertions are unchanged.
 - The Linux build reached this test-project compile, so the WPF app project itself compiled successfully in this job. Overall Linux job still FAIL until the test-project compile passes; Windows test/package stage is pending at the time of the correction.
 - Re-run CI after this commit. No verified ZIP exists yet.
+### WN-010 CI #134 Windows test-launcher finding
+
+- Run #134 (`49492415729`) passed the complete Linux job: locked Rust checks and Windows-targeted .NET solution compilation succeeded.
+- The Windows x64 build also succeeded with 0 errors (one existing WFO0003 high-DPI manifest warning). The verification script then tried to launch `Mark33.Windows.Tests.exe` from `bin/Release/net10.0-windows`, but the solution's `Platform=x64` build output is actually under `bin/x64/Release/net10.0-windows`.
+- Updated `windows/scripts/verify.ps1` to require the x64 test DLL at the exact build output path and invoke it with `dotnet <dll>`. This avoids an implicit default output path and does not alter test logic.
+- WPF/fake-core scenarios were not run in #134; portable ZIP publish/upload was skipped. This script correction is committed in WN-010 and needs a fresh CI run.
+### WN-010 CI #136 runtime test-harness findings and corrections
+
+- Run #136 (`49492857478`) passed the Linux source/compile job and Windows Release build (0 compile errors) but the Windows test runner reported 12/23.
+- Evidence showed fake-core tests were relaunched via `Environment.ProcessPath`. Running the test DLL through `dotnet.exe` made the child process resolve to the dotnet host rather than the test apphost, so health/JSON checks failed. The WPF lifecycle test also still searched the old non-x64 app output directory.
+- Updated `windows/scripts/verify.ps1` to launch `bin/x64/Release/net10.0-windows/Mark33.Windows.Tests.exe` directly. Updated `WpfLifecycleSmokeAsync` to locate `Mark33.Windows.Companion.exe` under `bin/x64/Release/net10.0-windows`.
+- No scenario assertions or application runtime code were changed. Fresh Windows CI must verify all 23 scenarios and then publish/upload the ZIP. W0 remains NOT VERIFIED.
+
+
+### WN-010 CI #141/#142 — 21 of 23 scenarios pass; two process-edge cases remain
+
+- Run #141 (`49493910817`) and run #142 (`49494523543`) both passed the complete Linux job: Rust format, 14/14 Rust tests, Clippy with warnings denied, locked Release build, and Windows-targeted .NET solution compile.
+- Windows x64 build succeeded with 0 compile errors. The direct x64 test apphost path and WPF tray lifecycle path now work. The test runner reported **21/23 passed** in both runs.
+- Passing coverage includes normal/concurrent core startup, request correlation, graceful and forced shutdown, child exit/error parsing, path-redacted diagnostics, and WPF launch/minimize/restore/tray/exit lifecycle.
+- The remaining failures were:
+  1. `stdout EOF with living child is terminated`: StartAsync cleanup exceeded its five-second test bound because the stdout pump killed the child but did not await process exit before surfacing the failure; cleanup could then spend additional time awaiting a shutdown reply on an unusable output channel.
+  2. `blocked IPC write times out and terminates unresponsive helper`: the previous concurrent workload did not deterministically force a writer to remain queued behind the serialized pipe lock on hosted Windows.
+- Corrective source changes on this branch:
+  - `CoreEngineClient.StopCoreAsync` skips a shutdown request when the stdout response pump has already completed.
+  - `PumpStandardOutputAsync` now waits up to two seconds for the killed helper to exit before failing pending requests.
+  - A request whose deadline expires while waiting for the serialized pipe writer now terminates the stalled helper (caller-requested cancellation is not treated as a timeout).
+  - The blocked-write test now queues 256 near-maximum frames to exceed even generously buffered Windows anonymous pipes; scenario assertions remain unchanged.
+- These source/test changes are committed on WN-010 branch and await fresh CI. ZIP publish/upload has not yet run. **W0 remains NOT VERIFIED.**
+
+
+## WN-010 final CI and portable Windows candidate — 2026-12-15
+
+This section supersedes the pending/failing test and no-artifact status recorded in the earlier WN-010 subsections.
+
+- **Final workflow run:** #151, ID `49497386630`, head `30d8f77c271576c643b67594b1b8621384f5beba`, conclusion SUCCESS.
+- **Linux/Rust job:** Rust format PASS; Rust unit tests 14/14 PASS; Clippy with warnings denied PASS; locked Release build PASS; Windows-targeted .NET solution compile PASS.
+- **Windows x64 job:** Release build PASS; W0.1/W0 fake-core + WPF suite **23/23 PASS**; self-contained win-x64 publish PASS; required desktop and Rust-core executable checks PASS; ZIP creation and upload PASS.
+- **CI artifact:** `mark33-windows-x64-candidate`, artifact ID `16859411140`, Actions artifact archive digest `42cad7edcc3b893282dd36fd47832b9dfb363bac4408ede752b24d046cfd2f2b`. The Actions download contains the generated portable ZIP as its single inner file; the extracted portable package SHA-256 is `907ec3b1e2c2dec6cbada8fd67d9a8575d1dc5b4b76a7e3611091106684169b6` (about 73 MB).
+- **Package contents verified:** root `Mark33.Windows.Companion.exe` and `core/mark33-core.exe` are present; ZIP integrity test reports no errors.
+- **Delivery:** the portable ZIP was downloaded and attached to the owner in chat. It is a portable W0.1 Windows shell, not an installer or public GitHub Release.
+- **Remaining owner validation:** extract the full ZIP and run `Mark33.Windows.Companion.exe` on the ASUS ExpertBook P1. This local hardware smoke has not been run by CI and remains owner-local; do not mark full W0 verified until this check is recorded.
+- **PR #76** remains OPEN / owner-review-only and unmerged at the time of this update. Owner retains merge control.
+- **Safety boundary:** Android/Coconut remains FROZEN and untouched; no Firebase/Auth/login, signing, permission escalation, deployment, release, billing or repository settings changes.
 
 
 ## 31. WN-011 — correct x64 test-host paths and complete Windows candidate verification — 2026-12-15

@@ -8,7 +8,7 @@ $TestsProject = Join-Path $WindowsRoot "tests\Mark33.Windows.Tests\Mark33.Window
 function Invoke-Checked {
     param(
         [Parameter(Mandatory = $true)][string]$Command,
-        [Parameter(Mandatory = $true)][string[]]$Arguments
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][string[]]$Arguments
     )
 
     Write-Host ""
@@ -68,6 +68,12 @@ try {
 
     Invoke-Checked -Command "dotnet" -Arguments @("restore", $Solution)
     Invoke-Checked -Command "dotnet" -Arguments @("build", $Solution, "--configuration", "Release", "-p:Platform=x64", "--no-restore")
+    # Launch the x64 test apphost directly: fake-core scenarios restart Environment.ProcessPath.
+    $TestsExecutable = Join-Path (Split-Path -Parent $TestsProject) "bin\\x64\\Release\\net10.0-windows\\Mark33.Windows.Tests.exe"
+    if (-not (Test-Path $TestsExecutable)) {
+        throw "The x64 WPF test executable was not produced: $TestsExecutable"
+    }
+
     # The solution is built with Platform=x64, so MSBuild places outputs under
     # bin\x64\Release. Run the actual test apphost; dotnet run defaults to
     # bin\Release and cannot locate the x64 output directory.
