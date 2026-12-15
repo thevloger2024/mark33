@@ -780,3 +780,18 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Branch:** agent/chatgpt/wn-011-fix-x64-test-host-and-package-2026-12-15; owner review/merge only, no direct merge.
 - **Remaining:** run all 23 scenarios, self-contained win-x64 publish, check both app/core executables, upload portable ZIP; then owner-local ASUS ExpertBook P1 smoke. No installer or public release exists.
 - **Safety:** no Android/Coconut, Firebase/Auth/login, signing, permissions, deployment, billing or repository setting changes. Android freeze respected: YES.
+
+### MSG-20261215-40 — Project owner → ChatGPT — WN-012 urgent Windows tool rollout
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **Owner instruction:** add the real tools to the Windows Companion urgently; do not spend more time on a dashboard-only app.
+- **Coordinator interpretation:** start a Windows-only, independently testable first tool batch: bundled, integrity-verified official ADB/scrcpy; USB device discovery and truthful device state; launch/stop screen mirroring/control only for an ADB-authorized selected device.
+- **Verified base:** main `5281b67bbdd8baf8705a9b2f52fd80a5d77508da`. Latest main verification run #156 (ID `49501076960`) completed SUCCESS: Rust checks, Windows build, 23/23 WPF/fake-core tests and portable ZIP publish/upload passed.
+- **Owner approval:** this direct request authorizes the WN-012 Windows implementation scope below. ChatGPT remains the sole Windows source integrator. Work is on `agent/chatgpt/wn-012-adb-scrcpy-first-tools-2026-12-15`; no direct-main commits or merges.
+- **Exact initial file allowlist:** `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs` (new), `windows/src/Mark33.Windows.App/MainWindow.xaml`, `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `.github/workflows/windows-w0.yml`, `windows/README.md`, `windows/THIRD_PARTY_NOTICES.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/AI_PROMPTS/README.md`, `docs/AI_PROMPTS/CHATGPT_WN-012_PROMPT.md` (new), `AI_TEAM_HUB.md`, and `docs/AI_CHANGELOG.md` (append-only).
+- **Tool provenance:** pin the official Genymobile scrcpy Windows x64 v5.1 archive and published SHA-256 `c605b06a5875f54dcceecc499dcee0eca0e3102ecfacf738660c12dbcbdc78d4`; CI must fail closed on hash mismatch and include upstream files/notices. The bundled ADB/scrcpy executable hashes are written to a package manifest and verified before launch.
+- **Security boundary:** only fixed `adb devices -l` discovery; no arbitrary ADB shell commands, no network listener, no cloud relay, no silent TCP/IP pairing. ADB-authorized is explicitly NOT MARK 33 paired. scrcpy audio forwarding is disabled by default. Camera/microphone capture, file access and all additional sensitive controls require separate explicit consent and are not enabled by this task.
+- **Unchanged boundaries:** Android/Coconut remains FROZEN; no `app/**`, Gradle/APK, `shared/**`, Firebase/Auth/OAuth, signing, permissions escalation, cloud resource, release or repository settings change. Shared protocol v1/v2 remains untouched.
+- **Acceptance:** add deterministic ADB-output parser tests; retain all existing 23 W0 scenarios; run Rust fmt/tests/Clippy/Release, .NET x64 build, expanded test runner, official archive hash validation, tool manifest verification, portable ZIP integrity and artifact checks in CI. ASUS ExpertBook real-device/USB smoke remains owner-local and must be recorded separately.
+- **Status:** IN PROGRESS — Windows source branch; PR owner review required. W0 run #156 PASS; ASUS smoke NOT RUN.
+- **Rollback:** revert the WN-012 PR only. No Android app data or user settings are migrated.
