@@ -371,79 +371,121 @@ internal sealed class CoreEngineClient : IAsyncDisposable
             var effectiveTimeout = timeout <= TimeSpan.Zero
                 ? TimeSpan.FromMilliseconds(1)
                 : timeout;
-            // If the response pump has already ended, the stdout channel is no
-            // longer available for a shutdown acknowledgement. Do not spend another
-            // request timeout on a dead output channel; close stdin and reap the child.
-            if (Volatile.Read(ref _stdoutFailed) == 0 && _stdoutTask is not { IsCompleted: true })
+
+            if (Volatile.Read(ref _stdoutFailed) != 0)
             {
-                var shutdownTimeout = effectiveTimeout < TimeSpan.FromSeconds(2)
-                    ? effectiveTimeout
-                    : TimeSpan.FromSeconds(2);
+                // The response channel is already gone. A graceful shutdown request
+                // cannot be acknowledged, so close stdin and force-reap the failed child.
+                try
+                {
+                    process.StandardInput.Close();
+                }
+                catch (Exception exception) when (
+                    exception is IOException or InvalidOperationException)
+                {
+                    // The child may already have closed its input pipe.
+                }
 
                 try
                 {
-                    await SendCommandAsync(
-                        "shutdown",
-                        new { },
-                        shutdownTimeout,
-                        cancellationToken).ConfigureAwait(false);
+                    process.Kill(entireProcessTree: true);
                 }
                 catch (Exception exception) when (
-                    exception is IOException
-                        or InvalidOperationException
-                        or TimeoutException
-                        or OperationCanceledException
-                        or ArgumentOutOfRangeException)
+                    exception is InvalidOperationException or System.ComponentModel.Win32Exception)
                 {
-                    // Cleanup continues even when shutdown acknowledgement is unavailable.
-                }
-            }
-
-            try
-            {
-                process.StandardInput.Close();
-            }
-            catch (Exception exception) when (
-                exception is IOException or InvalidOperationException)
-            {
-                // The child may already have exited or closed its input pipe.
-            }
-
-            using var stopSource = new CancellationTokenSource(effectiveTimeout);
-
-            try
-            {
-                await process.WaitForExitAsync(stopSource.Token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                if (!HasExited(process))
-                {
-                    try
-                    {
-                        process.Kill(entireProcessTree: true);
-                    }
-                    catch (Exception exception) when (
-                        exception is InvalidOperationException or System.ComponentModel.Win32Exception)
-                    {
-                        if (!HasExited(process))
-                        {
-                            throw new IOException(
-                                "Windows could not terminate the MARK 33 core process tree.",
-                                exception);
-                        }
-                    }
-
-                    using var killWait = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-                    try
-                    {
-                        await process.WaitForExitAsync(killWait.Token).ConfigureAwait(false);
-                    }
-                    catch (OperationCanceledException exception)
+                    if (!HasExited(process))
                     {
                         throw new IOException(
-                            "The MARK 33 core process did not exit after the termination request.",
+                            "Windows could not terminate the core after stdout failure.",
                             exception);
+                    }
+                }
+
+                using var stdoutFailureWait = new CancellationTokenSource(TimeSpan.FromMilliseconds(1500));
+                try
+                {
+                    await process.WaitForExitAsync(stdoutFailureWait.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException exception)
+                {
+                    throw new IOException(
+                        "The core did not exit after stdout failure cleanup.",
+                        exception);
+                }
+            }
+            else
+            {
+                if (_stdoutTask is not { IsCompleted: true })
+                {
+                    var shutdownTimeout = effectiveTimeout < TimeSpan.FromSeconds(2)
+                        ? effectiveTimeout
+                        : TimeSpan.FromSeconds(2);
+
+                    try
+                    {
+                        await SendCommandAsync(
+                            "shutdown",
+                            new { },
+                            shutdownTimeout,
+                            cancellationToken).ConfigureAwait(false);
+                    }
+                    catch (Exception exception) when (
+                        exception is IOException
+                            or InvalidOperationException
+                            or TimeoutException
+                            or OperationCanceledException
+                            or ArgumentOutOfRangeException)
+                    {
+                        // Cleanup continues even when shutdown acknowledgement is unavailable.
+                    }
+                }
+
+                try
+                {
+                    process.StandardInput.Close();
+                }
+                catch (Exception exception) when (
+                    exception is IOException or InvalidOperationException)
+                {
+                    // The child may already have exited or closed its input pipe.
+                }
+
+                using var stopSource = new CancellationTokenSource(effectiveTimeout);
+
+                try
+                {
+                    await process.WaitForExitAsync(stopSource.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    if (!HasExited(process))
+                    {
+                        try
+                        {
+                            process.Kill(entireProcessTree: true);
+                        }
+                        catch (Exception exception) when (
+                            exception is InvalidOperationException or System.ComponentModel.Win32Exception)
+                        {
+                            if (!HasExited(process))
+                            {
+                                throw new IOException(
+                                    "Windows could not terminate the MARK 33 core process tree.",
+                                    exception);
+                            }
+                        }
+
+                        using var killWait = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                        try
+                        {
+                            await process.WaitForExitAsync(killWait.Token).ConfigureAwait(false);
+                        }
+                        catch (OperationCanceledException exception)
+                        {
+                            throw new IOException(
+                                "The MARK 33 core process did not exit after the termination request.",
+                                exception);
+                        }
                     }
                 }
             }
@@ -549,7 +591,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
             {
                 // Process exit notification and pipe EOF are not guaranteed to be
                 // observed in the same scheduler turn. Allow a short orderly-exit window.
-                using var exitGracePeriod = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
+                using var exitGracePeriod = new CancellationTokenSource(TimeSpan.FromMilliseconds(250));
                 try
                 {
                     await process.WaitForExitAsync(exitGracePeriod.Token).ConfigureAwait(false);
@@ -698,7 +740,7 @@ internal sealed class CoreEngineClient : IAsyncDisposable
     {
         try
         {
-            await task.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+            await task.WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
         }
         catch (Exception exception) when (
             exception is TimeoutException
