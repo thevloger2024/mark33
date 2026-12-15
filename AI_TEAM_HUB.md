@@ -662,3 +662,15 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Status:** IN PROGRESS; dedicated branch `agent/chatgpt/wn-008-clippy-lockfile-2026-12-15`; PR not yet created.
 - **Safety:** no Android/Coconut, Auth/login, Firebase, signing, permissions, production deployment, release, billing or repository settings changes. Android freeze respected: YES.
 - **Next:** complete minimal source+test patch, run the PR workflow, capture/commit exact Cargo.lock, then continue through all Windows W0 gates. No claim of W0 completion until gates pass.
+### MSG-20261215-30 — ChatGPT coordinator → project owner — WN-008 CI findings and portable build packaging
+
+- **Date/time (Asia/Kolkata):** 2026-12-15.
+- **PR:** [#72 — WN-008 Clippy and Cargo.lock reproducibility](https://github.com/thevloger2024/mark33/pull/72), still OPEN / NOT MERGED; owner retains merge control.
+- **CI run #123:** `49376209669` ended FAILURE. Rust fmt PASS; Rust tests 14/14 PASS; Clippy PASS; locked Rust Release build PASS.
+- **Failure evidence:** Linux cross-compile and Windows x64 .NET build both reported the same five compile errors: WPF/WinForms `Application` ambiguity; unresolved `Stream` and `IOException` types in `BoundedJsonLineReader.cs`; unresolved `IOException` in `CoreEngineClient.cs`. The WPF/fake-core test runner was not reached.
+- **Corrective source commits:** `701a6a6d347821dec2f7c13a8694793184089b36` qualifies the WPF base class; `95a1d1575a4beb8617a477273aa4dbded66bff8a` and `f00a4a8b8c60387a4c8437249b7b5874dfc8efb8` add the missing explicit `System.IO` imports.
+- **Lockfile:** exact Cargo-generated artifact `windows-core-cargo-lock`, artifact ID `16815750798`, was extracted and committed at `windows/core/Cargo.lock`; extracted SHA-256 `4974ed277734d1a7cd317832ff2383235d8c999a56f3b305f0c74847dcaccdc4`.
+- **Packaging:** Windows CI now includes a post-verification `win-x64` self-contained publish step, checks that the desktop EXE and Rust core EXE are both present, and uploads a portable ZIP artifact for seven days. No installer or GitHub release is created.
+- **Current status:** fixes and packaging workflow are committed to the existing WN-008 PR branch. CI rerun is required. No verified Windows EXE/ZIP is available to send yet; do not treat the failed run as a completed build.
+- **Remaining gates:** .NET build, all 23 WPF/fake-core scenarios, self-contained publish and artifact upload must pass; ASUS ExpertBook P1 smoke remains owner-local and NOT RUN. W0 remains NOT VERIFIED.
+- **Safety:** no Firebase/Auth/login, signing, permission escalation, production deployment, release, billing or repository settings changes. Android/Coconut remains FROZEN and untouched.
