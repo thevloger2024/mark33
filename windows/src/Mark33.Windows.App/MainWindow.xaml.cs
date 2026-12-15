@@ -15,6 +15,7 @@ public partial class MainWindow : Window
     private readonly CoreEngineClient _core = new();
     private readonly PhoneToolService _phoneTools = new();
     private readonly PhoneFileTransferService _phoneFileTransfer;
+    private readonly PhoneDeviceStatusService _phoneDeviceStatusService;
     private readonly CancellationTokenSource _phoneToolsCancellation = new();
     private readonly TaskCompletionSource<bool> _loadCompleted = new(
         TaskCreationOptions.RunContinuationsAsynchronously);
@@ -35,6 +36,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _phoneFileTransfer = new PhoneFileTransferService(_phoneTools);
+        _phoneDeviceStatusService = new PhoneDeviceStatusService(_phoneTools);
         _core.ProcessExited += OnCoreProcessExited;
         Loaded += OnLoaded;
         StateChanged += OnWindowStateChanged;
@@ -188,6 +190,73 @@ public partial class MainWindow : Window
         SendPhoneFileButton.IsEnabled = canTransfer;
         ReceivePhoneFileButton.IsEnabled = canTransfer
             && PhoneFilesListBox.SelectedItem is PhoneDownloadFile;
+        RefreshPhoneStatusButton.IsEnabled = canTransfer;
+    }
+
+    private async void OnRefreshPhoneStatusClick(object sender, RoutedEventArgs e)
+    {
+        if (AndroidDeviceComboBox.SelectedItem is not AndroidDeviceInfo selected || !selected.CanOpenScreen)
+        {
+            PhoneStatusRefreshTimeText.Text = "Select an ADB-authorized USB phone first.";
+            return;
+        }
+
+        RefreshPhoneStatusButton.IsEnabled = false;
+        PhoneStatusRefreshTimeText.Text = "Reading battery and /sdcard storage. No background polling is running.";
+        try
+        {
+            var result = await _phoneDeviceStatusService.RefreshAsync(
+                selected.Serial, _phoneToolsCancellation.Token);
+
+            if (result.Battery is { } battery)
+            {
+                PhoneBatteryStatusText.Text = $"Battery: {battery.LevelPercent}% · {battery.Status}";
+                var temperature = battery.TemperatureCelsius is { } value
+                    ? $"{value:N1} °C"
+                    : "not reported";
+                var voltage = battery.VoltageMillivolts is { } millivolts
+                    ? $"{millivolts:N0} mV"
+                    : "not reported";
+                var technology = battery.Technology ?? "not reported";
+                PhoneBatteryDetailsText.Text =
+                    $"Power: {battery.Charger} · Temperature: {temperature} · Voltage: {voltage} · {technology}";
+            }
+            else
+            {
+                PhoneBatteryStatusText.Text = "Battery: unavailable";
+                PhoneBatteryDetailsText.Text = result.Message;
+            }
+
+            if (result.Storage is { } storage)
+            {
+                PhoneStorageStatusText.Text =
+                    $"Shared storage: {storage.UsedPercent}% used · {storage.TotalGiB:N2} GiB total";
+                PhoneStorageDetailsText.Text =
+                    $"Used: {storage.UsedGiB:N2} GiB · Free: {storage.FreeGiB:N2} GiB · Mount: {storage.MountPoint}";
+            }
+            else
+            {
+                PhoneStorageStatusText.Text = "Shared storage: unavailable";
+                PhoneStorageDetailsText.Text = result.Message;
+            }
+
+            PhoneStatusRefreshTimeText.Text = result.Succeeded
+                ? $"Last refreshed: {DateTimeOffset.Now:dd MMM yyyy, HH:mm:ss}"
+                : result.Message;
+        }
+        catch (OperationCanceledException) when (_phoneToolsCancellation.IsCancellationRequested)
+        {
+            PhoneStatusRefreshTimeText.Text = "Phone status refresh cancelled during app shutdown.";
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "PhoneStatusRefresh");
+            PhoneStatusRefreshTimeText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+        }
+        finally
+        {
+            UpdatePhoneToolActions();
+        }
     }
 
     private async void OnRefreshPhoneFilesClick(object sender, RoutedEventArgs e)
@@ -808,6 +877,7 @@ public partial class MainWindow : Window
         try
         {
             await _phoneFileTransfer.WaitForIdleAsync();
+            await _phoneDeviceStatusService.WaitForIdleAsync();
             try
             {
                 await _phoneTools.DisposeAsync();
