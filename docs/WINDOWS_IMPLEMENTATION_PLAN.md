@@ -1446,6 +1446,34 @@ This section supersedes the pending/failing test and no-artifact status recorded
 - No installer or production release is authorized by this task. Owner retains PR review/merge authority.
 
 
+## 33. WN-014 — on-demand USB phone battery and shared-storage snapshot — 2026-12-15
+
+### Scope and baseline
+
+- This is a stacked, Windows-only feature PR based on WN-013's USB file-transfer branch; it intentionally does not wait for PR #80 to merge.
+- No Android/Coconut source, APK, Gradle, shared protocol, Firebase/Auth/OAuth, deployment, signing, repository settings or existing desktop/tray/core lifecycle changes.
+- The UI performs a single refresh only when the owner presses **Refresh phone status**. There is no periodic polling, background scheduler or network listener.
+
+### Implementation
+
+- Add immutable battery/storage result models and pure parsers.
+- Battery source: fixed `adb -s <selected serial> shell dumpsys battery`. Parse battery level 0–100; status codes 1–5; explicit USB/AC/Wireless powered flags; optional temperature in tenths of a degree, voltage in millivolts, and technology label. Missing/unrecognized optional values remain unavailable; impossible values are discarded.
+- Storage source: fixed `adb -s <selected serial> shell df -k /sdcard`. Parse only well-formed rows with non-negative values, checked KiB-to-byte conversion, valid percentage and a known mountpoint. Prefer the shared user-storage mount rather than Android's internal app-data mount.
+- Every query revalidates that the selected serial is still an ADB-authorized USB device; the existing bundled ADB/scrcpy hash manifest remains verified before process launch.
+- Expose only two exact read-only argument vectors through a dedicated allowlist: `shell dumpsys battery` and `shell df -k /sdcard`. The helper keeps its bounded process timeout and stdout/stderr limits. Any unrecognized command vector is rejected.
+- Add a WPF status card showing battery percent/status/source/temperature/voltage and shared-storage total/used/free; status is reset when another phone is selected.
+- Shutdown cancels in-flight status queries and awaits the status operation lock before disposing the shared phone tool service.
+
+### Verification
+
+- Preserve WN-012/013 regression coverage; add four deterministic parser tests (valid battery; invalid battery/unknown state; shared storage preference and byte conversion; malformed/impossible storage) and one exact command-allowlist test.
+- Expected Windows test total: **36/36** (31 previous + 5 new).
+- Run Rust fmt/tests/Clippy/locked Release, Windows-targeted .NET compile, Windows x64 Release build/test runner, pinned scrcpy archive and 16-file manifest checks, and portable ZIP creation/upload.
+- ASUS ExpertBook P1 + POCO M6 5G physical status test remains owner-local and NOT RUN until the owner tests it.
+
+### Rollback
+
+Revert WN-014 only. WN-013 file transfer and WN-012 screen control remain in the underlying branch; Android/Coconut remains frozen.
 ### WN-012 final merge and candidate verification — 2026-12-15
 
 - **PR #78:** merged by the owner at `fcf3da07f000ede5a7afaf185952f1666db87f93`; source head `e339157113a0a8dc98ee79e3e656645a98c4fc02`.

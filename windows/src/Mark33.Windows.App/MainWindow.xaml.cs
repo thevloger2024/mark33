@@ -14,6 +14,9 @@ public partial class MainWindow : Window
 {
     private readonly CoreEngineClient _core = new();
     private readonly PhoneToolService _phoneTools = new();
+    private readonly PhoneFileTransferService _phoneFileTransfer;
+    private readonly PhoneDeviceStatusService _phoneDeviceStatusService;
+    private readonly CancellationTokenSource _phoneToolsCancellation = new();
     private readonly TaskCompletionSource<bool> _loadCompleted = new(
         TaskCreationOptions.RunContinuationsAsynchronously);
     private WinForms.NotifyIcon? _trayIcon;
@@ -32,6 +35,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _phoneFileTransfer = new PhoneFileTransferService(_phoneTools);
+        _phoneDeviceStatusService = new PhoneDeviceStatusService(_phoneTools);
         _core.ProcessExited += OnCoreProcessExited;
         Loaded += OnLoaded;
         StateChanged += OnWindowStateChanged;
@@ -70,7 +75,7 @@ public partial class MainWindow : Window
         PhoneConnectionDetailText.Text = "Only the fixed ADB device-list command is being used.";
         try
         {
-            var result = await _phoneTools.ScanDevicesAsync();
+            var result = await _phoneTools.ScanDevicesAsync(_phoneToolsCancellation.Token);
             AndroidDeviceComboBox.ItemsSource = result.Devices;
             AndroidDeviceComboBox.SelectedIndex = result.Devices.Count == 1 ? 0 : -1;
             AndroidToolsStatusText.Text = result.Message;
@@ -113,6 +118,11 @@ public partial class MainWindow : Window
 
     private void OnAndroidDeviceSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
+        PhoneBatteryStatusText.Text = "Battery: refresh required for the selected phone";
+        PhoneBatteryDetailsText.Text = "Charging, temperature and voltage have not been read for this selection.";
+        PhoneStorageStatusText.Text = "Shared storage: refresh required for the selected phone";
+        PhoneStorageDetailsText.Text = "Used and free space have not been read for this selection.";
+        PhoneStatusRefreshTimeText.Text = "No background polling; refresh is manual.";
         UpdatePhoneToolActions();
         if (AndroidDeviceComboBox.SelectedItem is AndroidDeviceInfo selected)
         {
@@ -135,7 +145,7 @@ public partial class MainWindow : Window
         AndroidToolsStatusText.Text = "Rechecking device authorization and starting screen sharing…";
         try
         {
-            var result = await _phoneTools.StartScreenMirrorAsync(selected.Serial);
+            var result = await _phoneTools.StartScreenMirrorAsync(selected.Serial, _phoneToolsCancellation.Token);
             AndroidToolsStatusText.Text = result.Message;
         }
         catch (Exception exception)
@@ -178,6 +188,219 @@ public partial class MainWindow : Window
         QuickOpenPhoneScreenButton.IsEnabled = canOpen;
         StopPhoneScreenButton.IsEnabled = _phoneTools.IsScreenRunning
             && !_shutdownInProgress && !_shutdownComplete;
+
+        var canTransfer = selected?.CanOpenScreen == true
+            && !_shutdownInProgress && !_shutdownComplete;
+        RefreshPhoneFilesButton.IsEnabled = canTransfer;
+        SendPhoneFileButton.IsEnabled = canTransfer;
+        ReceivePhoneFileButton.IsEnabled = canTransfer
+            && PhoneFilesListBox.SelectedItem is PhoneDownloadFile;
+        RefreshPhoneStatusButton.IsEnabled = canTransfer;
+    }
+
+    private async void OnRefreshPhoneStatusClick(object sender, RoutedEventArgs e)
+    {
+        if (AndroidDeviceComboBox.SelectedItem is not AndroidDeviceInfo selected || !selected.CanOpenScreen)
+        {
+            PhoneStatusRefreshTimeText.Text = "Select an ADB-authorized USB phone first.";
+            return;
+        }
+
+        RefreshPhoneStatusButton.IsEnabled = false;
+        PhoneStatusRefreshTimeText.Text = "Reading battery and /sdcard storage. No background polling is running.";
+        try
+        {
+            var result = await _phoneDeviceStatusService.RefreshAsync(
+                selected.Serial, _phoneToolsCancellation.Token);
+
+            if (result.Battery is { } battery)
+            {
+                PhoneBatteryStatusText.Text = $"Battery: {battery.LevelPercent}% · {battery.Status}";
+                var temperature = battery.TemperatureCelsius is { } value
+                    ? $"{value:N1} °C"
+                    : "not reported";
+                var voltage = battery.VoltageMillivolts is { } millivolts
+                    ? $"{millivolts:N0} mV"
+                    : "not reported";
+                var technology = battery.Technology ?? "not reported";
+                PhoneBatteryDetailsText.Text =
+                    $"Power: {battery.Charger} · Temperature: {temperature} · Voltage: {voltage} · {technology}";
+            }
+            else
+            {
+                PhoneBatteryStatusText.Text = "Battery: unavailable";
+                PhoneBatteryDetailsText.Text = result.Message;
+            }
+
+            if (result.Storage is { } storage)
+            {
+                PhoneStorageStatusText.Text =
+                    $"Shared storage: {storage.UsedPercent}% used · {storage.TotalGiB:N2} GiB total";
+                PhoneStorageDetailsText.Text =
+                    $"Used: {storage.UsedGiB:N2} GiB · Free: {storage.FreeGiB:N2} GiB · Mount: {storage.MountPoint}";
+            }
+            else
+            {
+                PhoneStorageStatusText.Text = "Shared storage: unavailable";
+                PhoneStorageDetailsText.Text = result.Message;
+            }
+
+            PhoneStatusRefreshTimeText.Text = result.Succeeded
+                ? $"Last refreshed: {DateTimeOffset.Now:dd MMM yyyy, HH:mm:ss}"
+                : result.Message;
+        }
+        catch (OperationCanceledException) when (_phoneToolsCancellation.IsCancellationRequested)
+        {
+            PhoneStatusRefreshTimeText.Text = "Phone status refresh cancelled during app shutdown.";
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "PhoneStatusRefresh");
+            PhoneStatusRefreshTimeText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+        }
+        finally
+        {
+            UpdatePhoneToolActions();
+        }
+    }
+
+    private async void OnRefreshPhoneFilesClick(object sender, RoutedEventArgs e)
+    {
+        if (AndroidDeviceComboBox.SelectedItem is not AndroidDeviceInfo selected || !selected.CanOpenScreen)
+        {
+            PhoneFileTransferStatusText.Text = "Select an ADB-authorized USB phone first.";
+            return;
+        }
+
+        RefreshPhoneFilesButton.IsEnabled = false;
+        PhoneFileTransferStatusText.Text = "Reading the phone Downloads folder…";
+        try
+        {
+            var result = await _phoneFileTransfer.ListPhoneDownloadsAsync(selected.Serial, _phoneToolsCancellation.Token);
+            PhoneFilesListBox.ItemsSource = result.Files;
+            PhoneFileTransferStatusText.Text = result.Message;
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "PhoneFileList");
+            PhoneFileTransferStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+        }
+        finally
+        {
+            UpdatePhoneToolActions();
+        }
+    }
+
+    private async void OnSendPhoneFileClick(object sender, RoutedEventArgs e)
+    {
+        if (AndroidDeviceComboBox.SelectedItem is not AndroidDeviceInfo selected || !selected.CanOpenScreen)
+        {
+            PhoneFileTransferStatusText.Text = "Select an ADB-authorized USB phone first.";
+            return;
+        }
+
+        using var dialog = new WinForms.OpenFileDialog
+        {
+            Title = "Choose a file to send to Android",
+            Filter = "All files (*.*)|*.*",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        if (dialog.ShowDialog() != WinForms.DialogResult.OK)
+        {
+            return;
+        }
+
+        SetFileTransferButtonsEnabled(false);
+        PhoneFileTransferStatusText.Text = "Sending file to /sdcard/Download…";
+        try
+        {
+            var result = await _phoneFileTransfer.SendToPhoneAsync(selected.Serial, dialog.FileName, _phoneToolsCancellation.Token);
+            PhoneFileTransferStatusText.Text = result.Message;
+            if (result.Succeeded)
+            {
+                var refreshed = await _phoneFileTransfer.ListPhoneDownloadsAsync(selected.Serial, _phoneToolsCancellation.Token);
+                if (refreshed.Succeeded)
+                {
+                    PhoneFilesListBox.ItemsSource = refreshed.Files;
+                }
+            }
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "PhoneFileSend");
+            PhoneFileTransferStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+        }
+        finally
+        {
+            UpdatePhoneToolActions();
+        }
+    }
+
+    private async void OnReceivePhoneFileClick(object sender, RoutedEventArgs e)
+    {
+        if (AndroidDeviceComboBox.SelectedItem is not AndroidDeviceInfo selected || !selected.CanOpenScreen)
+        {
+            PhoneFileTransferStatusText.Text = "Select an ADB-authorized USB phone first.";
+            return;
+        }
+
+        if (PhoneFilesListBox.SelectedItem is not PhoneDownloadFile phoneFile)
+        {
+            PhoneFileTransferStatusText.Text = "Select a file from the phone Downloads list first.";
+            return;
+        }
+
+        using var dialog = new WinForms.SaveFileDialog
+        {
+            Title = "Save phone file to this PC",
+            FileName = phoneFile.Name,
+            Filter = "All files (*.*)|*.*",
+            AddExtension = false,
+            OverwritePrompt = false,
+            CheckPathExists = true
+        };
+        if (dialog.ShowDialog() != WinForms.DialogResult.OK)
+        {
+            return;
+        }
+
+        if (File.Exists(dialog.FileName))
+        {
+            PhoneFileTransferStatusText.Text = "That PC file already exists. Choose a different name; MARK 33 will not overwrite it.";
+            return;
+        }
+
+        SetFileTransferButtonsEnabled(false);
+        PhoneFileTransferStatusText.Text = $"Receiving {phoneFile.Name} from phone…";
+        try
+        {
+            var result = await _phoneFileTransfer.ReceiveFromPhoneAsync(
+                selected.Serial, phoneFile.Name, dialog.FileName, _phoneToolsCancellation.Token);
+            PhoneFileTransferStatusText.Text = result.Message;
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "PhoneFileReceive");
+            PhoneFileTransferStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+        }
+        finally
+        {
+            UpdatePhoneToolActions();
+        }
+    }
+
+    private void OnPhoneFileSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        UpdatePhoneToolActions();
+    }
+
+    private void SetFileTransferButtonsEnabled(bool enabled)
+    {
+        RefreshPhoneFilesButton.IsEnabled = enabled;
+        SendPhoneFileButton.IsEnabled = enabled;
+        ReceivePhoneFileButton.IsEnabled = enabled
+            && PhoneFilesListBox.SelectedItem is PhoneDownloadFile;
     }
 
     private void OnCoreProcessExited(string exitMessage)
@@ -655,8 +878,11 @@ public partial class MainWindow : Window
         }
 
         _shutdownInProgress = true;
+        _phoneToolsCancellation.Cancel();
         try
         {
+            await _phoneFileTransfer.WaitForIdleAsync();
+            await _phoneDeviceStatusService.WaitForIdleAsync();
             try
             {
                 await _phoneTools.DisposeAsync();
@@ -680,6 +906,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            _phoneToolsCancellation.Dispose();
             _core.ProcessExited -= OnCoreProcessExited;
             DisposeTrayResources();
             _shutdownComplete = true;
