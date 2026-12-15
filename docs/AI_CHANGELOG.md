@@ -1437,3 +1437,26 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Validation:** GitHub source comparison and registration review PASS. Rust/.NET/Windows runtime CI NOT RUN at this append. Physical ASUS ExpertBook P1 + POCO M6 5G screenshot smoke NOT RUN.
 - **Deployment/release:** none. No merge performed.
 - **Safety:** Android/Coconut FROZEN and untouched; no shared protocol, Firebase/Auth/OAuth, signing, permissions, production deployment or release changes.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-017 screenshot ADB process-policy hardening
+
+- **Request / branch:** owner requested a second approximately ten-file implementation batch after WN-016. Branch `agent/chatgpt/wn-017-screenshot-process-tests-2026-12-15`, stacked on WN-016 branch `agent/chatgpt/wn-016-usb-phone-screenshot-2026-12-15`. PR submission pending at this append.
+- **Purpose:** isolate the already-approved one-shot screenshot ADB process configuration and bounded binary stdout reader so they are directly testable. No new UI, ADB command, permission or user-data scope was added.
+- **Files created:**
+  - `windows/src/Mark33.Windows.App/Services/PhoneScreenshotAdbProcessPolicy.cs` — exact serial validation, `ProcessStartInfo` creation using argument-list entries, shell disabled, hidden process, and redirected stdout/stderr; bounded binary output reader drains to EOF and retains no bytes past the configured cap.
+  - `windows/tests/Mark33.Windows.Tests/PhoneScreenshotAdbProcessPolicyTests.cs` — five deterministic in-memory policy cases (exact argv/redirection, unsafe serial, exact-limit chunked data, drain-and-reject overflow, cancellation/limit validation).
+  - `docs/AI_PROMPTS/CHATGPT_WN-017_PROMPT.md` — task-specific implementation/acceptance prompt.
+- **Files modified:**
+  - `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs` — use the extracted shared policy for screenshot process start and bounded stdout; remove the duplicate private reader. The selected USB authorization recheck, 25-second timeout, stderr drain, PNG validator and kill-on-cancel/error behavior remain in place.
+  - `windows/tests/Mark33.Windows.Tests/Program.cs` — register five additional tests and update aggregate runner output from 43 to 48.
+  - `windows/README.md` — update deterministic scenario inventory to 48.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — append WN-017 scope, exact file list, tests and gates.
+  - `docs/AI_PROMPTS/README.md` — register WN-017 prompt and freeze boundaries.
+  - `AI_TEAM_HUB.md` — claim/update WN-017 and record owner handoff.
+  - `docs/AI_CHANGELOG.md` — append this complete batch record.
+- **Exact changed-file count:** 10. No unrelated source files were changed.
+- **Test evidence:** five new registrations are present; expected total 48 (43 prior + 5). These deterministic cases use only `ProcessStartInfo` data and in-memory streams; they do not start ADB/scrcpy or contact a phone. Source registration review PASS. Local Rust/.NET execution NOT RUN; WN-017 CI NOT RUN until PR creation.
+- **Inherited CI issue tracking:** the WN-016 initial CI #170 found the WN-014 nullable telemetry compile defect; it has been fixed as `decimal?` / `int?` and propagated into WN-014/WN-015/WN-016 branches. Fresh stacked PR-head CI is required.
+- **Dependencies / permissions / protected workflows:** no dependency change, no new permission, no Firebase/Auth/OAuth, no shared protocol, no signing, no release or deployment change. Android/Coconut freeze respected: YES.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G screenshot smoke NOT RUN; owner-local.
+- **Rollback:** revert WN-017 only. WN-016 screenshot feature and all earlier USB batches remain separately reviewable.
