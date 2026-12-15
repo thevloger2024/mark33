@@ -29,8 +29,7 @@ internal static class PhoneScreenshotPolicy
         }
 
         var offset = PngSignature.Length;
-        var sawHeader = false;
-        var sawImageData = false;
+        var sequence = new PhoneScreenshotPngChunkSequence();
         var sawEnd = false;
 
         while (offset < bytes.Length)
@@ -65,56 +64,27 @@ internal static class PhoneScreenshotPolicy
                 return false;
             }
 
-            if (!sawHeader)
+            if (!sequence.TryAcceptChunk(
+                    chunkType, chunkData, MaximumDimension, MaximumPixels, out message))
             {
-                if (!chunkType.SequenceEqual("IHDR"u8) || dataLength != 13)
-                {
-                    message = "The PNG header chunk is missing or invalid.";
-                    return false;
-                }
-
-                var rawWidth = BinaryPrimitives.ReadUInt32BigEndian(chunkData[..4]);
-                var rawHeight = BinaryPrimitives.ReadUInt32BigEndian(chunkData.Slice(4, 4));
-                if (rawWidth is 0 or > MaximumDimension
-                    || rawHeight is 0 or > MaximumDimension
-                    || (long)rawWidth * rawHeight > MaximumPixels)
-                {
-                    message = "The PNG dimensions are outside the supported safety limits.";
-                    return false;
-                }
-
-                width = (int)rawWidth;
-                height = (int)rawHeight;
-                sawHeader = true;
-            }
-            else if (chunkType.SequenceEqual("IHDR"u8))
-            {
-                message = "The PNG contains more than one header chunk.";
                 return false;
             }
 
-            if (chunkType.SequenceEqual("IDAT"u8))
+            if (sequence.Width > 0 && sequence.Height > 0)
             {
-                sawImageData = true;
-            }
-
-            if (chunkType.SequenceEqual("IEND"u8))
-            {
-                if (dataLength != 0 || !sawImageData)
-                {
-                    message = "The PNG end chunk is invalid or image data is missing.";
-                    return false;
-                }
-
-                sawEnd = true;
-                offset = crcOffset + 4;
-                break;
+                width = sequence.Width;
+                height = sequence.Height;
             }
 
             offset = crcOffset + 4;
+            if (sequence.IsComplete)
+            {
+                sawEnd = true;
+                break;
+            }
         }
 
-        if (!sawHeader || !sawImageData || !sawEnd || offset != bytes.Length)
+        if (!sequence.IsComplete || !sawEnd || offset != bytes.Length)
         {
             width = 0;
             height = 0;
@@ -122,7 +92,7 @@ internal static class PhoneScreenshotPolicy
             return false;
         }
 
-        message = "PNG structure, dimensions and chunk checksums are valid.";
+        message = "PNG structure, dimensions, chunk order and checksums are valid.";
         return true;
     }
 
