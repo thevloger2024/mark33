@@ -1629,3 +1629,25 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G close/reopen screen smoke NOT RUN; owner-local.
 - **Dependencies / permissions / protected workflows:** no dependency change, no ADB command or permission added, no audio/camera/microphone, no shared protocol, Firebase/Auth/OAuth, signing, production deployment or release changes. Android/Coconut freeze respected: YES.
 - **Rollback:** revert WN-023 only; preserve WN-018–WN-022 security and integrity policies.
+
+## 2026-12-15 — ChatGPT (GPT-6) — WN-024 PNG chunk-structure hardening
+
+- **Request / branch:** owner requested continuing ten-file Windows-only implementation batches. Branch `agent/chatgpt/wn-024-png-chunk-structure-validation-2026-12-15`, stacked on WN-023 branch head `37a6404cb619a7177d5a7da76720851262f819d6`.
+- **Purpose:** reject malformed PNG structure beyond the existing size/dimension/CRC checks before a captured image can be saved. This remains structural validation only; it does not decompress image data or claim pixel-content validation.
+- **Files created:**
+  - `windows/src/Mark33.Windows.App/Services/PhoneScreenshotPngChunkPolicy.cs` — ASCII chunk-name/reserved-bit validation, legal IHDR color-depth/method checks, PLTE rules, known critical-chunk fail-closed rule and stateful chunk-order policy.
+  - `windows/tests/Mark33.Windows.Tests/PhoneScreenshotPngStructurePolicyTests.cs` — five deterministic parser cases.
+- **Files modified:**
+  - `windows/src/Mark33.Windows.App/Services/PhoneScreenshotPolicy.cs` — integrate chunk sequence policy into existing CRC-checked PNG traversal; preserve 32 MiB, 8192 dimension, 64M pixel, no-trailing-data and local save limits.
+  - `windows/tests/Mark33.Windows.Tests/Program.cs` — register five new tests and update runner total from 82 to 87.
+  - `windows/README.md` — update scenario inventory.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — WN-024 task, validation rules, ten-file list, acceptance and rollback.
+  - `docs/AI_PROMPTS/CHATGPT_WN-024_PROMPT.md` — implementation prompt.
+  - `docs/AI_PROMPTS/README.md` — register WN-024 and preserve Android freeze boundaries.
+  - `AI_TEAM_HUB.md` — task claim and MSG-20261215-59.
+  - `docs/AI_CHANGELOG.md` — this append-only record.
+- **Exact changed-file count:** 10.
+- **Tests:** five registrations and the 87-scenario runner count are source-level changes; runtime PASS is NOT claimed. Local Rust/.NET execution NOT RUN. WN-024 PR-head CI NOT RUN until PR opening.
+- **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G screenshot test remains NOT RUN; owner-local.
+- **Dependencies / permissions / protected workflows:** no dependency, ADB command, permission, protocol, Firebase/Auth/OAuth, signing, deployment, release or CI workflow change. Android/Coconut freeze respected: YES.
+- **Rollback:** revert WN-024 only; retain WN-023 process-exit notifications and earlier screenshot/USB checks.
