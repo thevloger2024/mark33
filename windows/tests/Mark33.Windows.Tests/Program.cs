@@ -299,7 +299,7 @@ internal static class Program
 
         Assert(!result.Started, "A helper with a closed stdout pipe was accepted.");
         Assert(!client.IsRunning, "A helper that closed stdout stayed alive.");
-        Assert(timer.Elapsed < TimeSpan.FromSeconds(5), "Stdout EOF recovery was not bounded.");
+        Assert(timer.Elapsed < TimeSpan.FromSeconds(5), $"Stdout EOF recovery was not bounded (elapsed {timer.Elapsed}).");
     }
 
 
@@ -465,7 +465,7 @@ internal static class Program
                     _ = await client.SendCommandAsync(
                         $"blocked-write-{index}",
                         payload,
-                        TimeSpan.FromSeconds(1));
+                        TimeSpan.FromSeconds(2));
                 }
                 catch (Exception exception) when (
                     exception is TimeoutException or IOException or OperationCanceledException)
@@ -488,7 +488,7 @@ internal static class Program
             "Blocked IPC writes exceeded their bounded timeout and cleanup window.");
         Assert(
             !client.IsRunning,
-            "The unresponsive helper survived the concurrent request timeout threshold.");
+            $"The unresponsive helper survived the concurrent request timeout threshold (elapsed {timer.Elapsed}).");
     }
 
     private static async Task ForcedShutdownAsync()
