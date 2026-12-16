@@ -1743,3 +1743,18 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Local execution:** local Windows/Rust build was NOT RUN from the GitHub integration workspace; the authoritative evidence is hosted CI.
 - **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G low-storage rejection, normal transfers and cancel/cleanup smoke remain NOT RUN.
 - **Disposition:** no merge performed; owner review required. Android/Coconut and all protected workflows remain unchanged/frozen.
+
+
+## 2026-12-16 — ChatGPT (GPT-6) — WN-028 independent review task registration
+
+- **Date/time (Asia/Kolkata):** 2026-12-16.
+- **Human requester / approval:** Owner approved Claude's independent read-only review of the WN-027 phone/PC storage preflight after the Phase 0 onboarding report.
+- **Task and reason:** Register WN-028 as a non-overlapping review-only task. ChatGPT remains WN-027 implementation owner; Claude may inspect the exact WN-027 diff and return findings only.
+- **Branch:** `agent/chatgpt/wn-028-claude-wn027-storage-review-2026-12-16`, created from main `44b05b6563fcd8aa5dd5c96868dd5c5002d01c51`. Pull request number will be added after opening the governance PR.
+- **Files created:** `docs/AI_PROMPTS/CLAUDE_WN-028_PROMPT.md` — exact read-only review scope, phase gates, base/head SHAs, acceptance criteria and CHAT_HANDOFF rules.
+- **Files modified:** `AI_TEAM_HUB.md` — corrected WN-027 merge/CI status, registered WN-028, appended MSG-20261216-01; `docs/AI_PROMPTS/README.md` — indexed WN-028 and owner phase command.
+- **Source files:** NONE modified. Android/Coconut, shared protocol, workflow files, dependencies, Firebase/Auth/OAuth, signing, permissions, deployment and release: NONE changed.
+- **Source snapshot:** main `44b05b6563fcd8aa5dd5c96868dd5c5002d01c51`; WN-027 base `74abc28a135718e3ce083ea9354c2298b903a30`, head `ecafcb0771deaea5a651ba14be42f9285c483153`; PR #100 CI #221 SUCCESS (103/103 Windows scenarios; Rust/.NET/portable-package gates). Physical ASUS/POCO smoke remains NOT RUN.
+- **Commands/checks:** GitHub PR/branch/workflow metadata and four WN-027 source patches inspected; document anchors/paths checked before update. Application build/tests: NOT RUN; Claude's WN-028 review has NOT STARTED.
+- **Results:** documentation-only assignment created on a dedicated coordinator branch; no source implementation or review finding claimed. Pending review handoff.
+- **Ownership:** PASS — exact review-only paths assigned; ChatGPT remains Windows owner; Android freeze respected: YES.
