@@ -1754,7 +1754,7 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Files created:** `docs/AI_PROMPTS/CLAUDE_WN-028_PROMPT.md` — exact read-only review scope, phase gates, base/head SHAs, acceptance criteria and CHAT_HANDOFF rules.
 - **Files modified:** `AI_TEAM_HUB.md` — corrected WN-027 merge/CI status, registered WN-028, appended MSG-20261216-01; `docs/AI_PROMPTS/README.md` — indexed WN-028 and owner phase command.
 - **Source files:** NONE modified. Android/Coconut, shared protocol, workflow files, dependencies, Firebase/Auth/OAuth, signing, permissions, deployment and release: NONE changed.
-- **Source snapshot:** main `44b05b6563fcd8aa5dd5c96868dd5c5002d01c51`; WN-027 base `74abc28a135718e3ce083ea9354c2298b903a30`, head `ecafcb0771deaea5a651ba14be42f9285c483153`; PR #100 CI #221 SUCCESS (103/103 Windows scenarios; Rust/.NET/portable-package gates). Physical ASUS/POCO smoke remains NOT RUN.
+- **Source snapshot:** main `44b05b6563fcd8aa5dd5c96868dd5c5002d01c51`; WN-027 base `74abc28a135718e3ce083ea935c3342de4f315e4`, head `ecafcb0771deaea5a651ba14be42f9285c483153`; PR #100 CI #221 SUCCESS (103/103 Windows scenarios; Rust/.NET/portable-package gates). Physical ASUS/POCO smoke remains NOT RUN.
 - **Commands/checks:** GitHub PR/branch/workflow metadata and four WN-027 source patches inspected; document anchors/paths checked before update. Application build/tests: NOT RUN; Claude's WN-028 review has NOT STARTED.
 - **Results:** documentation-only assignment created on a dedicated coordinator branch; no source implementation or review finding claimed. Pending review handoff.
 - **Ownership:** PASS — exact review-only paths assigned; ChatGPT remains Windows owner; Android freeze respected: YES.
