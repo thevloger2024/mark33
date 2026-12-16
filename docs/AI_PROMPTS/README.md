@@ -51,7 +51,8 @@ The original WN-006 base report is complete and merged in PR #60. Claude's combi
 | ChatGPT | WN-024 — fail-closed screenshot PNG chunk-structure validation | MERGED — PR #93; CI #208 SUCCESS (87/87 + portable candidate); owner-local screenshot smoke pending | PhoneScreenshotPngChunkPolicy.cs, PhoneScreenshotPolicy.cs, PNG tests and runner |
 | ChatGPT | WN-025 — duplicate telemetry and storage mount parser hardening | MERGED — PR #94 / mainline promotion #96; main CI #217 SUCCESS (92/92 + portable candidate) | PhoneDeviceStatusParsePolicy.cs, PhoneDeviceStatusParser.cs, telemetry tests and runner |
 | ChatGPT | WN-026 — user-cancellable USB phone file transfers | MERGED into WN-025 feature stack via PR #97; CI #214 SUCCESS (97/97 + portable candidate); not yet in main | MainWindow.xaml, MainWindow.xaml.cs, PhoneFileTransferCancellationTests.cs and runner |
-| ChatGPT | WN-027 — preflight phone and PC free space before USB file transfers | PR #100 OPEN on WN-026 stack; CI #220 SUCCESS — 103/103 + portable artifact 16904760475; owner physical smoke pending | PhoneFileTransferSpacePolicy.cs, PhoneToolService.cs, six free-space policy tests and runner; existing `df -k /sdcard` command only |
+| ChatGPT | WN-027 — preflight phone and PC free space before USB file transfers | MERGED via PR #100 (WN-026 stack) and PR #101 (main); CI #221 SUCCESS — 103/103 + portable artifact; physical smoke pending | PhoneFileTransferSpacePolicy.cs, PhoneToolService.cs, six free-space policy tests and runner |
+| Claude | WN-028 — independent read-only review of merged WN-027 storage preflight | OWNER-APPROVED; Phase 0 readiness, then Phase 1 review; CHAT_HANDOFF only | [CLAUDE_WN-028_PROMPT.md](CLAUDE_WN-028_PROMPT.md); report handoff path `agent-reviews/claude/WN-028-wn027-storage-preflight-review.md` |
 | ChatGPT | WN-015 — public Android model/version/security-patch snapshot | IN PROGRESS — stacked on WN-014; only five exact public `getprop` fields; no unique device identifiers | `PhoneDeviceIdentityService.cs`, parsers, WPF identity card and tests |
 | ChatGPT | WN-014 — on-demand USB phone battery + shared-storage status | IN PROGRESS — stacked Windows-only branch; manual refresh, exact read-only ADB allowlist; Android/Coconut frozen | `PhoneDeviceStatusService.cs`, parsers, WPF status card and tests |
 | ChatGPT | WN-012 — first usable Windows phone tools: verified ADB discovery + scrcpy screen view/control | COMPLETE — PR #78 merged at `fcf3da07f000ede5a7afaf185952f1666db87f93`; CI #157 SUCCESS, 25/25 tests, portable tool bundle delivered; hardware smoke pending | `PhoneToolService.cs`, WPF device UI, tests, pinned scrcpy packaging and notices |
@@ -108,3 +109,13 @@ Consult the latest AI_TEAM_HUB.md and docs/WINDOWS_IMPLEMENTATION_PLAN.md for th
 - CI workflow #151 (`49497386630`) succeeded: Rust gates, Linux .NET cross-compile, Windows x64 build, **23/23 WPF/fake-core scenarios**, portable self-contained publish and ZIP upload all PASS.
 - Portable artifact `mark33-windows-x64-candidate` (Actions artifact ID `16859411140`) has been downloaded, inner ZIP extracted, ZIP integrity checked, and the root desktop EXE plus `core/mark33-core.exe` verified.
 - The portable Windows ZIP has been delivered in the conversation. Owner ASUS ExpertBook P1 smoke remains required; Android/Coconut stays FROZEN.
+
+
+## WN-028 — Claude independent review of WN-027
+
+- Task prompt: [CLAUDE_WN-028_PROMPT.md](CLAUDE_WN-028_PROMPT.md)
+- Role: Claude — read-only independent reviewer; ChatGPT remains WN-027 implementation owner.
+- Report path: `agent-reviews/claude/WN-028-wn027-storage-preflight-review.md` (CHAT_HANDOFF only; Claude must not create or commit it).
+- Exact comparison: WN-027 base `74abc28a135718e3ce083ea9354c2298b903a30` to head `ecafcb0771deaea5a651ba14be42f9285c483153`; review only the four allowlisted changed paths and listed supporting context.
+- Current main at assignment: `44b05b6563fcd8aa5dd5c96868dd5c5002d01c51`; WN-027 PR #100 and promotion PR #101 are merged. PR #100 CI #221 passed 103/103; physical device smoke remains NOT RUN.
+- Delivery: CHAT_HANDOFF; no branch or push. Start at Phase 0 and wait for owner command before Phase 1.
