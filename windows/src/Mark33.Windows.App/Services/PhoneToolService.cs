@@ -309,6 +309,34 @@ private const int MaximumOutputCharacters = 64 * 1024;
                 "A file with this name already exists in phone Downloads. MARK 33 will not overwrite it.");
         }
 
+        // Use the existing fixed read-only storage query; do not start an upload if free space is unknown.
+        var phoneStorageCommand = await RunReadOnlyDeviceCommandAsync(
+            serial,
+            ["shell", "df", "-k", "/sdcard"],
+            TimeSpan.FromSeconds(15),
+            cancellationToken).ConfigureAwait(false);
+        if (!phoneStorageCommand.Succeeded)
+        {
+            return new PhoneFileTransferResult(
+                false,
+                "Could not verify free space on phone shared storage. No file was uploaded.");
+        }
+
+        var phoneStorage = PhoneDeviceStatusParser.ParseStorage(phoneStorageCommand.StandardOutput);
+        if (phoneStorage is null)
+        {
+            return new PhoneFileTransferResult(
+                false,
+                "Phone shared-storage information could not be safely read. No file was uploaded.");
+        }
+
+        if (!PhoneFileTransferSpacePolicy.HasEnoughSpace(expectedLength, phoneStorage.FreeBytes))
+        {
+            return new PhoneFileTransferResult(
+                false,
+                "Phone shared storage does not have enough reported free space. No file was uploaded.");
+        }
+
         var sourceSha256 = await ComputeSha256Async(fullPath, cancellationToken).ConfigureAwait(false);
         var remotePath = PhoneFileTransferPolicy.BuildRemotePath(remoteFileName);
         var temporaryRemotePath = PhoneFileTransferPolicy.BuildTemporaryRemotePath();
@@ -492,6 +520,20 @@ private const int MaximumOutputCharacters = 64 * 1024;
             return new PhoneFileTransferResult(
                 false,
                 "Could not safely read the phone file size, or the file exceeds the 512 MiB transfer limit.");
+        }
+
+        if (!TryGetLocalAvailableFreeSpace(destinationPath, out var localAvailableBytes))
+        {
+            return new PhoneFileTransferResult(
+                false,
+                "Could not verify free space on the selected PC destination drive. No file was downloaded.");
+        }
+
+        if (!PhoneFileTransferSpacePolicy.HasEnoughSpace(remoteSize, localAvailableBytes))
+        {
+            return new PhoneFileTransferResult(
+                false,
+                "The selected PC destination drive does not have enough free space. No file was downloaded.");
         }
 
         var remoteChecksum = await RunAuthorizedUsbAdbAsync(
@@ -1029,4 +1071,35 @@ private const int MaximumOutputCharacters = 64 * 1024;
         }
     }
 
+
+    private static bool TryGetLocalAvailableFreeSpace(string destinationPath, out long availableBytes)
+    {
+        availableBytes = 0;
+        try
+        {
+            var fullPath = Path.GetFullPath(destinationPath);
+            var rootPath = Path.GetPathRoot(fullPath);
+            if (string.IsNullOrWhiteSpace(rootPath))
+            {
+                return false;
+            }
+
+            var drive = new DriveInfo(rootPath);
+            if (!drive.IsReady)
+            {
+                return false;
+            }
+
+            availableBytes = drive.AvailableFreeSpace;
+            return availableBytes >= 0;
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or ArgumentException
+                or InvalidOperationException or NotSupportedException
+                or System.Security.SecurityException or Win32Exception)
+        {
+            // A missing/unreadable destination volume must fail before ADB starts a download.
+            return false;
+        }
+    }
 }

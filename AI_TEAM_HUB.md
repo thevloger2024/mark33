@@ -4,7 +4,7 @@
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
-**Last updated:** 2026-12-15 (Asia/Kolkata) — current main `f1a20706aa8667dff479b30d400e30667315460f`; main run #217 SUCCESS (Rust/.NET gates, Windows x64, 92/92 scenarios, portable candidate artifact 16900869205). WN-026 PR #97 merged into WN-025 stack; run #214 SUCCESS (97/97, candidate artifact 16901653147), still awaiting mainline promotion. WN-027 active on its own branch. ASUS/POCO physical smoke and third-party binary licensing audit remain open. Android/Coconut FROZEN.
+**Last updated:** 2026-12-15 (Asia/Kolkata) — main `f1a20706aa8667dff479b30d400e30667315460f` / run #217 SUCCESS, 92/92 and portable artifact. WN-026 PR #97 is merged into WN-025 feature stack (not main), CI #214 SUCCESS 97/97. WN-027 PR #100 OPEN on WN-026; exact head `d940c52d01bb6849a865c56b97e1c358e51a3c54`; PR CI #220 SUCCESS: Rust 14/14, Windows x64 103/103, .NET builds and portable artifact `16904760475` (87,950,814 bytes). Hardware smoke and third-party license audit remain open. Android/Coconut FROZEN.
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged; WN-013 PR #80 CI #161 PASS (31/31); WN-014 PR #81 XAML fix pushed after CI #162 XML error; WN-015 PR #82 XAML fixes pushed after CI #163 XML error; WN-016 screenshot implementation complete (43 Windows scenarios registered; PR/CI verification pending) stacked on WN-015
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-013 file-transfer branch PR #80 CI #161 PASS (31/31); WN-014 battery/storage PR #81 stacked on WN-013, CI #162 running; WN-015 public Android build identity batch active stacked on WN-014; no earlier PR merge awaited
 **Last updated:** 2026-12-15 (Asia/Kolkata) — WN-012 merged and verified; WN-013 file transfer PR #80 is open with run #160 PASS (31/31, portable ZIP); WN-014 battery/shared-storage batch active on a stacked branch without waiting for PR #80 to merge
@@ -177,7 +177,7 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 | WN-024 | Fail-closed PNG chunk type, IHDR, PLTE and IDAT sequence validation | ChatGPT (GPT-6) | `PhoneScreenshotPngChunkPolicy.cs`, `PhoneScreenshotPolicy.cs`, `PhoneScreenshotPngStructurePolicyTests.cs`, `Program.cs`, Windows README, plan/prompt/Hub/changelog | MERGED — PR #93; CI #208 SUCCESS, 87/87 + portable artifact. ASUS/POCO screenshot smoke remains NOT RUN. |
 | WN-025 | Reject conflicting battery telemetry fields and duplicate storage mount rows | ChatGPT (GPT-6) | `PhoneDeviceStatusParsePolicy.cs`, `PhoneDeviceStatusParser.cs`, `PhoneDeviceStatusParserTests.cs`, `Program.cs`, Windows README, plan/prompt/Hub/changelog | MERGED — PR #94 into feature stack and promoted through PR #96; main run #217 SUCCESS, 92/92 + portable artifact. Manual physical battery/storage smoke remains NOT RUN. |
 | WN-026 | User-cancellable USB phone file transfers | ChatGPT (GPT-6) | `MainWindow.xaml`, `MainWindow.xaml.cs`, cancellation tests, runner, Windows README, plan/prompt/Hub/changelog | PR #97 MERGED into WN-025 feature stack; CI #214 SUCCESS, 97/97 + portable artifact. Not yet promoted to main. Real ASUS/POCO cancellation smoke NOT RUN. |
-| WN-027 | Preflight available phone shared storage and Windows destination storage before USB file transfers | ChatGPT (GPT-6) | `PhoneFileTransferSpacePolicy.cs` (new), `PhoneToolService.cs`, space-policy tests (new), `Program.cs`, Windows README, plan, WN-027 prompt, prompt index, Hub, changelog | IN PROGRESS — plan and exact ten-file allowlist recorded; branch `agent/chatgpt/wn-027-transfer-storage-preflight-2026-12-15` created from WN-026 head `74abc28a135718e3ce083ea935c3342de4f315e4`. Expected 103 scenarios; PR/CI pending. Android/Coconut FROZEN. |
+| WN-027 | Preflight available phone shared storage and Windows destination storage before USB file transfers | ChatGPT (GPT-6) | `PhoneFileTransferSpacePolicy.cs`, `PhoneToolService.cs`, six space-policy tests, `Program.cs`, Windows README, plan/prompt/Hub/changelog | PR #100 OPEN on WN-026; exact head `d940c52d01bb6849a865c56b97e1c358e51a3c54`; CI #220 SUCCESS (Rust 14/14, Windows 103/103, .NET builds, portable artifact 16904760475). Owner review/merge pending. ASUS/POCO physical smoke NOT RUN. Android/Coconut FROZEN. |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze |
 
 ### MSG-20261215-47 — ChatGPT coordinator → project owner — WN-017 screenshot process-policy hardening
@@ -1065,4 +1065,17 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Tests:** six pure policy cases; preserve 97, expected aggregate 103. CI is required on the exact PR head.
 - **Boundaries:** no new ADB command, permission, dependency, workflow, shared protocol, Android/Kotlin/Gradle/APK, Firebase/Auth/OAuth, signing, deployment, release or repository setting change. Existing cancellation, SHA-256, no-overwrite and cleanup paths must remain intact.
 - **Physical validation:** ASUS ExpertBook P1 + POCO M6 5G low-storage and successful transfer/cancellation smoke remains NOT RUN until owner performs it. Android/Coconut remains FROZEN.
-- **Status:** IN PROGRESS — plan/task/prompt registration committed first; source implementation and PR/CI are pending.
+- **Status:** IN PROGRESS — plan/task/prompt registration committed first; source implementation and PR/CI are pending. 
+
+### MSG-20261215-64 — ChatGPT coordinator → project owner — WN-027 CI verification
+
+- **Date/time:** 2026-12-15 (Asia/Kolkata).
+- **PR:** #100 — `https://github.com/thevloger2024/mark33/pull/100`; open, not merged; base is WN-026 branch `agent/chatgpt/wn-026-cancellable-usb-file-transfer-2026-12-15`; head `d940c52d01bb6849a865c56b97e1c358e51a3c54`.
+- **Workflow #220:** run ID `49588023118`, conclusion SUCCESS on the exact PR head.
+- **Rust/Linux job:** PASS — Rust formatting, 14/14 unit tests, Clippy with warnings denied, locked Release build, Cargo.lock artifact upload and Windows-targeted .NET Release compile all successful.
+- **Windows x64 job:** PASS — complete verification script successful; **103/103 Windows scenarios passed**; self-contained Windows x64 publish and portable candidate upload successful.
+- **Portable candidate:** artifact ID `16904760475`, name `mark33-windows-x64-candidate`, size 87,950,814 bytes; uploaded artifact ZIP SHA-256 `e9adb1dca17121341a31ac397dc3099adf99afffb2865e74273f89bab6e9526d`.
+- **Warnings:** the same `WFO0003` high-DPI manifest warning and `CS8602` nullable warnings in the existing `PhoneDeviceIdentityParserTests.cs` / `PhoneDeviceStatusParserTests.cs` were also present in the prior WN-026 run #214; WN-027 did not add or alter those warning locations. The builds completed successfully with zero errors.
+- **Files:** still exactly ten unique WN-027 paths relative to WN-026; no Android, shared protocol, workflow, dependency, Firebase/Auth, signing, permissions, deployment or release changes.
+- **Physical validation:** low-storage upload/download, adequate-space transfer and cancel/cleanup tests on ASUS ExpertBook P1 + POCO M6 5G remain NOT RUN; CI does not replace owner hardware testing.
+- **Decision:** PR #100 remains open for owner review; no merge performed. Android/Coconut remains FROZEN.
