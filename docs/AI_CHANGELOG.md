@@ -1758,3 +1758,25 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Commands/checks:** GitHub PR/branch/workflow metadata and four WN-027 source patches inspected; document anchors/paths checked before update. Application build/tests: NOT RUN; Claude's WN-028 review has NOT STARTED.
 - **Results:** documentation-only assignment created on a dedicated coordinator branch; no source implementation or review finding claimed. Pending review handoff.
 - **Ownership:** PASS — exact review-only paths assigned; ChatGPT remains Windows owner; Android freeze respected: YES.
+ 
+ 
+ ## 2026-12-16 — Claude (Opus 5.5) — WN-029 through WN-038 and CH-001 master roadmap task registration
+ 
+ - **Date/time (Asia/Kolkata):** 2026-12-16.
+ - **Human requester / approval:** Project owner — MASTER AUTONOMOUS IMPLEMENTATION PROMPT authorizing complete pending roadmap across Android/Coconut, Windows Companion, and Class Hub. This is a scoped exception to the Android/Coconut freeze for exactly 11 features.
+ - **Task and reason:** Register all 11 pending implementation tasks (WN-029 through WN-038 + CH-001) in the AI_TEAM_HUB.md task board with exact file allowlists, accountable owner, implementation dependencies, and acceptance criteria. This is a documentation/governance task only — no source implementation in this batch.
+ - **Branch:** `agent/claude/wn-029-wn038-task-registration-2026-12-16`, created from main `05b28af879df96800f176392ad803737d80efd5c`.
+ - **Files modified:**
+   - `AI_TEAM_HUB.md` — updated status correction (2026-12-16), added 11 task rows to task board (§10), appended MSG-20261216-02 documenting owner authorization and Android scoped exception paths.
+   - `docs/AI_CHANGELOG.md` — this append-only entry.
+ - **Source files:** NONE modified. Android/Coconut, Windows, shared protocol, workflow files, dependencies, Firebase/Auth/OAuth, signing, permissions, deployment and release: NONE changed in this governance batch.
+ - **Sparse checkout expansion:** Added `app/`, `gradle/`, `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/wrapper/` to sparse checkout to make Android source available for subsequent implementation batches.
+ - **Commands/checks:** `git status --short`, `git sparse-checkout list`, `git sparse-checkout add` for Android paths, `git diff --check` on AI_TEAM_HUB.md, verified workspace state. Application build/tests: NOT RUN (documentation-only change).
+ - **Results:** Task board updated with WN-029 through WN-038 and CH-001; Android source now available in workspace; sparse checkout expanded safely without deletion. Ready for Phase 0 workspace verification and implementation start on WN-029.
+ - **Ownership:** PASS — documentation-only changes to hub and changelog; ChatGPT remains Windows integration lead; Android freeze exception explicitly documented per owner authorization; no source overlap or unauthorized paths touched.
+ - **Risks / follow-up:** 
+   - GitHub Actions runner allocation blocker (billing/account restriction) must be resolved by owner for CI verification.
+   - Production signing key for Coconut APK must be provided by owner for WN-038/CH-001 release gates.
+   - Visual Studio C++ Build Tools needed on ASUS laptop for MSVC linker (cargo test).
+   - WN-028 review report must be preserved (exists at `agent-reviews/claude/WN-028-wn027-storage-preflight-review.md`).
+   - Implementation must proceed in dependency order: WN-029 → WN-030 → WN-031 → WN-032 → WN-033 → WN-034 → WN-035 → WN-036 → WN-037 → WN-038 → CH-001.
