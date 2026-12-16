@@ -7,7 +7,7 @@
 **Owner approval:** Explicitly approved on 2026-12-16.  
 **Current main at assignment:** 44b05b6563fcd8aa5dd5c96868dd5c5002d01c51  
 **WN-027 PR:** #100, merged into WN-026 stack; PR #101 promoted the stack to main.  
-**WN-027 base:** 74abc28a135718e3ce083ea9354c2298b903a30  
+**WN-027 base:** 74abc28a135718e3ce083ea935c3342de4f315e4  
 **WN-027 exact implementation head:** ecafcb0771deaea5a651ba14be42f9285c483153  
 **WN-027 merge commit into WN-026:** a7147c413679834d6eff3a18585ed378906eb543  
 **CI evidence:** PR #100 run #221 (ID 49588706104) SUCCESS; Windows x64 tests 103/103, Rust and .NET gates plus portable candidate completed. Owner physical ASUS/POCO smoke remains NOT RUN.
@@ -40,14 +40,14 @@ On the current sparse checkout:
 - Confirm repo root, current branch, local HEAD, fetched origin/main and git status.
 - Fetch only the read-only PR ref if needed: git fetch origin refs/pull/100/head:refs/remotes/origin/pr-100. Fetching a ref may update Git objects/remote-tracking refs but must not change the working tree or checked-out branch.
 - Verify that the WN-027 base and head commits above are available.
-- Confirm exact diff boundary: git diff --no-ext-diff --no-renames 74abc28a135718e3ce083ea9354c2298b903a30...ecafcb0771deaea5a651ba14be42f9285c483153 restricted to the four changed source/test paths below.
+- Confirm exact diff boundary: git diff --no-ext-diff --no-renames 74abc28a135718e3ce083ea935c3342de4f315e4...ecafcb0771deaea5a651ba14be42f9285c483153 restricted to the four changed source/test paths below.
 - Report whether all requested source files can be read. If not, use SOURCE_REQUEST and name only missing paths.
 - Confirm CHAT_HANDOFF. Do not create a task branch or test Git write access.
 - Report Phase 0 readiness and wait. Do not start Phase 1 until owner sends START NEXT PHASE — WN-028.
 
 ## 4. Exact changed-source paths to review
 
-Read WN-027 versions at head ecafcb0771deaea5a651ba14be42f9285c483153 and compare against base 74abc28a135718e3ce083ea9354c2298b903a30:
+Read WN-027 versions at head ecafcb0771deaea5a651ba14be42f9285c483153 and compare against base 74abc28a135718e3ce083ea935c3342de4f315e4:
 
 1. windows/src/Mark33.Windows.App/Services/PhoneFileTransferSpacePolicy.cs (new)
 2. windows/src/Mark33.Windows.App/Services/PhoneToolService.cs (WN-027 delta only)
