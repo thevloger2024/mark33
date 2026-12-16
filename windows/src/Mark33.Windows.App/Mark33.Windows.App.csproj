@@ -10,11 +10,12 @@
     <PlatformTarget>x64</PlatformTarget>
     <RootNamespace>Mark33.Windows.App</RootNamespace>
     <AssemblyName>Mark33.Windows.Companion</AssemblyName>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationManifest>app.manifest</Version>
     <Version>0.1.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="QRCoder" Version="1.6.0" />
     <Content Include="..\..\core\target\release\mark33-core.exe"
              Link="core\mark33-core.exe"
              CopyToOutputDirectory="PreserveNewest"

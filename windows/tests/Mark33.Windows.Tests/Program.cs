@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using Mark33.Windows.App.Services;
+using Mark33.Windows.App.Services.Pairing;
 
 namespace Mark33.Windows.Tests;
 
@@ -50,6 +51,41 @@ internal static class Program
         await Run("ADB device parser rejects overlong and control-character rows", PhoneAdbDeviceListParserTests.IgnoresOversizedRowsAndControlCharacters, failures);
         await Run("ADB device parser rejects oversized list output", PhoneAdbDeviceListParserTests.RejectsOversizedDeviceListOutput, failures);
         await Run("phone transfer parses exact remote SHA-256 output", PhoneFileTransferIntegrityPolicyTests.ParsesExactToyboxSha256Output, failures);
+
+        // Pairing tests (WN-029)
+        await Run("pairing policy validates a correct offer envelope", PairingPolicyTests.ValidatePairingOfferEnvelope_ValidOffer_ReturnsValid, failures);
+        await Run("pairing policy rejects expired offer envelope", PairingPolicyTests.ValidatePairingOfferEnvelope_ExpiredOffer_ReturnsInvalid, failures);
+        await Run("pairing policy rejects future-issued offer envelope", PairingPolicyTests.ValidatePairingOfferEnvelope_FutureIssuedAt_ReturnsInvalid, failures);
+        await Run("pairing policy rejects invalid fingerprint format", PairingPolicyTests.ValidatePairingOfferEnvelope_InvalidFingerprint_ReturnsInvalid, failures);
+        await Run("pairing policy rejects invalid deviceId format", PairingPolicyTests.ValidatePairingOfferEnvelope_InvalidDeviceId_ReturnsInvalid, failures);
+        await Run("pairing policy rejects invalid nonce format", PairingPolicyTests.ValidatePairingOfferEnvelope_InvalidNonce_ReturnsInvalid, failures);
+        await Run("pairing policy rejects invalid verification code format", PairingPolicyTests.ValidatePairingOfferEnvelope_InvalidVerificationCode_ReturnsInvalid, failures);
+        await Run("pairing policy rejects mismatched protocol version", PairingPolicyTests.ValidatePairingOfferEnvelope_MismatchedProtocolVersion_ReturnsInvalid, failures);
+        await Run("pairing policy validates a correct challenge", PairingPolicyTests.ValidatePairingChallenge_ValidChallenge_ReturnsValid, failures);
+        await Run("pairing policy rejects challenge with invalid deviceId", PairingPolicyTests.ValidatePairingChallenge_InvalidDeviceId_ReturnsInvalid, failures);
+        await Run("pairing policy rejects challenge with invalid nonce", PairingPolicyTests.ValidatePairingChallenge_InvalidNonce_ReturnsInvalid, failures);
+        await Run("pairing policy rejects challenge with invalid challengeData", PairingPolicyTests.ValidatePairingChallenge_InvalidChallengeData_ReturnsInvalid, failures);
+        await Run("pairing policy validates a correct confirm", PairingPolicyTests.ValidatePairingConfirm_ValidConfirm_ReturnsValid, failures);
+        await Run("pairing policy rejects confirm with invalid deviceId", PairingPolicyTests.ValidatePairingConfirm_InvalidDeviceId_ReturnsInvalid, failures);
+        await Run("pairing policy rejects confirm with invalid signature", PairingPolicyTests.ValidatePairingConfirm_InvalidSignature_ReturnsInvalid, failures);
+        await Run("pairing policy rejects confirm with invalid verification code", PairingPolicyTests.ValidatePairingConfirm_InvalidVerificationCode_ReturnsInvalid, failures);
+        await Run("pairing policy validates a correct trusted device record", PairingPolicyTests.ValidateTrustedDeviceRecord_ValidRecord_ReturnsValid, failures);
+        await Run("pairing policy rejects trusted record with invalid deviceId", PairingPolicyTests.ValidateTrustedDeviceRecord_InvalidDeviceId_ReturnsInvalid, failures);
+        await Run("pairing policy rejects trusted record with invalid fingerprint", PairingPolicyTests.ValidateTrustedDeviceRecord_InvalidFingerprint_ReturnsInvalid, failures);
+        await Run("pairing policy rejects trusted record with invalid trustedAt", PairingPolicyTests.ValidateTrustedDeviceRecord_InvalidTrustedAt_ReturnsInvalid, failures);
+        await Run("pairing policy rejects trusted record with empty displayName", PairingPolicyTests.ValidateTrustedDeviceRecord_EmptyDisplayName_ReturnsInvalid, failures);
+        await Run("pairing policy validates a correct identity summary", PairingPolicyTests.ValidateDeviceIdentitySummary_ValidSummary_ReturnsValid, failures);
+        await Run("pairing policy rejects identity summary with invalid deviceId", PairingPolicyTests.ValidateDeviceIdentitySummary_InvalidDeviceId_ReturnsInvalid, failures);
+        await Run("pairing policy rejects identity summary with invalid publicKey", PairingPolicyTests.ValidateDeviceIdentitySummary_InvalidPublicKey_ReturnsInvalid, failures);
+        await Run("pairing policy rejects identity summary with invalid fingerprint", PairingPolicyTests.ValidateDeviceIdentitySummary_InvalidFingerprint_ReturnsInvalid, failures);
+        await Run("pairing JSON round-trip serializes and deserializes offer envelope", PairingJsonTests.PairingOfferEnvelope_RoundTrip, failures);
+        await Run("pairing JSON round-trip serializes and deserializes challenge", PairingJsonTests.PairingChallenge_RoundTrip, failures);
+        await Run("pairing JSON round-trip serializes and deserializes confirm", PairingJsonTests.PairingConfirm_RoundTrip, failures);
+        await Run("pairing JSON round-trip serializes and deserializes complete", PairingJsonTests.PairingComplete_RoundTrip, failures);
+        await Run("pairing JSON round-trip serializes and deserializes revoke trust", PairingJsonTests.RevokeTrust_RoundTrip, failures);
+        await Run("pairing JSON round-trip serializes and deserializes trusted device record", PairingJsonTests.TrustedDeviceRecord_RoundTrip, failures);
+        await Run("pairing JSON round-trip serializes and deserializes identity summary", PairingJsonTests.DeviceIdentitySummary_RoundTrip, failures);
+        await Run("pairing JSON polymorphic round-trip preserves message types", PairingJsonTests.PairingMessage_PolymorphicRoundTrip, failures);
         await Run("phone transfer parses SHA-256 binary marker", PhoneFileTransferIntegrityPolicyTests.ParsesBinaryModeSha256Output, failures);
         await Run("phone transfer rejects mismatched remote path or digest", PhoneFileTransferIntegrityPolicyTests.RejectsUnexpectedRemotePaths, failures);
         await Run("phone transfer rejects malformed SHA-256 rows", PhoneFileTransferIntegrityPolicyTests.RejectsMalformedSha256Rows, failures);

@@ -154,6 +154,16 @@
                                     Margin="8,0,0,0"
                                     Padding="12,8" />
                         </StackPanel>
+                        <Button x:Name="StartPairingButton"
+                                Content="Start MARK 33 pairing"
+                                Click="OnStartPairingClick"
+                                Margin="0,12,0,0"
+                                HorizontalAlignment="Right"
+                                Padding="12,8"
+                                FontSize="10"
+                                Background="#1A3D2E"
+                                BorderBrush="#2E7D5A"
+                                Foreground="#58D6B0" />
                         <TextBlock x:Name="AndroidToolsStatusText"
                                    Text="Bundled ADB/scrcpy tools are verified when you scan."
                                    Foreground="{StaticResource MutedText}"
@@ -161,6 +171,204 @@
                                    TextWrapping="Wrap"
                                    HorizontalAlignment="Right"
                                    Margin="0,8,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- MARK 33 SECURE PAIRING -->
+            <Border x:Name="PairingSection"
+                    Grid.Row="1"
+                    Background="#142330"
+                    BorderBrush="#294153"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    Padding="20"
+                    Margin="0,0,0,16"
+                    Visibility="Collapsed">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel x:Name="PairingStep1Panel">
+                        <TextBlock Text="MARK 33 SECURE PAIRING" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold" />
+                        <TextBlock x:Name="PairingTitleText" Text="Pair a new Android device" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" />
+                        <TextBlock x:Name="PairingDetailText"
+                                   Text="On your Android device, open Coconut → Pair device. Scan the QR code below with the Coconut app."
+                                   Foreground="{StaticResource MutedText}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   MaxWidth="620" />
+                        <TextBlock Text="The QR code expires in 5 minutes. The 6-digit code must match on both devices."
+                                   Foreground="{StaticResource MutedText}"
+                                   FontSize="10"
+                                   TextWrapping="Wrap"
+                                   Margin="0,8,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Width="330">
+                        <Border x:Name="PairingQrCodeBorder"
+                                Width="200"
+                                Height="200"
+                                Background="White"
+                                BorderBrush="#304558"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="12"
+                                HorizontalAlignment="Right">
+                            <Image x:Name="PairingQrCodeImage" Stretch="Uniform" />
+                        </Border>
+                        <TextBlock x:Name="PairingQrCodeStatusText"
+                                   Text="Waiting for Coconut pairing screen…"
+                                   Foreground="{StaticResource MutedText}"
+                                   FontSize="10"
+                                   TextWrapping="Wrap"
+                                   HorizontalAlignment="Right"
+                                   Margin="0,8,0,0" />
+                        <StackPanel x:Name="PairingVerificationPanel" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0" Visibility="Collapsed">
+                            <TextBlock Text="Verification code: "
+                                       Foreground="{StaticResource MutedText}"
+                                       FontSize="14"
+                                       VerticalAlignment="Center" />
+                            <TextBlock x:Name="PairingVerificationCodeText"
+                                       Text="———"
+                                       FontSize="24"
+                                       FontWeight="Bold"
+                                       FontFamily="Consolas"
+                                       Foreground="{StaticResource AccentBrush}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel x:Name="PairingCountdownPanel" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0" Visibility="Collapsed">
+                            <TextBlock Text="Expires in: "
+                                       Foreground="{StaticResource MutedText}"
+                                       FontSize="11"
+                                       VerticalAlignment="Center" />
+                            <TextBlock x:Name="PairingCountdownText"
+                                       Text="05:00"
+                                       FontSize="11"
+                                       FontWeight="Bold"
+                                       FontFamily="Consolas"
+                                       Foreground="#E7B566"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Button x:Name="CancelPairingButton"
+                                Content="Cancel pairing"
+                                Click="OnCancelPairingClick"
+                                Margin="0,16,0,0"
+                                HorizontalAlignment="Right"
+                                Padding="12,8"
+                                FontSize="10" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- PAIRING CONFIRMATION -->
+            <Border x:Name="PairingConfirmSection"
+                    Grid.Row="1"
+                    Background="#142330"
+                    BorderBrush="#294153"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    Padding="20"
+                    Margin="0,0,0,16"
+                    Visibility="Collapsed">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="MARK 33 PAIRING CONFIRMATION" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold" />
+                        <TextBlock x:Name="PairingConfirmTitleText" Text="Confirm the 6-digit code on your phone" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" />
+                        <TextBlock x:Name="PairingConfirmDetailText"
+                                   Text="The code on your phone must match the code below exactly. If they differ, cancel and try again."
+                                   Foreground="{StaticResource MutedText}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   MaxWidth="620" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Width="330">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                            <TextBlock Text="Verification code: "
+                                       Foreground="{StaticResource MutedText}"
+                                       FontSize="14"
+                                       VerticalAlignment="Center" />
+                            <TextBlock x:Name="PairingConfirmCodeText"
+                                       Text="———"
+                                       FontSize="28"
+                                       FontWeight="Bold"
+                                       FontFamily="Consolas"
+                                       Foreground="{StaticResource AccentBrush}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                            <TextBlock Text="Expires in: "
+                                       Foreground="{StaticResource MutedText}"
+                                       FontSize="11"
+                                       VerticalAlignment="Center" />
+                            <TextBlock x:Name="PairingConfirmCountdownText"
+                                       Text="05:00"
+                                       FontSize="11"
+                                       FontWeight="Bold"
+                                       FontFamily="Consolas"
+                                       Foreground="#E7B566"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+                            <Button x:Name="PairingConfirmMatchButton"
+                                    Content="Codes match — Confirm"
+                                    Click="OnPairingConfirmMatchClick"
+                                    Padding="16,10"
+                                    FontSize="11"
+                                    Background="#1A3D2E"
+                                    BorderBrush="#2E7D5A"
+                                    Foreground="#58D6B0" />
+                            <Button x:Name="PairingConfirmMismatchButton"
+                                    Content="Codes differ — Cancel"
+                                    Click="OnPairingConfirmMismatchClick"
+                                    Margin="8,0,0,0"
+                                    Padding="16,10"
+                                    FontSize="11"
+                                    Background="#3D1A1A"
+                                    BorderBrush="#7D2E2E"
+                                    Foreground="#E07A7A" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- PAIRING COMPLETE -->
+            <Border x:Name="PairingCompleteSection"
+                    Grid.Row="1"
+                    Background="#142330"
+                    BorderBrush="#294153"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    Padding="20"
+                    Margin="0,0,0,16"
+                    Visibility="Collapsed">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="MARK 33 PAIRING COMPLETE" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold" />
+                        <TextBlock x:Name="PairingCompleteTitleText" Text="Device paired successfully" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" />
+                        <TextBlock x:Name="PairingCompleteDetailText"
+                                   Text="Your Android device is now a trusted MARK 33 device. You can use all paired features."
+                                   Foreground="{StaticResource MutedText}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   MaxWidth="620" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Width="330">
+                        <Button x:Name="PairingCompleteDoneButton"
+                                Content="Done"
+                                Click="OnPairingCompleteDoneClick"
+                                Margin="0,8,0,0"
+                                HorizontalAlignment="Right"
+                                Padding="16,10"
+                                FontSize="11" />
                     </StackPanel>
                 </Grid>
             </Border>
