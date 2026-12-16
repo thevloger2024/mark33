@@ -116,6 +116,6 @@ Consult the latest AI_TEAM_HUB.md and docs/WINDOWS_IMPLEMENTATION_PLAN.md for th
 - Task prompt: [CLAUDE_WN-028_PROMPT.md](CLAUDE_WN-028_PROMPT.md)
 - Role: Claude — read-only independent reviewer; ChatGPT remains WN-027 implementation owner.
 - Report path: `agent-reviews/claude/WN-028-wn027-storage-preflight-review.md` (CHAT_HANDOFF only; Claude must not create or commit it).
-- Exact comparison: WN-027 base `74abc28a135718e3ce083ea9354c2298b903a30` to head `ecafcb0771deaea5a651ba14be42f9285c483153`; review only the four allowlisted changed paths and listed supporting context.
+- Exact comparison: WN-027 base `74abc28a135718e3ce083ea935c3342de4f315e4` to head `ecafcb0771deaea5a651ba14be42f9285c483153`; review only the four allowlisted changed paths and listed supporting context.
 - Current main at assignment: `44b05b6563fcd8aa5dd5c96868dd5c5002d01c51`; WN-027 PR #100 and promotion PR #101 are merged. PR #100 CI #221 passed 103/103; physical device smoke remains NOT RUN.
 - Delivery: CHAT_HANDOFF; no branch or push. Start at Phase 0 and wait for owner command before Phase 1.
