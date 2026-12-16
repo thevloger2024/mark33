@@ -2058,3 +2058,55 @@ Preserve the 92 prior Windows scenarios; expected aggregate becomes **97/97**. T
 ### Rollback
 
 Revert WN-026 only. Existing USB file transfer, SHA-256 verification, no-overwrite and staging cleanup logic remain intact.
+
+
+## 46. WN-027 — preflight phone and PC free space before USB file transfers — 2026-12-15
+
+### Scope and branch
+
+- Windows Companion only; stacked on WN-026 branch `agent/chatgpt/wn-026-cancellable-usb-file-transfer-2026-12-15` at base `74abc28a135718e3ce083ea935c3342de4f315e4`.
+- Before a PC-to-phone upload, use only the existing fixed read-only ADB query `shell df -k /sdcard` and the existing hardened `PhoneDeviceStatusParser.ParseStorage` to obtain shared-storage free bytes.
+- Before a phone-to-PC download, inspect the already validated destination volume with Windows `DriveInfo.AvailableFreeSpace`.
+- Fail closed before the first `adb push` / `adb pull` when free space cannot be determined or is below the validated file size. No staging transfer should begin in that case.
+- Reuse the current 512 MiB file-size limit, SHA-256 integrity checks, fixed Downloads paths, staging cleanup, no-overwrite promotion, and WN-026 cancellation/shutdown behavior.
+- The check is a point-in-time preflight, not a reservation: the operating system or another process can consume storage after the check. The existing transfer operation remains authoritative if free space changes.
+
+### Policy and behavior
+
+- Add a pure `PhoneFileTransferSpacePolicy.HasEnoughSpace(requiredBytes, availableBytes)` guard. It accepts only non-negative byte counts, rejects a requested transfer above the existing 512 MiB limit, and permits an exact fit.
+- Upload: after validating the source and confirming the phone filename is not already present, query `df -k /sdcard` through the existing read-only ADB command path. If the command fails, the parser returns no snapshot, or the snapshot has insufficient free bytes, stop before hashing/pushing the source and report that no upload started.
+- Download: after validating the remote regular file and its bounded size, derive the selected Windows destination volume, require it to be ready, and read `AvailableFreeSpace`. If the volume is unavailable, measurement throws, or available bytes are insufficient, stop before creating the local staging file or invoking `adb pull`.
+- Do not display estimated percentages or claim that free space is reserved. Do not add background polling, a new ADB operation, retry or a new permission.
+
+### Exact ten-file allowlist
+
+1. `windows/src/Mark33.Windows.App/Services/PhoneFileTransferSpacePolicy.cs` (new)
+2. `windows/src/Mark33.Windows.App/Services/PhoneToolService.cs`
+3. `windows/tests/Mark33.Windows.Tests/PhoneFileTransferSpacePolicyTests.cs` (new)
+4. `windows/tests/Mark33.Windows.Tests/Program.cs`
+5. `windows/README.md`
+6. `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+7. `docs/AI_PROMPTS/CHATGPT_WN-027_PROMPT.md` (new)
+8. `docs/AI_PROMPTS/README.md`
+9. `AI_TEAM_HUB.md`
+10. `docs/AI_CHANGELOG.md` (append-only)
+
+### Six deterministic policy tests
+
+- An exact free-space fit is accepted.
+- One byte below the required file size is rejected.
+- A zero-byte transfer is accepted when available space is zero.
+- Negative required bytes are rejected.
+- Negative available bytes are rejected.
+- A transfer larger than the existing 512 MiB limit is rejected.
+
+Preserve all 97 prior Windows scenarios; the expected aggregate becomes **103/103**. Tests call only the pure byte-count policy and do not query a drive, invoke ADB, access a phone, create a staging file or start a child process.
+
+### CI and physical validation
+
+- Require the existing Rust fmt/tests/Clippy/locked Release gates, Linux Windows-targeted .NET compile, Windows x64 Release build and all 103 scenarios, pinned tool-manifest verification, self-contained portable publish and ZIP upload.
+- Owner-local ASUS ExpertBook P1 + POCO M6 5G tests must separately cover upload with insufficient phone shared storage, download with insufficient Windows destination storage, successful exact-fit/adequate-space transfers, and cancel/cleanup regression. Hardware checks remain NOT RUN until actually performed.
+
+### Rollback
+
+Revert WN-027 only. Preserve WN-026 cancellation, existing ADB command restrictions, transfer SHA-256, fixed Downloads scope, no-overwrite and staging cleanup behavior. Android/Coconut remains FROZEN.
