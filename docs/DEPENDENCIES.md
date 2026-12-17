@@ -6,6 +6,7 @@ This file records selected and candidate components. A referenced dependency is 
 |---|---|---|---|---|
 | Android SDK / Kotlin / Jetpack Compose | Native Coconut app | Official Google/Android component licenses | Google AI Studio | In use; see root THIRD_PARTY_NOTICES.md |
 | .NET 10 LTS / WPF | Windows UI, tray and Windows session integration | Microsoft .NET platform | ChatGPT | Selected; latest supported patch at build time |
+| xunit.v3.extensibility.core 4.0.4 + xunit.v3.assert 4.0.4 | Compile-time attributes/assertions for the existing Windows executable test harness | NuGet xUnit v3 packages | ChatGPT | Test project only; not shipped in the Companion. Exact package/license audit is a release check |
 | Rust stable 1.100.0 | Windows core sidecar | Official Rust toolchain (MIT OR Apache-2.0) | ChatGPT | Pinned for W0 |
 | serde | Rust typed IPC serialization | MIT OR Apache-2.0 | ChatGPT | Referenced; exact Cargo resolution pending |
 | serde_json | Rust JSON Lines IPC | MIT OR Apache-2.0 | ChatGPT | Referenced; exact Cargo resolution pending |
