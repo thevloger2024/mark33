@@ -2,6 +2,9 @@ namespace Mark33.Windows.Tests;
 
 using System;
 using System.Collections.Generic;
+using System.Text;
+using System.Security.Cryptography;
+using System.Linq;
 using System.Text.Json;
 using Mark33.Windows.App.Services.Pairing;
 using Xunit;
