@@ -2153,3 +2153,29 @@ Use `agent/claude/wn-039-autonomous-windows-completion-2026-12-17` from the late
 - `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`
 - `CLAUDE.md`
 
+
+
+## 48. WN-029 compile/security remediation — ChatGPT execution batch — 2026-12-17
+
+### Verified latest evidence
+- Main at work start: `1599e8a2bfa6202ce31cc5a384a34a9cff4ef5a6`.
+- The documentation PR #107 is merged; main Actions run #231 (`50102306902`) failed in both Windows-targeted .NET compile and Windows x64 verification jobs. The Rust test step in the cross-compile job passed **14/14**.
+- Exact .NET compiler errors reproduced in logs:
+  - `PairingModels.cs`: CS1737 optional parameters before required parameters at lines 29–49 and 68–71; CS9343 invalid base record declaration around line 180; CS0534 derived message records do not implement inherited `MessageType.init`.
+  - `PairingService.cs`: unresolved/nonexistent `Mark33.Windows.App.Services.CoreProtocolModels`; unavailable `Microsoft.Extensions.Logging` reference/types (`ILogger`, `LogLevel`, `EventId`, `ILoggerProvider`, `ILogger<T>`).
+- The WN-039 implementation writer has been reassigned directly to ChatGPT by owner instruction MSG-20261217-02; branch `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`.
+
+### First implementation batch (before source edits)
+- Fix C# model constructor syntax while retaining object-initializer and named-constructor call sites, camelCase/explicit JSON wire names, and polymorphic message discriminator behavior.
+- Remove the unused nonexistent CoreProtocolModels import.
+- Replace the unavailable Microsoft.Extensions.Logging dependency with a tiny System.Diagnostics-based local logger; do not add a NuGet dependency.
+- Add focused regression coverage for parameterless/object-initializer construction, polymorphic serialization/deserialization and stable wire names where current tests do not already cover it.
+- After compile passes, continue security review of CNG private-key reload/container-name binding, pending-offer persistence, challenge issuance/expiry/anti-replay and default capability grants.
+- Preserve all existing 103 Windows scenarios and add any new tests cumulatively; correct printed scenario total only after counting actual registrations.
+- Rollback: revert only the WN-029 source/test changes from this batch; do not modify user data, trust files, Android files, shared protocol or prior Windows features.
+
+### Current execution state
+- Source change status: investigation complete; implementation edits pending this plan entry.
+- .NET/Rust application tests for this batch: NOT RUN yet.
+- Physical Windows/Android device tests: NOT RUN.
+- No merge/deployment/release authorized.
