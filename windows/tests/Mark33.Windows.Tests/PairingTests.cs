@@ -539,7 +539,10 @@ public class PairingModelsSerializationTests
         };
 
         var json = JsonSerializer.Serialize<PairingMessage>(offerMessage, JsonOptions);
-        Assert.Contains("\"messageType\":\"PairingOffer\"", json);
+        using var jsonDocument = JsonDocument.Parse(json);
+        Assert.Equal(
+            "PairingOffer",
+            jsonDocument.RootElement.GetProperty("messageType").GetString());
 
         var deserialized = JsonSerializer.Deserialize<PairingMessage>(json, JsonOptions);
         Assert.NotNull(deserialized);
