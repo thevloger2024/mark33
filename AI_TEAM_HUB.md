@@ -1223,3 +1223,15 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Protected areas:** Android, Gradle, shared protocol, workflow YAML, Class Hub, Firebase/Auth/OAuth, signing, billing, firewall and production deployment/release: NONE changed.
 - **Status:** Windows-host telemetry source/test batch created; current CI pending.
 - **Android freeze respected:** YES.
+
+
+### MSG-20261217-07 — ChatGPT → Project owner — WN-034 CI correction
+
+- **Date/time (Asia/Kolkata):** 2026-12-17.
+- **Task/branch:** WN-039 / WN-034, `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`; PR #108 OPEN / NOT MERGED.
+- **Finding:** run #272 failed compiling only the new `WindowsTelemetryTests.cs` because it did not import `Xunit.Assert` (CS0103).
+- **Fix:** added `using Xunit;` to the telemetry test file in commit `fa36b5d88a1eae4ae2940172fa695448bbcb7a46`; product telemetry service and WPF card were unchanged.
+- **CI:** runs #273/#274 were in progress at the last check; these heads predate the import correction. Re-check the latest branch-head Actions run before reporting WN-034 green.
+- **Current scenario total:** 167 registrations; previous WN-029 gate #267 passed 162/162.
+- **Scope:** Windows-only; no Android/shared protocol/workflow/Class Hub/Auth/signing/deployment changes.
+- **Android freeze respected:** YES.
