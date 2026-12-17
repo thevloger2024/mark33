@@ -2005,3 +2005,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Protected paths:** Android/Gradle, shared protocol, workflow YAML, Class Hub, Firebase/Auth/OAuth, signing/secrets, firewall, billing, deployment and release: NONE modified.
 - **Rollback:** revert the new Windows telemetry model/policy/service/test/UI additions only; no user data or system settings are modified.
 - **Android freeze respected:** YES.
+
+
+## 2026-12-17 — ChatGPT (GPT-6) — WN-034 telemetry test import correction
+
+- **Task/branch/PR:** WN-039 / WN-034; `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`; PR #108 OPEN / NOT MERGED.
+- **File modified:** `windows/tests/Mark33.Windows.Tests/WindowsTelemetryTests.cs` — add explicit `using Xunit;` for Assert calls.
+- **Evidence:** run #272 failed at test compile with CS0103 "Assert does not exist in the current context" on the five telemetry policy test methods. This correction directly addresses those errors.
+- **New CI:** runs #273 (`50115956636`) and #274 (`50115977500`) were in progress at time of this record; both were started before this explicit Xunit import fix. Await a workflow run for the current branch head.
+- **Source behavior:** no telemetry service/UI changes in this correction; no external package or workflow settings changed.
+- **Tests:** runner remains 167 registered cases, but current WN-034 tests have not passed CI yet. WN-029 baseline #267 passed 162/162.
+- **Protected areas:** Android, shared protocol, workflows, Class Hub, Firebase/Auth, signing, billing, deployment and release unchanged.
+- **Android freeze respected:** YES.
