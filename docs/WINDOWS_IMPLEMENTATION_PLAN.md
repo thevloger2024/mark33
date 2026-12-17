@@ -2183,3 +2183,33 @@ Use `agent/claude/wn-039-autonomous-windows-completion-2026-12-17` from the late
 - **Physical ASUS/POCO pairing smoke:** NOT RUN.
 - **Security follow-up still open:** QR offer is still persisted as a pending trust-store row before verification, challenges are not registered as one-time issued nonces, the trust-save API permits unverified record writes, and post-pair capabilities are currently granted automatically. These must be addressed before WN-029 may be called secure/complete.
 - **No merge, deployment, signing or release authorized.
+
+
+## 49. WN-029 pairing test harness and service security regressions — 2026-12-17
+
+### Executable test harness repair
+The existing Windows test project is a hand-written executable runner, not a standard xUnit test-runner project, even though `PairingTests.cs` uses xUnit `[Fact]` attributes and assertions. It was missing xUnit v3 attribute/assert package references, its runner invoked stale method names and a nonexistent `PairingJsonTests` class, and it called instance methods as static methods. The corrective work:
+- Added test-only `xunit.v3.extensibility.core` and `xunit.v3.assert` 4.0.4 references without replacing the existing executable harness or adding an xUnit-generated Main entry point.
+- Added an `Action` overload to the existing `Run` helper while retaining the `Func<Task>` overload for asynchronous cases.
+- Created test-class instances and mapped runner registrations to the actual declared methods in `PairingPolicyTests`, `PairingModelsSerializationTests`, `PairingSecurityTests` and `PairingServiceSecurityTests`.
+- Registered all 12 model serialization cases, all existing crypto cases, and the three service lifecycle/replay cases. No test methods were removed.
+- Added explicit `System.IO` import for isolated service test directories.
+- The actual explicit scenario runner count is **158**, not the older inconsistent pairing-test narrative. The printed total is corrected accordingly.
+
+### Added/strengthened WN-029 security checks
+- P-256 SPKI import plus SHA-256 fingerprint binding, including curve OID check and fixed-time digest comparison.
+- Android-compatible DER ECDSA signature interoperability regression.
+- Reject non-P-256 SPKI even when the fingerprint matches the supplied public-key bytes.
+- QR offer remains pending and does not appear in the trusted-device list before signed proof.
+- A caller-supplied challenge not issued by the service is rejected.
+- A challenge is consumed on the first cryptographic attempt; a second use is rejected.
+- Invalid signature regression uses a syntactically valid DER ECDSA signature made with a wrong private key, ensuring the test reaches cryptographic verification rather than failing only on malformed Base64/ASN.1.
+- The Windows identity key reload now confirms the reopened CNG key's SPKI, fingerprint and derived device ID match the persisted public identity before reusing the key.
+
+### Verification state at append time
+- Latest run observed before this batch: #252 failed because the test source had missing xUnit references, stale method/class registrations and missing `System.IO`; Rust unit tests passed 14/14.
+- The first run containing the runner/class mapping, import and overload corrections is #257 (`50112685223`), currently in progress at the time of this append. Do not claim its result until completed and logs inspected.
+- Local .NET/Rust commands: NOT RUN in this assistant execution environment; GitHub Actions is the available build environment.
+- Physical ASUS ExpertBook P1 / POCO M6 5G test: NOT RUN.
+- WN-029 remains **not complete** until the current branch builds, all 158 scenarios execute and pass, pairing is exercised with a real peer, and hardware verification is recorded.
+- No Android/shared protocol/workflow/Class Hub changes. No merge/deployment/release authorized.
