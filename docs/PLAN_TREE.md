@@ -63,3 +63,11 @@ MD7 Complete Windows host pairing, transport, ADB/scrcpy and WPF workflows
 MD8 Cross-device soak, device QA, security/licensing, packaging and release gates
 
 Dependencies: MD0 before source work; MD1 before either target workflow; MD2 before Android-to-Android host; MD3 before Android-to-Android tools; MD7 depends on Windows W0 verification and coordinated protocol work; MD8 gates all releases.
+
+## Windows Companion completion overlay — 2026-12-17
+
+The detailed Windows-only execution tree, current baseline, task dependencies, allowlist and release gates are maintained in [WINDOWS_AUTONOMOUS_COMPLETION_TREE.md](WINDOWS_AUTONOMOUS_COMPLETION_TREE.md). Claude's single-session runbook is [CLAUDE_AUTONOMOUS_WINDOWS_COMPLETION_PROMPT.md](AI_PROMPTS/CLAUDE_AUTONOMOUS_WINDOWS_COMPLETION_PROMPT.md).
+
+Execution order: G0 workspace/evidence audit → WN-029 pairing compile/security remediation → Windows-only portions of WN-030 → WN-031 → WN-032 → WN-033 → WN-034 → Windows-only WN-035 → WN-037 → WN-038. WN-036 (Android-to-Android) and CH-001 (Class Hub) are outside the current Windows-only execution authorization. Android and shared protocol source remain read-only.
+
+Current main baseline at documentation time: `d94ce7d56ef25928bdb4f2afe4c9edb55774e234`; PR #106 is merged but main run #230 failed at .NET compile. WN-029 is therefore not verified and must be fixed first. Re-fetch live GitHub state before execution.
