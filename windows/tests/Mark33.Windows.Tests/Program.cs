@@ -67,6 +67,7 @@ internal static class Program
         await Run("pairing policy rejects invalid offer nonce", pairingPolicyTests.ValidatePairingOfferEnvelope_InvalidNonce_ReturnsFail, failures);
         await Run("pairing policy rejects expired offer", pairingPolicyTests.ValidatePairingOfferEnvelope_ExpiredOffer_ReturnsFailWithRetryable, failures);
         await Run("pairing policy accepts future expiry within valid offer", pairingPolicyTests.ValidatePairingOfferEnvelope_FutureExpiry_ReturnsSuccess, failures);
+        await Run("pairing policy rejects excessive QR offer lifetime", pairingPolicyTests.ValidatePairingOfferEnvelope_ExcessiveTtl_ReturnsFail, failures);
         await Run("pairing policy accepts valid challenge", pairingPolicyTests.ValidatePairingChallenge_ValidChallenge_ReturnsSuccess, failures);
         await Run("pairing policy rejects null challenge", pairingPolicyTests.ValidatePairingChallenge_NullChallenge_ReturnsFail, failures);
         await Run("pairing policy rejects invalid challenge request ID", pairingPolicyTests.ValidatePairingChallenge_InvalidRequestId_ReturnsFail, failures);
@@ -191,7 +192,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {158 - failures.Count}/158 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {159 - failures.Count}/159 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
