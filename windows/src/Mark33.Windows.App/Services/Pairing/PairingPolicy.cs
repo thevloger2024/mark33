@@ -54,6 +54,9 @@ public static class PairingPolicy
         if (expiresAt <= issuedAt)
             return PairingPolicyResult.Fail("INVALID_TTL", "Expiration must be after issuance");
 
+        if (expiresAt - issuedAt > TimeSpan.FromMinutes(5))
+            return PairingPolicyResult.Fail("INVALID_TTL", "Pairing offer lifetime cannot exceed five minutes");
+
         if (expiresAt < DateTime.UtcNow)
             return PairingPolicyResult.Fail("OFFER_EXPIRED", "Pairing offer has expired", retryable: true);
 
