@@ -2,6 +2,7 @@ namespace Mark33.Windows.App.Services.Pairing;
 
 using System;
 using System.Text.RegularExpressions;
+using System.Security.Cryptography;
 
 /// <summary>
 /// Pure policy functions for pairing validation.
@@ -145,6 +146,39 @@ public static class PairingPolicy
             return PairingPolicyResult.Fail("INVALID_REVOKED_AT", "Revoked timestamp is not valid ISO-8601");
 
         return PairingPolicyResult.Success();
+    }
+
+    public static PairingPolicyResult ValidatePublicKeyFingerprint(string publicKeySpkiB64, string fingerprintSha256)
+    {
+        if (string.IsNullOrWhiteSpace(publicKeySpkiB64) || publicKeySpkiB64.Length > 4096)
+            return PairingPolicyResult.Fail("INVALID_PUBLIC_KEY", "Public key is missing or exceeds the supported size");
+
+        if (string.IsNullOrWhiteSpace(fingerprintSha256) || !FingerprintRegex.IsMatch(fingerprintSha256))
+            return PairingPolicyResult.Fail("INVALID_FINGERPRINT", "Fingerprint must be colon-separated SHA-256 hex");
+
+        try
+        {
+            var spkiBytes = Convert.FromBase64String(publicKeySpkiB64);
+            using var ecdsa = ECDsa.Create();
+            var bytesRead = ecdsa.ImportSubjectPublicKeyInfo(spkiBytes, out var bytesConsumed);
+            if (bytesConsumed != spkiBytes.Length || ecdsa.KeySize != 256)
+                return PairingPolicyResult.Fail("INVALID_PUBLIC_KEY", "Public key must be a complete P-256 SubjectPublicKeyInfo value");
+
+            var curveOid = ecdsa.ExportParameters(false).Curve.Oid.Value;
+            if (!string.Equals(curveOid, "1.2.840.10045.3.1.7", StringComparison.Ordinal))
+                return PairingPolicyResult.Fail("INVALID_PUBLIC_KEY", "Public key must use the NIST P-256 curve");
+
+            var expectedFingerprint = Convert.FromHexString(fingerprintSha256.Replace(":", string.Empty, StringComparison.Ordinal));
+            var actualFingerprint = SHA256.HashData(spkiBytes);
+            if (!CryptographicOperations.FixedTimeEquals(actualFingerprint, expectedFingerprint))
+                return PairingPolicyResult.Fail("FINGERPRINT_KEY_MISMATCH", "Public key does not match the advertised SHA-256 fingerprint");
+
+            return PairingPolicyResult.Success();
+        }
+        catch (Exception exception) when (exception is FormatException or CryptographicException or ArgumentException)
+        {
+            return PairingPolicyResult.Fail("INVALID_PUBLIC_KEY", "Public key is not a valid P-256 SPKI value");
+        }
     }
 
     public static PairingPolicyResult ValidateDeviceIdentitySummary(DeviceIdentitySummary identity)
