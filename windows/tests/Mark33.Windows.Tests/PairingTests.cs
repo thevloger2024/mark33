@@ -1334,4 +1334,84 @@ public class PairingServiceSecurityTests
         }
     }
 
+
+    [Fact]
+    public async Task VerifyOffer_RejectsOffersBeyondPendingStateLimit()
+    {
+        var directory = CreateIsolatedDirectory();
+        var fixtures = new List<AndroidOfferFixture>();
+        try
+        {
+            var service = new PairingService(directory);
+            for (var index = 0; index < 16; index++)
+            {
+                var fixture = CreateValidAndroidOffer();
+                fixtures.Add(fixture);
+                var accepted = await service.VerifyPairingOfferAsync(fixture.PayloadJson);
+                Assert.True(accepted.IsSuccess, accepted.Error?.UserMessage);
+            }
+
+            using var overflowFixture = CreateValidAndroidOffer();
+            var overflow = await service.VerifyPairingOfferAsync(overflowFixture.PayloadJson);
+
+            Assert.False(overflow.IsSuccess);
+            Assert.Equal("PENDING_OFFER_LIMIT", overflow.Error?.Code);
+            var trusted = await service.ListTrustedDevicesAsync();
+            Assert.True(trusted.IsSuccess);
+            Assert.Empty(trusted.Value!);
+        }
+        finally
+        {
+            foreach (var fixture in fixtures)
+            {
+                fixture.Dispose();
+            }
+
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task CreateChallenge_InvalidatesPreviousChallengeForSamePeer()
+    {
+        var directory = CreateIsolatedDirectory();
+        try
+        {
+            using var offerFixture = CreateValidAndroidOffer();
+            var service = new PairingService(directory);
+            var offer = await service.VerifyPairingOfferAsync(offerFixture.PayloadJson);
+            Assert.True(offer.IsSuccess, offer.Error?.UserMessage);
+
+            var firstChallenge = await service.CreatePairingChallengeAsync(offerFixture.Envelope.DeviceId);
+            Assert.True(firstChallenge.IsSuccess, firstChallenge.Error?.UserMessage);
+            var secondChallenge = await service.CreatePairingChallengeAsync(offerFixture.Envelope.DeviceId);
+            Assert.True(secondChallenge.IsSuccess, secondChallenge.Error?.UserMessage);
+            Assert.NotEqual(firstChallenge.Value!.RequestId, secondChallenge.Value!.RequestId);
+
+            var staleConfirm = new PairingConfirm(
+                RequestId: firstChallenge.Value.RequestId,
+                DeviceId: firstChallenge.Value.DeviceId,
+                ChallengeNonce: firstChallenge.Value.Nonce,
+                Signature: Convert.ToBase64String(new byte[] { 1, 2, 3 }),
+                VerifiedAtUtc: DateTimeOffset.UtcNow.ToString("O"));
+            var staleResult = await service.VerifyPairingConfirmAsync(staleConfirm, firstChallenge.Value);
+
+            Assert.False(staleResult.IsSuccess);
+            Assert.Equal("CHALLENGE_NOT_ISSUED", staleResult.Error?.Code);
+            var trusted = await service.ListTrustedDevicesAsync();
+            Assert.True(trusted.IsSuccess);
+            Assert.Empty(trusted.Value!);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
 }
