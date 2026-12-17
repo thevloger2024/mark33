@@ -1072,7 +1072,7 @@ public class PairingServiceSecurityTests
         var directory = CreateIsolatedDirectory();
         try
         {
-            using var service = new PairingService(directory);
+            var service = new PairingService(directory);
             var now = DateTimeOffset.UtcNow;
             var challenge = new PairingChallenge(
                 RequestId: Guid.NewGuid().ToString("N"),
@@ -1112,7 +1112,7 @@ public class PairingServiceSecurityTests
         var directory = CreateIsolatedDirectory();
         try
         {
-            using var service = new PairingService(directory);
+            var service = new PairingService(directory);
             var (_, payload) = CreateValidAndroidOffer();
             var offerResult = await service.VerifyPairingOfferAsync(payload);
             Assert.True(offerResult.IsSuccess, offerResult.Error?.UserMessage);
