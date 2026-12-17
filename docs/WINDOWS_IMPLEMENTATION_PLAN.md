@@ -2110,3 +2110,46 @@ Preserve all 97 prior Windows scenarios; the expected aggregate becomes **103/10
 ### Rollback
 
 Revert WN-027 only. Preserve WN-026 cancellation, existing ADB command restrictions, transfer SHA-256, fixed Downloads scope, no-overwrite and staging cleanup behavior. Android/Coconut remains FROZEN.
+
+
+## 47. WN-039 — Claude autonomous Windows Companion completion — 2026-12-17
+
+### Purpose and execution model
+The project owner requests one continuous Claude Code session that reads the repository, makes routine engineering decisions without repeatedly asking for prompts, implements the Windows Companion in small batches, verifies each batch and proceeds through all Windows-ready backlog items. ChatGPT remains coordinator/integration lead. Claude's exact task authorization, branch, file allowlist and prompt are recorded in `AI_TEAM_HUB.md` under WN-039 / MSG-20261217-01.
+
+### Current baseline — revalidate before coding
+- Main SHA at planning time: `d94ce7d56ef25928bdb4f2afe4c9edb55774e234`.
+- PR #106 (WN-029 security remediation) is merged.
+- Main Actions run #230 failed during Windows .NET compilation. Reported diagnostics include C# pairing record/constructor errors in `PairingModels.cs` and missing logging/namespace references in `PairingService.cs`. The agent must inspect live logs and current source before fixing.
+- WN-029 has no verified physical Android↔Windows pairing. The historical test-count narrative is inconsistent; count actual tests and executed cases.
+- WN-027's earlier 103/103 CI pass is a regression reference, not proof that current main passes.
+
+### Strict scope
+Windows source writes are restricted to `windows/src/Mark33.Windows.App/**`, `windows/core/src/**`, `windows/tests/Mark33.Windows.Tests/**`, `windows/scripts/**`, `windows/README.md` and `windows/THIRD_PARTY_NOTICES.md`. Exact supporting documentation files are listed in the WN-039 master prompt.
+
+Android source/configuration, root Gradle files, shared protocol, workflow YAML, Firebase/Auth/OAuth, signing secrets, Class Hub, firewall rules, CI settings, paid services and production deployment are read-only or prohibited. The current WN-039 authorization is narrower than historical WN-029–WN-038 roadmap rows: Claude is to complete Windows-owned functionality only. A missing Android peer or shared protocol change must be recorded as an integration blocker, not implemented.
+
+### Work order
+1. G0: safe local/Git/CI/file-tree audit; preserve all dirty and untracked user files.
+2. WN-029: fix all merged security implementation compile errors; verify real P-256/CNG key storage, signature/SPKI/fingerprint binding, canonical challenges, expiry/replay protection, trust persistence/revoke and fail-closed UI; reconcile test counts.
+3. WN-030 Windows endpoint/session implementation only where the existing protocol permits it; no new shared schema, public listener, cloud relay or firewall changes.
+4. WN-031: persistent Windows session, tray lifecycle, process supervision, heartbeat and bounded reconnect.
+5. WN-032: Windows input/clipboard/media-control receiver with authenticated session and explicit visible opt-in; never secure desktop/UAC/lock-screen injection.
+6. WN-033: strict Windows executable allowlist and supported wake capability audit; no arbitrary shell or privileged configuration.
+7. WN-034: honest PC-side telemetry with bounded sampling and privacy minimization.
+8. WN-035: Windows-side media receiver only if an existing peer contract is available; no camera/microphone capture or Android edits.
+9. WN-036: Android-to-Android is not a Windows app feature; explicitly out of scope.
+10. WN-037: Windows diagnostics, safe recovery and repair guidance.
+11. WN-038: reproducible Windows x64 packaging, bundled binary hash/manifest verification, notices/license audit and rollback readiness. No signing or public release without owner-provided certificate and explicit release approval.
+
+### Continuous acceptance
+Run actual Rust `fmt`, tests, Clippy with warnings denied and locked Release; .NET 10 x64 Release build; every previous Windows scenario plus new tests; script and package/hash/license checks; physical ASUS ExpertBook P1 smoke. Record POCO peer pairing separately. Never claim a feature works because it was only registered in tests or compiled. If a physical test, certificate, CI runner or peer is unavailable, mark it NOT RUN/BLOCKED and continue safe independent Windows work.
+
+### Branch and PR
+Use `agent/claude/wn-039-autonomous-windows-completion-2026-12-17` from the latest verified main, after preserving the current local workspace. Use exact-path staging. Open/update one draft PR; never merge or deploy. Do not touch unrelated dirty files, Gradle caches or owner work.
+
+### Canonical runbook and tree
+- `docs/AI_PROMPTS/CLAUDE_AUTONOMOUS_WINDOWS_COMPLETION_PROMPT.md`
+- `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`
+- `CLAUDE.md`
+
