@@ -2174,8 +2174,12 @@ Use `agent/claude/wn-039-autonomous-windows-completion-2026-12-17` from the late
 - Preserve all existing 103 Windows scenarios and add any new tests cumulatively; correct printed scenario total only after counting actual registrations.
 - Rollback: revert only the WN-029 source/test changes from this batch; do not modify user data, trust files, Android files, shared protocol or prior Windows features.
 
-### Current execution state
-- Source change status: investigation complete; implementation edits pending this plan entry.
-- .NET/Rust application tests for this batch: NOT RUN yet.
-- Physical Windows/Android device tests: NOT RUN.
-- No merge/deployment/release authorized.
+### Current execution state — 2026-12-17 batch 1
+- **Branch:** `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`; draft PR #108: https://github.com/thevloger2024/mark33/pull/108 (OPEN / NOT MERGED).
+- **Files changed:** `windows/src/Mark33.Windows.App/Services/Pairing/PairingModels.cs`, `windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs`, `windows/src/Mark33.Windows.App/MainWindow.xaml`, `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`.
+- **Changes:** corrected optional record constructor syntax; polymorphic discriminator is handled by System.Text.Json while the app-facing MessageType is ignored by JSON; PairingStateIdle now declares its required parameter list; removed the unavailable logging reference and nonexistent namespace; persisted the current-user CNG container name in Windows-local identity metadata; hid/disabled simulation UI; corrected the test denominator to 152 explicit registrations.
+- **Static checks:** re-fetched all five changed paths from the branch; obsolete logging/core namespace references absent; current CNG key reload reads the saved KeyContainerName; runner contains 152 `await Run(...)` registrations and reports 152; simulation UI is not set Visible.
+- **.NET/Rust commands:** NOT RUN in this assistant execution environment (`dotnet` and `cargo` are unavailable). CI not yet observed for PR #108; fetch the PR-head run before claiming compile/test status.
+- **Physical ASUS/POCO pairing smoke:** NOT RUN.
+- **Security follow-up still open:** QR offer is still persisted as a pending trust-store row before verification, challenges are not registered as one-time issued nonces, the trust-save API permits unverified record writes, and post-pair capabilities are currently granted automatically. These must be addressed before WN-029 may be called secure/complete.
+- **No merge, deployment, signing or release authorized.
