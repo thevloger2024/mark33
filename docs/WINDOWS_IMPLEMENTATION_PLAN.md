@@ -2245,3 +2245,32 @@ The existing Windows test project is a hand-written executable runner, not a sta
 
 ### WN-030 integration status
 The read-only Windows core currently supports only `health`, `capabilities`, `diagnostics`, and `shutdown` over bounded JSONL child-process IPC. The shared phone↔Windows v1 document explicitly says its session/pairing contract is a design document and implementation has not started. Android offers a QR code but no verified Windows transport or signed-response exchange is implemented in the approved write paths. Therefore a real authenticated Windows↔Android session cannot be completed in this WN-039 Windows-only branch without editing protected `app/**` / `shared/**` or adding an unapproved network contract. Record WN-030 end-to-end as BLOCKED / NOT RUN; continue independent Windows-only work instead of fabricating connectivity.
+
+
+## 51. WN-034 — Windows-host power, storage and network telemetry (Windows-only batch) — 2026-12-17
+
+### Delivered implementation scope
+- Added a local Windows telemetry snapshot and service.
+- Battery percent is shown only when Windows returns a valid finite fraction in the supported 0–1 range; desktops/no-battery/unknown sentinel values display unavailable.
+- AC power line state and Windows battery charge status are read from the Windows Forms system power status API already available to this WPF app.
+- System-drive total and user-available free bytes are read on demand via `DriveInfo`; invalid or inaccessible values display unavailable.
+- Network receive/send rates use one bounded one-second sample of byte counters on the best active non-loopback interface. If the interface changes, disappears or counters reset, rates are unavailable instead of showing a fabricated speed.
+- Network labels are coarse (Wi-Fi/Ethernet/Other). The service never reads adapter ID, SSID, BSSID, IP address, location, browser data or account identifiers into the UI.
+- Wi-Fi signal strength and display brightness are explicitly reported Unsupported by the current telemetry adapter. No unsupported API or hardware capability is guessed.
+- A new manual-refresh card was added to the existing WPF overview. There is no timer or continuous polling; refresh is cancelled during app shutdown.
+
+### Files
+- New: `windows/src/Mark33.Windows.App/Services/WindowsTelemetryModels.cs`
+- New: `windows/src/Mark33.Windows.App/Services/WindowsTelemetryPolicy.cs`
+- New: `windows/src/Mark33.Windows.App/Services/WindowsTelemetryService.cs`
+- New: `windows/tests/Mark33.Windows.Tests/WindowsTelemetryTests.cs`
+- Modified: `windows/src/Mark33.Windows.App/MainWindow.xaml`, `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`.
+
+### Tests and gates
+- Added five deterministic policy tests for network byte-rate calculation, invalid/reset counters, battery sentinels/percent conversion, storage invariants and coarse network type mapping.
+- The current runner now declares **167** explicit Windows scenarios (162 prior + 5 telemetry tests). The new 167-case Windows CI result is pending in run #272 (`50115712016`) at the time this entry was appended.
+- Prior WN-029 run #267 (`50114888027`, head `6049ded7bc2ef7dc47e41b6d529fc5e5cc8809d2`) completed SUCCESS: Rust verification PASS, Windows-targeted .NET compile PASS, Windows x64 suite **162/162 PASS**, portable Windows x64 publish PASS and artifact upload PASS. This is the verified WN-029 bounded-state baseline before WN-034 source changes.
+- Local .NET/Rust commands NOT RUN in this assistant execution environment. Physical ASUS ExpertBook P1 smoke NOT RUN.
+
+### Scope limits
+This batch adds Windows-host telemetry only. Phone-side battery/storage remains on the existing selected-USB-phone manual refresh. Phone Wi-Fi signal/brightness require a real authenticated peer contract and are not claimed implemented. No Android/shared protocol, Firebase, workflow, Class Hub, signing or deployment changes.
