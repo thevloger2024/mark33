@@ -2,6 +2,7 @@ namespace Mark33.Windows.Tests;
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text;
 using System.Security.Cryptography;
 using System.Linq;
