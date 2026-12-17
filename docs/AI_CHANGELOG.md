@@ -2017,3 +2017,26 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Tests:** runner remains 167 registered cases, but current WN-034 tests have not passed CI yet. WN-029 baseline #267 passed 162/162.
 - **Protected areas:** Android, shared protocol, workflows, Class Hub, Firebase/Auth, signing, billing, deployment and release unchanged.
 - **Android freeze respected:** YES.
+
+
+## 2026-12-17 — ChatGPT (GPT-6) — WN-037 structured redacted diagnostics batch
+
+- **Task/branch/PR:** WN-039 / WN-037; `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`; PR #108 OPEN / NOT MERGED.
+- **Files created:**
+  - `windows/src/Mark33.Windows.App/Services/DiagnosticEventPolicy.cs` — safe-token redaction, bounded stable event codes/severities, ISO UTC timestamp and correlation ID.
+  - `windows/tests/Mark33.Windows.Tests/DiagnosticEventPolicyTests.cs` — four deterministic cases for structured fields, path redaction, limits/severity and JSON field allowlisting.
+- **Files modified:**
+  - `windows/src/Mark33.Windows.App/Services/DiagnosticLog.cs` — appends bounded JSONL diagnostic events to local `events.jsonl` with one rotated file; preserves legacy `faults.log`; maps common exception categories to stable codes; never writes messages/stack traces.
+  - `windows/src/Mark33.Windows.App/MainWindow.xaml.cs` — records stable `CORE_PROCESS_EXITED` and `SCRCPY_PROCESS_EXITED` events.
+  - `windows/tests/Mark33.Windows.Tests/Program.cs` — registers four diagnostics tests; exact runner total now 171.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — appended WN-037 Section 52.
+  - `AI_TEAM_HUB.md` — MSG-20261217-08 appended.
+  - `docs/AI_CHANGELOG.md` — this entry.
+- **Verification:** code reviewed for safe-token allowlist, redaction, bounded output/rotation and no exception message/stack serialization. CI for latest 171-case head is pending.
+- **Earlier relevant CI evidence:** WN-029 run #267 completed SUCCESS with Rust checks, .NET cross compile, 162/162 Windows tests and portable package publish/upload. WN-034 had follow-up CS0103 test-import correction in `WindowsTelemetryTests.cs`; subsequent heads #273–#276 were in progress at the time of this record.
+- **Current test count:** 171 explicit `await Run(...)` registrations. NOT a pass count until latest CI completes.
+- **Local builds:** NOT RUN in this assistant runtime (no dotnet/cargo). Physical ASUS ExpertBook P1 smoke NOT RUN.
+- **Privacy:** diagnostic JSONL contains only UTC timestamp, stable code, severity, sanitized component/exception type and correlation ID. No messages, stack traces, file paths, device ID, SSID/BSSID, IP address, clipboard or media content.
+- **Scope:** Windows-only. Android/Gradle, shared protocol, workflows, Class Hub, Firebase/Auth/OAuth, signing, billing, firewall, deployment/release untouched.
+- **Rollback:** revert the structured diagnostics source/test additions from PR #108; legacy fault log remains compatible.
+- **Android freeze respected:** YES.
