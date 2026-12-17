@@ -336,6 +336,60 @@
                 </Grid>
             </Border>
 
+            <!-- PAIRING CHALLENGE (WN-030 transport integration placeholder) -->
+            <Border x:Name="PairingChallengeSection"
+                    Grid.Row="1"
+                    Background="#142330"
+                    BorderBrush="#294153"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    Padding="20"
+                    Margin="0,0,0,16"
+                    Visibility="Collapsed">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="MARK 33 CHALLENGE/RESPONSE" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold" />
+                        <TextBlock Text="Cryptographic challenge sent to Android" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" />
+                        <TextBlock Text="Android will sign this challenge with its Keystore private key and return a signed confirmation."
+                                   Foreground="{StaticResource MutedText}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   MaxWidth="620" />
+                        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                            <TextBlock Text="Request ID: " Foreground="{StaticResource MutedText}" FontSize="11" VerticalAlignment="Center" />
+                            <TextBlock x:Name="PairingChallengeRequestIdText" Text="—" FontSize="11" FontFamily="Consolas" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBlock Text="Nonce: " Foreground="{StaticResource MutedText}" FontSize="11" VerticalAlignment="Center" />
+                            <TextBlock x:Name="PairingChallengeNonceText" Text="—" FontSize="11" FontFamily="Consolas" Foreground="{StaticResource MutedText}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Text="Waiting for Android response via authenticated transport (WN-030)…"
+                                   Foreground="#E7B566"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap"
+                                   Margin="0,16,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Width="330">
+                        <Button x:Name="SimulateAndroidResponseButton"
+                                Content="🧪 Simulate Android Response (Dev Only)"
+                                Click="OnSimulateAndroidResponseClick"
+                                Visibility="Collapsed"
+                                Margin="0,8,0,0"
+                                HorizontalAlignment="Right"
+                                Padding="12,8"
+                                FontSize="10"
+                                Background="#2D2D2D"
+                                BorderBrush="#555"
+                                Foreground="#CCC" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
             <!-- PAIRING COMPLETE -->
             <Border x:Name="PairingCompleteSection"
                     Grid.Row="1"

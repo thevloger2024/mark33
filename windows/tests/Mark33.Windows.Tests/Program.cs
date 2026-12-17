@@ -86,6 +86,24 @@ internal static class Program
         await Run("pairing JSON round-trip serializes and deserializes trusted device record", PairingJsonTests.TrustedDeviceRecord_RoundTrip, failures);
         await Run("pairing JSON round-trip serializes and deserializes identity summary", PairingJsonTests.DeviceIdentitySummary_RoundTrip, failures);
         await Run("pairing JSON polymorphic round-trip preserves message types", PairingJsonTests.PairingMessage_PolymorphicRoundTrip, failures);
+        // Pairing security tests (WN-029 remediation)
+        await Run("ecdsa sign and verify valid signature returns true", PairingSecurityTests.ECDSA_SignAndVerify_ValidSignature_ReturnsTrue, failures);
+        await Run("ecdsa verify tampered payload returns false", PairingSecurityTests.ECDSA_Verify_TamperedPayload_ReturnsFalse, failures);
+        await Run("ecdsa verify tampered signature returns false", PairingSecurityTests.ECDSA_Verify_TamperedSignature_ReturnsFalse, failures);
+        await Run("ecdsa verify wrong public key returns false", PairingSecurityTests.ECDSA_Verify_WrongPublicKey_ReturnsFalse, failures);
+        await Run("ecdsa verify replay attack same signature different challenge returns false", PairingSecurityTests.ECDSA_Verify_ReplayAttack_SameSignatureDifferentChallenge_ReturnsFalse, failures);
+        await Run("ecdsa verify expired challenge detected by timestamp", PairingSecurityTests.ECDSA_Verify_ExpiredChallenge_DetectedByTimestamp, failures);
+        await Run("ecdsa verify invalid protocol version rejected", PairingSecurityTests.ECDSA_Verify_InvalidProtocolVersion_Rejected, failures);
+        await Run("ecdsa verify wrong identity fingerprint rejected", PairingSecurityTests.ECDSA_Verify_WrongIdentityFingerprint_Rejected, failures);
+        await Run("trust store empty fingerprint rejected", PairingSecurityTests.TrustStore_EmptyFingerprint_Rejected, failures);
+        await Run("trust store revoked without revokedAt rejected", PairingSecurityTests.TrustStore_RevokedWithoutRevokedAt_Rejected, failures);
+        await Run("canonical payload deterministic same inputs produce same output", PairingSecurityTests.CanonicalPayload_Deterministic_SameInputsProduceSameOutput, failures);
+        await Run("canonical payload different inputs produce different output", PairingSecurityTests.CanonicalPayload_DifferentInputs_ProduceDifferentOutput, failures);
+        await Run("android key compatibility spki format matches", PairingSecurityTests.AndroidKeyCompatibility_SPKIFormat_Matches, failures);
+        // Pairing serialization tests for new PublicKeySpkiB64 field (WN-029 remediation)
+        await Run("pairing trusted device record with publicKeySpkiB64 round-trip", PairingModelsSerializationTests.TrustedDeviceRecord_WithPublicKeySpkiB64_RoundTrip_SerializesCorrectly, failures);
+        await Run("pairing device identity summary with publicKeySpkiB64 round-trip", PairingModelsSerializationTests.DeviceIdentitySummary_WithPublicKeySpkiB64_RoundTrip_SerializesCorrectly, failures);
+        await Run("pairing offer envelope with publicKeySpkiB64 round-trip", PairingModelsSerializationTests.PairingOfferEnvelope_WithPublicKeySpkiB64_RoundTrip_SerializesCorrectly, failures);
         await Run("phone transfer parses SHA-256 binary marker", PhoneFileTransferIntegrityPolicyTests.ParsesBinaryModeSha256Output, failures);
         await Run("phone transfer rejects mismatched remote path or digest", PhoneFileTransferIntegrityPolicyTests.RejectsUnexpectedRemotePaths, failures);
         await Run("phone transfer rejects malformed SHA-256 rows", PhoneFileTransferIntegrityPolicyTests.RejectsMalformedSha256Rows, failures);

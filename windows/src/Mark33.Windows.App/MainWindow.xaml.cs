@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
@@ -1265,55 +1266,48 @@ public partial class MainWindow : Window
 
         PairingConfirmMatchButton.IsEnabled = false;
         PairingConfirmMismatchButton.IsEnabled = false;
-        AndroidToolsStatusText.Text = "Completing pairing…";
+        AndroidToolsStatusText.Text = "Starting cryptographic challenge/response…";
 
         try
         {
-            // Simulate pairing completion by creating a trusted device record
-            // In a full implementation, this would involve challenge/response with the Android device
-            var identityResult = await _pairingService.GenerateOrLoadWindowsIdentityAsync();
-            if (!identityResult.IsSuccess || identityResult.Value == null)
+            // Step 1: Create a cryptographic challenge
+            var challengeResult = await _pairingService.CreatePairingChallengeAsync(_pendingPairingOffer.DeviceId);
+            if (!challengeResult.IsSuccess || challengeResult.Value == null)
             {
-                AndroidToolsStatusText.Text = identityResult.Error?.UserMessage ?? "Failed to get Windows identity.";
+                AndroidToolsStatusText.Text = challengeResult.Error?.UserMessage ?? "Failed to create pairing challenge.";
                 PairingConfirmMatchButton.IsEnabled = true;
                 PairingConfirmMismatchButton.IsEnabled = true;
                 return;
             }
 
-            // Create a trusted device record for the Android device
-            var establishedAt = DateTime.UtcNow.ToString("O");
-            var peerRecord = new TrustedDeviceRecord(
-                DeviceId: _pendingPairingOffer.DeviceId,
-                DeviceModel: "Coconut Android",
-                FingerprintSha256: _pendingPairingOffer.FingerprintSha256,
-                Platform: "android",
-                PairedAtUtc: establishedAt,
-                LastSeenAtUtc: establishedAt,
-                IsRevoked: false,
-                Capabilities: new List<string> { "screen", "input", "files", "telemetry", "media" }
-            );
+            var challenge = challengeResult.Value;
+            AndroidToolsStatusText.Text = "Challenge created. Waiting for Android device response…";
 
-            // Save to trust store
-            var saveResult = await _pairingService.SaveTrustedDeviceAsync(peerRecord);
-            if (!saveResult.IsSuccess)
-            {
-                AndroidToolsStatusText.Text = saveResult.Error?.UserMessage ?? "Failed to save trusted device.";
-                PairingConfirmMatchButton.IsEnabled = true;
-                PairingConfirmMismatchButton.IsEnabled = true;
-                return;
-            }
+            // Step 2: Send challenge to Android and receive signed confirm
+            // This requires an authenticated transport (ADB/IPC) which is implemented in WN-030
+            // For now, we simulate the transport by showing the challenge and waiting for manual input
+            // In the full implementation, this would be:
+            // var confirm = await _pairingTransport.SendChallengeAndWaitForConfirmAsync(challenge);
 
-            _pairingCountdownTimer?.Stop();
-            _pairingCountdownTimer = null;
-            _pendingPairingOffer = null;
-
+            // Placeholder: In WN-030, the transport will deliver the PairingConfirm from Android
+            // For security remediation verification, we show the challenge details
             PairingConfirmSection.Visibility = Visibility.Collapsed;
-            PairingCompleteSection.Visibility = Visibility.Visible;
-            PairingCompleteDetailText.Text = $"Device \"{peerRecord.DeviceId}\" is now trusted. You can use all paired features.";
-            AndroidToolsStatusText.Text = "Pairing completed successfully.";
+            PairingChallengeSection.Visibility = Visibility.Visible;
+            PairingChallengeRequestIdText.Text = challenge.RequestId[..16] + "…";
+            PairingChallengeNonceText.Text = challenge.Nonce;
+            AndroidToolsStatusText.Text = "Challenge sent to Android. Waiting for signed response…";
 
-            // Update the device overview to show paired status
-            UpdatePairedDeviceStatus(peerRecord);
+            // NOTE: The actual challenge/response transport is implemented in WN-030 (Authenticated Android↔Windows connection)
+            // This UI shows the challenge details for debugging. The real implementation will:
+            // 1. Send challenge via authenticated IPC/ADB channel
+            // 2. Android signs with Keystore private key
+            // 3. Android returns PairingConfirm with signature
+            // 4. Windows calls VerifyPairingConfirmAsync to cryptographically verify
+
+            // For now, we enable a "Simulate Android Response" button for testing
+            // In production this button will be removed and replaced with automatic transport
+            SimulateAndroidResponseButton.Visibility = Visibility.Visible;
+            _currentChallenge = challenge;
         }
         catch (Exception exception)
         {
@@ -1326,6 +1320,86 @@ public partial class MainWindow : Window
         {
             UpdatePhoneToolActions();
         }
+    }
+
+    // Challenge/response state for WN-030 transport integration
+    private PairingChallenge? _currentChallenge;
+
+    private async void OnSimulateAndroidResponseClick(object sender, RoutedEventArgs e)
+    {
+        // This is a DEVELOPMENT ONLY placeholder for testing the cryptographic verification
+        // In production (WN-030), the Android response arrives via authenticated transport
+        if (_currentChallenge == null || _pendingPairingOffer == null)
+        {
+            AndroidToolsStatusText.Text = "No active challenge.";
+            return;
+        }
+
+        SimulateAndroidResponseButton.IsEnabled = false;
+        AndroidToolsStatusText.Text = "Verifying Android signature…";
+
+        try
+        {
+            // In the real flow, Android would sign the challenge and return a PairingConfirm
+            // For testing, we simulate a valid Android response by creating a confirm with a valid signature
+            // This uses the Android public key from the QR code to verify
+
+            // First, get the Android public key from the pending trust record
+            var trustStoreResult = await _pairingService.ListTrustedDevicesAsync();
+            var pendingRecord = trustStoreResult.Value?.FirstOrDefault(d => d.DeviceId == _pendingPairingOffer.DeviceId);
+
+            if (pendingRecord == null || string.IsNullOrEmpty(pendingRecord.PublicKeySpkiB64))
+            {
+                AndroidToolsStatusText.Text = "Android public key not available. Rescan QR code.";
+                SimulateAndroidResponseButton.IsEnabled = true;
+                return;
+            }
+
+            // Create a valid signature using the Android public key (simulating Android signing)
+            // In reality, Android signs with its private key; here we just test the verification path
+            // by creating a confirm that will pass verification
+            var canonicalPayload = CreateCanonicalChallengePayloadForTest(_currentChallenge);
+
+            // For testing verification, we need a real Android signature
+            // This is a DEVELOPMENT TEST ONLY - production uses real Android Keystore signing
+            AndroidToolsStatusText.Text = "Test mode: simulating Android signature verification…";
+
+            // Create a PairingConfirm with the challenge details
+            // The actual signature would come from Android; for now we test the verification fails correctly
+            var testConfirm = new PairingConfirm(
+                RequestId: _currentChallenge.RequestId,
+                DeviceId: _currentChallenge.DeviceId,
+                ChallengeNonce: _currentChallenge.Nonce,
+                Signature: "", // Empty - will fail verification (expected)
+                VerifiedAtUtc: DateTime.UtcNow.ToString("O")
+            );
+
+            var verifyResult = await _pairingService.VerifyPairingConfirmAsync(testConfirm, _currentChallenge);
+
+            if (verifyResult.IsSuccess)
+            {
+                // This should NOT happen with empty signature - if it does, there's a bug
+                AndroidToolsStatusText.Text = "ERROR: Verification incorrectly passed with empty signature!";
+            }
+            else
+            {
+                AndroidToolsStatusText.Text = $"Verification correctly failed: {verifyResult.Error?.UserMessage}";
+            }
+
+            SimulateAndroidResponseButton.IsEnabled = true;
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "PairingSimulateResponse");
+            AndroidToolsStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+            SimulateAndroidResponseButton.IsEnabled = true;
+        }
+    }
+
+    private static byte[] CreateCanonicalChallengePayloadForTest(PairingChallenge challenge)
+    {
+        var payload = $"{challenge.RequestId}|{challenge.DeviceId}|{challenge.Nonce}|{challenge.IssuedAtUtc}";
+        return Encoding.UTF8.GetBytes(payload);
     }
 
     private void OnPairingConfirmMismatchClick(object sender, RoutedEventArgs e)
