@@ -1870,3 +1870,27 @@ Do not claim tests passed unless they were actually executed. Add a correction e
   - WN-030 (Android↔Windows challenge/response transport) requires the Android pairing screen to send `PairingChallenge` and receive `PairingConfirm` over the transport
   - Physical POCO M6 5G + ASUS ExpertBook P1 pairing smoke test NOT RUN
   - Windows MSVC linker missing: `cargo test` stops before tests (link.exe missing) on ASUS
+
+
+## 2026-12-17 — ChatGPT (GPT-6) — WN-039 autonomous Windows completion runbook and task authorization
+
+- **Date/time (Asia/Kolkata):** 2026-12-17.
+- **Human requester / approval:** Project owner requested that all relevant Claude instructions be stored in the MARK 33 repository, a complete plan tree be maintained, and Claude Code autonomously execute all Windows-ready implementation tasks in one local session without requiring a new prompt for each batch.
+- **Task:** WN-039 — autonomous Windows Companion completion orchestration. This is a documentation/authorization batch only; it does not implement or claim any Windows feature fix.
+- **Base:** main `d94ce7d56ef25928bdb4f2afe4c9edb55774e234`.
+- **Branch:** `agent/chatgpt/claude-autonomous-windows-plan-2026-12-17`.
+- **Files created:**
+  - `CLAUDE.md` — repository entry rules and explicit run trigger.
+  - `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md` — Windows-only completion tree, exact scope, dependencies, baseline and done gates.
+  - `docs/AI_PROMPTS/CLAUDE_AUTONOMOUS_WINDOWS_COMPLETION_PROMPT.md` — one-shot master prompt including mandatory reading, independent decisions, sequential task loop, verification, safe Git/PR workflow and local overnight-session caveats.
+- **Files modified:**
+  - `AI_TEAM_HUB.md` — records WN-039, Claude's exact Windows-only write allowlist, read-only protected areas, dependency order and MSG-20261217-01; records that the PR #106 merge and CI #230 failure must be revalidated.
+  - `docs/PLAN_TREE.md` — links the canonical Windows autonomous tree and order.
+  - `docs/AI_PROMPTS/README.md` — adds the one-shot Claude launch instruction while retaining historical phase-by-phase prompt rules for other assignments.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — appends section 47 with WN-039 scope, baseline, execution order and acceptance gates.
+  - `docs/AI_CHANGELOG.md` — this append-only record.
+- **Source code:** NONE modified. Android/Coconut, shared protocol, workflows, Firebase/Auth/OAuth, signing, deployment, release, Class Hub, billing and security settings: NONE changed.
+- **Commands/tests:** GitHub repository metadata, latest main SHA, current task/prompt/tree documents, merged PR #106 and its known CI run #230 diagnostics were inspected through repository tooling. Markdown link/path consistency reviewed. Application build/tests: NOT RUN (documentation-only).
+- **Results:** single Claude runbook and Windows completion tree stored in-repo; Claude authorized for Windows-owned WN-039 work only; no merge/deploy authority granted. Claude execution has NOT STARTED at the time of this documentation entry.
+- **Risks / limits:** local overnight execution requires the owner's laptop to remain awake, online and running the Claude Code/FCC process. This repository prompt is not a cloud/background scheduler. Android-to-Windows end-to-end pairing and Android-to-Android work remain blocked by the current Windows-only scope and peer dependencies; physical device evidence must be recorded honestly.
+- **Android freeze respected:** YES — no Android files or workflows were edited.
