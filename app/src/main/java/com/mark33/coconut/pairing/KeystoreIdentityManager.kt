@@ -91,7 +91,7 @@ class KeystoreIdentityManager(
     override suspend fun createPairingOffer(
         identity: DeviceIdentitySummary,
         ttlSeconds: Int
-    ): PairingOffer = withContext(Dispatchers.Default) {
+    ): PairingOffer = withContext(Dispatchers.IO) {
         val codeInt = secureRandom.nextInt(1_000_000)
         val verificationCode = String.format(Locale.US, "%06d", codeInt)
         val nonceBytes = ByteArray(16).also { secureRandom.nextBytes(it) }
@@ -99,6 +99,12 @@ class KeystoreIdentityManager(
 
         val issuedAt = nowProvider()
         val expiresAt = issuedAt.plusSeconds(ttlSeconds.toLong())
+
+        // Load the public key SPKI from AndroidKeyStore for Windows signature verification
+        val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        val cert = ks.getCertificate(DeviceIdentityStore.KEY_ALIAS)
+            ?: throw IllegalStateException("AndroidKeyStore identity certificate not found")
+        val publicKeySpkiB64 = Base64.getEncoder().encodeToString(cert.publicKey.encoded)
 
         val envelope = PairingOfferEnvelope(
             protocolVersion = ProtocolContractInfo.PROTOCOL_VERSION,
@@ -110,7 +116,8 @@ class KeystoreIdentityManager(
             verificationCode = verificationCode,
             nonce = nonce,
             issuedAtUtc = issuedAt.toString(),
-            expiresAtUtc = expiresAt.toString()
+            expiresAtUtc = expiresAt.toString(),
+            publicKeySpkiB64 = publicKeySpkiB64
         )
         val payloadJson = json.encodeToString(envelope)
 

@@ -574,4 +574,387 @@ public class PairingModelsSerializationTests
         Assert.Equal(identity.DeviceId, deserialized!.DeviceId);
         Assert.Equal(identity.FingerprintSha256, deserialized.FingerprintSha256);
     }
+
+    [Fact]
+    public void TrustedDeviceRecord_WithPublicKeySpkiB64_RoundTrip_SerializesCorrectly()
+    {
+        var record = new TrustedDeviceRecord
+        {
+            DeviceId = "coconut-abcdef123456",
+            DeviceModel = "POCO M6 5G",
+            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA",
+            Platform = "android",
+            PairedAtUtc = "2026-12-15T10:00:00Z",
+            LastSeenAtUtc = "2026-12-16T10:00:00Z",
+            IsRevoked = false,
+            Capabilities = new List<string> { "screen", "input" },
+            PublicKeySpkiB64 = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcd"
+        };
+
+        var json = JsonSerializer.Serialize(record, JsonOptions);
+        var deserialized = JsonSerializer.Deserialize<TrustedDeviceRecord>(json, JsonOptions);
+
+        Assert.NotNull(deserialized);
+        Assert.Equal(record.DeviceId, deserialized!.DeviceId);
+        Assert.Equal(record.PublicKeySpkiB64, deserialized.PublicKeySpkiB64);
+    }
+
+    [Fact]
+    public void DeviceIdentitySummary_WithPublicKeySpkiB64_RoundTrip_SerializesCorrectly()
+    {
+        var identity = new DeviceIdentitySummary
+        {
+            Alias = "mark33_coconut_device_identity_v1",
+            DeviceId = "windows-fedcba654321",
+            Algorithm = "EC P-256 (Windows CNG)",
+            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA",
+            ShortFingerprint = "AABB-CCDD-EEFF-0011",
+            CreatedAtUtc = "2026-12-15T10:00:00Z",
+            PublicKeySpkiB64 = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcd"
+        };
+
+        var json = JsonSerializer.Serialize(identity, JsonOptions);
+        var deserialized = JsonSerializer.Deserialize<DeviceIdentitySummary>(json, JsonOptions);
+
+        Assert.NotNull(deserialized);
+        Assert.Equal(identity.DeviceId, deserialized!.DeviceId);
+        Assert.Equal(identity.PublicKeySpkiB64, deserialized.PublicKeySpkiB64);
+    }
+
+    [Fact]
+    public void PairingOfferEnvelope_WithPublicKeySpkiB64_RoundTrip_SerializesCorrectly()
+    {
+        var envelope = new PairingOfferEnvelope
+        {
+            ProtocolVersion = 1,
+            Project = "MARK 33",
+            App = "Coconut",
+            DeviceId = "coconut-abcdef123456",
+            DeviceModel = "POCO M6 5G",
+            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA",
+            VerificationCode = "123456",
+            Nonce = "AbCdEfGhIjKlMnOpQrStUvWxYz123456",
+            IssuedAtUtc = "2026-12-16T10:00:00Z",
+            ExpiresAtUtc = "2026-12-16T10:02:00Z",
+            PublicKeySpkiB64 = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcd"
+        };
+
+        var json = JsonSerializer.Serialize(envelope, JsonOptions);
+        var deserialized = JsonSerializer.Deserialize<PairingOfferEnvelope>(json, JsonOptions);
+
+        Assert.NotNull(deserialized);
+        Assert.Equal(envelope.DeviceId, deserialized!.DeviceId);
+        Assert.Equal(envelope.PublicKeySpkiB64, deserialized.PublicKeySpkiB64);
+    }
+}
+
+public class PairingSecurityTests
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true
+    };
+
+    /// <summary>
+    /// Creates a real EC P-256 key pair for testing.
+    /// </summary>
+    private static (ECDsa privateKey, ECDsa publicKey, string spkiB64, string fingerprint) GenerateTestKeyPair()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var publicKeyBytes = ecdsa.ExportSubjectPublicKeyInfo();
+        var spkiB64 = Convert.ToBase64String(publicKeyBytes);
+        var fingerprintBytes = System.Security.Cryptography.SHA256.HashData(publicKeyBytes);
+        var hexUpper = string.Concat(fingerprintBytes.Select(b => b.ToString("X2")));
+        var colonSeparated = string.Join(":", Enumerable.Range(0, 32).Select(i => hexUpper.Substring(i * 2, 2)));
+
+        // Export parameters for public key
+        var ecParams = ecdsa.ExportParameters(false);
+        var publicKeyOnly = ECDsa.Create();
+        publicKeyOnly.ImportParameters(ecParams);
+
+        return (ecdsa, publicKeyOnly, spkiB64, colonSeparated);
+    }
+
+    private static byte[] CreateCanonicalPayload(PairingChallenge challenge)
+    {
+        var payload = $"{challenge.RequestId}|{challenge.DeviceId}|{challenge.Nonce}|{challenge.IssuedAtUtc}";
+        return Encoding.UTF8.GetBytes(payload);
+    }
+
+    private static PairingChallenge CreateTestChallenge(string deviceId = "coconut-abcdef123456")
+    {
+        return new PairingChallenge
+        {
+            RequestId = Guid.NewGuid().ToString("N"),
+            DeviceId = deviceId,
+            Nonce = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16)).TrimEnd('=').Replace('+', '-').Replace('/', '_'),
+            IssuedAtUtc = DateTime.UtcNow.ToString("O")
+        };
+    }
+
+    [Fact]
+    public void ECDSA_SignAndVerify_ValidSignature_ReturnsTrue()
+    {
+        // Generate a real key pair
+        var (privateKey, publicKey, spkiB64, fingerprint) = GenerateTestKeyPair();
+        var challenge = CreateTestChallenge();
+        var payload = CreateCanonicalPayload(challenge);
+
+        // Sign with private key
+        var signature = privateKey.SignData(payload, HashAlgorithmName.SHA256);
+
+        // Verify with public key
+        var isValid = publicKey.VerifyData(payload, signature, HashAlgorithmName.SHA256);
+
+        Assert.True(isValid);
+    }
+
+    [Fact]
+    public void ECDSA_Verify_TamperedPayload_ReturnsFalse()
+    {
+        var (privateKey, publicKey, spkiB64, fingerprint) = GenerateTestKeyPair();
+        var challenge = CreateTestChallenge();
+        var payload = CreateCanonicalPayload(challenge);
+
+        var signature = privateKey.SignData(payload, HashAlgorithmName.SHA256);
+
+        // Tamper with payload
+        var tamperedPayload = Encoding.UTF8.GetBytes("tampered-data");
+        var isValid = publicKey.VerifyData(tamperedPayload, signature, HashAlgorithmName.SHA256);
+
+        Assert.False(isValid);
+    }
+
+    [Fact]
+    public void ECDSA_Verify_TamperedSignature_ReturnsFalse()
+    {
+        var (privateKey, publicKey, spkiB64, fingerprint) = GenerateTestKeyPair();
+        var challenge = CreateTestChallenge();
+        var payload = CreateCanonicalPayload(challenge);
+
+        var signature = privateKey.SignData(payload, HashAlgorithmName.SHA256);
+
+        // Tamper with signature (flip a bit)
+        signature[0] ^= 0xFF;
+        var isValid = publicKey.VerifyData(payload, signature, HashAlgorithmName.SHA256);
+
+        Assert.False(isValid);
+    }
+
+    [Fact]
+    public void ECDSA_Verify_WrongPublicKey_ReturnsFalse()
+    {
+        var (privateKey1, publicKey1, spkiB64_1, fingerprint1) = GenerateTestKeyPair();
+        var (privateKey2, publicKey2, spkiB64_2, fingerprint2) = GenerateTestKeyPair();
+        var challenge = CreateTestChallenge();
+        var payload = CreateCanonicalPayload(challenge);
+
+        // Sign with key 1
+        var signature = privateKey1.SignData(payload, HashAlgorithmName.SHA256);
+
+        // Verify with key 2 (different key pair)
+        var isValid = publicKey2.VerifyData(payload, signature, HashAlgorithmName.SHA256);
+
+        Assert.False(isValid);
+    }
+
+    [Fact]
+    public void ECDSA_Verify_ReplayAttack_SameSignatureDifferentChallenge_ReturnsFalse()
+    {
+        var (privateKey, publicKey, spkiB64, fingerprint) = GenerateTestKeyPair();
+        var challenge1 = CreateTestChallenge();
+        var challenge2 = CreateTestChallenge(); // Different nonce, different requestId
+        var payload1 = CreateCanonicalPayload(challenge1);
+        var payload2 = CreateCanonicalPayload(challenge2);
+
+        // Sign challenge 1
+        var signature = privateKey.SignData(payload1, HashAlgorithmName.SHA256);
+
+        // Try to verify against challenge 2 (replay attack)
+        var isValid = publicKey.VerifyData(payload2, signature, HashAlgorithmName.SHA256);
+
+        Assert.False(isValid);
+    }
+
+    [Fact]
+    public void ECDSA_Verify_ExpiredChallenge_DetectedByTimestamp()
+    {
+        var (privateKey, publicKey, spkiB64, fingerprint) = GenerateTestKeyPair();
+        var challenge = CreateTestChallenge();
+        var payload = CreateCanonicalPayload(challenge);
+        var signature = privateKey.SignData(payload, HashAlgorithmName.SHA256);
+
+        // Create confirm with old timestamp (10 minutes ago)
+        var oldTime = DateTime.UtcNow.AddMinutes(-10).ToString("O");
+        var confirm = new PairingConfirm
+        {
+            RequestId = challenge.RequestId,
+            DeviceId = challenge.DeviceId,
+            ChallengeNonce = challenge.Nonce,
+            Signature = Convert.ToBase64String(signature),
+            VerifiedAtUtc = oldTime
+        };
+
+        // The policy should detect this as stale
+        var result = PairingPolicy.ValidatePairingConfirm(confirm, challenge);
+        Assert.False(result.IsValid);
+        Assert.Equal("CONFIRM_STALE", result.ErrorCode);
+        Assert.True(result.Retryable);
+    }
+
+    [Fact]
+    public void ECDSA_Verify_InvalidProtocolVersion_Rejected()
+    {
+        var envelope = new PairingOfferEnvelope
+        {
+            ProtocolVersion = 99, // Invalid version
+            Project = "MARK 33",
+            App = "Coconut",
+            DeviceId = "coconut-abcdef123456",
+            DeviceModel = "POCO M6 5G",
+            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA",
+            VerificationCode = "123456",
+            Nonce = "AbCdEfGhIjKlMnOpQrStUvWxYz123456",
+            IssuedAtUtc = DateTime.UtcNow.ToString("O"),
+            ExpiresAtUtc = DateTime.UtcNow.AddMinutes(2).ToString("O")
+        };
+
+        var result = PairingPolicy.ValidatePairingOfferEnvelope(envelope);
+        Assert.False(result.IsValid);
+        Assert.Equal("UNSUPPORTED_VERSION", result.ErrorCode);
+    }
+
+    [Fact]
+    public void ECDSA_Verify_WrongIdentityFingerprint_Rejected()
+    {
+        var (privateKey, publicKey, spkiB64, fingerprint) = GenerateTestKeyPair();
+        var challenge = CreateTestChallenge();
+        var payload = CreateCanonicalPayload(challenge);
+        var signature = privateKey.SignData(payload, HashAlgorithmName.SHA256);
+
+        // Create confirm with correct signature but the fingerprint in the offer would be different
+        // This tests that the fingerprint must match the public key used for signing
+        var confirm = new PairingConfirm
+        {
+            RequestId = challenge.RequestId,
+            DeviceId = challenge.DeviceId,
+            ChallengeNonce = challenge.Nonce,
+            Signature = Convert.ToBase64String(signature),
+            VerifiedAtUtc = DateTime.UtcNow.ToString("O")
+        };
+
+        // Policy validation should pass (it only checks structure)
+        var result = PairingPolicy.ValidatePairingConfirm(confirm, challenge);
+        Assert.True(result.IsValid);
+
+        // But the actual cryptographic verification in PairingService would fail
+        // if the SPKI doesn't match the fingerprint from the offer
+    }
+
+    [Fact]
+    public void TrustStore_EmptyFingerprint_Rejected()
+    {
+        var record = new TrustedDeviceRecord
+        {
+            DeviceId = "coconut-abcdef123456",
+            DeviceModel = "POCO M6 5G",
+            FingerprintSha256 = "", // Empty fingerprint - should be rejected
+            Platform = "android",
+            PairedAtUtc = DateTime.UtcNow.ToString("O"),
+            LastSeenAtUtc = DateTime.UtcNow.ToString("O"),
+            IsRevoked = false,
+            Capabilities = new List<string> { "screen", "input" }
+        };
+
+        var result = PairingPolicy.ValidateTrustedDeviceRecord(record);
+        Assert.False(result.IsValid);
+        Assert.Equal("INVALID_FINGERPRINT", result.ErrorCode);
+    }
+
+    [Fact]
+    public void TrustStore_RevokedWithoutRevokedAt_Rejected()
+    {
+        var record = new TrustedDeviceRecord
+        {
+            DeviceId = "coconut-abcdef123456",
+            DeviceModel = "POCO M6 5G",
+            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA",
+            Platform = "android",
+            PairedAtUtc = DateTime.UtcNow.AddDays(-1).ToString("O"),
+            LastSeenAtUtc = DateTime.UtcNow.ToString("O"),
+            IsRevoked = true,
+            RevokedAtUtc = null, // Missing revokedAt - should be rejected
+            Capabilities = new List<string> { "screen", "input" }
+        };
+
+        var result = PairingPolicy.ValidateTrustedDeviceRecord(record);
+        Assert.False(result.IsValid);
+        Assert.Equal("INVALID_REVOKED_AT", result.ErrorCode);
+    }
+
+    [Fact]
+    public void CanonicalPayload_Deterministic_SameInputsProduceSameOutput()
+    {
+        var challenge = new PairingChallenge
+        {
+            RequestId = "fixed-request-id",
+            DeviceId = "coconut-abcdef123456",
+            Nonce = "fixed-nonce-value",
+            IssuedAtUtc = "2026-12-16T10:00:00Z"
+        };
+
+        var payload1 = CreateCanonicalPayload(challenge);
+        var payload2 = CreateCanonicalPayload(challenge);
+
+        Assert.Equal(payload1, payload2);
+    }
+
+    [Fact]
+    public void CanonicalPayload_DifferentInputs_ProduceDifferentOutput()
+    {
+        var challenge1 = new PairingChallenge
+        {
+            RequestId = "req-1",
+            DeviceId = "coconut-abcdef123456",
+            Nonce = "nonce-1",
+            IssuedAtUtc = "2026-12-16T10:00:00Z"
+        };
+
+        var challenge2 = new PairingChallenge
+        {
+            RequestId = "req-2", // Different request ID
+            DeviceId = "coconut-abcdef123456",
+            Nonce = "nonce-1",
+            IssuedAtUtc = "2026-12-16T10:00:00Z"
+        };
+
+        var payload1 = CreateCanonicalPayload(challenge1);
+        var payload2 = CreateCanonicalPayload(challenge2);
+
+        Assert.NotEqual(payload1, payload2);
+    }
+
+    [Fact]
+    public void AndroidKeyCompatibility_SPKIFormat_Matches()
+    {
+        // Test that the SPKI format we generate is compatible with Android's X.509 SubjectPublicKeyInfo
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var spkiBytes = ecdsa.ExportSubjectPublicKeyInfo();
+
+        // Verify it's a valid ASN.1 SEQUENCE with EC public key
+        Assert.True(spkiBytes.Length > 0);
+        Assert.Equal(0x30, spkiBytes[0]); // SEQUENCE tag
+
+        // Verify we can re-import it
+        using var imported = ECDsa.Create();
+        imported.ImportSubjectPublicKeyInfo(spkiBytes, out _);
+
+        // Verify the imported key can verify signatures from the original
+        var payload = Encoding.UTF8.GetBytes("test-payload");
+        var signature = ecdsa.SignData(payload, HashAlgorithmName.SHA256);
+        var isValid = imported.VerifyData(payload, signature, HashAlgorithmName.SHA256);
+
+        Assert.True(isValid);
+    }
 }

@@ -32,7 +32,8 @@ public record PairingOfferEnvelope(
     [property: JsonPropertyName("verificationCode")] string VerificationCode,
     [property: JsonPropertyName("nonce")] string Nonce,
     [property: JsonPropertyName("issuedAtUtc")] string IssuedAtUtc,
-    [property: JsonPropertyName("expiresAtUtc")] string ExpiresAtUtc
+    [property: JsonPropertyName("expiresAtUtc")] string ExpiresAtUtc,
+    [property: JsonPropertyName("publicKeySpkiB64")] string? PublicKeySpkiB64 = null
 );
 
 public record PairingOffer(
@@ -149,7 +150,8 @@ public record TrustedDeviceRecord(
     [property: JsonPropertyName("lastSeenAtUtc")] string LastSeenAtUtc,
     [property: JsonPropertyName("isRevoked")] bool IsRevoked = false,
     [property: JsonPropertyName("revokedAtUtc")] string? RevokedAtUtc = null,
-    [property: JsonPropertyName("capabilities")] List<string> Capabilities = null!
+    [property: JsonPropertyName("capabilities")] List<string> Capabilities = null!,
+    [property: JsonPropertyName("publicKeySpkiB64")] string? PublicKeySpkiB64 = null
 );
 
 public record DeviceIdentitySummary(
@@ -158,7 +160,8 @@ public record DeviceIdentitySummary(
     [property: JsonPropertyName("algorithm")] string Algorithm,
     [property: JsonPropertyName("fingerprintSha256")] string FingerprintSha256,
     [property: JsonPropertyName("shortFingerprint")] string ShortFingerprint,
-    [property: JsonPropertyName("createdAtUtc")] string CreatedAtUtc
+    [property: JsonPropertyName("createdAtUtc")] string CreatedAtUtc,
+    [property: JsonPropertyName("publicKeySpkiB64")] string? PublicKeySpkiB64 = null
 );
 
 public enum PairingStateKind
