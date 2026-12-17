@@ -1070,37 +1070,67 @@ public class PairingSecurityTests
 
 public class PairingServiceSecurityTests
 {
-    private static (PairingOfferEnvelope Envelope, string PayloadJson) CreateValidAndroidOffer()
+    private sealed class AndroidOfferFixture : IDisposable
     {
-        using var peerKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var spki = peerKey.ExportSubjectPublicKeyInfo();
-        var fingerprintBytes = SHA256.HashData(spki);
-        var fingerprintHex = Convert.ToHexString(fingerprintBytes);
-        var fingerprint = string.Join(
-            ":",
-            Enumerable.Range(0, 32).Select(index => fingerprintHex.Substring(index * 2, 2)));
-        var deviceId = "coconut-" + fingerprintHex[..12].ToLowerInvariant();
-        var now = DateTimeOffset.UtcNow;
-        var nonceBytes = RandomNumberGenerator.GetBytes(16);
-        var nonce = Convert.ToBase64String(nonceBytes)
-            .TrimEnd('=')
-            .Replace('+', '-')
-            .Replace('/', '_');
+        public AndroidOfferFixture(
+            PairingOfferEnvelope envelope,
+            string payloadJson,
+            ECDsa privateKey)
+        {
+            Envelope = envelope;
+            PayloadJson = payloadJson;
+            PrivateKey = privateKey;
+        }
 
-        var envelope = new PairingOfferEnvelope(
-            ProtocolVersion: PairingConstants.ProtocolVersion,
-            Project: PairingConstants.ProjectIdentity,
-            App: PairingConstants.AppDisplayName,
-            DeviceId: deviceId,
-            DeviceModel: "POCO M6 5G",
-            FingerprintSha256: fingerprint,
-            VerificationCode: "381624",
-            Nonce: nonce,
-            IssuedAtUtc: now.ToString("O"),
-            ExpiresAtUtc: now.AddMinutes(2).ToString("O"),
-            PublicKeySpkiB64: Convert.ToBase64String(spki));
+        public PairingOfferEnvelope Envelope { get; }
+        public string PayloadJson { get; }
+        public ECDsa PrivateKey { get; }
 
-        return (envelope, JsonSerializer.Serialize(envelope, JsonOptions));
+        public void Dispose() => PrivateKey.Dispose();
+    }
+
+    private static AndroidOfferFixture CreateValidAndroidOffer()
+    {
+        var peerKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        try
+        {
+            var spki = peerKey.ExportSubjectPublicKeyInfo();
+            var fingerprintBytes = SHA256.HashData(spki);
+            var fingerprintHex = Convert.ToHexString(fingerprintBytes);
+            var fingerprint = string.Join(
+                ":",
+                Enumerable.Range(0, 32).Select(index => fingerprintHex.Substring(index * 2, 2)));
+            var deviceId = "coconut-" + fingerprintHex[..12].ToLowerInvariant();
+            var now = DateTimeOffset.UtcNow;
+            var nonceBytes = RandomNumberGenerator.GetBytes(16);
+            var nonce = Convert.ToBase64String(nonceBytes)
+                .TrimEnd('=')
+                .Replace('+', '-')
+                .Replace('/', '_');
+
+            var envelope = new PairingOfferEnvelope(
+                ProtocolVersion: PairingConstants.ProtocolVersion,
+                Project: PairingConstants.ProjectIdentity,
+                App: PairingConstants.AppDisplayName,
+                DeviceId: deviceId,
+                DeviceModel: "POCO M6 5G",
+                FingerprintSha256: fingerprint,
+                VerificationCode: "381624",
+                Nonce: nonce,
+                IssuedAtUtc: now.ToString("O"),
+                ExpiresAtUtc: now.AddMinutes(2).ToString("O"),
+                PublicKeySpkiB64: Convert.ToBase64String(spki));
+
+            return new AndroidOfferFixture(
+                envelope,
+                JsonSerializer.Serialize(envelope, JsonOptions),
+                peerKey);
+        }
+        catch
+        {
+            peerKey.Dispose();
+            throw;
+        }
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -1125,7 +1155,9 @@ public class PairingServiceSecurityTests
         try
         {
             var service = new PairingService(directory);
-            var (envelope, payload) = CreateValidAndroidOffer();
+            using var offerFixture = CreateValidAndroidOffer();
+            var envelope = offerFixture.Envelope;
+            var payload = offerFixture.PayloadJson;
 
             var offerResult = await service.VerifyPairingOfferAsync(payload);
             Assert.True(offerResult.IsSuccess, offerResult.Error?.UserMessage);
@@ -1194,7 +1226,8 @@ public class PairingServiceSecurityTests
         try
         {
             var service = new PairingService(directory);
-            var (_, payload) = CreateValidAndroidOffer();
+            using var offerFixture = CreateValidAndroidOffer();
+            var payload = offerFixture.PayloadJson;
             var offerResult = await service.VerifyPairingOfferAsync(payload);
             Assert.True(offerResult.IsSuccess, offerResult.Error?.UserMessage);
 
@@ -1237,4 +1270,68 @@ public class PairingServiceSecurityTests
             }
         }
     }
+
+    [Fact]
+    public async Task VerifyConfirm_StoresTrustedIdentityOnlyAfterValidSignatureAndKeepsCapabilitiesEmpty()
+    {
+        var directory = CreateIsolatedDirectory();
+        try
+        {
+            using var offerFixture = CreateValidAndroidOffer();
+            var service = new PairingService(directory);
+
+            var offerResult = await service.VerifyPairingOfferAsync(offerFixture.PayloadJson);
+            Assert.True(offerResult.IsSuccess, offerResult.Error?.UserMessage);
+
+            var beforeProof = await service.ListTrustedDevicesAsync();
+            Assert.True(beforeProof.IsSuccess);
+            Assert.Empty(beforeProof.Value!);
+
+            var challengeResult = await service.CreatePairingChallengeAsync(offerFixture.Envelope.DeviceId);
+            Assert.True(challengeResult.IsSuccess, challengeResult.Error?.UserMessage);
+            var challenge = challengeResult.Value!;
+
+            var canonicalPayload = Encoding.UTF8.GetBytes(
+                $"{challenge.RequestId}|{challenge.DeviceId}|{challenge.Nonce}|{challenge.IssuedAtUtc}");
+            var signature = offerFixture.PrivateKey.SignData(
+                canonicalPayload,
+                HashAlgorithmName.SHA256,
+                DSASignatureFormat.Rfc3279DerSequence);
+            var confirm = new PairingConfirm(
+                RequestId: challenge.RequestId,
+                DeviceId: challenge.DeviceId,
+                ChallengeNonce: challenge.Nonce,
+                Signature: Convert.ToBase64String(signature),
+                VerifiedAtUtc: DateTimeOffset.UtcNow.ToString("O"));
+
+            var completed = await service.VerifyPairingConfirmAsync(confirm, challenge);
+            Assert.True(completed.IsSuccess, completed.Error?.UserMessage);
+            Assert.NotNull(completed.Value);
+            Assert.Equal(offerFixture.Envelope.DeviceId, completed.Value!.PeerDeviceId);
+            Assert.Empty(completed.Value.Capabilities);
+
+            var restartedService = new PairingService(directory);
+            var trustedResult = await restartedService.ListTrustedDevicesAsync();
+            Assert.True(trustedResult.IsSuccess, trustedResult.Error?.UserMessage);
+            var trusted = Assert.Single(trustedResult.Value!);
+            Assert.Equal(offerFixture.Envelope.DeviceId, trusted.DeviceId);
+            Assert.Equal(offerFixture.Envelope.FingerprintSha256, trusted.FingerprintSha256);
+            Assert.Equal(offerFixture.Envelope.PublicKeySpkiB64, trusted.PublicKeySpkiB64);
+            Assert.Empty(trusted.Capabilities);
+            Assert.False(trusted.IsRevoked);
+
+            var windowsIdentity = await restartedService.GenerateOrLoadWindowsIdentityAsync();
+            Assert.True(windowsIdentity.IsSuccess, windowsIdentity.Error?.UserMessage);
+            Assert.StartsWith("windows-", windowsIdentity.Value!.DeviceId);
+            Assert.NotNull(windowsIdentity.Value.KeyContainerName);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
 }
