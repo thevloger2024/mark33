@@ -1,11 +1,12 @@
 using System.IO;
 using System.Text;
+using System.Text.Json;
 
 namespace Mark33.Windows.App.Services;
 
 /// <summary>
-/// Writes small local fault records without exception messages, stack traces,
-/// request payloads, file paths or other potentially sensitive content.
+/// Writes bounded local diagnostic events and legacy fault markers without
+/// exception messages, stack traces, request payloads, user paths or device IDs.
 /// </summary>
 internal static class DiagnosticLog
 {
@@ -22,6 +23,20 @@ internal static class DiagnosticLog
     {
         ArgumentNullException.ThrowIfNull(exception);
 
+        var code = exception switch
+        {
+            CoreProtocolException => "CORE_PROTOCOL_INVALID",
+            TimeoutException => "OPERATION_TIMEOUT",
+            System.ComponentModel.Win32Exception => "PROCESS_START_FAILED",
+            UnauthorizedAccessException => "ACCESS_DENIED",
+            IOException => "IO_CHANNEL_INTERRUPTED",
+            _ => "UNHANDLED_EXCEPTION"
+        };
+
+        RecordDiagnostic(code, "ERROR", source, exception.GetType().Name);
+
+        // Keep the existing compact fault marker format for compatibility with
+        // any support scripts that already read faults.log.
         try
         {
             var safeSource = new string(
@@ -39,8 +54,7 @@ internal static class DiagnosticLog
                 var logPath = Path.Combine(LogDirectory, "faults.log");
                 if (File.Exists(logPath) && new FileInfo(logPath).Length + bytes.Length > MaximumLogBytes)
                 {
-                    var previousPath = logPath + ".1";
-                    File.Move(logPath, previousPath, overwrite: true);
+                    File.Move(logPath, logPath + ".1", overwrite: true);
                 }
 
                 File.AppendAllText(logPath, entry, Encoding.UTF8);
@@ -49,6 +63,43 @@ internal static class DiagnosticLog
         catch
         {
             // Diagnostics must never crash or block the companion.
+        }
+    }
+
+    internal static void RecordDiagnostic(
+        string code,
+        string severity,
+        string component,
+        string? exceptionType = null,
+        Guid? correlationId = null)
+    {
+        try
+        {
+            var diagnosticEvent = DiagnosticEventPolicy.Create(
+                code,
+                severity,
+                component,
+                exceptionType,
+                DateTimeOffset.UtcNow,
+                correlationId);
+            var line = DiagnosticEventPolicy.ToJson(diagnosticEvent) + Environment.NewLine;
+            var bytes = Encoding.UTF8.GetBytes(line);
+
+            lock (Sync)
+            {
+                Directory.CreateDirectory(LogDirectory);
+                var logPath = Path.Combine(LogDirectory, "events.jsonl");
+                if (File.Exists(logPath) && new FileInfo(logPath).Length + bytes.Length > MaximumLogBytes)
+                {
+                    File.Move(logPath, logPath + ".1", overwrite: true);
+                }
+
+                File.AppendAllText(logPath, line, Encoding.UTF8);
+            }
+        }
+        catch
+        {
+            // Logging is best-effort and must never crash the main application.
         }
     }
 
