@@ -2274,3 +2274,10 @@ The read-only Windows core currently supports only `health`, `capabilities`, `di
 
 ### Scope limits
 This batch adds Windows-host telemetry only. Phone-side battery/storage remains on the existing selected-USB-phone manual refresh. Phone Wi-Fi signal/brightness require a real authenticated peer contract and are not claimed implemented. No Android/shared protocol, Firebase, workflow, Class Hub, signing or deployment changes.
+
+
+### WN-034 CI correction — 2026-12-17
+- Initial telemetry head runs #270/#272 failed at test-project compilation because `WindowsTelemetryTests.cs` did not import `Xunit.Assert`; the errors were CS0103 for `Assert` in the new test file.
+- Corrected by adding `using Xunit;` to `windows/tests/Mark33.Windows.Tests/WindowsTelemetryTests.cs`; no product code or package/workflow settings changed for this correction.
+- Runs #273 (`50115956636`) and #274 (`50115977500`) were in progress at the time this note was appended. These run on heads preceding the final import-fix commit; re-fetch latest Actions runs for the final telemetry branch head before claiming WN-034 build/test success.
+- Exact runner count remains 167: 162 previously verified cases plus five telemetry policy tests.
