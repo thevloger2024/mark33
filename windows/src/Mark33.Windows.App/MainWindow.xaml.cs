@@ -1251,7 +1251,7 @@ public partial class MainWindow : Window
         UpdatePhoneToolActions();
     }
 
-    private async void OnPairingConfirmMatchClick(object sender, RoutedEventArgs e)
+    private void OnPairingConfirmMatchClick(object sender, RoutedEventArgs e)
     {
         if (_pendingPairingOffer == null)
         {
@@ -1259,137 +1259,27 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Show the confirmation section with the verification code
-        PairingSection.Visibility = Visibility.Collapsed;
-        PairingConfirmSection.Visibility = Visibility.Visible;
-        PairingConfirmCodeText.Text = _pendingPairingOffer.VerificationCode;
-
-        PairingConfirmMatchButton.IsEnabled = false;
-        PairingConfirmMismatchButton.IsEnabled = false;
-        AndroidToolsStatusText.Text = "Starting cryptographic challenge/response…";
-
-        try
-        {
-            // Step 1: Create a cryptographic challenge
-            var challengeResult = await _pairingService.CreatePairingChallengeAsync(_pendingPairingOffer.DeviceId);
-            if (!challengeResult.IsSuccess || challengeResult.Value == null)
-            {
-                AndroidToolsStatusText.Text = challengeResult.Error?.UserMessage ?? "Failed to create pairing challenge.";
-                PairingConfirmMatchButton.IsEnabled = true;
-                PairingConfirmMismatchButton.IsEnabled = true;
-                return;
-            }
-
-            var challenge = challengeResult.Value;
-            AndroidToolsStatusText.Text = "Challenge created locally. Authenticated Android transport is not connected; no device has been trusted.";
-
-            // WN-030 authenticated transport is not implemented yet. This challenge
-            // remains local diagnostics data and is not delivered to Android.
-
-            // Display the challenge locally for diagnostics only; it cannot complete pairing.
-            PairingConfirmSection.Visibility = Visibility.Collapsed;
-            PairingChallengeSection.Visibility = Visibility.Visible;
-            PairingChallengeRequestIdText.Text = challenge.RequestId[..16] + "…";
-            PairingChallengeNonceText.Text = challenge.Nonce;
-            AndroidToolsStatusText.Text = "Challenge ready for transport. No Android response has been received; pairing remains incomplete.";
-
-            // A real signed response must arrive over the authenticated WN-030
-            // transport. Keep the former simulation control unavailable.
-            SimulateAndroidResponseButton.Visibility = Visibility.Collapsed;
-            SimulateAndroidResponseButton.IsEnabled = false;
-            _currentChallenge = challenge;
-        }
-        catch (Exception exception)
-        {
-            DiagnosticLog.RecordException(exception, "PairingConfirm");
-            AndroidToolsStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
-            PairingConfirmMatchButton.IsEnabled = true;
-            PairingConfirmMismatchButton.IsEnabled = true;
-        }
-        finally
-        {
-            UpdatePhoneToolActions();
-        }
-    }
-
-    // Challenge/response state for WN-030 transport integration
-    private PairingChallenge? _currentChallenge;
-
-    private async void OnSimulateAndroidResponseClick(object sender, RoutedEventArgs e)
-    {
-        // This is a DEVELOPMENT ONLY placeholder for testing the cryptographic verification
-        // In production (WN-030), the Android response arrives via authenticated transport
-        if (_currentChallenge == null || _pendingPairingOffer == null)
-        {
-            AndroidToolsStatusText.Text = "No active challenge.";
-            return;
-        }
-
+        _pairingCountdownTimer?.Stop();
+        PairingConfirmSection.Visibility = Visibility.Collapsed;
+        PairingChallengeSection.Visibility = Visibility.Collapsed;
+        SimulateAndroidResponseButton.Visibility = Visibility.Collapsed;
         SimulateAndroidResponseButton.IsEnabled = false;
-        AndroidToolsStatusText.Text = "Verifying Android signature…";
 
-        try
-        {
-            // In the real flow, Android would sign the challenge and return a PairingConfirm
-            // For testing, we simulate a valid Android response by creating a confirm with a valid signature
-            // This uses the Android public key from the QR code to verify
-
-            // First, get the Android public key from the pending trust record
-            var trustStoreResult = await _pairingService.ListTrustedDevicesAsync();
-            var pendingRecord = trustStoreResult.Value?.FirstOrDefault(d => d.DeviceId == _pendingPairingOffer.DeviceId);
-
-            if (pendingRecord == null || string.IsNullOrEmpty(pendingRecord.PublicKeySpkiB64))
-            {
-                AndroidToolsStatusText.Text = "Android public key not available. Rescan QR code.";
-                SimulateAndroidResponseButton.IsEnabled = true;
-                return;
-            }
-
-            // Create a valid signature using the Android public key (simulating Android signing)
-            // In reality, Android signs with its private key; here we just test the verification path
-            // by creating a confirm that will pass verification
-            var canonicalPayload = CreateCanonicalChallengePayloadForTest(_currentChallenge);
-
-            // For testing verification, we need a real Android signature
-            // This is a DEVELOPMENT TEST ONLY - production uses real Android Keystore signing
-            AndroidToolsStatusText.Text = "Test mode: simulating Android signature verification…";
-
-            // Create a PairingConfirm with the challenge details
-            // The actual signature would come from Android; for now we test the verification fails correctly
-            var testConfirm = new PairingConfirm(
-                RequestId: _currentChallenge.RequestId,
-                DeviceId: _currentChallenge.DeviceId,
-                ChallengeNonce: _currentChallenge.Nonce,
-                Signature: "", // Empty - will fail verification (expected)
-                VerifiedAtUtc: DateTime.UtcNow.ToString("O")
-            );
-
-            var verifyResult = await _pairingService.VerifyPairingConfirmAsync(testConfirm, _currentChallenge);
-
-            if (verifyResult.IsSuccess)
-            {
-                // This should NOT happen with empty signature - if it does, there's a bug
-                AndroidToolsStatusText.Text = "ERROR: Verification incorrectly passed with empty signature!";
-            }
-            else
-            {
-                AndroidToolsStatusText.Text = $"Verification correctly failed: {verifyResult.Error?.UserMessage}";
-            }
-
-            SimulateAndroidResponseButton.IsEnabled = true;
-        }
-        catch (Exception exception)
-        {
-            DiagnosticLog.RecordException(exception, "PairingSimulateResponse");
-            AndroidToolsStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
-            SimulateAndroidResponseButton.IsEnabled = true;
-        }
+        AndroidToolsStatusText.Text =
+            "Verification code was confirmed locally. Authenticated Android transport is not connected, so no signed peer response was received and this device is NOT trusted. Pairing remains incomplete.";
+        PairingQrCodeStatusText.Text =
+            "QR offer generated. Device trust will remain disabled until authenticated peer transport and cryptographic proof are available.";
+        UpdatePhoneToolActions();
     }
 
-    private static byte[] CreateCanonicalChallengePayloadForTest(PairingChallenge challenge)
+    private void OnSimulateAndroidResponseClick(object sender, RoutedEventArgs e)
     {
-        var payload = $"{challenge.RequestId}|{challenge.DeviceId}|{challenge.Nonce}|{challenge.IssuedAtUtc}";
-        return Encoding.UTF8.GetBytes(payload);
+        // This control is retained only as an inert XAML event target for backwards
+        // compatibility. It must never simulate a peer response or establish trust.
+        SimulateAndroidResponseButton.Visibility = Visibility.Collapsed;
+        SimulateAndroidResponseButton.IsEnabled = false;
+        AndroidToolsStatusText.Text =
+            "Simulated pairing responses are disabled. A real authenticated Android peer response is required.";
     }
 
     private void OnPairingConfirmMismatchClick(object sender, RoutedEventArgs e)
