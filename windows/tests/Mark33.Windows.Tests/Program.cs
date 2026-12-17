@@ -23,6 +23,7 @@ internal static class Program
         var pairingSecurityTests = new PairingSecurityTests();
         var pairingServiceSecurityTests = new PairingServiceSecurityTests();
         var windowsTelemetryTests = new WindowsTelemetryTests();
+        var diagnosticEventTests = new DiagnosticEventPolicyTests();
         await Run("multiple JSONL frames and buffered bytes", MultipleFramesAsync, failures);
         await Run("CRLF and unterminated EOF frame", CrLfAndEofAsync, failures);
         await Run("split UTF-8 sequence", SplitUtf8Async, failures);
@@ -128,6 +129,10 @@ internal static class Program
         await Run("Windows telemetry validates battery percent availability", windowsTelemetryTests.BatteryPercent_MapsValidFractionAndRejectsUnavailableSentinels, failures);
         await Run("Windows telemetry validates storage capacity", windowsTelemetryTests.StorageSnapshot_RequiresNonNegativeCapacityAndFreeBytesWithinTotal, failures);
         await Run("Windows telemetry reports only coarse network type", windowsTelemetryTests.NetworkType_UsesCoarseLabelsAndNoAdapterIdentity, failures);
+        await Run("diagnostic policy creates structured event with correlation ID", diagnosticEventTests.Create_ProducesStableStructuredEventWithCorrelationId, failures);
+        await Run("diagnostic policy redacts unsafe path-like values", diagnosticEventTests.Create_RedactsPathLikeAndUnsafeComponentValues, failures);
+        await Run("diagnostic policy rejects unknown severity and bounds fields", diagnosticEventTests.Create_RejectsUnknownSeverityAndBoundsTokens, failures);
+        await Run("diagnostic JSON contains only approved fields", diagnosticEventTests.ToJson_ContainsOnlyApprovedStructuredFields, failures);
         await Run("phone transfer parses SHA-256 binary marker", PhoneFileTransferIntegrityPolicyTests.ParsesBinaryModeSha256Output, failures);
         await Run("phone transfer rejects mismatched remote path or digest", PhoneFileTransferIntegrityPolicyTests.RejectsUnexpectedRemotePaths, failures);
         await Run("phone transfer rejects malformed SHA-256 rows", PhoneFileTransferIntegrityPolicyTests.RejectsMalformedSha256Rows, failures);
@@ -201,7 +206,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {167 - failures.Count}/167 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {171 - failures.Count}/171 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
