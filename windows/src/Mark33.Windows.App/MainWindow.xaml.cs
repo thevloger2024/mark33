@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     private readonly PhoneDeviceStatusService _phoneDeviceStatusService;
     private readonly PhoneDeviceIdentityService _phoneDeviceIdentityService;
     private readonly PhoneScreenCaptureService _phoneScreenCaptureService;
+    private readonly WindowsTelemetryService _windowsTelemetryService = new();
     private readonly IPairingService _pairingService = new PairingService();
     private readonly CancellationTokenSource _phoneToolsCancellation = new();
     private readonly PhoneFileTransferCancellationPolicy _phoneFileTransferCancellation = new();
@@ -226,6 +227,72 @@ public partial class MainWindow : Window
             UpdatePhoneToolActions();
         }
     }
+
+    private async void OnRefreshWindowsTelemetryClick(object sender, RoutedEventArgs e)
+    {
+        RefreshWindowsTelemetryButton.IsEnabled = false;
+        WindowsTelemetryRefreshTimeText.Text =
+            "Sampling local Windows counters for one second. This is a manual refresh only.";
+
+        try
+        {
+            var snapshot = await _windowsTelemetryService.RefreshAsync(_phoneToolsCancellation.Token);
+
+            var battery = snapshot.BatteryPercent is { } percent
+                ? $"{percent}%"
+                : "unavailable (desktop/no battery or unsupported)";
+            WindowsPowerStatusText.Text =
+                $"Battery: {battery} · AC power: {snapshot.PowerLineStatus} · {snapshot.BatteryChargeStatus}";
+
+            WindowsStorageStatusText.Text =
+                snapshot.SystemDriveTotalBytes is { } total
+                    && snapshot.SystemDriveFreeBytes is { } free
+                    ? $"{snapshot.SystemDrive} free: {FormatTelemetryBytes(free)} / {FormatTelemetryBytes(total)}"
+                    : $"{snapshot.SystemDrive}: unavailable";
+
+            WindowsNetworkStatusText.Text =
+                $"Network: {snapshot.NetworkStatus} · Type: {snapshot.NetworkType}";
+            WindowsNetworkRateText.Text =
+                $"↓ {FormatTelemetryRate(snapshot.DownloadBytesPerSecond)} · ↑ {FormatTelemetryRate(snapshot.UploadBytesPerSecond)}";
+
+            WindowsTelemetryCapabilitiesText.Text =
+                $"Wi-Fi signal: {snapshot.WifiSignalStatus} · Brightness: {snapshot.DisplayBrightnessStatus}";
+            WindowsTelemetryRefreshTimeText.Text =
+                $"Captured: {snapshot.CapturedAtUtc.ToLocalTime():dd MMM yyyy, HH:mm:ss} · manual refresh; no polling.";
+        }
+        catch (OperationCanceledException) when (_phoneToolsCancellation.IsCancellationRequested)
+        {
+            WindowsTelemetryRefreshTimeText.Text = "Windows telemetry refresh cancelled during app shutdown.";
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "WindowsTelemetryRefresh");
+            WindowsTelemetryRefreshTimeText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+        }
+        finally
+        {
+            RefreshWindowsTelemetryButton.IsEnabled = true;
+        }
+    }
+
+    private static string FormatTelemetryBytes(long bytes)
+    {
+        string[] units = ["B", "KiB", "MiB", "GiB", "TiB"];
+        var value = (double)bytes;
+        var unit = 0;
+        while (value >= 1024 && unit < units.Length - 1)
+        {
+            value /= 1024;
+            unit++;
+        }
+
+        return $"{value:N1} {units[unit]}";
+    }
+
+    private static string FormatTelemetryRate(double? bytesPerSecond) =>
+        bytesPerSecond is { } value
+            ? $"{FormatTelemetryBytes((long)Math.Min(value, long.MaxValue))}/s"
+            : "unavailable";
 
     private void UpdatePhoneToolActions()
     {
