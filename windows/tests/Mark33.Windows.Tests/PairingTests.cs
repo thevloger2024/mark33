@@ -1043,7 +1043,7 @@ public class PairingServiceSecurityTests
         var directory = CreateIsolatedDirectory();
         try
         {
-            using var service = new PairingService(directory);
+            var service = new PairingService(directory);
             var (envelope, payload) = CreateValidAndroidOffer();
 
             var offerResult = await service.VerifyPairingOfferAsync(payload);
