@@ -187,6 +187,12 @@ public partial class MainWindow : Window
             return;
         }
 
+        DiagnosticLog.RecordDiagnostic(
+            "SCRCPY_PROCESS_EXITED",
+            eventArgs.ExitCode == 0 ? "INFO" : "WARNING",
+            "ScreenMirror",
+            eventArgs.ExitCode == 0 ? "NormalExit" : "UnexpectedExit");
+
         try
         {
             _ = Dispatcher.InvokeAsync(() =>
@@ -689,6 +695,11 @@ public partial class MainWindow : Window
                     return;
                 }
 
+                DiagnosticLog.RecordDiagnostic(
+                    "CORE_PROCESS_EXITED",
+                    "WARNING",
+                    "CoreEngine",
+                    "ProcessExit");
                 DiagnosticLog.RecordException(new IOException(exitMessage), "CoreProcessExit");
                 CoreVersionText.Text = "—";
                 SetCoreStatus("Core engine stopped", exitMessage, "#E07A7A");
