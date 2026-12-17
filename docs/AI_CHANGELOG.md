@@ -1955,3 +1955,25 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Protected scope:** Android, shared protocol, CI workflow YAML, Class Hub, Firebase/Auth/OAuth, secrets/signing, firewall, production deployment/release: NONE modified.
 - **Rollback:** revert only WN-029 Windows pairing and test-harness source changes from PR #108; no data migration or trust-store cleanup is performed by the patch.
 - **Android freeze respected:** YES.
+
+
+## 2026-12-17 — ChatGPT (GPT-6) — WN-029 bounded pending state, success-path proof and WN-030 read-only contract audit
+
+- **Date/time (Asia/Kolkata):** 2026-12-17.
+- **Authorization:** Owner directly delegated WN-039 execution to ChatGPT; Windows-only scope remains in force.
+- **Task/branch/PR:** WN-039 / WN-029; `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`; PR #108 `https://github.com/thevloger2024/mark33/pull/108`, OPEN / NOT MERGED.
+- **Files modified in this batch:**
+  - `windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs` — pending offer and challenge limits (16/32), expiry pruning and one active challenge per peer.
+  - `windows/tests/Mark33.Windows.Tests/PairingTests.cs` — valid-signed-confirm success-path fixture with retained private key; assert trust only after proof, persisted SPKI/fingerprint, empty capabilities and CNG identity reload; pending offer overflow and stale same-peer challenge tests.
+  - `windows/tests/Mark33.Windows.Tests/Program.cs` — register the new positive and negative service-level cases; exact runner denominator now 162.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — appended Section 50 with bounded state, success-path test and current CI snapshots.
+  - `AI_TEAM_HUB.md` — WN-039 status updated and MSG-20261217-05 appended.
+  - `docs/AI_CHANGELOG.md` — this append-only entry.
+- **Current test count:** 162 explicit `await Run(...)` registrations; this is a declared count pending CI execution, not a pass count.
+- **CI evidence:** Run #262 head `1943998e6d6aaeaa0b38ce02eb62315af50f6a47` — Rust and Windows-targeted .NET compile jobs success; Windows x64 complete verification step success for the earlier 159-case head; portable package stage was still running at last retrieval. Run #264 head `99ccbf1773f96f82bdfb0172bb6b10576bf90759` — Rust/.NET compile steps success; Windows x64 stage pending/running for 160-case head. Run #265 head `ef847fcb248d50d026968e0e27e646cc1a611aed` was queued/running for bounded-state changes. Run #266 head `fba69af123276ceb9c17907b4cd9b6a972fdb055` was queued for the 162-case test suite.
+- **WN-030 architecture audit:** current Rust core command allowlist is health/capabilities/diagnostics/shutdown over local bounded JSONL IPC. `docs/SHARED_PROTOCOL.md` explicitly describes protocol v1 as a design contract, not an implementation. Current Android UI generates an offer QR but no verified Windows transport exchange exists. As WN-039 prohibits changes to Android and shared protocol, authenticated Android↔Windows end-to-end remains BLOCKED / NOT RUN. Do not create an unapproved network listener or custom protocol.
+- **Local build/test:** NOT RUN (local dotnet/cargo unavailable to this execution environment). Rust and .NET CI checks were run by GitHub Actions as noted above.
+- **Physical hardware:** ASUS ExpertBook P1 + POCO M6 5G pairing smoke NOT RUN.
+- **Protected areas:** Android/Gradle, shared protocol, workflow YAML, Class Hub, Firebase/Auth/OAuth, signing secrets, firewall, billing, deployment and production release: NONE modified.
+- **Rollback:** revert the WN-029 Windows pairing service and test additions from PR #108 only; no existing data, signing, Android or shared protocol migration.
+- **Android freeze respected:** YES.
