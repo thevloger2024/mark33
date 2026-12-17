@@ -1,4 +1,5 @@
 using Mark33.Windows.App.Services;
+using Xunit;
 
 namespace Mark33.Windows.Tests;
 
