@@ -102,6 +102,9 @@ internal static class Program
         await Run("android key compatibility spki format matches", PairingSecurityTests.AndroidKeyCompatibility_SPKIFormat_Matches, failures);
         await Run("pairing verifies Android DER ECDSA signatures", PairingSecurityTests.PairingSecurity_AndroidEcdsaDerSignature_RoundTrips, failures);
         await Run("pairing rejects non-P256 SPKI even with matching fingerprint", PairingSecurityTests.PairingSecurity_RejectsNonP256SpkiEvenWithMatchingFingerprint, failures);
+        await Run("pairing QR offer stays pending and is not persisted as trusted", PairingServiceSecurityTests.VerifyOffer_DoesNotPersistDeviceBeforeSignedProof, failures);
+        await Run("pairing rejects a challenge not issued by this service", PairingServiceSecurityTests.VerifyConfirm_RejectsChallengeNotIssuedByThisService, failures);
+        await Run("pairing consumes a challenge after invalid signature to prevent replay", PairingServiceSecurityTests.VerifyConfirm_ConsumesChallengeEvenWhenSignatureIsInvalid, failures);
         // Pairing serialization tests for new PublicKeySpkiB64 field (WN-029 remediation)
         await Run("pairing trusted device record with publicKeySpkiB64 round-trip", PairingModelsSerializationTests.TrustedDeviceRecord_WithPublicKeySpkiB64_RoundTrip_SerializesCorrectly, failures);
         await Run("pairing device identity summary with publicKeySpkiB64 round-trip", PairingModelsSerializationTests.DeviceIdentitySummary_WithPublicKeySpkiB64_RoundTrip_SerializesCorrectly, failures);
@@ -179,7 +182,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {154 - failures.Count}/154 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {157 - failures.Count}/157 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
