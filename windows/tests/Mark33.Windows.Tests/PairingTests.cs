@@ -828,28 +828,53 @@ public class PairingSecurityTests
     [Fact]
     public void ECDSA_Verify_WrongIdentityFingerprint_Rejected()
     {
-        var (privateKey, publicKey, spkiB64, fingerprint) = GenerateTestKeyPair();
-        var challenge = CreateTestChallenge();
-        var payload = CreateCanonicalPayload(challenge);
-        var signature = privateKey.SignData(payload, HashAlgorithmName.SHA256);
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var spki = ecdsa.ExportSubjectPublicKeyInfo();
+        var spkiB64 = Convert.ToBase64String(spki);
+        var digest = System.Security.Cryptography.SHA256.HashData(spki);
+        var hex = Convert.ToHexString(digest);
+        var fingerprint = string.Join(":", Enumerable.Range(0, 32).Select(i => hex.Substring(i * 2, 2)));
 
-        // Create confirm with correct signature but the fingerprint in the offer would be different
-        // This tests that the fingerprint must match the public key used for signing
-        var confirm = new PairingConfirm
-        {
-            RequestId = challenge.RequestId,
-            DeviceId = challenge.DeviceId,
-            ChallengeNonce = challenge.Nonce,
-            Signature = Convert.ToBase64String(signature),
-            VerifiedAtUtc = DateTime.UtcNow.ToString("O")
-        };
+        var matching = PairingPolicy.ValidatePublicKeyFingerprint(spkiB64, fingerprint);
+        Assert.True(matching.IsValid);
 
-        // Policy validation should pass (it only checks structure)
-        var result = PairingPolicy.ValidatePairingConfirm(confirm, challenge);
-        Assert.True(result.IsValid);
+        var wrongFingerprint = (fingerprint.StartsWith("AA:", StringComparison.Ordinal) ? "AB" : "AA") + fingerprint[2..];
+        var mismatched = PairingPolicy.ValidatePublicKeyFingerprint(spkiB64, wrongFingerprint);
+        Assert.False(mismatched.IsValid);
+        Assert.Equal("FINGERPRINT_KEY_MISMATCH", mismatched.ErrorCode);
+    }
 
-        // But the actual cryptographic verification in PairingService would fail
-        // if the SPKI doesn't match the fingerprint from the offer
+    [Fact]
+    public void PairingSecurity_AndroidEcdsaDerSignature_RoundTrips()
+    {
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var spki = signer.ExportSubjectPublicKeyInfo();
+        using var verifier = ECDsa.Create();
+        verifier.ImportSubjectPublicKeyInfo(spki, out _);
+
+        var payload = Encoding.UTF8.GetBytes("mark33-android-ecdsa-der-test");
+        var signature = signer.SignData(payload, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
+
+        Assert.True(verifier.VerifyData(
+            payload,
+            signature,
+            HashAlgorithmName.SHA256,
+            DSASignatureFormat.Rfc3279DerSequence));
+    }
+
+    [Fact]
+    public void PairingSecurity_RejectsNonP256SpkiEvenWithMatchingFingerprint()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP384);
+        var spki = ecdsa.ExportSubjectPublicKeyInfo();
+        var digest = System.Security.Cryptography.SHA256.HashData(spki);
+        var hex = Convert.ToHexString(digest);
+        var fingerprint = string.Join(":", Enumerable.Range(0, 32).Select(i => hex.Substring(i * 2, 2)));
+
+        var result = PairingPolicy.ValidatePublicKeyFingerprint(Convert.ToBase64String(spki), fingerprint);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("INVALID_PUBLIC_KEY", result.ErrorCode);
     }
 
     [Fact]
