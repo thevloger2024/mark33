@@ -2213,3 +2213,35 @@ The existing Windows test project is a hand-written executable runner, not a sta
 - Physical ASUS ExpertBook P1 / POCO M6 5G test: NOT RUN.
 - WN-029 remains **not complete** until the current branch builds, all 158 scenarios execute and pass, pairing is exercised with a real peer, and hardware verification is recorded.
 - No Android/shared protocol/workflow/Class Hub changes. No merge/deployment/release authorized.
+
+
+## 50. WN-029 — bounded pairing state, valid proof path and current CI status — 2026-12-17
+
+### Additional bounded-state hardening
+- Added a maximum of **16 pending QR offers** and **32 pending challenges** in the Windows pairing service.
+- Pending offers/challenges are pruned when their expiry time has passed.
+- A newly created challenge invalidates any older challenge for the same peer; only one active challenge per device can remain current.
+- Overflow fails closed with `PENDING_OFFER_LIMIT` or `PENDING_CHALLENGE_LIMIT`. It does not silently evict an active peer ceremony.
+- Added service-level tests for the pending-offer capacity and same-peer challenge invalidation.
+
+### Valid proof success-path test
+- Added a live Android P-256 fixture that retains its private signing key for the duration of the test.
+- The success-path regression verifies: QR scan does not add a trusted record; only a service-issued challenge is signed; the correct DER signature succeeds; the trusted record is written after proof; public key/fingerprint match; capabilities remain empty; and the Windows CNG identity can be reopened after creating a new service instance.
+- This is a Windows-hosted cryptographic service test, not physical POCO/ASUS interoperability evidence.
+
+### Current cumulative Windows scenario count
+- Existing Windows baseline: 103 scenarios.
+- WN-029 additions: 59 methods in the pairing test source; the active executable runner registers the relevant policy, serialization, crypto and service cases.
+- Current exact runner denominator: **162 explicit `await Run(...)` registrations**. The build/test gate must confirm all 162 execute and pass; test method count by itself is not proof.
+
+### Current CI checkpoints
+- Run #262 (`50114022641`, head `1943998e6d6aaeaa0b38ce02eb62315af50f6a47`): Rust and Windows-targeted .NET compile jobs completed successfully; Windows x64 verification step completed successfully at that head (159-scenario runner). The overall job was still publishing/uploading the portable candidate at the last retrieved snapshot.
+- Run #264 (`50114539834`, head `99ccbf1773f96f82bdfb0172bb6b10576bf90759`): Rust 14-test and .NET cross-compile steps passed; Windows x64 verification was running. That head includes the 160th positive-path test.
+- Run #265 (`50114818840`, head `ef847fcb248d50d026968e0e27e646cc1a611aed`): current-state pending-offer/challenge capacity implementation; CI in progress at the time of this update.
+- Run #266 (`50114863978`, head `fba69af123276ceb9c17907b4cd9b6a972fdb055`): latest 162-scenario runner and test registrations; queued at the time of this update.
+- Do not treat older failed attempts (#257–#261) as evidence for the current head; those failures exposed earlier fixes and have been corrected in later commits.
+- Local `.NET`/Rust build commands remain NOT RUN in this assistant execution environment. Physical ASUS ExpertBook P1 + POCO M6 5G tests remain NOT RUN.
+- WN-029 is still not release-complete until the latest 162-case Windows job and package gate pass, and hardware tests are performed. The Android transport/UI and shared protocol remain read-only and are not claimed implemented.
+
+### WN-030 integration status
+The read-only Windows core currently supports only `health`, `capabilities`, `diagnostics`, and `shutdown` over bounded JSONL child-process IPC. The shared phone↔Windows v1 document explicitly says its session/pairing contract is a design document and implementation has not started. Android offers a QR code but no verified Windows transport or signed-response exchange is implemented in the approved write paths. Therefore a real authenticated Windows↔Android session cannot be completed in this WN-039 Windows-only branch without editing protected `app/**` / `shared/**` or adding an unapproved network contract. Record WN-030 end-to-end as BLOCKED / NOT RUN; continue independent Windows-only work instead of fabricating connectivity.
