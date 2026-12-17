@@ -1309,7 +1309,7 @@ public partial class MainWindow : Window
         // Update the device overview panel to show paired status
         // This would require naming the TextBlocks in the XAML
         // For now, we'll update via the diagnostics area
-        DeviceControlStatusText.Text = $"Device control: paired · {trustedDevice.DisplayName}";
+        DeviceControlStatusText.Text = $"Device control: paired · {trustedDevice.DeviceModel}";
     }
 
     private void DisposeTrayResources()
