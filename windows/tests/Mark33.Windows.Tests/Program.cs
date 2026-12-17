@@ -57,67 +57,67 @@ internal static class Program
         await Run("phone transfer parses exact remote SHA-256 output", PhoneFileTransferIntegrityPolicyTests.ParsesExactToyboxSha256Output, failures);
 
         // Pairing tests (WN-029) — explicit executable harness registrations.
-        await Run("pairing policy accepts valid offer envelope", () => pairingPolicyTests.ValidatePairingOfferEnvelope_ValidOffer_ReturnsSuccess(), failures);
-        await Run("pairing policy rejects null offer envelope", () => pairingPolicyTests.ValidatePairingOfferEnvelope_NullEnvelope_ReturnsFail(), failures);
-        await Run("pairing policy rejects unsupported protocol version", () => pairingPolicyTests.ValidatePairingOfferEnvelope_UnsupportedVersion_ReturnsFail(), failures);
-        await Run("pairing policy rejects invalid project identity", () => pairingPolicyTests.ValidatePairingOfferEnvelope_InvalidProject_ReturnsFail(), failures);
-        await Run("pairing policy rejects invalid offer device ID", () => pairingPolicyTests.ValidatePairingOfferEnvelope_InvalidDeviceId_ReturnsFail(), failures);
-        await Run("pairing policy rejects invalid fingerprint format", () => pairingPolicyTests.ValidatePairingOfferEnvelope_InvalidFingerprint_ReturnsFail(), failures);
-        await Run("pairing policy rejects invalid verification code", () => pairingPolicyTests.ValidatePairingOfferEnvelope_InvalidVerificationCode_ReturnsFail(), failures);
-        await Run("pairing policy rejects invalid offer nonce", () => pairingPolicyTests.ValidatePairingOfferEnvelope_InvalidNonce_ReturnsFail(), failures);
-        await Run("pairing policy rejects expired offer", () => pairingPolicyTests.ValidatePairingOfferEnvelope_ExpiredOffer_ReturnsFailWithRetryable(), failures);
-        await Run("pairing policy accepts future expiry within valid offer", () => pairingPolicyTests.ValidatePairingOfferEnvelope_FutureExpiry_ReturnsSuccess(), failures);
-        await Run("pairing policy accepts valid challenge", () => pairingPolicyTests.ValidatePairingChallenge_ValidChallenge_ReturnsSuccess(), failures);
-        await Run("pairing policy rejects null challenge", () => pairingPolicyTests.ValidatePairingChallenge_NullChallenge_ReturnsFail(), failures);
-        await Run("pairing policy rejects invalid challenge request ID", () => pairingPolicyTests.ValidatePairingChallenge_InvalidRequestId_ReturnsFail(), failures);
-        await Run("pairing policy accepts valid confirm", () => pairingPolicyTests.ValidatePairingConfirm_ValidConfirm_ReturnsSuccess(), failures);
-        await Run("pairing policy rejects null confirm", () => pairingPolicyTests.ValidatePairingConfirm_NullConfirm_ReturnsFail(), failures);
-        await Run("pairing policy rejects null confirm challenge", () => pairingPolicyTests.ValidatePairingConfirm_NullChallenge_ReturnsFail(), failures);
-        await Run("pairing policy rejects confirm request ID mismatch", () => pairingPolicyTests.ValidatePairingConfirm_RequestIdMismatch_ReturnsFail(), failures);
-        await Run("pairing policy rejects confirm device ID mismatch", () => pairingPolicyTests.ValidatePairingConfirm_DeviceIdMismatch_ReturnsFail(), failures);
-        await Run("pairing policy rejects confirm nonce mismatch", () => pairingPolicyTests.ValidatePairingConfirm_NonceMismatch_ReturnsFail(), failures);
-        await Run("pairing policy rejects missing signature", () => pairingPolicyTests.ValidatePairingConfirm_MissingSignature_ReturnsFail(), failures);
-        await Run("pairing policy rejects invalid signature Base64", () => pairingPolicyTests.ValidatePairingConfirm_InvalidSignatureBase64_ReturnsFail(), failures);
-        await Run("pairing policy rejects stale confirmation timestamp", () => pairingPolicyTests.ValidatePairingConfirm_StaleConfirm_ReturnsFailWithRetryable(), failures);
-        await Run("pairing policy accepts valid trusted-device record", () => pairingPolicyTests.ValidateTrustedDeviceRecord_ValidRecord_ReturnsSuccess(), failures);
-        await Run("pairing policy rejects revoked trust without revoked timestamp", () => pairingPolicyTests.ValidateTrustedDeviceRecord_RevokedWithoutRevokedAt_ReturnsFail(), failures);
-        await Run("pairing policy accepts valid Windows identity summary", () => pairingPolicyTests.ValidateDeviceIdentitySummary_ValidIdentity_ReturnsSuccess(), failures);
+        await Run("pairing policy accepts valid offer envelope", pairingPolicyTests.ValidatePairingOfferEnvelope_ValidOffer_ReturnsSuccess, failures);
+        await Run("pairing policy rejects null offer envelope", pairingPolicyTests.ValidatePairingOfferEnvelope_NullEnvelope_ReturnsFail, failures);
+        await Run("pairing policy rejects unsupported protocol version", pairingPolicyTests.ValidatePairingOfferEnvelope_UnsupportedVersion_ReturnsFail, failures);
+        await Run("pairing policy rejects invalid project identity", pairingPolicyTests.ValidatePairingOfferEnvelope_InvalidProject_ReturnsFail, failures);
+        await Run("pairing policy rejects invalid offer device ID", pairingPolicyTests.ValidatePairingOfferEnvelope_InvalidDeviceId_ReturnsFail, failures);
+        await Run("pairing policy rejects invalid fingerprint format", pairingPolicyTests.ValidatePairingOfferEnvelope_InvalidFingerprint_ReturnsFail, failures);
+        await Run("pairing policy rejects invalid verification code", pairingPolicyTests.ValidatePairingOfferEnvelope_InvalidVerificationCode_ReturnsFail, failures);
+        await Run("pairing policy rejects invalid offer nonce", pairingPolicyTests.ValidatePairingOfferEnvelope_InvalidNonce_ReturnsFail, failures);
+        await Run("pairing policy rejects expired offer", pairingPolicyTests.ValidatePairingOfferEnvelope_ExpiredOffer_ReturnsFailWithRetryable, failures);
+        await Run("pairing policy accepts future expiry within valid offer", pairingPolicyTests.ValidatePairingOfferEnvelope_FutureExpiry_ReturnsSuccess, failures);
+        await Run("pairing policy accepts valid challenge", pairingPolicyTests.ValidatePairingChallenge_ValidChallenge_ReturnsSuccess, failures);
+        await Run("pairing policy rejects null challenge", pairingPolicyTests.ValidatePairingChallenge_NullChallenge_ReturnsFail, failures);
+        await Run("pairing policy rejects invalid challenge request ID", pairingPolicyTests.ValidatePairingChallenge_InvalidRequestId_ReturnsFail, failures);
+        await Run("pairing policy accepts valid confirm", pairingPolicyTests.ValidatePairingConfirm_ValidConfirm_ReturnsSuccess, failures);
+        await Run("pairing policy rejects null confirm", pairingPolicyTests.ValidatePairingConfirm_NullConfirm_ReturnsFail, failures);
+        await Run("pairing policy rejects null confirm challenge", pairingPolicyTests.ValidatePairingConfirm_NullChallenge_ReturnsFail, failures);
+        await Run("pairing policy rejects confirm request ID mismatch", pairingPolicyTests.ValidatePairingConfirm_RequestIdMismatch_ReturnsFail, failures);
+        await Run("pairing policy rejects confirm device ID mismatch", pairingPolicyTests.ValidatePairingConfirm_DeviceIdMismatch_ReturnsFail, failures);
+        await Run("pairing policy rejects confirm nonce mismatch", pairingPolicyTests.ValidatePairingConfirm_NonceMismatch_ReturnsFail, failures);
+        await Run("pairing policy rejects missing signature", pairingPolicyTests.ValidatePairingConfirm_MissingSignature_ReturnsFail, failures);
+        await Run("pairing policy rejects invalid signature Base64", pairingPolicyTests.ValidatePairingConfirm_InvalidSignatureBase64_ReturnsFail, failures);
+        await Run("pairing policy rejects stale confirmation timestamp", pairingPolicyTests.ValidatePairingConfirm_StaleConfirm_ReturnsFailWithRetryable, failures);
+        await Run("pairing policy accepts valid trusted-device record", pairingPolicyTests.ValidateTrustedDeviceRecord_ValidRecord_ReturnsSuccess, failures);
+        await Run("pairing policy rejects revoked trust without revoked timestamp", pairingPolicyTests.ValidateTrustedDeviceRecord_RevokedWithoutRevokedAt_ReturnsFail, failures);
+        await Run("pairing policy accepts valid Windows identity summary", pairingPolicyTests.ValidateDeviceIdentitySummary_ValidIdentity_ReturnsSuccess, failures);
 
         // Pairing model JSON compatibility (all 12 serialization methods).
-        await Run("pairing offer envelope JSON round-trip", () => pairingSerializationTests.PairingOfferEnvelope_RoundTrip_SerializesCorrectly(), failures);
-        await Run("pairing offer JSON round-trip", () => pairingSerializationTests.PairingOffer_RoundTrip_SerializesCorrectly(), failures);
-        await Run("pairing challenge JSON round-trip", () => pairingSerializationTests.PairingChallenge_RoundTrip_SerializesCorrectly(), failures);
-        await Run("pairing confirm JSON round-trip", () => pairingSerializationTests.PairingConfirm_RoundTrip_SerializesCorrectly(), failures);
-        await Run("pairing complete JSON round-trip", () => pairingSerializationTests.PairingComplete_RoundTrip_SerializesCorrectly(), failures);
-        await Run("revoke-trust JSON round-trip", () => pairingSerializationTests.RevokeTrust_RoundTrip_SerializesCorrectly(), failures);
-        await Run("pairing polymorphic message JSON round-trip", () => pairingSerializationTests.PairingMessage_PolymorphicSerialization_Works(), failures);
-        await Run("trusted-device record JSON round-trip", () => pairingSerializationTests.TrustedDeviceRecord_RoundTrip_SerializesCorrectly(), failures);
-        await Run("device-identity summary JSON round-trip", () => pairingSerializationTests.DeviceIdentitySummary_RoundTrip_SerializesCorrectly(), failures);
-        await Run("trusted-device SPKI JSON round-trip", () => pairingSerializationTests.TrustedDeviceRecord_WithPublicKeySpkiB64_RoundTrip_SerializesCorrectly(), failures);
-        await Run("device identity SPKI JSON round-trip", () => pairingSerializationTests.DeviceIdentitySummary_WithPublicKeySpkiB64_RoundTrip_SerializesCorrectly(), failures);
-        await Run("pairing offer SPKI JSON round-trip", () => pairingSerializationTests.PairingOfferEnvelope_WithPublicKeySpkiB64_RoundTrip_SerializesCorrectly(), failures);
+        await Run("pairing offer envelope JSON round-trip", pairingSerializationTests.PairingOfferEnvelope_RoundTrip_SerializesCorrectly, failures);
+        await Run("pairing offer JSON round-trip", pairingSerializationTests.PairingOffer_RoundTrip_SerializesCorrectly, failures);
+        await Run("pairing challenge JSON round-trip", pairingSerializationTests.PairingChallenge_RoundTrip_SerializesCorrectly, failures);
+        await Run("pairing confirm JSON round-trip", pairingSerializationTests.PairingConfirm_RoundTrip_SerializesCorrectly, failures);
+        await Run("pairing complete JSON round-trip", pairingSerializationTests.PairingComplete_RoundTrip_SerializesCorrectly, failures);
+        await Run("revoke-trust JSON round-trip", pairingSerializationTests.RevokeTrust_RoundTrip_SerializesCorrectly, failures);
+        await Run("pairing polymorphic message JSON round-trip", pairingSerializationTests.PairingMessage_PolymorphicSerialization_Works, failures);
+        await Run("trusted-device record JSON round-trip", pairingSerializationTests.TrustedDeviceRecord_RoundTrip_SerializesCorrectly, failures);
+        await Run("device-identity summary JSON round-trip", pairingSerializationTests.DeviceIdentitySummary_RoundTrip_SerializesCorrectly, failures);
+        await Run("trusted-device SPKI JSON round-trip", pairingSerializationTests.TrustedDeviceRecord_WithPublicKeySpkiB64_RoundTrip_SerializesCorrectly, failures);
+        await Run("device identity SPKI JSON round-trip", pairingSerializationTests.DeviceIdentitySummary_WithPublicKeySpkiB64_RoundTrip_SerializesCorrectly, failures);
+        await Run("pairing offer SPKI JSON round-trip", pairingSerializationTests.PairingOfferEnvelope_WithPublicKeySpkiB64_RoundTrip_SerializesCorrectly, failures);
 
         // Pairing cryptographic security tests (WN-029 remediation).
-        await Run("ECDSA valid sign/verify round-trip", () => pairingSecurityTests.ECDSA_SignAndVerify_ValidSignature_ReturnsTrue(), failures);
-        await Run("ECDSA rejects tampered payload", () => pairingSecurityTests.ECDSA_Verify_TamperedPayload_ReturnsFalse(), failures);
-        await Run("ECDSA rejects tampered signature", () => pairingSecurityTests.ECDSA_Verify_TamperedSignature_ReturnsFalse(), failures);
-        await Run("ECDSA rejects wrong public key", () => pairingSecurityTests.ECDSA_Verify_WrongPublicKey_ReturnsFalse(), failures);
-        await Run("ECDSA rejects replay against different challenge", () => pairingSecurityTests.ECDSA_Verify_ReplayAttack_SameSignatureDifferentChallenge_ReturnsFalse(), failures);
-        await Run("ECDSA detects expired challenge", () => pairingSecurityTests.ECDSA_Verify_ExpiredChallenge_DetectedByTimestamp(), failures);
-        await Run("ECDSA rejects unsupported protocol version", () => pairingSecurityTests.ECDSA_Verify_InvalidProtocolVersion_Rejected(), failures);
-        await Run("ECDSA rejects wrong identity fingerprint", () => pairingSecurityTests.ECDSA_Verify_WrongIdentityFingerprint_Rejected(), failures);
-        await Run("trust store rejects empty fingerprint", () => pairingSecurityTests.TrustStore_EmptyFingerprint_Rejected(), failures);
-        await Run("trust store rejects revocation without timestamp", () => pairingSecurityTests.TrustStore_RevokedWithoutRevokedAt_Rejected(), failures);
-        await Run("canonical challenge payload is deterministic", () => pairingSecurityTests.CanonicalPayload_Deterministic_SameInputsProduceSameOutput(), failures);
-        await Run("canonical challenge payload changes with inputs", () => pairingSecurityTests.CanonicalPayload_DifferentInputs_ProduceDifferentOutput(), failures);
-        await Run("Android public-key SPKI format is compatible", () => pairingSecurityTests.AndroidKeyCompatibility_SPKIFormat_Matches(), failures);
-        await Run("Android DER ECDSA signature round-trip", () => pairingSecurityTests.PairingSecurity_AndroidEcdsaDerSignature_RoundTrips(), failures);
-        await Run("non-P256 SPKI is rejected despite matching digest", () => pairingSecurityTests.PairingSecurity_RejectsNonP256SpkiEvenWithMatchingFingerprint(), failures);
+        await Run("ECDSA valid sign/verify round-trip", pairingSecurityTests.ECDSA_SignAndVerify_ValidSignature_ReturnsTrue, failures);
+        await Run("ECDSA rejects tampered payload", pairingSecurityTests.ECDSA_Verify_TamperedPayload_ReturnsFalse, failures);
+        await Run("ECDSA rejects tampered signature", pairingSecurityTests.ECDSA_Verify_TamperedSignature_ReturnsFalse, failures);
+        await Run("ECDSA rejects wrong public key", pairingSecurityTests.ECDSA_Verify_WrongPublicKey_ReturnsFalse, failures);
+        await Run("ECDSA rejects replay against different challenge", pairingSecurityTests.ECDSA_Verify_ReplayAttack_SameSignatureDifferentChallenge_ReturnsFalse, failures);
+        await Run("ECDSA detects expired challenge", pairingSecurityTests.ECDSA_Verify_ExpiredChallenge_DetectedByTimestamp, failures);
+        await Run("ECDSA rejects unsupported protocol version", pairingSecurityTests.ECDSA_Verify_InvalidProtocolVersion_Rejected, failures);
+        await Run("ECDSA rejects wrong identity fingerprint", pairingSecurityTests.ECDSA_Verify_WrongIdentityFingerprint_Rejected, failures);
+        await Run("trust store rejects empty fingerprint", pairingSecurityTests.TrustStore_EmptyFingerprint_Rejected, failures);
+        await Run("trust store rejects revocation without timestamp", pairingSecurityTests.TrustStore_RevokedWithoutRevokedAt_Rejected, failures);
+        await Run("canonical challenge payload is deterministic", pairingSecurityTests.CanonicalPayload_Deterministic_SameInputsProduceSameOutput, failures);
+        await Run("canonical challenge payload changes with inputs", pairingSecurityTests.CanonicalPayload_DifferentInputs_ProduceDifferentOutput, failures);
+        await Run("Android public-key SPKI format is compatible", pairingSecurityTests.AndroidKeyCompatibility_SPKIFormat_Matches, failures);
+        await Run("Android DER ECDSA signature round-trip", pairingSecurityTests.PairingSecurity_AndroidEcdsaDerSignature_RoundTrips, failures);
+        await Run("non-P256 SPKI is rejected despite matching digest", pairingSecurityTests.PairingSecurity_RejectsNonP256SpkiEvenWithMatchingFingerprint, failures);
 
         // Service-level trust lifecycle and anti-replay regressions.
-        await Run("scanned QR offer remains pending and is not trusted", () => pairingServiceSecurityTests.VerifyOffer_DoesNotPersistDeviceBeforeSignedProof(), failures);
-        await Run("service rejects a challenge it did not issue", () => pairingServiceSecurityTests.VerifyConfirm_RejectsChallengeNotIssuedByThisService(), failures);
-        await Run("service consumes challenge after invalid signature to stop replay", () => pairingServiceSecurityTests.VerifyConfirm_ConsumesChallengeEvenWhenSignatureIsInvalid(), failures);
+        await Run("scanned QR offer remains pending and is not trusted", pairingServiceSecurityTests.VerifyOffer_DoesNotPersistDeviceBeforeSignedProof, failures);
+        await Run("service rejects a challenge it did not issue", pairingServiceSecurityTests.VerifyConfirm_RejectsChallengeNotIssuedByThisService, failures);
+        await Run("service consumes challenge after invalid signature to stop replay", pairingServiceSecurityTests.VerifyConfirm_ConsumesChallengeEvenWhenSignatureIsInvalid, failures);
         await Run("phone transfer parses SHA-256 binary marker", PhoneFileTransferIntegrityPolicyTests.ParsesBinaryModeSha256Output, failures);
         await Run("phone transfer rejects mismatched remote path or digest", PhoneFileTransferIntegrityPolicyTests.RejectsUnexpectedRemotePaths, failures);
         await Run("phone transfer rejects malformed SHA-256 rows", PhoneFileTransferIntegrityPolicyTests.RejectsMalformedSha256Rows, failures);
@@ -214,6 +214,24 @@ internal static class Program
         {
             failures.Add($"{name}: {exception.GetType().Name}: {exception.Message}");
         }
+    }
+
+    private static Task Run(
+        string name,
+        Action test,
+        List<string> failures)
+    {
+        try
+        {
+            test();
+            Console.WriteLine($"PASS: {name}");
+        }
+        catch (Exception exception)
+        {
+            failures.Add($"{name}: {exception.GetType().Name}: {exception.Message}");
+        }
+
+        return Task.CompletedTask;
     }
 
     private static Task ScreenshotCommandAllowlistAsync()
