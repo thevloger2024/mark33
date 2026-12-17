@@ -99,8 +99,9 @@ public class PairingPolicyTests
     [Fact]
     public void ValidatePairingOfferEnvelope_ExpiredOffer_ReturnsFailWithRetryable()
     {
+        var issuedAt = DateTime.UtcNow.AddMinutes(-11).ToString("O");
         var past = DateTime.UtcNow.AddMinutes(-10).ToString("O");
-        var envelope = CreateValidEnvelope(expiresAt: past);
+        var envelope = CreateValidEnvelope(issuedAt: issuedAt, expiresAt: past);
         var result = PairingPolicy.ValidatePairingOfferEnvelope(envelope);
 
         Assert.False(result.IsValid);
@@ -111,11 +112,23 @@ public class PairingPolicyTests
     [Fact]
     public void ValidatePairingOfferEnvelope_FutureExpiry_ReturnsSuccess()
     {
-        var future = DateTime.UtcNow.AddHours(1).ToString("O");
+        var future = DateTime.UtcNow.AddMinutes(2).ToString("O");
         var envelope = CreateValidEnvelope(expiresAt: future);
         var result = PairingPolicy.ValidatePairingOfferEnvelope(envelope);
 
         Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public void ValidatePairingOfferEnvelope_ExcessiveTtl_ReturnsFail()
+    {
+        var issuedAt = DateTime.UtcNow.ToString("O");
+        var expiresAt = DateTime.UtcNow.AddMinutes(10).ToString("O");
+        var envelope = CreateValidEnvelope(issuedAt: issuedAt, expiresAt: expiresAt);
+        var result = PairingPolicy.ValidatePairingOfferEnvelope(envelope);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("INVALID_TTL", result.ErrorCode);
     }
 
     [Fact]
