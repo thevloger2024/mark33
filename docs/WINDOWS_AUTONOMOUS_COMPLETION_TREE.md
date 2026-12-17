@@ -1,0 +1,151 @@
+# MARK 33 — Windows Companion Autonomous Completion Tree
+
+**As of:** 2026-12-17 (Asia/Kolkata)  
+**Repository:** `thevloger2024/mark33`  
+**Current main:** `d94ce7d56ef25928bdb4f2afe4c9edb55774e234`  
+**Execution agent:** Claude Code (local laptop session)  
+**Coordinator / integration lead:** ChatGPT  
+**Product:** Windows MARK 33 Companion — existing C#/.NET 10 WPF host + Rust 1.100.0 sidecar.
+
+## 1. Current verified baseline
+
+- WN-027 is present on main; its earlier CI #221 passed 103/103 Windows scenarios and Rust/.NET/portable-candidate gates. The owner-local ASUS/POCO smoke and complete third-party binary licensing audit were not completed by that CI.
+- PR #106 (WN-029 security remediation) is already **MERGED**. Do not create another copy of the same feature or assume the merge is build-green.
+- Main verification run #230 is **FAILED**. The Windows .NET compile reported errors in `PairingModels.cs` (optional constructor parameter ordering, polymorphic record/base-message implementation) and `PairingService.cs` (missing logging types/namespaces and a nonexistent `CoreProtocolModels` namespace). Re-check the live logs because source may have changed.
+- The most recent recorded WN-029 report claims 50 pairing tests, but the historical narrative contains arithmetic/registration inconsistencies. Count actual test registrations and actual executed tests; do not copy a claimed total.
+- No WN-029 end-to-end Android-to-Windows pairing or ASUS ExpertBook P1 + POCO M6 5G physical smoke is verified.
+- Existing Windows USB/ADB/scrcpy, transfer, checksum, cancellation, storage-preflight, device-status and screenshot workflows are protected regression baselines.
+
+**Meaning:** current main contains source changes, but WN-029 is not verified. No release-ready Windows artifact is proven by this baseline.
+
+## 2. Scope and exact ownership
+
+### Claude may write
+- `windows/src/Mark33.Windows.App/**`
+- `windows/core/src/**`
+- `windows/core/Cargo.toml`, `windows/core/Cargo.lock` (generate/refresh only when required by the pinned lock workflow; do not upgrade dependencies), `windows/core/rust-toolchain.toml` (read-only unless a separately approved correction is essential)
+- `windows/tests/Mark33.Windows.Tests/**`
+- `windows/scripts/**`
+- `windows/README.md`
+- `windows/THIRD_PARTY_NOTICES.md`
+- Documentation owned by this workstream: `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`, `docs/PLAN_TREE.md`, `docs/QUALITY_GATES.md`, `docs/DEPENDENCIES.md`, the Claude master prompt, the prompt index, `AI_TEAM_HUB.md` and the append-only `docs/AI_CHANGELOG.md`.
+
+### Claude may read, but must not write
+- `app/**`, all Android/Gradle/wrapper/manifest/resources/build/signing files.
+- `shared/**` and `docs/SHARED_PROTOCOL.md`. Treat protocol contracts as read-only.
+- `.github/workflows/**`, repo Actions/billing/settings, Firebase/Auth/OAuth, Class Hub repository and distribution routes.
+- Any unrelated MARK project.
+
+### Explicitly prohibited
+No Android implementation, shared contract edits, new cloud relay, paid service, secrets, code-signing keys/certificates, firewall/routing changes, registry/autostart changes outside the documented plan, arbitrary shell, hidden camera/microphone capture, secure-desktop/UAC/lock-screen bypass, production publication, PR merge, force-push or destructive workspace cleanup.
+
+If a required feature cannot be completed without one of these protected changes, implement the safe Windows-side boundary/tests where possible, document the exact dependency and mark end-to-end integration **BLOCKED / NOT RUN**. Continue independent Windows tasks rather than repeatedly asking the owner.
+
+## 3. Execution tree and dependency order
+
+```text
+MARK 33 — WINDOWS COMPANION COMPLETION
+|
++-- G0 — Workspace and evidence audit
+|   +-- Read all mandatory governance and current Windows plans
+|   +-- Inspect main, PR #106, run #230, local dirty files and exact source
+|   +-- Build a file-to-feature map; preserve all unrelated local changes
+|   +-- Freeze the current passing WN-027 regression baseline
+|
++-- WN-029 — Secure QR pairing and trusted-device management [FIRST / BLOCKING]
+|   +-- Fix all current .NET compile errors introduced by the merged implementation
+|   +-- Real P-256/CNG identity and protected non-exportable private-key storage
+|   +-- ECDSA signature and SPKI/fingerprint binding; canonical payload
+|   +-- Expiry, nonce/request binding, replay rejection and bounded pending state
+|   +-- Fail-closed trust persistence, list/revoke/forget and safe UI states
+|   +-- Remove every simulated-success path; test forged/tampered/replayed inputs
+|   +-- Reconcile registered test names/counts with executed results
+|   +-- Gate: Windows build + all pairing tests + all existing regression tests
+|
++-- WN-030 — Authenticated Android <-> Windows session (WINDOWS SIDE ONLY)
+|   +-- Inspect existing read-only shared contract and Android behavior
+|   +-- Implement Windows connection endpoint/client only where contract exists
+|   +-- Session authentication, encryption, key binding/rotation and expiry
+|   +-- Bounded frames/messages, cancellation, timeouts and unknown-command denial
+|   +-- No public/cloud listener; no firewall rule changes
+|   +-- Gate: contract tests + negative auth/replay/expiry tests
+|   +-- If Android counterpart or a protocol change is required, log the gap and stop
+|       that integration claim; do not edit app/** or shared/**
+|
++-- WN-031 — Persistent Windows session, tray and reconnect
+|   +-- WPF tray/minimize/restore/explicit Exit; respect existing behavior
+|   +-- Rust/WPF process and connection supervision, heartbeat and backoff
+|   +-- Sleep/resume, network loss and clean shutdown recovery
+|   +-- No restart storm, orphaned process or false Connected status
+|
++-- WN-032 — Phone keyboard/touchpad/clipboard/media-control receiver
+|   +-- Windows-side typed input handlers and visible enable/disable state
+|   +-- Strict capability allowlist, message bounds and authenticated session gate
+|   +-- Respect focused user session; never inject into UAC/secure desktop/lock screen
+|   +-- Clipboard access is user-visible and opt-in; no background harvesting
+|
++-- WN-033 — Windows app launcher and supported wake
+|   +-- Explicit executable allowlist; reject paths/arguments outside policy
+|   +-- No cmd.exe, PowerShell, shell expansion or arbitrary command execution
+|   +-- Audit hardware/firmware wake support; expose Unsupported honestly
+|   +-- Do not change BIOS, firewall, registry or power policy automatically
+|
++-- WN-034 — Windows telemetry endpoint
+|   +-- Real PC battery/AC, storage, network throughput/state where supported
+|   +-- Correct units, freshness, throttling, privacy minimization and Unsupported state
+|   +-- Reuse existing phone battery/storage paths; no fabricated phone metrics
+|
++-- WN-035 — Windows media receiver / local media workflow (limited)
+|   +-- Implement only Windows-side receiving/display/storage that fits an existing contract
+|   +-- User-selected save location, bounded file sizes, safe names and integrity checks
+|   +-- No local camera/microphone capture and no Android-side work
+|   +-- If peer protocol is missing, document the blocker instead of inventing it
+|
++-- WN-036 — Android-to-Android controller/target
+|   +-- NOT A WINDOWS COMPANION FEATURE; no source implementation in this run
+|   +-- Keep as a documented separate Android roadmap item, blocked by scope
+|
++-- WN-037 — Windows diagnostics, fallback and recovery
+|   +-- Structured redacted logs, diagnostics bundle, actionable repair hints
+|   +-- ADB/scrcpy/core-process exit, stale-state and bounded-retry recovery
+|   +-- Preserve working USB/transfer/screenshot flows; no silent exception swallowing
+|
++-- WN-038 — Windows release hardening and package readiness
+    +-- Reproducible self-contained Windows x64 build and portable candidate
+    +-- Verify bundled binaries, SHA-256 manifests, notices and license provenance
+    +-- Installer only if existing approved packaging path supports it
+    +-- Code signing/release publication remain blocked without owner-supplied cert
+    +-- Gate: complete CI/local checks + physical ASUS smoke + documented rollback
+```
+
+## 4. Work rules
+
+1. Execute one dependency-ready Windows task at a time, in the order above. A blocked Android-dependent portion does not block independent Windows work.
+2. Use the WN-039 umbrella task branch for this autonomous workstream. Keep commits logically separated by subtask and batch; do not branch-switch in a dirty worktree.
+3. Work in small, reviewable batches (about 5–10 related files, not a hard cap). Before each batch, state the exact paths and expected tests in the plan/run log.
+4. After each batch, compile/test affected code, inspect `git diff --check`, review the full diff for secrets, unrelated changes and ownership violations, then append the exact outcome to the changelog.
+5. Keep test gates cumulative. Never replace/delete old tests or reduce gate counts to get green.
+6. Open one **draft PR** from the autonomous branch after the first coherent WN-029 fix, then update that branch and PR with later Windows-only work. Do not merge it. If CI fails, correct source and rerun; do not weaken CI.
+7. Do not stop to ask the owner about routine naming, layout, class boundaries, internal refactoring or test implementation. Choose the smallest conservative design consistent with the current architecture and document the decision.
+8. Stop only the affected work when approval, credentials, hardware, a new permission, a protected setting, an unapproved protocol change or a licensing decision is essential. Record the exact blocker and continue other independent Windows tasks.
+9. Never describe an implemented Windows adapter as a working Android-to-Windows feature until a real authenticated peer and physical end-to-end test pass.
+10. Release readiness is a separate evidence gate. A build artifact is not a signed production release.
+
+## 5. Definition of done
+
+The Windows Companion can be labelled **Windows Release Candidate** only when:
+- .NET 10 Release build passes on Windows x64.
+- Rust fmt, locked unit tests, Clippy with warnings denied and Release build pass.
+- All pre-existing Windows scenarios plus new tests pass; report actual executed count.
+- WPF/Rust startup, shutdown, tray lifecycle, process cleanup, device disconnect, stale connection, malformed frames, cancellation and recovery tests pass.
+- Existing USB/ADB/scrcpy, file transfer, checksum, cancellation, storage preflight, status and screenshot paths pass regression tests.
+- Bundled executables pass hash/inventory validation and third-party license/provenance audit.
+- No critical/high security issue remains.
+- ASUS ExpertBook P1 smoke test is completed and recorded. POCO M6 5G pairing/peer integration is recorded separately; if Android work is frozen, it remains NOT RUN.
+- Changelog, Windows plan, rollback and artifact checksums are complete.
+
+If any gate is unavailable, report **IMPLEMENTATION COMPLETE / VERIFICATION INCOMPLETE** or **BLOCKED**, never “fully complete”.
+
+## 6. Current owner instruction
+
+The owner requests one self-directed Claude Code run so they do not need to paste a new task prompt after each batch. This document and the master prompt implement that request for Windows-owned files only. Existing Android freeze, protocol ownership, no-merge and no-production-release rules remain in force.
