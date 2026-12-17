@@ -100,6 +100,9 @@ internal static class Program
         await Run("canonical payload deterministic same inputs produce same output", PairingSecurityTests.CanonicalPayload_Deterministic_SameInputsProduceSameOutput, failures);
         await Run("canonical payload different inputs produce different output", PairingSecurityTests.CanonicalPayload_DifferentInputs_ProduceDifferentOutput, failures);
         await Run("android key compatibility spki format matches", PairingSecurityTests.AndroidKeyCompatibility_SPKIFormat_Matches, failures);
+        await Run("pairing validates P-256 SPKI fingerprint binding", PairingSecurityTests.ECDSA_Verify_WrongIdentityFingerprint_Rejected, failures);
+        await Run("pairing verifies Android DER ECDSA signatures", PairingSecurityTests.PairingSecurity_AndroidEcdsaDerSignature_RoundTrips, failures);
+        await Run("pairing rejects non-P256 SPKI even with matching fingerprint", PairingSecurityTests.PairingSecurity_RejectsNonP256SpkiEvenWithMatchingFingerprint, failures);
         // Pairing serialization tests for new PublicKeySpkiB64 field (WN-029 remediation)
         await Run("pairing trusted device record with publicKeySpkiB64 round-trip", PairingModelsSerializationTests.TrustedDeviceRecord_WithPublicKeySpkiB64_RoundTrip_SerializesCorrectly, failures);
         await Run("pairing device identity summary with publicKeySpkiB64 round-trip", PairingModelsSerializationTests.DeviceIdentitySummary_WithPublicKeySpkiB64_RoundTrip_SerializesCorrectly, failures);
@@ -177,7 +180,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {152 - failures.Count}/152 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {155 - failures.Count}/155 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
