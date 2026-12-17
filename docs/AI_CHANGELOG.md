@@ -1905,3 +1905,28 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Verification:** Both files re-fetched from the WN-039 documentation branch after update; task row, current status and special prompt-mode wording verified. Application build/tests: NOT RUN (documentation-only).
 - **Result:** No conflicting instruction remains between the new one-shot WN-039 mode and the legacy phased workflow for older tasks. Claude implementation has NOT STARTED.
 - **Android freeze respected:** YES.
+
+
+## 2026-12-17 — ChatGPT (GPT-6) — WN-039 / WN-029 first Windows compile-remediation batch
+
+- **Date/time (Asia/Kolkata):** 2026-12-17.
+- **Human requester / authorization:** Project owner directly requested ChatGPT to execute the WN-039 autonomous Windows completion runbook.
+- **Task/branch/PR:** WN-039 / WN-029 batch 1; `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`; draft PR #108 `https://github.com/thevloger2024/mark33/pull/108`, OPEN / NOT MERGED.
+- **Base/head at PR creation:** base `1599e8a2bfa6202ce31cc5a384a34a9cff4ef5a6`; head `468c9374e6aa97ffbd80ea2ff2fedc439c156e65`.
+- **Files modified:**
+  - `windows/src/Mark33.Windows.App/Services/Pairing/PairingModels.cs` — optional constructor defaults, correct derived-record declaration, safe JSON discriminator/convenience property separation, persisted local CNG key-container field.
+  - `windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs` — removed unavailable logging import/types and nonexistent namespace; added a local System.Diagnostics logger; persist and reload the Windows-local current-user CNG key container name.
+  - `windows/src/Mark33.Windows.App/MainWindow.xaml` — hide/disable simulated Android response control by default.
+  - `windows/src/Mark33.Windows.App/MainWindow.xaml.cs` — do not enable the simulation action; display accurate status that no authenticated transport/response exists.
+  - `windows/tests/Mark33.Windows.Tests/Program.cs` — changed fixed denominator from 103 to 152 explicit `await Run(...)` registrations.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — recorded exact batch files, static checks, NOT RUN items and open security issues.
+  - `AI_TEAM_HUB.md` — WN-039 status updated and MSG-20261217-03 appended.
+  - `docs/AI_CHANGELOG.md` — this append-only entry.
+- **Source scope:** Windows-owned source and tests only. Android/Coconut, root Gradle files, shared protocol, CI workflows, Class Hub, Firebase/Auth/OAuth, signing keys/secrets, firewall, budget, deployment and release: NONE modified.
+- **Verification:** all five source paths re-fetched after edits. Static check confirms PairingService no longer references `ILogger`, `Microsoft.Extensions.Logging` or `CoreProtocolModels`; Program.cs has exactly 152 explicit registered scenarios; UI no longer sets the simulation control Visible; CNG container name is stored in the Windows-local identity record and re-used on reload.
+- **Build/tests:** local `.NET` and Rust commands NOT RUN because `dotnet` and `cargo` are unavailable in this execution environment. Main run #231 Rust tests 14/14 PASS but .NET failed on the old main head; it is not evidence for this PR head. PR #108 CI status was pending/not yet observed at changelog creation.
+- **Physical tests:** ASUS ExpertBook P1 / POCO M6 5G pairing smoke NOT RUN. No Android-to-Windows connection or end-to-end pairing is claimed.
+- **Security follow-up:** pending QR offer is still stored in the trust-store file before cryptographic proof; challenge issuance/one-time replay protection is not complete; public SaveTrustedDeviceAsync currently permits arbitrary writes; success path currently grants capabilities by default. These are open blockers for WN-029 and are to be fixed in the next batch before WN-030.
+- **Rollback:** revert this PR's WN-029 source/test-runner edits only; do not modify existing user data, prior APKs, caches, trust data outside explicit migration approval or protected areas.
+- **Deployment:** none. PR remains draft; no merge or release authorized.
+- **Android freeze respected:** YES.
