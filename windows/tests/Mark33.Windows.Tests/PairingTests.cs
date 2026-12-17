@@ -277,7 +277,7 @@ public class PairingPolicyTests
         string project = "MARK 33",
         string app = "Coconut",
         string deviceId = "coconut-abcdef123456",
-        string fingerprint = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA",
+        string fingerprint = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
         string verificationCode = "123456",
         string nonce = "AbCdEfGhIjKlMnOpQrStUvWxYz123456",
         string? issuedAt = null,
@@ -342,7 +342,7 @@ public class PairingPolicyTests
         {
             DeviceId = deviceId,
             DeviceModel = "POCO M6 5G",
-            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA",
+            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
             Platform = platform,
             PairedAtUtc = DateTime.UtcNow.AddDays(-1).ToString("O"),
             LastSeenAtUtc = DateTime.UtcNow.ToString("O"),
@@ -354,7 +354,7 @@ public class PairingPolicyTests
 
     private static DeviceIdentitySummary CreateValidDeviceIdentity(
         string deviceId = "coconut-abcdef123456",
-        string fingerprint = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA")
+        string fingerprint = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99")
     {
         return new DeviceIdentitySummary
         {
@@ -386,7 +386,7 @@ public class PairingModelsSerializationTests
             App = "Coconut",
             DeviceId = "coconut-abcdef123456",
             DeviceModel = "POCO M6 5G",
-            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA",
+            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
             VerificationCode = "123456",
             Nonce = "AbCdEfGhIjKlMnOpQrStUvWxYz123456",
             IssuedAtUtc = "2026-12-16T10:00:00Z",
@@ -412,7 +412,7 @@ public class PairingModelsSerializationTests
             DeviceId = "coconut-abcdef123456",
             VerificationCode = "123456",
             Nonce = "AbCdEfGhIjKlMnOpQrStUvWxYz123456",
-            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA",
+            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
             IssuedAtUtc = "2026-12-16T10:00:00Z",
             ExpiresAtUtc = "2026-12-16T10:02:00Z",
             TtlSeconds = 120,
@@ -517,7 +517,7 @@ public class PairingModelsSerializationTests
                 DeviceId = "coconut-abcdef123456",
                 VerificationCode = "123456",
                 Nonce = "AbCdEfGhIjKlMnOpQrStUvWxYz123456",
-                FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA",
+                FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
                 IssuedAtUtc = "2026-12-16T10:00:00Z",
                 ExpiresAtUtc = "2026-12-16T10:02:00Z",
                 TtlSeconds = 120,
@@ -541,7 +541,7 @@ public class PairingModelsSerializationTests
         {
             DeviceId = "coconut-abcdef123456",
             DeviceModel = "POCO M6 5G",
-            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA",
+            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
             Platform = "android",
             PairedAtUtc = "2026-12-15T10:00:00Z",
             LastSeenAtUtc = "2026-12-16T10:00:00Z",
@@ -566,7 +566,7 @@ public class PairingModelsSerializationTests
             Alias = "mark33_coconut_device_identity_v1",
             DeviceId = "coconut-abcdef123456",
             Algorithm = "EC P-256 (AndroidKeyStore)",
-            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA",
+            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
             ShortFingerprint = "AABB-CCDD-EEFF-0011",
             CreatedAtUtc = "2026-12-15T10:00:00Z"
         };
@@ -586,7 +586,7 @@ public class PairingModelsSerializationTests
         {
             DeviceId = "coconut-abcdef123456",
             DeviceModel = "POCO M6 5G",
-            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA",
+            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
             Platform = "android",
             PairedAtUtc = "2026-12-15T10:00:00Z",
             LastSeenAtUtc = "2026-12-16T10:00:00Z",
@@ -611,7 +611,7 @@ public class PairingModelsSerializationTests
             Alias = "mark33_coconut_device_identity_v1",
             DeviceId = "windows-fedcba654321",
             Algorithm = "EC P-256 (Windows CNG)",
-            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA",
+            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
             ShortFingerprint = "AABB-CCDD-EEFF-0011",
             CreatedAtUtc = "2026-12-15T10:00:00Z",
             PublicKeySpkiB64 = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcd"
@@ -635,7 +635,7 @@ public class PairingModelsSerializationTests
             App = "Coconut",
             DeviceId = "coconut-abcdef123456",
             DeviceModel = "POCO M6 5G",
-            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA",
+            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
             VerificationCode = "123456",
             Nonce = "AbCdEfGhIjKlMnOpQrStUvWxYz123456",
             IssuedAtUtc = "2026-12-16T10:00:00Z",
@@ -663,21 +663,57 @@ public class PairingSecurityTests
     /// <summary>
     /// Creates a real EC P-256 key pair for testing.
     /// </summary>
-    private static (ECDsa privateKey, ECDsa publicKey, string spkiB64, string fingerprint) GenerateTestKeyPair()
+    private sealed class TestKeyPair : IDisposable
     {
-        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var publicKeyBytes = ecdsa.ExportSubjectPublicKeyInfo();
-        var spkiB64 = Convert.ToBase64String(publicKeyBytes);
-        var fingerprintBytes = System.Security.Cryptography.SHA256.HashData(publicKeyBytes);
-        var hexUpper = string.Concat(fingerprintBytes.Select(b => b.ToString("X2")));
-        var colonSeparated = string.Join(":", Enumerable.Range(0, 32).Select(i => hexUpper.Substring(i * 2, 2)));
+        public TestKeyPair(ECDsa privateKey, ECDsa publicKey, string spkiB64, string fingerprint)
+        {
+            PrivateKey = privateKey;
+            PublicKey = publicKey;
+            SpkiB64 = spkiB64;
+            Fingerprint = fingerprint;
+        }
 
-        // Export parameters for public key
-        var ecParams = ecdsa.ExportParameters(false);
-        var publicKeyOnly = ECDsa.Create();
-        publicKeyOnly.ImportParameters(ecParams);
+        public ECDsa PrivateKey { get; }
+        public ECDsa PublicKey { get; }
+        public string SpkiB64 { get; }
+        public string Fingerprint { get; }
 
-        return (ecdsa, publicKeyOnly, spkiB64, colonSeparated);
+        public void Dispose()
+        {
+            PrivateKey.Dispose();
+            PublicKey.Dispose();
+        }
+    }
+
+    private static TestKeyPair GenerateTestKeyPair()
+    {
+        var privateKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        try
+        {
+            var publicKeyBytes = privateKey.ExportSubjectPublicKeyInfo();
+            var spkiB64 = Convert.ToBase64String(publicKeyBytes);
+            var fingerprintBytes = System.Security.Cryptography.SHA256.HashData(publicKeyBytes);
+            var hexUpper = string.Concat(fingerprintBytes.Select(b => b.ToString("X2")));
+            var colonSeparated = string.Join(":", Enumerable.Range(0, 32).Select(i => hexUpper.Substring(i * 2, 2)));
+
+            var ecParams = privateKey.ExportParameters(false);
+            var publicKeyOnly = ECDsa.Create();
+            try
+            {
+                publicKeyOnly.ImportParameters(ecParams);
+                return new TestKeyPair(privateKey, publicKeyOnly, spkiB64, colonSeparated);
+            }
+            catch
+            {
+                publicKeyOnly.Dispose();
+                throw;
+            }
+        }
+        catch
+        {
+            privateKey.Dispose();
+            throw;
+        }
     }
 
     private static byte[] CreateCanonicalPayload(PairingChallenge challenge)
@@ -701,7 +737,11 @@ public class PairingSecurityTests
     public void ECDSA_SignAndVerify_ValidSignature_ReturnsTrue()
     {
         // Generate a real key pair
-        var (privateKey, publicKey, spkiB64, fingerprint) = GenerateTestKeyPair();
+        using var keyPair = GenerateTestKeyPair();
+        var privateKey = keyPair.PrivateKey;
+        var publicKey = keyPair.PublicKey;
+        var spkiB64 = keyPair.SpkiB64;
+        var fingerprint = keyPair.Fingerprint;
         var challenge = CreateTestChallenge();
         var payload = CreateCanonicalPayload(challenge);
 
@@ -717,7 +757,11 @@ public class PairingSecurityTests
     [Fact]
     public void ECDSA_Verify_TamperedPayload_ReturnsFalse()
     {
-        var (privateKey, publicKey, spkiB64, fingerprint) = GenerateTestKeyPair();
+        using var keyPair = GenerateTestKeyPair();
+        var privateKey = keyPair.PrivateKey;
+        var publicKey = keyPair.PublicKey;
+        var spkiB64 = keyPair.SpkiB64;
+        var fingerprint = keyPair.Fingerprint;
         var challenge = CreateTestChallenge();
         var payload = CreateCanonicalPayload(challenge);
 
@@ -733,7 +777,11 @@ public class PairingSecurityTests
     [Fact]
     public void ECDSA_Verify_TamperedSignature_ReturnsFalse()
     {
-        var (privateKey, publicKey, spkiB64, fingerprint) = GenerateTestKeyPair();
+        using var keyPair = GenerateTestKeyPair();
+        var privateKey = keyPair.PrivateKey;
+        var publicKey = keyPair.PublicKey;
+        var spkiB64 = keyPair.SpkiB64;
+        var fingerprint = keyPair.Fingerprint;
         var challenge = CreateTestChallenge();
         var payload = CreateCanonicalPayload(challenge);
 
@@ -749,8 +797,16 @@ public class PairingSecurityTests
     [Fact]
     public void ECDSA_Verify_WrongPublicKey_ReturnsFalse()
     {
-        var (privateKey1, publicKey1, spkiB64_1, fingerprint1) = GenerateTestKeyPair();
-        var (privateKey2, publicKey2, spkiB64_2, fingerprint2) = GenerateTestKeyPair();
+        using var keyPair1 = GenerateTestKeyPair();
+        using var keyPair2 = GenerateTestKeyPair();
+        var privateKey1 = keyPair1.PrivateKey;
+        var publicKey1 = keyPair1.PublicKey;
+        var spkiB64_1 = keyPair1.SpkiB64;
+        var fingerprint1 = keyPair1.Fingerprint;
+        var privateKey2 = keyPair2.PrivateKey;
+        var publicKey2 = keyPair2.PublicKey;
+        var spkiB64_2 = keyPair2.SpkiB64;
+        var fingerprint2 = keyPair2.Fingerprint;
         var challenge = CreateTestChallenge();
         var payload = CreateCanonicalPayload(challenge);
 
@@ -766,7 +822,11 @@ public class PairingSecurityTests
     [Fact]
     public void ECDSA_Verify_ReplayAttack_SameSignatureDifferentChallenge_ReturnsFalse()
     {
-        var (privateKey, publicKey, spkiB64, fingerprint) = GenerateTestKeyPair();
+        using var keyPair = GenerateTestKeyPair();
+        var privateKey = keyPair.PrivateKey;
+        var publicKey = keyPair.PublicKey;
+        var spkiB64 = keyPair.SpkiB64;
+        var fingerprint = keyPair.Fingerprint;
         var challenge1 = CreateTestChallenge();
         var challenge2 = CreateTestChallenge(); // Different nonce, different requestId
         var payload1 = CreateCanonicalPayload(challenge1);
@@ -784,7 +844,11 @@ public class PairingSecurityTests
     [Fact]
     public void ECDSA_Verify_ExpiredChallenge_DetectedByTimestamp()
     {
-        var (privateKey, publicKey, spkiB64, fingerprint) = GenerateTestKeyPair();
+        using var keyPair = GenerateTestKeyPair();
+        var privateKey = keyPair.PrivateKey;
+        var publicKey = keyPair.PublicKey;
+        var spkiB64 = keyPair.SpkiB64;
+        var fingerprint = keyPair.Fingerprint;
         var challenge = CreateTestChallenge();
         var payload = CreateCanonicalPayload(challenge);
         var signature = privateKey.SignData(payload, HashAlgorithmName.SHA256);
@@ -817,7 +881,7 @@ public class PairingSecurityTests
             App = "Coconut",
             DeviceId = "coconut-abcdef123456",
             DeviceModel = "POCO M6 5G",
-            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA",
+            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
             VerificationCode = "123456",
             Nonce = "AbCdEfGhIjKlMnOpQrStUvWxYz123456",
             IssuedAtUtc = DateTime.UtcNow.ToString("O"),
@@ -908,7 +972,7 @@ public class PairingSecurityTests
         {
             DeviceId = "coconut-abcdef123456",
             DeviceModel = "POCO M6 5G",
-            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA",
+            FingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
             Platform = "android",
             PairedAtUtc = DateTime.UtcNow.AddDays(-1).ToString("O"),
             LastSeenAtUtc = DateTime.UtcNow.ToString("O"),
