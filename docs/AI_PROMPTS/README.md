@@ -17,6 +17,8 @@ For the local Claude Code session, the owner may use one prompt for the complete
 Master prompt: [CLAUDE_AUTONOMOUS_WINDOWS_COMPLETION_PROMPT.md](CLAUDE_AUTONOMOUS_WINDOWS_COMPLETION_PROMPT.md)  
 Execution tree: [../WINDOWS_AUTONOMOUS_COMPLETION_TREE.md](../WINDOWS_AUTONOMOUS_COMPLETION_TREE.md)
 
+**WN-039 exception:** the one-shot autonomous Windows command above explicitly authorizes Claude to auto-advance through all ready Windows subtasks in one active session. This overrides the step-by-step phase rule below for WN-039 only. All historical/review assignments continue to use the phased workflow.
+
 ## Send these instructions to an AI
 
 1. Paste docs/AI_PROMPTS/UNIVERSAL_AGENT_PROMPT.md.
