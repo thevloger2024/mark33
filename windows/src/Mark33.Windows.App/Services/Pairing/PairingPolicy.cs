@@ -160,7 +160,7 @@ public static class PairingPolicy
         {
             var spkiBytes = Convert.FromBase64String(publicKeySpkiB64);
             using var ecdsa = ECDsa.Create();
-            var bytesRead = ecdsa.ImportSubjectPublicKeyInfo(spkiBytes, out var bytesConsumed);
+            ecdsa.ImportSubjectPublicKeyInfo(spkiBytes, out var bytesConsumed);
             if (bytesConsumed != spkiBytes.Length || ecdsa.KeySize != 256)
                 return PairingPolicyResult.Fail("INVALID_PUBLIC_KEY", "Public key must be a complete P-256 SubjectPublicKeyInfo value");
 
