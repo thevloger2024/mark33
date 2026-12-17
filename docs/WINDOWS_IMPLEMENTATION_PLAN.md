@@ -2281,3 +2281,22 @@ This batch adds Windows-host telemetry only. Phone-side battery/storage remains 
 - Corrected by adding `using Xunit;` to `windows/tests/Mark33.Windows.Tests/WindowsTelemetryTests.cs`; no product code or package/workflow settings changed for this correction.
 - Runs #273 (`50115956636`) and #274 (`50115977500`) were in progress at the time this note was appended. These run on heads preceding the final import-fix commit; re-fetch latest Actions runs for the final telemetry branch head before claiming WN-034 build/test success.
 - Exact runner count remains 167: 162 previously verified cases plus five telemetry policy tests.
+
+
+## 52. WN-037 — structured redacted Windows diagnostics — 2026-12-17
+
+### Implementation
+- Added a stable diagnostic event model/policy with timestamp, code, severity, sanitized component, exception type and correlation ID.
+- Added bounded JSON Lines output at `%LOCALAPPDATA%\\MARK33\\Logs\\events.jsonl`, with a 256 KiB active file and one rotated prior file.
+- Diagnostic tokens accept only letters/digits/dash/underscore/dot, with explicit limits. Path-like or unsafe values are redacted rather than partially retained.
+- No exception message, stack trace, user file path, device ID, SSID/BSSID, IP address, clipboard content or media content is serialized.
+- `RecordException` maps common protocol, timeout, process-start, access-denied and IO failures to stable codes. It continues writing the previous compact `faults.log` entry for backward compatibility.
+- WPF now records explicit `CORE_PROCESS_EXITED` and `SCRCPY_PROCESS_EXITED` events. Normal vs unexpected scrcpy exit uses only coarse severity/exception labels.
+- Logging remains best-effort: diagnostic failures are swallowed and must never crash/block the desktop app.
+
+### Tests
+- Four pure policy tests cover structured fields/correlation, unsafe path redaction, unknown severity/bounded code, and JSON field allowlisting.
+- Current Windows executable runner now declares **171** scenarios (167 previous + 4 diagnostics cases). CI for the latest 171-case head is pending; do not claim new diagnostics verification until it passes.
+
+### Remaining diagnostic coverage
+The stable event facility is now available for future ADB unauthorized/offline, transfer disk-full, permission denial, reconnect failure and operation timeout adapters. Those sources must add the relevant event calls when implemented; this batch does not claim all of those event sources have been wired end-to-end. Existing user-facing error messages and the existing diagnostics support summary remain unchanged.
