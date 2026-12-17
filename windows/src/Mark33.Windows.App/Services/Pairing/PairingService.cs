@@ -247,7 +247,7 @@ public sealed class PairingService : IPairingService
         }
     }
 
-    private static (DeviceIdentitySummary identity, ECDsa ecdsaKey) GenerateCngIdentity(CancellationToken ct)
+    private (DeviceIdentitySummary identity, ECDsa ecdsaKey) GenerateCngIdentity(CancellationToken ct)
     {
         // Generate a new CNG ECDsa P-256 key
         var keyCreationParams = new CngKeyCreationParameters
