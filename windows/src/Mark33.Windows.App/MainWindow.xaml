@@ -760,6 +760,55 @@
                                            TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
+                        <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15" Margin="0,0,10,0">
+                            <StackPanel>
+                                <TextBlock Text="▦" FontSize="22" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="Windows power, storage &amp; network" FontWeight="SemiBold" Margin="0,8,0,3" />
+                                <TextBlock Text="Manual, local Windows telemetry. No background polling or network identity collection." FontSize="10" Foreground="{StaticResource MutedText}" TextWrapping="Wrap" />
+                                <Button x:Name="RefreshWindowsTelemetryButton"
+                                        Content="Refresh Windows status"
+                                        Click="OnRefreshWindowsTelemetryClick"
+                                        Margin="0,10,0,0"
+                                        HorizontalAlignment="Left"
+                                        FontSize="10" />
+                                <TextBlock x:Name="WindowsPowerStatusText"
+                                           Text="Power: not checked"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Margin="0,10,0,0"
+                                           TextWrapping="Wrap" />
+                                <TextBlock x:Name="WindowsStorageStatusText"
+                                           Text="System drive: not checked"
+                                           FontSize="10"
+                                           Foreground="{StaticResource MutedText}"
+                                           Margin="0,5,0,0"
+                                           TextWrapping="Wrap" />
+                                <TextBlock x:Name="WindowsNetworkStatusText"
+                                           Text="Network: not checked"
+                                           FontSize="10"
+                                           Foreground="{StaticResource MutedText}"
+                                           Margin="0,5,0,0"
+                                           TextWrapping="Wrap" />
+                                <TextBlock x:Name="WindowsNetworkRateText"
+                                           Text="Network rates: not sampled"
+                                           FontSize="10"
+                                           Foreground="{StaticResource MutedText}"
+                                           Margin="0,4,0,0"
+                                           TextWrapping="Wrap" />
+                                <TextBlock x:Name="WindowsTelemetryCapabilitiesText"
+                                           Text="Wi-Fi signal and display brightness: Unsupported"
+                                           FontSize="9"
+                                           Foreground="{StaticResource MutedText}"
+                                           Margin="0,8,0,0"
+                                           TextWrapping="Wrap" />
+                                <TextBlock x:Name="WindowsTelemetryRefreshTimeText"
+                                           Text="No background polling; refresh is manual."
+                                           FontSize="9"
+                                           Foreground="{StaticResource MutedText}"
+                                           Margin="0,6,0,0"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
                     </UniformGrid>
                 </StackPanel>
             </Grid>
