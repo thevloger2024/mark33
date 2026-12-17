@@ -97,11 +97,27 @@ public sealed class PairingService : IPairingService
         new(StringComparer.Ordinal);
 
     public PairingService()
-    {
-        _trustStorePath = GetTrustStorePath();
-        _identityPath = Path.Combine(
+        : this(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "MARK33", "Companion", "windows_identity.json");
+            "MARK33", "Companion"))
+    {
+    }
+
+    /// <summary>
+    /// Creates a pairing service with an isolated local data directory.
+    /// The explicit path constructor supports deterministic isolated tests and
+    /// portable installations; production uses the per-user LocalAppData path.
+    /// </summary>
+    public PairingService(string localDataDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(localDataDirectory))
+        {
+            throw new ArgumentException("A local data directory is required.", nameof(localDataDirectory));
+        }
+
+        var fullPath = Path.GetFullPath(localDataDirectory);
+        _trustStorePath = Path.Combine(fullPath, "trusted_devices.json");
+        _identityPath = Path.Combine(fullPath, "windows_identity.json");
         _jsonOptions = new JsonSerializerOptions
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -109,6 +125,7 @@ public sealed class PairingService : IPairingService
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         };
 
+        Directory.CreateDirectory(fullPath);
         EnsureTrustStoreExists();
     }
 
