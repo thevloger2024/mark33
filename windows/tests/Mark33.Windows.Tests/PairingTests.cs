@@ -1120,11 +1120,20 @@ public class PairingServiceSecurityTests
             var challengeResult = await service.CreatePairingChallengeAsync(offerResult.Value!.DeviceId);
             Assert.True(challengeResult.IsSuccess, challengeResult.Error?.UserMessage);
             var challenge = challengeResult.Value!;
+            // Produce a well-formed DER ECDSA signature with the wrong key.
+            // The ASN.1 signature parses, but it must fail against the SPKI from the offer.
+            using var wrongSigner = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+            var canonicalPayload = Encoding.UTF8.GetBytes(
+                $"{challenge.RequestId}|{challenge.DeviceId}|{challenge.Nonce}|{challenge.IssuedAtUtc}");
+            var wrongSignature = wrongSigner.SignData(
+                canonicalPayload,
+                HashAlgorithmName.SHA256,
+                DSASignatureFormat.Rfc3279DerSequence);
             var confirm = new PairingConfirm(
                 RequestId: challenge.RequestId,
                 DeviceId: challenge.DeviceId,
                 ChallengeNonce: challenge.Nonce,
-                Signature: Convert.ToBase64String(new byte[] { 1, 2, 3 }),
+                Signature: Convert.ToBase64String(wrongSignature),
                 VerifiedAtUtc: DateTimeOffset.UtcNow.ToString("O"));
 
             var firstAttempt = await service.VerifyPairingConfirmAsync(confirm, challenge);
