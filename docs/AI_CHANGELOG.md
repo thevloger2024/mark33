@@ -1977,3 +1977,31 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Protected areas:** Android/Gradle, shared protocol, workflow YAML, Class Hub, Firebase/Auth/OAuth, signing secrets, firewall, billing, deployment and production release: NONE modified.
 - **Rollback:** revert the WN-029 Windows pairing service and test additions from PR #108 only; no existing data, signing, Android or shared protocol migration.
 - **Android freeze respected:** YES.
+
+
+## 2026-12-17 — ChatGPT (GPT-6) — WN-034 manual Windows-host telemetry implementation
+
+- **Date/time (Asia/Kolkata):** 2026-12-17.
+- **Authorization:** Owner's WN-039 direct execution instruction; work remains inside the Windows-only allowlist.
+- **Task/branch/PR:** WN-039 / WN-034; `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`; PR #108 OPEN / NOT MERGED.
+- **Files created:**
+  - `windows/src/Mark33.Windows.App/Services/WindowsTelemetryModels.cs` — typed snapshot for Windows power/battery, system-drive storage, network state/type/rates and explicit unsupported capabilities.
+  - `windows/src/Mark33.Windows.App/Services/WindowsTelemetryPolicy.cs` — deterministic safe conversions/validations for byte-rate counters, battery sentinel values, storage ranges and coarse network type.
+  - `windows/src/Mark33.Windows.App/Services/WindowsTelemetryService.cs` — manual one-second sampling of local power status, system-drive free/total space and interface byte counters. No background poll, SSID/BSSID/IP/location/adapter ID or uploads.
+  - `windows/tests/Mark33.Windows.Tests/WindowsTelemetryTests.cs` — five deterministic policy tests.
+- **Files modified:**
+  - `windows/src/Mark33.Windows.App/MainWindow.xaml` — added the Windows telemetry manual-refresh card.
+  - `windows/src/Mark33.Windows.App/MainWindow.xaml.cs` — added one-shot async handler, formatted output and shutdown cancellation.
+  - `windows/tests/Mark33.Windows.Tests/Program.cs` — registered the five new telemetry tests; exact runner total now 167.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — appended WN-034 section 51.
+  - `AI_TEAM_HUB.md` — WN-039 status refreshed and MSG-20261217-06 appended.
+  - `docs/AI_CHANGELOG.md` — this record.
+- **Verification baseline:** WN-029 run #267 (`50114888027`) completed SUCCESS on head `6049ded7bc2ef7dc47e41b6d529fc5e5cc8809d2`: Rust check PASS, Windows-targeted .NET compile PASS, Windows x64 test gate **162/162 PASS**, portable candidate publish PASS and artifact upload PASS.
+- **Current WN-034 head:** run #272 (`50115712016`) is in progress. It contains the 167-scenario test runner and the WN-034 service/UI. No pass claim yet for this new code.
+- **Local commands:** .NET/Rust unavailable in this assistant execution environment; local build/test NOT RUN.
+- **Device tests:** ASUS ExpertBook P1 real power/storage/network telemetry smoke NOT RUN; POCO hardware pairing smoke NOT RUN.
+- **Product behavior:** current Windows telemetry is manual, one-second sample only. Wi-Fi signal and display brightness are Unsupported in the current adapter. Existing phone ADB battery/storage/identity/screenshot/file-transfer operations are not intentionally changed.
+- **External dependencies:** NONE added; existing Windows Forms API/framework reference reused.
+- **Protected paths:** Android/Gradle, shared protocol, workflow YAML, Class Hub, Firebase/Auth/OAuth, signing/secrets, firewall, billing, deployment and release: NONE modified.
+- **Rollback:** revert the new Windows telemetry model/policy/service/test/UI additions only; no user data or system settings are modified.
+- **Android freeze respected:** YES.
