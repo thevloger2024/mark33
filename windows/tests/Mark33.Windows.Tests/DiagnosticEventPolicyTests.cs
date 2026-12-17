@@ -1,4 +1,5 @@
 using Mark33.Windows.App.Services;
+using Xunit;
 
 namespace Mark33.Windows.Tests;
 
@@ -17,12 +18,12 @@ public sealed class DiagnosticEventPolicyTests
             timestamp,
             correlationId);
 
-        Assert(entry.Code == "CORE_PROCESS_EXITED", "The stable diagnostic code was changed.");
-        Assert(entry.Severity == "WARNING", "The diagnostic severity was changed.");
-        Assert(entry.Component == "CoreEngine", "The component label was changed.");
-        Assert(entry.ExceptionType == "ProcessExit", "The exception type label was changed.");
-        Assert(entry.CorrelationId == correlationId.ToString("N"), "The correlation ID was not retained.");
-        Assert(entry.TimestampUtc == timestamp.ToString("O"), "The timestamp was not normalized to UTC.");
+        Assert.Equal("CORE_PROCESS_EXITED", entry.Code);
+        Assert.Equal("WARNING", entry.Severity);
+        Assert.Equal("CoreEngine", entry.Component);
+        Assert.Equal("ProcessExit", entry.ExceptionType);
+        Assert.Equal(correlationId.ToString("N"), entry.CorrelationId);
+        Assert.Equal(timestamp.ToString("O"), entry.TimestampUtc);
     }
 
     public void Create_RedactsPathLikeAndUnsafeComponentValues()
@@ -34,9 +35,9 @@ public sealed class DiagnosticEventPolicyTests
             "IOException",
             DateTimeOffset.UtcNow);
 
-        Assert(entry.Code == "UNKNOWN", "An unsafe code value was not rejected.");
-        Assert(entry.Component == "[redacted]", "A path-like component was not redacted.");
-        Assert(entry.ExceptionType == "IOException", "A safe exception type was unexpectedly removed.");
+        Assert.Equal("UNKNOWN", entry.Code);
+        Assert.Equal("[redacted]", entry.Component);
+        Assert.Equal("IOException", entry.ExceptionType);
     }
 
     public void Create_RejectsUnknownSeverityAndBoundsTokens()
@@ -48,8 +49,8 @@ public sealed class DiagnosticEventPolicyTests
             "InvalidOperationException",
             DateTimeOffset.UtcNow);
 
-        Assert(entry.Code.Length == 64, "The diagnostic code was not bounded.");
-        Assert(entry.Severity == "UNKNOWN", "An unsupported severity was accepted.");
+        Assert.Equal(64, entry.Code.Length);
+        Assert.Equal("UNKNOWN", entry.Severity);
     }
 
     public void ToJson_ContainsOnlyApprovedStructuredFields()
@@ -62,13 +63,9 @@ public sealed class DiagnosticEventPolicyTests
             DateTimeOffset.UtcNow);
         var json = DiagnosticEventPolicy.ToJson(entry);
 
-        Assert(json.Contains("\"code\":\"OPERATION_TIMEOUT\"", StringComparison.Ordinal),
-            "The JSON event omitted its diagnostic code.");
-        Assert(json.Contains("\"correlationId\"", StringComparison.Ordinal),
-            "The JSON event omitted its correlation ID.");
-        Assert(!json.Contains("StackTrace", StringComparison.Ordinal),
-            "The JSON event unexpectedly includes a stack trace field.");
-        Assert(!json.Contains("Message", StringComparison.Ordinal),
-            "The JSON event unexpectedly includes exception message content.");
+        Assert.Contains("\"code\":\"OPERATION_TIMEOUT\"", json);
+        Assert.Contains("\"correlationId\"", json);
+        Assert.DoesNotContain("StackTrace", json);
+        Assert.DoesNotContain("Message", json);
     }
 }
