@@ -1894,3 +1894,14 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Results:** single Claude runbook and Windows completion tree stored in-repo; Claude authorized for Windows-owned WN-039 work only; no merge/deploy authority granted. Claude execution has NOT STARTED at the time of this documentation entry.
 - **Risks / limits:** local overnight execution requires the owner's laptop to remain awake, online and running the Claude Code/FCC process. This repository prompt is not a cloud/background scheduler. Android-to-Windows end-to-end pairing and Android-to-Android work remain blocked by the current Windows-only scope and peer dependencies; physical device evidence must be recorded honestly.
 - **Android freeze respected:** YES — no Android files or workflows were edited.
+
+
+## 2026-12-17 — ChatGPT (GPT-6) — WN-039 status-header and prompt-mode consistency correction
+
+- **Date/time (Asia/Kolkata):** 2026-12-17.
+- **Task:** Documentation consistency correction for the already registered WN-039 autonomous Windows workstream.
+- **Files modified:** `AI_TEAM_HUB.md` (current main/PR #106/run #230 status refreshed); `docs/AI_PROMPTS/README.md` (explicitly states that WN-039 is the one-shot auto-advance exception while historical phased assignments remain unchanged); `docs/AI_CHANGELOG.md` (this append-only note).
+- **Source code:** NONE. Android/Coconut, shared protocol, workflows, Class Hub, Firebase/Auth/OAuth, signing, deployment, release and billing: NONE changed.
+- **Verification:** Both files re-fetched from the WN-039 documentation branch after update; task row, current status and special prompt-mode wording verified. Application build/tests: NOT RUN (documentation-only).
+- **Result:** No conflicting instruction remains between the new one-shot WN-039 mode and the legacy phased workflow for older tasks. Claude implementation has NOT STARTED.
+- **Android freeze respected:** YES.
