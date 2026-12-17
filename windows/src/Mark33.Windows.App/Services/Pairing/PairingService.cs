@@ -348,7 +348,27 @@ public sealed class PairingService : IPairingService
             var cngKey = CngKey.Open(
                 keyContainerName,
                 CngProvider.MicrosoftSoftwareKeyStorageProvider);
-            _windowsEcdsaKey = new ECDsaCng(cngKey);
+            var candidateKey = new ECDsaCng(cngKey);
+            var candidateSpki = candidateKey.ExportSubjectPublicKeyInfo();
+            var candidateSpkiB64 = Convert.ToBase64String(candidateSpki);
+            var fingerprintPolicy = PairingPolicy.ValidatePublicKeyFingerprint(
+                candidateSpkiB64,
+                identity.FingerprintSha256);
+            var expectedDeviceId = "windows-" +
+                Convert.ToHexString(SHA256.HashData(candidateSpki))[..12].ToLowerInvariant();
+
+            if (!fingerprintPolicy.IsValid
+                || !string.Equals(identity.PublicKeySpkiB64, candidateSpkiB64, StringComparison.Ordinal)
+                || !string.Equals(identity.DeviceId, expectedDeviceId, StringComparison.Ordinal))
+            {
+                candidateKey.Dispose();
+                _logger.LogWarning(
+                    "Stored CNG key does not match the persisted Windows identity {DeviceId}; identity will be regenerated",
+                    identity.DeviceId);
+                return false;
+            }
+
+            _windowsEcdsaKey = candidateKey;
             return true;
         }
         catch (Exception ex)
@@ -360,6 +380,7 @@ public sealed class PairingService : IPairingService
 
     private (DeviceIdentitySummary identity, ECDsa ecdsaKey) GenerateCngIdentity(CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         // Generate a new CNG ECDsa P-256 key
         var keyCreationParams = new CngKeyCreationParameters
         {
