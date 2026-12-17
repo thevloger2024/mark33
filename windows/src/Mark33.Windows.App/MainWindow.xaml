@@ -375,7 +375,7 @@
                                    Margin="0,16,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Width="330">
-                        <Button x:Name="SimulateAndroidResponseButton"
+                        <Button Visibility="Collapsed" IsEnabled="False" x:Name="SimulateAndroidResponseButton"
                                 Content="🧪 Simulate Android Response (Dev Only)"
                                 Click="OnSimulateAndroidResponseClick"
                                 Visibility="Collapsed"
