@@ -119,6 +119,7 @@ internal static class Program
         await Run("scanned QR offer remains pending and is not trusted", pairingServiceSecurityTests.VerifyOffer_DoesNotPersistDeviceBeforeSignedProof, failures);
         await Run("service rejects a challenge it did not issue", pairingServiceSecurityTests.VerifyConfirm_RejectsChallengeNotIssuedByThisService, failures);
         await Run("service consumes challenge after invalid signature to stop replay", pairingServiceSecurityTests.VerifyConfirm_ConsumesChallengeEvenWhenSignatureIsInvalid, failures);
+        await Run("valid signed pairing persists trusted identity with zero capabilities and reloads CNG key", pairingServiceSecurityTests.VerifyConfirm_StoresTrustedIdentityOnlyAfterValidSignatureAndKeepsCapabilitiesEmpty, failures);
         await Run("phone transfer parses SHA-256 binary marker", PhoneFileTransferIntegrityPolicyTests.ParsesBinaryModeSha256Output, failures);
         await Run("phone transfer rejects mismatched remote path or digest", PhoneFileTransferIntegrityPolicyTests.RejectsUnexpectedRemotePaths, failures);
         await Run("phone transfer rejects malformed SHA-256 rows", PhoneFileTransferIntegrityPolicyTests.RejectsMalformedSha256Rows, failures);
@@ -192,7 +193,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {159 - failures.Count}/159 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {160 - failures.Count}/160 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
