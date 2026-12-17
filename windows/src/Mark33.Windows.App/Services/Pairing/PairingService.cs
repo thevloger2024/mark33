@@ -71,6 +71,9 @@ public record PairingServiceResult<T>(
 
 public sealed class PairingService : IPairingService
 {
+    private const int MaximumPendingOffers = 16;
+    private const int MaximumPendingChallenges = 32;
+
     private readonly PairingTraceLogger _logger = new();
     private readonly string _trustStorePath;
     private readonly string _identityPath;
@@ -135,6 +138,26 @@ public sealed class PairingService : IPairingService
         var mark33Dir = Path.Combine(appData, "MARK33", "Companion");
         Directory.CreateDirectory(mark33Dir);
         return Path.Combine(mark33Dir, "trusted_devices.json");
+    }
+
+    private void PruneExpiredPendingState(DateTimeOffset now)
+    {
+        foreach (var pendingChallenge in _pendingChallenges)
+        {
+            if (pendingChallenge.Value.ExpiresAtUtc <= now
+                || pendingChallenge.Value.Offer.ExpiresAtUtc <= now)
+            {
+                _pendingChallenges.TryRemove(pendingChallenge.Key, out _);
+            }
+        }
+
+        foreach (var pendingOffer in _pendingOffers)
+        {
+            if (pendingOffer.Value.ExpiresAtUtc <= now)
+            {
+                _pendingOffers.TryRemove(pendingOffer.Key, out _);
+            }
+        }
     }
 
     private void EnsureTrustStoreExists()
@@ -545,6 +568,17 @@ public sealed class PairingService : IPairingService
                     requiredAction: "Review or revoke the existing trusted-device record"));
             }
 
+            PruneExpiredPendingState(now);
+            if (!_pendingOffers.ContainsKey(envelope.DeviceId)
+                && _pendingOffers.Count >= MaximumPendingOffers)
+            {
+                return PairingServiceResult<PairingOffer>.Failure(CreateError(
+                    "PENDING_OFFER_LIMIT",
+                    "Too many pairing offers are currently pending. Wait for an offer to expire or cancel one.",
+                    "PairingOfferEnvelope",
+                    retryable: true));
+            }
+
             var pendingDevice = new TrustedDeviceRecord(
                 DeviceId: envelope.DeviceId,
                 DeviceModel: envelope.DeviceModel,
@@ -647,12 +681,28 @@ public sealed class PairingService : IPairingService
                     retryable: true));
             }
 
-            foreach (var expired in _pendingChallenges)
+            PruneExpiredPendingState(now);
+
+            // One current challenge per peer: a newer challenge invalidates older
+            // requests from the same pairing ceremony.
+            foreach (var existingChallenge in _pendingChallenges)
             {
-                if (expired.Value.ExpiresAtUtc <= now)
+                if (string.Equals(
+                    existingChallenge.Value.Offer.Device.DeviceId,
+                    deviceId,
+                    StringComparison.Ordinal))
                 {
-                    _pendingChallenges.TryRemove(expired.Key, out _);
+                    _pendingChallenges.TryRemove(existingChallenge.Key, out _);
                 }
+            }
+
+            if (_pendingChallenges.Count >= MaximumPendingChallenges)
+            {
+                return PairingServiceResult<PairingChallenge>.Failure(CreateError(
+                    "PENDING_CHALLENGE_LIMIT",
+                    "Too many pairing challenges are currently pending. Wait for one to expire or restart pairing.",
+                    "PairingChallenge",
+                    retryable: true));
             }
 
             var requestId = Guid.NewGuid().ToString("N");
