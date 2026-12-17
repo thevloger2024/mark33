@@ -91,6 +91,7 @@ public record PairingOfferMessage(
     [property: JsonPropertyName("payload")] PairingOffer Payload = null!
 ) : PairingMessage
 {
+    [JsonIgnore]
     public override string MessageType => "PairingOffer";
 }
 
@@ -98,6 +99,7 @@ public record PairingChallengeMessage(
     [property: JsonPropertyName("payload")] PairingChallenge Payload = null!
 ) : PairingMessage
 {
+    [JsonIgnore]
     public override string MessageType => "PairingChallenge";
 }
 
@@ -105,6 +107,7 @@ public record PairingConfirmMessage(
     [property: JsonPropertyName("payload")] PairingConfirm Payload = null!
 ) : PairingMessage
 {
+    [JsonIgnore]
     public override string MessageType => "PairingConfirm";
 }
 
@@ -112,6 +115,7 @@ public record PairingCompleteMessage(
     [property: JsonPropertyName("payload")] PairingComplete Payload = null!
 ) : PairingMessage
 {
+    [JsonIgnore]
     public override string MessageType => "PairingComplete";
 }
 
@@ -119,6 +123,7 @@ public record RevokeTrustMessage(
     [property: JsonPropertyName("payload")] RevokeTrust Payload = null!
 ) : PairingMessage
 {
+    [JsonIgnore]
     public override string MessageType => "RevokeTrust";
 }
 
@@ -133,6 +138,7 @@ public record PairingErrorMessage(
     [property: JsonPropertyName("correlationId")] string CorrelationId = ""
 ) : PairingMessage
 {
+    [JsonIgnore]
     public override string MessageType => "PairingError";
 }
 
