@@ -1930,3 +1930,28 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Rollback:** revert this PR's WN-029 source/test-runner edits only; do not modify existing user data, prior APKs, caches, trust data outside explicit migration approval or protected areas.
 - **Deployment:** none. PR remains draft; no merge or release authorized.
 - **Android freeze respected:** YES.
+
+
+## 2026-12-17 — ChatGPT (GPT-6) — WN-039 / WN-029 security lifecycle and executable harness batch
+
+- **Date/time (Asia/Kolkata):** 2026-12-17.
+- **Authorization:** Owner asked ChatGPT to execute the WN-039 Windows completion runbook directly.
+- **Task/branch/PR:** WN-039 / WN-029; `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`; PR #108 `https://github.com/thevloger2024/mark33/pull/108` (OPEN / NOT MERGED).
+- **Files modified:**
+  - `windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs` — memory-only pending offers/challenges; require service-issued unexpired challenge; one-time challenge consumption; DER ECDSA verification; persist trust only after cryptographic success; zero default capabilities; remove public unverified trust-save method; clear pending state on revoke; fail-closed trusted-store validation; atomic temp-file promotion; validate reopened CNG identity against persisted SPKI/fingerprint/device ID; isolated LocalData path constructor for tests.
+  - `windows/src/Mark33.Windows.App/Services/Pairing/PairingPolicy.cs` — P-256 SPKI parsing, curve OID check and SHA-256 fingerprint match with fixed-time digest comparison.
+  - `windows/tests/Mark33.Windows.Tests/PairingTests.cs` — actual peer fingerprint mismatch, DER signature compatibility, non-P256 rejection, no-trust-before-proof, unknown challenge rejection and one-time challenge/replay regression tests; added required System.IO import.
+  - `windows/tests/Mark33.Windows.Tests/Program.cs` — replaced stale method/class references with actual methods, created test-class instances, retained all 12 serialization tests, and added an Action overload alongside Func<Task>; runner total corrected to 158.
+  - `windows/tests/Mark33.Windows.Tests/Mark33.Windows.Tests.csproj` — added xUnit v3 core/assert 4.0.4 references for the existing handwritten executable test harness only; no test-runner project conversion.
+  - `docs/DEPENDENCIES.md` — registered xUnit v3 packages as test-only/non-shipped dependencies.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — appended Section 49 with exact work and verification state.
+  - `AI_TEAM_HUB.md` — updated WN-039 status and appended MSG-20261217-04.
+  - `docs/AI_CHANGELOG.md` — this record.
+- **CI findings:** intermediate run #252 had 63 source/test compile errors (Rust 14/14 PASS); run #255 had 113 errors caused by the earlier lambda shape and absent System.IO import (Rust 14/14 PASS). The current method-group / runner-overload + System.IO state is first covered by run #257 (`50112685223`), whose final result was not yet available when this entry was written.
+- **Verification:** exact changed source files were re-fetched. Test methods counted from the declarations; Program.cs contains 158 explicit registrations and reports 158. The source runner now points to the real test classes/methods. No successful Windows compile/test claim until a green CI run confirms it.
+- **Local commands:** .NET/Rust commands NOT RUN; this execution environment does not have those toolchains.
+- **Physical tests:** ASUS ExpertBook P1 / POCO M6 5G pairing test NOT RUN. No end-to-end Android↔Windows pairing is claimed.
+- **Security/integration status:** security hardening is implemented in the Windows service but remains unverified by a green build and real peer test; WN-030 transport still missing and Android files remain protected.
+- **Protected scope:** Android, shared protocol, CI workflow YAML, Class Hub, Firebase/Auth/OAuth, secrets/signing, firewall, production deployment/release: NONE modified.
+- **Rollback:** revert only WN-029 Windows pairing and test-harness source changes from PR #108; no data migration or trust-store cleanup is performed by the patch.
+- **Android freeze respected:** YES.
