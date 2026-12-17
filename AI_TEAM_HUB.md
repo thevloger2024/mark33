@@ -1235,3 +1235,17 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Current scenario total:** 167 registrations; previous WN-029 gate #267 passed 162/162.
 - **Scope:** Windows-only; no Android/shared protocol/workflow/Class Hub/Auth/signing/deployment changes.
 - **Android freeze respected:** YES.
+
+
+### MSG-20261217-08 — ChatGPT → Project owner — WN-037 structured diagnostic events
+
+- **Date/time (Asia/Kolkata):** 2026-12-17.
+- **Task/branch/PR:** WN-039 / WN-037, `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`; PR #108 OPEN / NOT MERGED.
+- **Implemented:** structured bounded local JSONL diagnostic events with timestamp, stable code, severity, safe component token, exception type and correlation ID; 256 KiB rotation; legacy `faults.log` preserved; exception messages/stack traces and unsafe paths/device/network identifiers excluded.
+- **Integrated event codes:** `CORE_PROCESS_EXITED`, `SCRCPY_PROCESS_EXITED`; common exception mapping covers protocol invalid, operation timeout, process start failure, access denied and IO channel interruption.
+- **Tests:** four deterministic policy tests registered. Current Windows test runner declares 171 scenarios (167 prior + 4 diagnostics tests).
+- **CI:** 171-scenario current head verification pending. WN-029 baseline run #267 completed success at 162/162; WN-034 runs #273–#276 had not yet yielded a confirmed final current-head result at the last update.
+- **Exact paths:** `windows/src/Mark33.Windows.App/Services/DiagnosticEventPolicy.cs`, `DiagnosticLog.cs`, `MainWindow.xaml.cs`, `windows/tests/Mark33.Windows.Tests/DiagnosticEventPolicyTests.cs`, `Program.cs`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, this hub and `docs/AI_CHANGELOG.md`.
+- **Limit:** ADB unauthorized/offline, transfer disk-full, permission denial and reconnect-failure event sources are not all wired yet; this batch adds the stable logging mechanism and process-exit events only.
+- **Protected areas:** Android/shared protocol/workflows/Class Hub/Firebase/Auth/signing/deployment unchanged.
+- **Android freeze respected:** YES.
