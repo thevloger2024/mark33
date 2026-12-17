@@ -1281,32 +1281,22 @@ public partial class MainWindow : Window
             }
 
             var challenge = challengeResult.Value;
-            AndroidToolsStatusText.Text = "Challenge created. Waiting for Android device response…";
+            AndroidToolsStatusText.Text = "Challenge created locally. Authenticated Android transport is not connected; no device has been trusted.";
 
-            // Step 2: Send challenge to Android and receive signed confirm
-            // This requires an authenticated transport (ADB/IPC) which is implemented in WN-030
-            // For now, we simulate the transport by showing the challenge and waiting for manual input
-            // In the full implementation, this would be:
-            // var confirm = await _pairingTransport.SendChallengeAndWaitForConfirmAsync(challenge);
+            // WN-030 authenticated transport is not implemented yet. This challenge
+            // remains local diagnostics data and is not delivered to Android.
 
-            // Placeholder: In WN-030, the transport will deliver the PairingConfirm from Android
-            // For security remediation verification, we show the challenge details
+            // Display the challenge locally for diagnostics only; it cannot complete pairing.
             PairingConfirmSection.Visibility = Visibility.Collapsed;
             PairingChallengeSection.Visibility = Visibility.Visible;
             PairingChallengeRequestIdText.Text = challenge.RequestId[..16] + "…";
             PairingChallengeNonceText.Text = challenge.Nonce;
-            AndroidToolsStatusText.Text = "Challenge sent to Android. Waiting for signed response…";
+            AndroidToolsStatusText.Text = "Challenge ready for transport. No Android response has been received; pairing remains incomplete.";
 
-            // NOTE: The actual challenge/response transport is implemented in WN-030 (Authenticated Android↔Windows connection)
-            // This UI shows the challenge details for debugging. The real implementation will:
-            // 1. Send challenge via authenticated IPC/ADB channel
-            // 2. Android signs with Keystore private key
-            // 3. Android returns PairingConfirm with signature
-            // 4. Windows calls VerifyPairingConfirmAsync to cryptographically verify
-
-            // For now, we enable a "Simulate Android Response" button for testing
-            // In production this button will be removed and replaced with automatic transport
-            SimulateAndroidResponseButton.Visibility = Visibility.Visible;
+            // A real signed response must arrive over the authenticated WN-030
+            // transport. Keep the former simulation control unavailable.
+            SimulateAndroidResponseButton.Visibility = Visibility.Collapsed;
+            SimulateAndroidResponseButton.IsEnabled = false;
             _currentChallenge = challenge;
         }
         catch (Exception exception)
