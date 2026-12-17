@@ -5,6 +5,18 @@
 **Owner:** final authority.  
 **Android/Coconut:** FROZEN.
 
+## One-shot autonomous Windows completion (owner-authorized 2026-12-17)
+
+For the local Claude Code session, the owner may use one prompt for the complete Windows-only workstream instead of sending a new WN prompt after every batch:
+
+1. Read the root `CLAUDE.md` and `AI_TEAM_HUB.md`.
+2. Send the exact start command: `RUN AUTONOMOUS WINDOWS COMPLETION — read docs/AI_PROMPTS/CLAUDE_AUTONOMOUS_WINDOWS_COMPLETION_PROMPT.md in full and execute it end-to-end; do not ask me for another task prompt.`
+3. Claude must use the exact scope and branch, execute all ready Windows subtasks sequentially, update the plan/tree/changelog, and open a draft PR. No PR merge, Android/shared-protocol edits, Class Hub work, signing or production release is authorized.
+4. Keep the laptop, network, Claude Code and FCC session active. The prompt does not run as a cloud/background job if the local process stops.
+
+Master prompt: [CLAUDE_AUTONOMOUS_WINDOWS_COMPLETION_PROMPT.md](CLAUDE_AUTONOMOUS_WINDOWS_COMPLETION_PROMPT.md)  
+Execution tree: [../WINDOWS_AUTONOMOUS_COMPLETION_TREE.md](../WINDOWS_AUTONOMOUS_COMPLETION_TREE.md)
+
 ## Send these instructions to an AI
 
 1. Paste docs/AI_PROMPTS/UNIVERSAL_AGENT_PROMPT.md.
