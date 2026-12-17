@@ -9,46 +9,33 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Mark33.Windows.App.Services.CoreProtocolModels;
-using Microsoft.Extensions.Logging;
 using System.Runtime.InteropServices;
 
-// Simple debug logger for WPF app without DI container
-internal sealed class DebugLogger : ILogger
+// Local diagnostics adapter. Avoids adding an external logging dependency.
+internal sealed class PairingTraceLogger
 {
-    private readonly string _categoryName;
-
-    public DebugLogger(string categoryName) => _categoryName = categoryName;
-
-    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-
-    public bool IsEnabled(LogLevel logLevel) => Debugger.IsAttached;
-
-    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+    private static void Write(string level, Exception? exception, string message, object?[] values)
     {
-        if (!IsEnabled(logLevel))
-        {
-            return;
-        }
-        var message = formatter(state, exception);
-        var prefix = logLevel switch
-        {
-            LogLevel.Critical => "[CRIT]",
-            LogLevel.Error => "[ERR]",
-            LogLevel.Warning => "[WARN]",
-            LogLevel.Information => "[INFO]",
-            LogLevel.Debug => "[DBG]",
-            LogLevel.Trace => "[TRACE]",
-            _ => "[LOG]"
-        };
-        Debug.WriteLine($"{prefix} [{_categoryName}] {message}");
-    }
-}
+        if (!Debugger.IsAttached) return;
 
-internal sealed class DebugLoggerProvider : ILoggerProvider
-{
-    public ILogger CreateLogger(string categoryName) => new DebugLogger(categoryName);
-    public void Dispose() { }
+        var context = values.Length == 0
+            ? string.Empty
+            : " | " + string.Join(" | ", values.Select(value => value?.ToString() ?? "<null>"));
+        Debug.WriteLine($"[{level}] {message}{context}");
+        if (exception is not null) Debug.WriteLine(exception);
+    }
+
+    public void LogError(Exception? exception, string message, params object?[] values) =>
+        Write("ERROR", exception, message, values);
+
+    public void LogWarning(string message, params object?[] values) =>
+        Write("WARN", null, message, values);
+
+    public void LogInformation(string message, params object?[] values) =>
+        Write("INFO", null, message, values);
+
+    public void LogDebug(Exception? exception, string message, params object?[] values) =>
+        Write("DEBUG", exception, message, values);
 }
 
 /// <summary>
@@ -81,7 +68,7 @@ public record PairingServiceResult<T>(
 
 public sealed class PairingService : IPairingService
 {
-    private readonly ILogger<PairingService> _logger;
+    private readonly PairingTraceLogger _logger = new();
     private readonly string _trustStorePath;
     private readonly string _identityPath;
     private readonly JsonSerializerOptions _jsonOptions;
@@ -90,16 +77,8 @@ public sealed class PairingService : IPairingService
     private DeviceIdentitySummary? _windowsIdentity;
     private ECDsa? _windowsEcdsaKey;
 
-    /// <summary>
-    /// Creates a PairingService with a debug logger for use in WPF app without DI container.
-    /// </summary>
-    public PairingService() : this(new DebugLoggerProvider().CreateLogger<PairingService>())
+    public PairingService()
     {
-    }
-
-    public PairingService(ILogger<PairingService> logger)
-    {
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _trustStorePath = GetTrustStorePath();
         _identityPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -203,7 +182,7 @@ public sealed class PairingService : IPairingService
                 if (identity != null)
                 {
                     // Try to load the associated CNG key
-                    var keyLoaded = await TryLoadCngKeyAsync(identity.DeviceId);
+                    var keyLoaded = TryLoadCngKey(identity);
                     if (keyLoaded)
                     {
                         _windowsIdentity = identity;
@@ -217,7 +196,7 @@ public sealed class PairingService : IPairingService
             }
 
             // Generate new EC P-256 key pair using Windows CNG
-            var (identity, ecdsaKey) = await GenerateCngIdentityAsync(ct);
+            var (identity, ecdsaKey) = GenerateCngIdentity(ct);
             _windowsIdentity = identity;
             _windowsEcdsaKey = ecdsaKey;
 
@@ -239,31 +218,42 @@ public sealed class PairingService : IPairingService
         }
     }
 
-    private async Task<bool> TryLoadCngKeyAsync(string deviceId)
+    private bool TryLoadCngKey(DeviceIdentitySummary identity)
     {
+        var keyContainerName = identity.KeyContainerName;
+        if (string.IsNullOrWhiteSpace(keyContainerName)
+            || !System.Text.RegularExpressions.Regex.IsMatch(
+                keyContainerName,
+                @"^MARK33-windows-[0-9a-f]{32}$",
+                System.Text.RegularExpressions.RegexOptions.CultureInvariant))
+        {
+            // Legacy identity files do not contain their persistent CNG key name.
+            // Create a fresh identity rather than guessing a container.
+            return false;
+        }
+
         try
         {
-            // On Windows, CNG keys are stored in the machine/user key storage
-            // We derive the key container name from the device ID
-            var keyContainerName = $"MARK33-{deviceId}";
-            var cngKey = CngKey.Open(keyContainerName, CngProvider.MicrosoftSoftwareKeyStorageProvider);
+            var cngKey = CngKey.Open(
+                keyContainerName,
+                CngProvider.MicrosoftSoftwareKeyStorageProvider);
             _windowsEcdsaKey = new ECDsaCng(cngKey);
-            return _windowsEcdsaKey != null;
+            return true;
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "Could not load existing CNG key for {DeviceId}", deviceId);
+            _logger.LogDebug(ex, "Could not load existing CNG key for {DeviceId}", identity.DeviceId);
             return false;
         }
     }
 
-    private async Task<(DeviceIdentitySummary identity, ECDsa ecdsaKey)> GenerateCngIdentityAsync(CancellationToken ct)
+    private static (DeviceIdentitySummary identity, ECDsa ecdsaKey) GenerateCngIdentity(CancellationToken ct)
     {
         // Generate a new CNG ECDsa P-256 key
         var keyCreationParams = new CngKeyCreationParameters
         {
             ExportPolicy = CngExportPolicies.None, // Private key never exportable
-            KeyCreationOptions = CngKeyCreationOptions.MachineKey | CngKeyCreationOptions.OverwriteExistingKey,
+            KeyCreationOptions = CngKeyCreationOptions.None,
             Provider = CngProvider.MicrosoftSoftwareKeyStorageProvider,
             KeyUsage = CngKeyUsages.Signing
         };
@@ -303,7 +293,8 @@ public sealed class PairingService : IPairingService
             FingerprintSha256: colonSeparated,
             ShortFingerprint: string.Join("-", Enumerable.Range(0, 4).Select(i => shortFp.Substring(i * 4, 4))),
             CreatedAtUtc: DateTime.UtcNow.ToString("O"),
-            PublicKeySpkiB64: publicKeySpkiB64
+            PublicKeySpkiB64: publicKeySpkiB64,
+            KeyContainerName: keyContainerName
         );
 
         return (identity, ecdsa);
