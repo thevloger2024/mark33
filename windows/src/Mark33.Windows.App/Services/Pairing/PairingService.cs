@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Text.Json.Serialization;
+using System.IO;
 using System.Diagnostics;
 using System.Linq;
 using System.Security.Cryptography;
@@ -270,19 +272,19 @@ public sealed class PairingService : IPairingService
             if (File.Exists(_identityPath))
             {
                 var json = await File.ReadAllTextAsync(_identityPath, Encoding.UTF8, ct);
-                var identity = JsonSerializer.Deserialize<DeviceIdentitySummary>(json, _jsonOptions);
-                if (identity != null)
+                var storedIdentity = JsonSerializer.Deserialize<DeviceIdentitySummary>(json, _jsonOptions);
+                if (storedIdentity != null)
                 {
                     // Try to load the associated CNG key
-                    var keyLoaded = TryLoadCngKey(identity);
+                    var keyLoaded = TryLoadCngKey(storedIdentity);
                     if (keyLoaded)
                     {
-                        _windowsIdentity = identity;
-                        return PairingServiceResult<DeviceIdentitySummary>.Success(identity);
+                        _windowsIdentity = storedIdentity;
+                        return PairingServiceResult<DeviceIdentitySummary>.Success(storedIdentity);
                     }
                     else
                     {
-                        _logger.LogWarning("Failed to load CNG key for existing identity {DeviceId}, will regenerate", identity.DeviceId);
+                        _logger.LogWarning("Failed to load CNG key for existing identity {DeviceId}, will regenerate", storedIdentity.DeviceId);
                     }
                 }
             }
@@ -364,10 +366,7 @@ public sealed class PairingService : IPairingService
             throw new InvalidOperationException("Windows CNG key generation failed. Ensure CNG is available and the app has key creation permissions.", ex);
         }
 
-        var ecdsa = new ECDsaCng(cngKey)
-        {
-            Key = cngKey
-        };
+        var ecdsa = new ECDsaCng(cngKey);
 
         // Export public key to get fingerprint
         var publicKeyBytes = ecdsa.ExportSubjectPublicKeyInfo();
