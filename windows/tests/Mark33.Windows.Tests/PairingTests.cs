@@ -986,3 +986,165 @@ public class PairingSecurityTests
         Assert.True(isValid);
     }
 }
+
+public class PairingServiceSecurityTests
+{
+    private static (PairingOfferEnvelope Envelope, string PayloadJson) CreateValidAndroidOffer()
+    {
+        using var peerKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var spki = peerKey.ExportSubjectPublicKeyInfo();
+        var fingerprintBytes = SHA256.HashData(spki);
+        var fingerprintHex = Convert.ToHexString(fingerprintBytes);
+        var fingerprint = string.Join(
+            ":",
+            Enumerable.Range(0, 32).Select(index => fingerprintHex.Substring(index * 2, 2)));
+        var deviceId = "coconut-" + fingerprintHex[..12].ToLowerInvariant();
+        var now = DateTimeOffset.UtcNow;
+        var nonceBytes = RandomNumberGenerator.GetBytes(16);
+        var nonce = Convert.ToBase64String(nonceBytes)
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
+
+        var envelope = new PairingOfferEnvelope(
+            ProtocolVersion: PairingConstants.ProtocolVersion,
+            Project: PairingConstants.ProjectIdentity,
+            App: PairingConstants.AppDisplayName,
+            DeviceId: deviceId,
+            DeviceModel: "POCO M6 5G",
+            FingerprintSha256: fingerprint,
+            VerificationCode: "381624",
+            Nonce: nonce,
+            IssuedAtUtc: now.ToString("O"),
+            ExpiresAtUtc: now.AddMinutes(2).ToString("O"),
+            PublicKeySpkiB64: Convert.ToBase64String(spki));
+
+        return (envelope, JsonSerializer.Serialize(envelope, JsonOptions));
+    }
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
+    private static string CreateIsolatedDirectory()
+    {
+        var path = Path.Combine(
+            Path.GetTempPath(),
+            "MARK33-PairingTests",
+            Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(path);
+        return path;
+    }
+
+    [Fact]
+    public async Task VerifyOffer_DoesNotPersistDeviceBeforeSignedProof()
+    {
+        var directory = CreateIsolatedDirectory();
+        try
+        {
+            using var service = new PairingService(directory);
+            var (envelope, payload) = CreateValidAndroidOffer();
+
+            var offerResult = await service.VerifyPairingOfferAsync(payload);
+            Assert.True(offerResult.IsSuccess, offerResult.Error?.UserMessage);
+
+            var trustedResult = await service.ListTrustedDevicesAsync();
+            Assert.True(trustedResult.IsSuccess, trustedResult.Error?.UserMessage);
+            Assert.Empty(trustedResult.Value!);
+
+            var challengeResult = await service.CreatePairingChallengeAsync(envelope.DeviceId);
+            Assert.True(challengeResult.IsSuccess, challengeResult.Error?.UserMessage);
+            Assert.NotNull(challengeResult.Value);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task VerifyConfirm_RejectsChallengeNotIssuedByThisService()
+    {
+        var directory = CreateIsolatedDirectory();
+        try
+        {
+            using var service = new PairingService(directory);
+            var now = DateTimeOffset.UtcNow;
+            var challenge = new PairingChallenge(
+                RequestId: Guid.NewGuid().ToString("N"),
+                DeviceId: "coconut-abcdef123456",
+                Nonce: Convert.ToBase64String(RandomNumberGenerator.GetBytes(16))
+                    .TrimEnd('=')
+                    .Replace('+', '-')
+                    .Replace('/', '_'),
+                IssuedAtUtc: now.ToString("O"));
+            var confirm = new PairingConfirm(
+                RequestId: challenge.RequestId,
+                DeviceId: challenge.DeviceId,
+                ChallengeNonce: challenge.Nonce,
+                Signature: Convert.ToBase64String(new byte[] { 1, 2, 3 }),
+                VerifiedAtUtc: now.ToString("O"));
+
+            var result = await service.VerifyPairingConfirmAsync(confirm, challenge);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal("CHALLENGE_NOT_ISSUED", result.Error?.Code);
+            var trusted = await service.ListTrustedDevicesAsync();
+            Assert.True(trusted.IsSuccess);
+            Assert.Empty(trusted.Value!);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task VerifyConfirm_ConsumesChallengeEvenWhenSignatureIsInvalid()
+    {
+        var directory = CreateIsolatedDirectory();
+        try
+        {
+            using var service = new PairingService(directory);
+            var (_, payload) = CreateValidAndroidOffer();
+            var offerResult = await service.VerifyPairingOfferAsync(payload);
+            Assert.True(offerResult.IsSuccess, offerResult.Error?.UserMessage);
+
+            var challengeResult = await service.CreatePairingChallengeAsync(offerResult.Value!.DeviceId);
+            Assert.True(challengeResult.IsSuccess, challengeResult.Error?.UserMessage);
+            var challenge = challengeResult.Value!;
+            var confirm = new PairingConfirm(
+                RequestId: challenge.RequestId,
+                DeviceId: challenge.DeviceId,
+                ChallengeNonce: challenge.Nonce,
+                Signature: Convert.ToBase64String(new byte[] { 1, 2, 3 }),
+                VerifiedAtUtc: DateTimeOffset.UtcNow.ToString("O"));
+
+            var firstAttempt = await service.VerifyPairingConfirmAsync(confirm, challenge);
+            Assert.False(firstAttempt.IsSuccess);
+            Assert.Equal("SIGNATURE_VERIFICATION_FAILED", firstAttempt.Error?.Code);
+
+            var replayAttempt = await service.VerifyPairingConfirmAsync(confirm, challenge);
+            Assert.False(replayAttempt.IsSuccess);
+            Assert.Equal("CHALLENGE_NOT_ISSUED", replayAttempt.Error?.Code);
+
+            var trusted = await service.ListTrustedDevicesAsync();
+            Assert.True(trusted.IsSuccess);
+            Assert.Empty(trusted.Value!);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+}
