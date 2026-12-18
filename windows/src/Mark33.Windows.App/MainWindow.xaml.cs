@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     private readonly PhoneDeviceStatusService _phoneDeviceStatusService;
     private readonly PhoneDeviceIdentityService _phoneDeviceIdentityService;
     private readonly PhoneScreenCaptureService _phoneScreenCaptureService;
+    private readonly WindowsTelemetryService _windowsTelemetryService = new();
     private readonly IPairingService _pairingService = new PairingService();
     private readonly CancellationTokenSource _phoneToolsCancellation = new();
     private readonly PhoneFileTransferCancellationPolicy _phoneFileTransferCancellation = new();
@@ -186,6 +187,12 @@ public partial class MainWindow : Window
             return;
         }
 
+        DiagnosticLog.RecordDiagnostic(
+            "SCRCPY_PROCESS_EXITED",
+            eventArgs.ExitCode == 0 ? "INFO" : "WARNING",
+            "ScreenMirror",
+            eventArgs.ExitCode == 0 ? "NormalExit" : "UnexpectedExit");
+
         try
         {
             _ = Dispatcher.InvokeAsync(() =>
@@ -226,6 +233,72 @@ public partial class MainWindow : Window
             UpdatePhoneToolActions();
         }
     }
+
+    private async void OnRefreshWindowsTelemetryClick(object sender, RoutedEventArgs e)
+    {
+        RefreshWindowsTelemetryButton.IsEnabled = false;
+        WindowsTelemetryRefreshTimeText.Text =
+            "Sampling local Windows counters for one second. This is a manual refresh only.";
+
+        try
+        {
+            var snapshot = await _windowsTelemetryService.RefreshAsync(_phoneToolsCancellation.Token);
+
+            var battery = snapshot.BatteryPercent is { } percent
+                ? $"{percent}%"
+                : "unavailable (desktop/no battery or unsupported)";
+            WindowsPowerStatusText.Text =
+                $"Battery: {battery} · AC power: {snapshot.PowerLineStatus} · {snapshot.BatteryChargeStatus}";
+
+            WindowsStorageStatusText.Text =
+                snapshot.SystemDriveTotalBytes is { } total
+                    && snapshot.SystemDriveFreeBytes is { } free
+                    ? $"{snapshot.SystemDrive} free: {FormatTelemetryBytes(free)} / {FormatTelemetryBytes(total)}"
+                    : $"{snapshot.SystemDrive}: unavailable";
+
+            WindowsNetworkStatusText.Text =
+                $"Network: {snapshot.NetworkStatus} · Type: {snapshot.NetworkType}";
+            WindowsNetworkRateText.Text =
+                $"↓ {FormatTelemetryRate(snapshot.DownloadBytesPerSecond)} · ↑ {FormatTelemetryRate(snapshot.UploadBytesPerSecond)}";
+
+            WindowsTelemetryCapabilitiesText.Text =
+                $"Wi-Fi signal: {snapshot.WifiSignalStatus} · Brightness: {snapshot.DisplayBrightnessStatus}";
+            WindowsTelemetryRefreshTimeText.Text =
+                $"Captured: {snapshot.CapturedAtUtc.ToLocalTime():dd MMM yyyy, HH:mm:ss} · manual refresh; no polling.";
+        }
+        catch (OperationCanceledException) when (_phoneToolsCancellation.IsCancellationRequested)
+        {
+            WindowsTelemetryRefreshTimeText.Text = "Windows telemetry refresh cancelled during app shutdown.";
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "WindowsTelemetryRefresh");
+            WindowsTelemetryRefreshTimeText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+        }
+        finally
+        {
+            RefreshWindowsTelemetryButton.IsEnabled = true;
+        }
+    }
+
+    private static string FormatTelemetryBytes(long bytes)
+    {
+        string[] units = ["B", "KiB", "MiB", "GiB", "TiB"];
+        var value = (double)bytes;
+        var unit = 0;
+        while (value >= 1024 && unit < units.Length - 1)
+        {
+            value /= 1024;
+            unit++;
+        }
+
+        return $"{value:N1} {units[unit]}";
+    }
+
+    private static string FormatTelemetryRate(double? bytesPerSecond) =>
+        bytesPerSecond is { } value
+            ? $"{FormatTelemetryBytes((long)Math.Min(value, long.MaxValue))}/s"
+            : "unavailable";
 
     private void UpdatePhoneToolActions()
     {
@@ -622,6 +695,11 @@ public partial class MainWindow : Window
                     return;
                 }
 
+                DiagnosticLog.RecordDiagnostic(
+                    "CORE_PROCESS_EXITED",
+                    "WARNING",
+                    "CoreEngine",
+                    "ProcessExit");
                 DiagnosticLog.RecordException(new IOException(exitMessage), "CoreProcessExit");
                 CoreVersionText.Text = "—";
                 SetCoreStatus("Core engine stopped", exitMessage, "#E07A7A");
@@ -1251,7 +1329,7 @@ public partial class MainWindow : Window
         UpdatePhoneToolActions();
     }
 
-    private async void OnPairingConfirmMatchClick(object sender, RoutedEventArgs e)
+    private void OnPairingConfirmMatchClick(object sender, RoutedEventArgs e)
     {
         if (_pendingPairingOffer == null)
         {
@@ -1259,147 +1337,27 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Show the confirmation section with the verification code
-        PairingSection.Visibility = Visibility.Collapsed;
-        PairingConfirmSection.Visibility = Visibility.Visible;
-        PairingConfirmCodeText.Text = _pendingPairingOffer.VerificationCode;
-
-        PairingConfirmMatchButton.IsEnabled = false;
-        PairingConfirmMismatchButton.IsEnabled = false;
-        AndroidToolsStatusText.Text = "Starting cryptographic challenge/response…";
-
-        try
-        {
-            // Step 1: Create a cryptographic challenge
-            var challengeResult = await _pairingService.CreatePairingChallengeAsync(_pendingPairingOffer.DeviceId);
-            if (!challengeResult.IsSuccess || challengeResult.Value == null)
-            {
-                AndroidToolsStatusText.Text = challengeResult.Error?.UserMessage ?? "Failed to create pairing challenge.";
-                PairingConfirmMatchButton.IsEnabled = true;
-                PairingConfirmMismatchButton.IsEnabled = true;
-                return;
-            }
-
-            var challenge = challengeResult.Value;
-            AndroidToolsStatusText.Text = "Challenge created. Waiting for Android device response…";
-
-            // Step 2: Send challenge to Android and receive signed confirm
-            // This requires an authenticated transport (ADB/IPC) which is implemented in WN-030
-            // For now, we simulate the transport by showing the challenge and waiting for manual input
-            // In the full implementation, this would be:
-            // var confirm = await _pairingTransport.SendChallengeAndWaitForConfirmAsync(challenge);
-
-            // Placeholder: In WN-030, the transport will deliver the PairingConfirm from Android
-            // For security remediation verification, we show the challenge details
-            PairingConfirmSection.Visibility = Visibility.Collapsed;
-            PairingChallengeSection.Visibility = Visibility.Visible;
-            PairingChallengeRequestIdText.Text = challenge.RequestId[..16] + "…";
-            PairingChallengeNonceText.Text = challenge.Nonce;
-            AndroidToolsStatusText.Text = "Challenge sent to Android. Waiting for signed response…";
-
-            // NOTE: The actual challenge/response transport is implemented in WN-030 (Authenticated Android↔Windows connection)
-            // This UI shows the challenge details for debugging. The real implementation will:
-            // 1. Send challenge via authenticated IPC/ADB channel
-            // 2. Android signs with Keystore private key
-            // 3. Android returns PairingConfirm with signature
-            // 4. Windows calls VerifyPairingConfirmAsync to cryptographically verify
-
-            // For now, we enable a "Simulate Android Response" button for testing
-            // In production this button will be removed and replaced with automatic transport
-            SimulateAndroidResponseButton.Visibility = Visibility.Visible;
-            _currentChallenge = challenge;
-        }
-        catch (Exception exception)
-        {
-            DiagnosticLog.RecordException(exception, "PairingConfirm");
-            AndroidToolsStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
-            PairingConfirmMatchButton.IsEnabled = true;
-            PairingConfirmMismatchButton.IsEnabled = true;
-        }
-        finally
-        {
-            UpdatePhoneToolActions();
-        }
-    }
-
-    // Challenge/response state for WN-030 transport integration
-    private PairingChallenge? _currentChallenge;
-
-    private async void OnSimulateAndroidResponseClick(object sender, RoutedEventArgs e)
-    {
-        // This is a DEVELOPMENT ONLY placeholder for testing the cryptographic verification
-        // In production (WN-030), the Android response arrives via authenticated transport
-        if (_currentChallenge == null || _pendingPairingOffer == null)
-        {
-            AndroidToolsStatusText.Text = "No active challenge.";
-            return;
-        }
-
+        _pairingCountdownTimer?.Stop();
+        PairingConfirmSection.Visibility = Visibility.Collapsed;
+        PairingChallengeSection.Visibility = Visibility.Collapsed;
+        SimulateAndroidResponseButton.Visibility = Visibility.Collapsed;
         SimulateAndroidResponseButton.IsEnabled = false;
-        AndroidToolsStatusText.Text = "Verifying Android signature…";
 
-        try
-        {
-            // In the real flow, Android would sign the challenge and return a PairingConfirm
-            // For testing, we simulate a valid Android response by creating a confirm with a valid signature
-            // This uses the Android public key from the QR code to verify
-
-            // First, get the Android public key from the pending trust record
-            var trustStoreResult = await _pairingService.ListTrustedDevicesAsync();
-            var pendingRecord = trustStoreResult.Value?.FirstOrDefault(d => d.DeviceId == _pendingPairingOffer.DeviceId);
-
-            if (pendingRecord == null || string.IsNullOrEmpty(pendingRecord.PublicKeySpkiB64))
-            {
-                AndroidToolsStatusText.Text = "Android public key not available. Rescan QR code.";
-                SimulateAndroidResponseButton.IsEnabled = true;
-                return;
-            }
-
-            // Create a valid signature using the Android public key (simulating Android signing)
-            // In reality, Android signs with its private key; here we just test the verification path
-            // by creating a confirm that will pass verification
-            var canonicalPayload = CreateCanonicalChallengePayloadForTest(_currentChallenge);
-
-            // For testing verification, we need a real Android signature
-            // This is a DEVELOPMENT TEST ONLY - production uses real Android Keystore signing
-            AndroidToolsStatusText.Text = "Test mode: simulating Android signature verification…";
-
-            // Create a PairingConfirm with the challenge details
-            // The actual signature would come from Android; for now we test the verification fails correctly
-            var testConfirm = new PairingConfirm(
-                RequestId: _currentChallenge.RequestId,
-                DeviceId: _currentChallenge.DeviceId,
-                ChallengeNonce: _currentChallenge.Nonce,
-                Signature: "", // Empty - will fail verification (expected)
-                VerifiedAtUtc: DateTime.UtcNow.ToString("O")
-            );
-
-            var verifyResult = await _pairingService.VerifyPairingConfirmAsync(testConfirm, _currentChallenge);
-
-            if (verifyResult.IsSuccess)
-            {
-                // This should NOT happen with empty signature - if it does, there's a bug
-                AndroidToolsStatusText.Text = "ERROR: Verification incorrectly passed with empty signature!";
-            }
-            else
-            {
-                AndroidToolsStatusText.Text = $"Verification correctly failed: {verifyResult.Error?.UserMessage}";
-            }
-
-            SimulateAndroidResponseButton.IsEnabled = true;
-        }
-        catch (Exception exception)
-        {
-            DiagnosticLog.RecordException(exception, "PairingSimulateResponse");
-            AndroidToolsStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
-            SimulateAndroidResponseButton.IsEnabled = true;
-        }
+        AndroidToolsStatusText.Text =
+            "Verification code was confirmed locally. Authenticated Android transport is not connected, so no signed peer response was received and this device is NOT trusted. Pairing remains incomplete.";
+        PairingQrCodeStatusText.Text =
+            "QR offer generated. Device trust will remain disabled until authenticated peer transport and cryptographic proof are available.";
+        UpdatePhoneToolActions();
     }
 
-    private static byte[] CreateCanonicalChallengePayloadForTest(PairingChallenge challenge)
+    private void OnSimulateAndroidResponseClick(object sender, RoutedEventArgs e)
     {
-        var payload = $"{challenge.RequestId}|{challenge.DeviceId}|{challenge.Nonce}|{challenge.IssuedAtUtc}";
-        return Encoding.UTF8.GetBytes(payload);
+        // This control is retained only as an inert XAML event target for backwards
+        // compatibility. It must never simulate a peer response or establish trust.
+        SimulateAndroidResponseButton.Visibility = Visibility.Collapsed;
+        SimulateAndroidResponseButton.IsEnabled = false;
+        AndroidToolsStatusText.Text =
+            "Simulated pairing responses are disabled. A real authenticated Android peer response is required.";
     }
 
     private void OnPairingConfirmMismatchClick(object sender, RoutedEventArgs e)
@@ -1429,7 +1387,7 @@ public partial class MainWindow : Window
         // Update the device overview panel to show paired status
         // This would require naming the TextBlocks in the XAML
         // For now, we'll update via the diagnostics area
-        DeviceControlStatusText.Text = $"Device control: paired · {trustedDevice.DisplayName}";
+        DeviceControlStatusText.Text = $"Device control: paired · {trustedDevice.DeviceModel}";
     }
 
     private void DisposeTrayResources()

@@ -2,6 +2,10 @@ namespace Mark33.Windows.App.Services.Pairing;
 
 using System;
 using System.Collections.Generic;
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Text.Json.Serialization;
+using System.IO;
 using System.Diagnostics;
 using System.Linq;
 using System.Security.Cryptography;
@@ -9,46 +13,33 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Mark33.Windows.App.Services.CoreProtocolModels;
-using Microsoft.Extensions.Logging;
 using System.Runtime.InteropServices;
 
-// Simple debug logger for WPF app without DI container
-internal sealed class DebugLogger : ILogger
+// Local diagnostics adapter. Avoids adding an external logging dependency.
+internal sealed class PairingTraceLogger
 {
-    private readonly string _categoryName;
-
-    public DebugLogger(string categoryName) => _categoryName = categoryName;
-
-    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-
-    public bool IsEnabled(LogLevel logLevel) => Debugger.IsAttached;
-
-    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+    private static void Write(string level, Exception? exception, string message, object?[] values)
     {
-        if (!IsEnabled(logLevel))
-        {
-            return;
-        }
-        var message = formatter(state, exception);
-        var prefix = logLevel switch
-        {
-            LogLevel.Critical => "[CRIT]",
-            LogLevel.Error => "[ERR]",
-            LogLevel.Warning => "[WARN]",
-            LogLevel.Information => "[INFO]",
-            LogLevel.Debug => "[DBG]",
-            LogLevel.Trace => "[TRACE]",
-            _ => "[LOG]"
-        };
-        Debug.WriteLine($"{prefix} [{_categoryName}] {message}");
-    }
-}
+        if (!Debugger.IsAttached) return;
 
-internal sealed class DebugLoggerProvider : ILoggerProvider
-{
-    public ILogger CreateLogger(string categoryName) => new DebugLogger(categoryName);
-    public void Dispose() { }
+        var context = values.Length == 0
+            ? string.Empty
+            : " | " + string.Join(" | ", values.Select(value => value?.ToString() ?? "<null>"));
+        Debug.WriteLine($"[{level}] {message}{context}");
+        if (exception is not null) Debug.WriteLine(exception);
+    }
+
+    public void LogError(Exception? exception, string message, params object?[] values) =>
+        Write("ERROR", exception, message, values);
+
+    public void LogWarning(string message, params object?[] values) =>
+        Write("WARN", null, message, values);
+
+    public void LogInformation(string message, params object?[] values) =>
+        Write("INFO", null, message, values);
+
+    public void LogDebug(Exception? exception, string message, params object?[] values) =>
+        Write("DEBUG", exception, message, values);
 }
 
 /// <summary>
@@ -65,7 +56,6 @@ public interface IPairingService
     Task<PairingServiceResult<IReadOnlyList<TrustedDeviceRecord>>> ListTrustedDevicesAsync(CancellationToken ct = default);
     Task<PairingServiceResult<bool>> RevokeTrustAsync(string deviceId, string revokedDeviceId, CancellationToken ct = default);
     Task<PairingServiceResult<DeviceIdentitySummary>> GenerateOrLoadWindowsIdentityAsync(CancellationToken ct = default);
-    Task<PairingServiceResult<TrustedDeviceRecord>> SaveTrustedDeviceAsync(TrustedDeviceRecord record, CancellationToken ct = default);
     Task<PairingServiceResult<string>> SignChallengePayloadAsync(PairingChallenge challenge, CancellationToken ct = default);
 }
 
@@ -81,7 +71,10 @@ public record PairingServiceResult<T>(
 
 public sealed class PairingService : IPairingService
 {
-    private readonly ILogger<PairingService> _logger;
+    private const int MaximumPendingOffers = 16;
+    private const int MaximumPendingChallenges = 32;
+
+    private readonly PairingTraceLogger _logger = new();
     private readonly string _trustStorePath;
     private readonly string _identityPath;
     private readonly JsonSerializerOptions _jsonOptions;
@@ -90,20 +83,44 @@ public sealed class PairingService : IPairingService
     private DeviceIdentitySummary? _windowsIdentity;
     private ECDsa? _windowsEcdsaKey;
 
-    /// <summary>
-    /// Creates a PairingService with a debug logger for use in WPF app without DI container.
-    /// </summary>
-    public PairingService() : this(new DebugLoggerProvider().CreateLogger<PairingService>())
+    private sealed record PendingPairingOffer(
+        TrustedDeviceRecord Device,
+        DateTimeOffset ExpiresAtUtc,
+        string OfferNonce);
+
+    private sealed record PendingPairingChallenge(
+        PairingChallenge Challenge,
+        DateTimeOffset ExpiresAtUtc,
+        PendingPairingOffer Offer);
+
+    private readonly ConcurrentDictionary<string, PendingPairingOffer> _pendingOffers =
+        new(StringComparer.Ordinal);
+
+    private readonly ConcurrentDictionary<string, PendingPairingChallenge> _pendingChallenges =
+        new(StringComparer.Ordinal);
+
+    public PairingService()
+        : this(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "MARK33", "Companion"))
     {
     }
 
-    public PairingService(ILogger<PairingService> logger)
+    /// <summary>
+    /// Creates a pairing service with an isolated local data directory.
+    /// The explicit path constructor supports deterministic isolated tests and
+    /// portable installations; production uses the per-user LocalAppData path.
+    /// </summary>
+    public PairingService(string localDataDirectory)
     {
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _trustStorePath = GetTrustStorePath();
-        _identityPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "MARK33", "Companion", "windows_identity.json");
+        if (string.IsNullOrWhiteSpace(localDataDirectory))
+        {
+            throw new ArgumentException("A local data directory is required.", nameof(localDataDirectory));
+        }
+
+        var fullPath = Path.GetFullPath(localDataDirectory);
+        _trustStorePath = Path.Combine(fullPath, "trusted_devices.json");
+        _identityPath = Path.Combine(fullPath, "windows_identity.json");
         _jsonOptions = new JsonSerializerOptions
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -111,6 +128,7 @@ public sealed class PairingService : IPairingService
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         };
 
+        Directory.CreateDirectory(fullPath);
         EnsureTrustStoreExists();
     }
 
@@ -120,6 +138,26 @@ public sealed class PairingService : IPairingService
         var mark33Dir = Path.Combine(appData, "MARK33", "Companion");
         Directory.CreateDirectory(mark33Dir);
         return Path.Combine(mark33Dir, "trusted_devices.json");
+    }
+
+    private void PruneExpiredPendingState(DateTimeOffset now)
+    {
+        foreach (var pendingChallenge in _pendingChallenges)
+        {
+            if (pendingChallenge.Value.ExpiresAtUtc <= now
+                || pendingChallenge.Value.Offer.ExpiresAtUtc <= now)
+            {
+                _pendingChallenges.TryRemove(pendingChallenge.Key, out _);
+            }
+        }
+
+        foreach (var pendingOffer in _pendingOffers)
+        {
+            if (pendingOffer.Value.ExpiresAtUtc <= now)
+            {
+                _pendingOffers.TryRemove(pendingOffer.Key, out _);
+            }
+        }
     }
 
     private void EnsureTrustStoreExists()
@@ -143,14 +181,48 @@ public sealed class PairingService : IPairingService
         await _trustStoreLock.WaitAsync();
         try
         {
+            var fileInfo = new FileInfo(_trustStorePath);
+            if (!fileInfo.Exists)
+            {
+                throw new InvalidDataException("The existing trusted-device store is missing; refusing to recreate it during a read.");
+            }
+
+            if (fileInfo.Length > 4 * 1024 * 1024)
+            {
+                throw new InvalidDataException("The trusted-device store exceeds the supported size limit.");
+            }
+
             var json = await File.ReadAllTextAsync(_trustStorePath, Encoding.UTF8);
             var records = JsonSerializer.Deserialize<List<TrustedDeviceRecord>>(json, _jsonOptions);
-            return records ?? new List<TrustedDeviceRecord>();
+            if (records == null)
+            {
+                throw new InvalidDataException("The trusted-device store did not contain a JSON array.");
+            }
+
+            if (records.Count > 256
+                || records.Select(record => record.DeviceId).Distinct(StringComparer.Ordinal).Count() != records.Count)
+            {
+                throw new InvalidDataException("The trusted-device store contains too many records or duplicate device IDs.");
+            }
+
+            foreach (var record in records)
+            {
+                var validation = PairingPolicy.ValidateTrustedDeviceRecord(record);
+                if (!validation.IsValid)
+                {
+                    throw new InvalidDataException(
+                        $"The trusted-device store contains an invalid record ({validation.ErrorCode}).");
+                }
+            }
+
+            return records;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to load trust store from {Path}", _trustStorePath);
-            return new List<TrustedDeviceRecord>();
+            _logger.LogError(ex, "Failed to load trusted-device store; refusing to treat it as empty");
+            throw new InvalidDataException(
+                "Unable to safely read the trusted-device store. No trust changes were applied.",
+                ex);
         }
         finally
         {
@@ -161,18 +233,59 @@ public sealed class PairingService : IPairingService
     private async Task SaveTrustStoreAsync(List<TrustedDeviceRecord> records)
     {
         await _trustStoreLock.WaitAsync();
+        string? temporaryPath = null;
         try
         {
+            if (records.Count > 256
+                || records.Select(record => record.DeviceId).Distinct(StringComparer.Ordinal).Count() != records.Count)
+            {
+                throw new InvalidDataException("Refusing to save an oversized or ambiguous trusted-device store.");
+            }
+
+            foreach (var record in records)
+            {
+                var validation = PairingPolicy.ValidateTrustedDeviceRecord(record);
+                if (!validation.IsValid)
+                {
+                    throw new InvalidDataException(
+                        $"Refusing to save an invalid trusted-device record ({validation.ErrorCode}).");
+                }
+            }
+
+            var directory = Path.GetDirectoryName(_trustStorePath)
+                ?? throw new InvalidOperationException("Trust-store directory is unavailable.");
+            Directory.CreateDirectory(directory);
+            temporaryPath = Path.Combine(
+                directory,
+                "trusted_devices." + Guid.NewGuid().ToString("N") + ".tmp");
+
             var json = JsonSerializer.Serialize(records, _jsonOptions);
-            await File.WriteAllTextAsync(_trustStorePath, json, Encoding.UTF8);
+            await File.WriteAllTextAsync(temporaryPath, json, Encoding.UTF8);
+            File.Move(temporaryPath, _trustStorePath, overwrite: true);
+            temporaryPath = null;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to save trust store to {Path}", _trustStorePath);
+            _logger.LogError(ex, "Failed to atomically save trusted-device store");
             throw;
         }
         finally
         {
+            if (temporaryPath != null)
+            {
+                try
+                {
+                    if (File.Exists(temporaryPath))
+                    {
+                        File.Delete(temporaryPath);
+                    }
+                }
+                catch (Exception cleanupException)
+                {
+                    _logger.LogWarning("Unable to remove temporary trust-store file: {Reason}", cleanupException.Message);
+                }
+            }
+
             _trustStoreLock.Release();
         }
     }
@@ -199,25 +312,25 @@ public sealed class PairingService : IPairingService
             if (File.Exists(_identityPath))
             {
                 var json = await File.ReadAllTextAsync(_identityPath, Encoding.UTF8, ct);
-                var identity = JsonSerializer.Deserialize<DeviceIdentitySummary>(json, _jsonOptions);
-                if (identity != null)
+                var storedIdentity = JsonSerializer.Deserialize<DeviceIdentitySummary>(json, _jsonOptions);
+                if (storedIdentity != null)
                 {
                     // Try to load the associated CNG key
-                    var keyLoaded = await TryLoadCngKeyAsync(identity.DeviceId);
+                    var keyLoaded = TryLoadCngKey(storedIdentity);
                     if (keyLoaded)
                     {
-                        _windowsIdentity = identity;
-                        return PairingServiceResult<DeviceIdentitySummary>.Success(identity);
+                        _windowsIdentity = storedIdentity;
+                        return PairingServiceResult<DeviceIdentitySummary>.Success(storedIdentity);
                     }
                     else
                     {
-                        _logger.LogWarning("Failed to load CNG key for existing identity {DeviceId}, will regenerate", identity.DeviceId);
+                        _logger.LogWarning("Failed to load CNG key for existing identity {DeviceId}, will regenerate", storedIdentity.DeviceId);
                     }
                 }
             }
 
             // Generate new EC P-256 key pair using Windows CNG
-            var (identity, ecdsaKey) = await GenerateCngIdentityAsync(ct);
+            var (identity, ecdsaKey) = GenerateCngIdentity(ct);
             _windowsIdentity = identity;
             _windowsEcdsaKey = ecdsaKey;
 
@@ -239,31 +352,63 @@ public sealed class PairingService : IPairingService
         }
     }
 
-    private async Task<bool> TryLoadCngKeyAsync(string deviceId)
+    private bool TryLoadCngKey(DeviceIdentitySummary identity)
     {
+        var keyContainerName = identity.KeyContainerName;
+        if (string.IsNullOrWhiteSpace(keyContainerName)
+            || !System.Text.RegularExpressions.Regex.IsMatch(
+                keyContainerName,
+                @"^MARK33-windows-[0-9a-f]{32}$",
+                System.Text.RegularExpressions.RegexOptions.CultureInvariant))
+        {
+            // Legacy identity files do not contain their persistent CNG key name.
+            // Create a fresh identity rather than guessing a container.
+            return false;
+        }
+
         try
         {
-            // On Windows, CNG keys are stored in the machine/user key storage
-            // We derive the key container name from the device ID
-            var keyContainerName = $"MARK33-{deviceId}";
-            var cngKey = CngKey.Open(keyContainerName, CngProvider.MicrosoftSoftwareKeyStorageProvider);
-            _windowsEcdsaKey = new ECDsaCng(cngKey);
-            return _windowsEcdsaKey != null;
+            var cngKey = CngKey.Open(
+                keyContainerName,
+                CngProvider.MicrosoftSoftwareKeyStorageProvider);
+            var candidateKey = new ECDsaCng(cngKey);
+            var candidateSpki = candidateKey.ExportSubjectPublicKeyInfo();
+            var candidateSpkiB64 = Convert.ToBase64String(candidateSpki);
+            var fingerprintPolicy = PairingPolicy.ValidatePublicKeyFingerprint(
+                candidateSpkiB64,
+                identity.FingerprintSha256);
+            var expectedDeviceId = "windows-" +
+                Convert.ToHexString(SHA256.HashData(candidateSpki))[..12].ToLowerInvariant();
+
+            if (!fingerprintPolicy.IsValid
+                || !string.Equals(identity.PublicKeySpkiB64, candidateSpkiB64, StringComparison.Ordinal)
+                || !string.Equals(identity.DeviceId, expectedDeviceId, StringComparison.Ordinal))
+            {
+                candidateKey.Dispose();
+                _logger.LogWarning(
+                    "Stored CNG key does not match the persisted Windows identity {DeviceId}; identity will be regenerated",
+                    identity.DeviceId);
+                return false;
+            }
+
+            _windowsEcdsaKey = candidateKey;
+            return true;
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "Could not load existing CNG key for {DeviceId}", deviceId);
+            _logger.LogDebug(ex, "Could not load existing CNG key for {DeviceId}", identity.DeviceId);
             return false;
         }
     }
 
-    private async Task<(DeviceIdentitySummary identity, ECDsa ecdsaKey)> GenerateCngIdentityAsync(CancellationToken ct)
+    private (DeviceIdentitySummary identity, ECDsa ecdsaKey) GenerateCngIdentity(CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         // Generate a new CNG ECDsa P-256 key
         var keyCreationParams = new CngKeyCreationParameters
         {
             ExportPolicy = CngExportPolicies.None, // Private key never exportable
-            KeyCreationOptions = CngKeyCreationOptions.MachineKey | CngKeyCreationOptions.OverwriteExistingKey,
+            KeyCreationOptions = CngKeyCreationOptions.None,
             Provider = CngProvider.MicrosoftSoftwareKeyStorageProvider,
             KeyUsage = CngKeyUsages.Signing
         };
@@ -282,10 +427,7 @@ public sealed class PairingService : IPairingService
             throw new InvalidOperationException("Windows CNG key generation failed. Ensure CNG is available and the app has key creation permissions.", ex);
         }
 
-        var ecdsa = new ECDsaCng(cngKey)
-        {
-            Key = cngKey
-        };
+        var ecdsa = new ECDsaCng(cngKey);
 
         // Export public key to get fingerprint
         var publicKeyBytes = ecdsa.ExportSubjectPublicKeyInfo();
@@ -303,7 +445,8 @@ public sealed class PairingService : IPairingService
             FingerprintSha256: colonSeparated,
             ShortFingerprint: string.Join("-", Enumerable.Range(0, 4).Select(i => shortFp.Substring(i * 4, 4))),
             CreatedAtUtc: DateTime.UtcNow.ToString("O"),
-            PublicKeySpkiB64: publicKeySpkiB64
+            PublicKeySpkiB64: publicKeySpkiB64,
+            KeyContainerName: keyContainerName
         );
 
         return (identity, ecdsa);
@@ -322,7 +465,7 @@ public sealed class PairingService : IPairingService
             }
 
             var canonicalPayload = CreateCanonicalChallengePayload(challenge);
-            var signatureBytes = _windowsEcdsaKey.SignData(canonicalPayload, HashAlgorithmName.SHA256);
+            var signatureBytes = _windowsEcdsaKey.SignData(canonicalPayload, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
             var signatureB64 = Convert.ToBase64String(signatureBytes);
 
             _logger.LogInformation("Signed challenge payload for request {RequestId}", challenge.RequestId);
@@ -345,89 +488,127 @@ public sealed class PairingService : IPairingService
 
     // --- Pairing Offer Verification ---
 
-    public async Task<PairingServiceResult<PairingOffer>> VerifyPairingOfferAsync(string qrPayloadJson, CancellationToken ct = default)
+    public async Task<PairingServiceResult<PairingOffer>> VerifyPairingOfferAsync(
+        string qrPayloadJson,
+        CancellationToken ct = default)
     {
         try
         {
+            ct.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(qrPayloadJson) || qrPayloadJson.Length > 16_384)
+            {
+                return PairingServiceResult<PairingOffer>.Failure(CreateError(
+                    "INVALID_OFFER_SIZE",
+                    "Pairing QR payload is empty or exceeds the supported size",
+                    "PairingOfferEnvelope"));
+            }
+
             var envelope = JsonSerializer.Deserialize<PairingOfferEnvelope>(qrPayloadJson, _jsonOptions);
             if (envelope == null)
             {
-                return PairingServiceResult<PairingOffer>.Failure(CreateError("INVALID_OFFER", "QR payload deserialization failed", "PairingOfferEnvelope"));
+                return PairingServiceResult<PairingOffer>.Failure(CreateError(
+                    "INVALID_OFFER",
+                    "QR payload deserialization failed",
+                    "PairingOfferEnvelope"));
             }
 
-            // Verify protocol version
-            if (envelope.ProtocolVersion != PairingConstants.ProtocolVersion)
+            var policy = PairingPolicy.ValidatePairingOfferEnvelope(envelope);
+            if (!policy.IsValid)
             {
-                return PairingServiceResult<PairingOffer>.Failure(CreateError("UNSUPPORTED_VERSION", $"Protocol version {envelope.ProtocolVersion} not supported", "PairingOfferEnvelope"));
+                return PairingServiceResult<PairingOffer>.Failure(CreateError(
+                    policy.ErrorCode ?? "INVALID_OFFER",
+                    policy.ErrorMessage ?? "Pairing offer failed validation",
+                    "PairingOfferEnvelope",
+                    retryable: policy.Retryable));
             }
 
-            // Verify project and app identity
-            if (envelope.Project != PairingConstants.ProjectIdentity)
+            var now = DateTimeOffset.UtcNow;
+            if (!DateTimeOffset.TryParse(
+                    envelope.IssuedAtUtc,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                    out var issuedAt)
+                || !DateTimeOffset.TryParse(
+                    envelope.ExpiresAtUtc,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                    out var expiresAt)
+                || issuedAt > now.AddSeconds(5)
+                || expiresAt <= now
+                || expiresAt <= issuedAt
+                || expiresAt - issuedAt > TimeSpan.FromMinutes(5))
             {
-                return PairingServiceResult<PairingOffer>.Failure(CreateError("INVALID_PROJECT", "Project identity mismatch", "PairingOfferEnvelope"));
+                return PairingServiceResult<PairingOffer>.Failure(CreateError(
+                    "INVALID_OFFER_TIME",
+                    "Pairing offer timestamps are invalid, expired or exceed the five-minute limit",
+                    "PairingOfferEnvelope",
+                    retryable: true));
             }
 
-            // Verify expiration
-            if (!DateTime.TryParse(envelope.ExpiresAtUtc, out var expiresAt))
+            var publicKeyPolicy = PairingPolicy.ValidatePublicKeyFingerprint(
+                envelope.PublicKeySpkiB64 ?? string.Empty,
+                envelope.FingerprintSha256);
+            if (!publicKeyPolicy.IsValid)
             {
-                return PairingServiceResult<PairingOffer>.Failure(CreateError("INVALID_EXPIRY", "Invalid expiration timestamp", "PairingOfferEnvelope"));
+                return PairingServiceResult<PairingOffer>.Failure(CreateError(
+                    publicKeyPolicy.ErrorCode ?? "INVALID_PUBLIC_KEY",
+                    publicKeyPolicy.ErrorMessage ?? "Pairing public key validation failed",
+                    "PairingOfferEnvelope"));
             }
 
-            if (DateTime.UtcNow >= expiresAt)
-            {
-                return PairingServiceResult<PairingOffer>.Failure(CreateError("OFFER_EXPIRED", "Pairing offer has expired", "PairingOfferEnvelope", retryable: true, requiredAction: "Generate a fresh pairing offer on the Android device"));
-            }
-
-            // Verify nonce is present and valid length
-            if (string.IsNullOrWhiteSpace(envelope.Nonce) || envelope.Nonce.Length < 16)
-            {
-                return PairingServiceResult<PairingOffer>.Failure(CreateError("INVALID_NONCE", "Nonce missing or too short", "PairingOfferEnvelope"));
-            }
-
-            // Verify verification code format (6 digits)
-            if (!System.Text.RegularExpressions.Regex.IsMatch(envelope.VerificationCode, @"^\d{6}$"))
-            {
-                return PairingServiceResult<PairingOffer>.Failure(CreateError("INVALID_VERIFICATION_CODE", "Verification code must be 6 digits", "PairingOfferEnvelope"));
-            }
-
-            // Verify fingerprint format (SHA-256 hex with colons)
-            if (!System.Text.RegularExpressions.Regex.IsMatch(envelope.FingerprintSha256, @"^([0-9A-F]{2}:){31}[0-9A-F]{2}$"))
-            {
-                return PairingServiceResult<PairingOffer>.Failure(CreateError("INVALID_FINGERPRINT", "Fingerprint must be colon-separated SHA-256 hex", "PairingOfferEnvelope"));
-            }
-
-            // Check if already paired with this device
             var trustStore = await LoadTrustStoreAsync();
-            var existing = trustStore.FirstOrDefault(d => d.DeviceId == envelope.DeviceId);
-            if (existing != null && !existing.IsRevoked)
+            var existing = trustStore.FirstOrDefault(device =>
+                string.Equals(device.DeviceId, envelope.DeviceId, StringComparison.Ordinal));
+            if (existing is { IsRevoked: false })
             {
-                _logger.LogInformation("Device {DeviceId} already trusted", envelope.DeviceId);
+                return PairingServiceResult<PairingOffer>.Failure(CreateError(
+                    "DEVICE_ALREADY_TRUSTED",
+                    "This device is already trusted. Revoke it before starting a new pairing ceremony.",
+                    "TrustStore",
+                    requiredAction: "Review or revoke the existing trusted-device record"));
             }
 
-            // Store pending trust record with Android public key for later signature verification
-            var pendingRecord = new TrustedDeviceRecord(
+            PruneExpiredPendingState(now);
+            if (!_pendingOffers.ContainsKey(envelope.DeviceId)
+                && _pendingOffers.Count >= MaximumPendingOffers)
+            {
+                return PairingServiceResult<PairingOffer>.Failure(CreateError(
+                    "PENDING_OFFER_LIMIT",
+                    "Too many pairing offers are currently pending. Wait for an offer to expire or cancel one.",
+                    "PairingOfferEnvelope",
+                    retryable: true));
+            }
+
+            var pendingDevice = new TrustedDeviceRecord(
                 DeviceId: envelope.DeviceId,
                 DeviceModel: envelope.DeviceModel,
                 FingerprintSha256: envelope.FingerprintSha256,
                 Platform: "android",
-                PairedAtUtc: DateTime.UtcNow.ToString("O"),
-                LastSeenAtUtc: DateTime.UtcNow.ToString("O"),
+                PairedAtUtc: now.ToString("O"),
+                LastSeenAtUtc: now.ToString("O"),
                 IsRevoked: false,
+                RevokedAtUtc: null,
                 Capabilities: new List<string>(),
-                PublicKeySpkiB64: envelope.PublicKeySpkiB64
-            );
+                PublicKeySpkiB64: envelope.PublicKeySpkiB64);
 
-            // Save pending record (capabilities empty until pairing completes)
-            var existingIndex = trustStore.FindIndex(d => d.DeviceId == envelope.DeviceId);
-            if (existingIndex >= 0)
+            // Pending offers stay in memory only. Scanning a QR code must never
+            // create a trusted-device record before signed proof is verified.
+            var pendingOffer = new PendingPairingOffer(
+                pendingDevice,
+                expiresAt,
+                envelope.Nonce);
+            _pendingOffers[envelope.DeviceId] = pendingOffer;
+
+            foreach (var pendingChallenge in _pendingChallenges)
             {
-                trustStore[existingIndex] = pendingRecord;
+                if (string.Equals(
+                    pendingChallenge.Value.Offer.Device.DeviceId,
+                    envelope.DeviceId,
+                    StringComparison.Ordinal))
+                {
+                    _pendingChallenges.TryRemove(pendingChallenge.Key, out _);
+                }
             }
-            else
-            {
-                trustStore.Add(pendingRecord);
-            }
-            await SaveTrustStoreAsync(trustStore);
 
             var offer = new PairingOffer(
                 ProtocolVersion: envelope.ProtocolVersion,
@@ -437,50 +618,134 @@ public sealed class PairingService : IPairingService
                 FingerprintSha256: envelope.FingerprintSha256,
                 IssuedAtUtc: envelope.IssuedAtUtc,
                 ExpiresAtUtc: envelope.ExpiresAtUtc,
-                TtlSeconds: PairingConstants.DefaultOfferTtlSeconds,
-                QrPayloadJson: qrPayloadJson
-            );
+                TtlSeconds: Math.Max(1, (int)Math.Ceiling((expiresAt - now).TotalSeconds)),
+                QrPayloadJson: qrPayloadJson);
 
-            _logger.LogInformation("Pairing offer verified for device {DeviceId}, pending trust record stored", envelope.DeviceId);
+            _logger.LogInformation(
+                "Validated pairing offer for device {DeviceId}; pending state is memory-only until proof",
+                envelope.DeviceId);
             return PairingServiceResult<PairingOffer>.Success(offer);
         }
         catch (JsonException ex)
         {
             _logger.LogError(ex, "JSON parsing failed for pairing offer");
-            return PairingServiceResult<PairingOffer>.Failure(CreateError("INVALID_JSON", "Invalid JSON in QR payload", "PairingOfferEnvelope", diagnosticDetail: ex.Message));
+            return PairingServiceResult<PairingOffer>.Failure(CreateError(
+                "INVALID_JSON",
+                "Invalid JSON in QR payload",
+                "PairingOfferEnvelope",
+                diagnosticDetail: ex.Message));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unexpected error verifying pairing offer");
-            return PairingServiceResult<PairingOffer>.Failure(CreateError("INTERNAL_ERROR", "Failed to verify pairing offer", "PairingService", diagnosticDetail: ex.Message));
+            return PairingServiceResult<PairingOffer>.Failure(CreateError(
+                "INTERNAL_ERROR",
+                "Failed to verify pairing offer",
+                "PairingService",
+                diagnosticDetail: ex.Message));
         }
     }
 
     // --- Challenge Creation ---
 
-    public async Task<PairingServiceResult<PairingChallenge>> CreatePairingChallengeAsync(string deviceId, CancellationToken ct = default)
+    public async Task<PairingServiceResult<PairingChallenge>> CreatePairingChallengeAsync(
+        string deviceId,
+        CancellationToken ct = default)
     {
         try
         {
+            await Task.CompletedTask.ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(deviceId)
+                || !_pendingOffers.TryGetValue(deviceId, out var pendingOffer))
+            {
+                return PairingServiceResult<PairingChallenge>.Failure(CreateError(
+                    "OFFER_REQUIRED",
+                    "A validated, unexpired peer offer is required before creating a challenge",
+                    "PairingChallenge",
+                    requiredAction: "Scan a fresh peer pairing QR code first"));
+            }
+
+            var now = DateTimeOffset.UtcNow;
+            if (pendingOffer.ExpiresAtUtc <= now)
+            {
+                _pendingOffers.TryRemove(deviceId, out _);
+                return PairingServiceResult<PairingChallenge>.Failure(CreateError(
+                    "OFFER_EXPIRED",
+                    "The peer pairing offer has expired",
+                    "PairingChallenge",
+                    retryable: true));
+            }
+
+            PruneExpiredPendingState(now);
+
+            // One current challenge per peer: a newer challenge invalidates older
+            // requests from the same pairing ceremony.
+            foreach (var existingChallenge in _pendingChallenges)
+            {
+                if (string.Equals(
+                    existingChallenge.Value.Offer.Device.DeviceId,
+                    deviceId,
+                    StringComparison.Ordinal))
+                {
+                    _pendingChallenges.TryRemove(existingChallenge.Key, out _);
+                }
+            }
+
+            if (_pendingChallenges.Count >= MaximumPendingChallenges)
+            {
+                return PairingServiceResult<PairingChallenge>.Failure(CreateError(
+                    "PENDING_CHALLENGE_LIMIT",
+                    "Too many pairing challenges are currently pending. Wait for one to expire or restart pairing.",
+                    "PairingChallenge",
+                    retryable: true));
+            }
+
             var requestId = Guid.NewGuid().ToString("N");
             var nonceBytes = RandomNumberGenerator.GetBytes(16);
-            var nonce = Convert.ToBase64String(nonceBytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-            var issuedAt = DateTime.UtcNow.ToString("O");
-
+            var nonce = Convert.ToBase64String(nonceBytes)
+                .TrimEnd('=')
+                .Replace('+', '-')
+                .Replace('/', '_');
             var challenge = new PairingChallenge(
                 RequestId: requestId,
                 DeviceId: deviceId,
                 Nonce: nonce,
-                IssuedAtUtc: issuedAt
-            );
+                IssuedAtUtc: now.ToString("O"));
 
-            _logger.LogInformation("Created pairing challenge for device {DeviceId}, request {RequestId}", deviceId, requestId);
+            var challengeExpiry = now.AddSeconds(PairingConstants.ChallengeTtlSeconds);
+            if (pendingOffer.ExpiresAtUtc < challengeExpiry)
+            {
+                challengeExpiry = pendingOffer.ExpiresAtUtc;
+            }
+
+            _pendingChallenges[requestId] = new PendingPairingChallenge(
+                challenge,
+                challengeExpiry,
+                pendingOffer);
+
+            _logger.LogInformation(
+                "Created one-time pairing challenge for device {DeviceId}, request {RequestId}",
+                deviceId,
+                requestId);
             return PairingServiceResult<PairingChallenge>.Success(challenge);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to create pairing challenge");
-            return PairingServiceResult<PairingChallenge>.Failure(CreateError("INTERNAL_ERROR", "Failed to create pairing challenge", "PairingService", diagnosticDetail: ex.Message));
+            return PairingServiceResult<PairingChallenge>.Failure(CreateError(
+                "INTERNAL_ERROR",
+                "Failed to create pairing challenge",
+                "PairingService",
+                diagnosticDetail: ex.Message));
         }
     }
 
@@ -493,152 +758,199 @@ public sealed class PairingService : IPairingService
     {
         try
         {
-            // Verify request ID matches
-            if (confirm.RequestId != challenge.RequestId)
+            ct.ThrowIfCancellationRequested();
+            if (confirm == null || challenge == null)
             {
-                return PairingServiceResult<PairingComplete>.Failure(CreateError("REQUEST_ID_MISMATCH", "Confirm request ID does not match challenge", "PairingConfirm"));
+                return PairingServiceResult<PairingComplete>.Failure(CreateError(
+                    "INVALID_CONFIRM",
+                    "Both pairing confirm and the issued challenge are required",
+                    "PairingConfirm"));
             }
 
-            // Verify device ID matches
-            if (confirm.DeviceId != challenge.DeviceId)
+            var policy = PairingPolicy.ValidatePairingConfirm(confirm, challenge);
+            if (!policy.IsValid)
             {
-                return PairingServiceResult<PairingComplete>.Failure(CreateError("DEVICE_ID_MISMATCH", "Confirm device ID does not match challenge", "PairingConfirm"));
+                return PairingServiceResult<PairingComplete>.Failure(CreateError(
+                    policy.ErrorCode ?? "INVALID_CONFIRM",
+                    policy.ErrorMessage ?? "Pairing confirmation failed validation",
+                    "PairingConfirm",
+                    retryable: policy.Retryable));
             }
 
-            // Verify challenge nonce matches
-            if (confirm.ChallengeNonce != challenge.Nonce)
+            if (!_pendingChallenges.TryGetValue(challenge.RequestId, out var pendingChallenge)
+                || pendingChallenge.Challenge != challenge)
             {
-                return PairingServiceResult<PairingComplete>.Failure(CreateError("NONCE_MISMATCH", "Confirm nonce does not match challenge", "PairingConfirm"));
+                return PairingServiceResult<PairingComplete>.Failure(CreateError(
+                    "CHALLENGE_NOT_ISSUED",
+                    "This challenge was not issued by this pairing service or has already been consumed",
+                    "PairingConfirm",
+                    requiredAction: "Start a fresh pairing challenge"));
             }
 
-            // Verify signature is present
-            if (string.IsNullOrWhiteSpace(confirm.Signature))
+            var now = DateTimeOffset.UtcNow;
+            if (pendingChallenge.ExpiresAtUtc <= now
+                || pendingChallenge.Offer.ExpiresAtUtc <= now)
             {
-                return PairingServiceResult<PairingComplete>.Failure(CreateError("MISSING_SIGNATURE", "Signature is required", "PairingConfirm"));
+                _pendingChallenges.TryRemove(challenge.RequestId, out _);
+                return PairingServiceResult<PairingComplete>.Failure(CreateError(
+                    "CHALLENGE_EXPIRED",
+                    "The pairing challenge or its peer offer has expired",
+                    "PairingConfirm",
+                    retryable: true));
             }
 
-            if (!IsValidBase64(confirm.Signature))
+            if (!DateTimeOffset.TryParse(
+                    challenge.IssuedAtUtc,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                    out var challengeIssuedAt)
+                || !DateTimeOffset.TryParse(
+                    confirm.VerifiedAtUtc,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                    out var verifiedAt)
+                || verifiedAt < challengeIssuedAt.AddSeconds(-5)
+                || verifiedAt > now.AddSeconds(5)
+                || now - challengeIssuedAt > TimeSpan.FromSeconds(PairingConstants.ChallengeTtlSeconds))
             {
-                return PairingServiceResult<PairingComplete>.Failure(CreateError("INVALID_SIGNATURE", "Signature is not valid Base64", "PairingConfirm"));
+                _pendingChallenges.TryRemove(challenge.RequestId, out _);
+                return PairingServiceResult<PairingComplete>.Failure(CreateError(
+                    "CONFIRM_TIMESTAMP_INVALID",
+                    "The signed confirmation timestamp is outside the challenge validity window",
+                    "PairingConfirm",
+                    retryable: true));
             }
 
-            // Verify timestamp is recent
-            if (!DateTime.TryParse(confirm.VerifiedAtUtc, out var verifiedAt))
+            if (confirm.Signature.Length > 512 || !IsValidBase64(confirm.Signature))
             {
-                return PairingServiceResult<PairingComplete>.Failure(CreateError("INVALID_TIMESTAMP", "Invalid verification timestamp", "PairingConfirm"));
+                _pendingChallenges.TryRemove(challenge.RequestId, out _);
+                return PairingServiceResult<PairingComplete>.Failure(CreateError(
+                    "INVALID_SIGNATURE",
+                    "The ECDSA signature is malformed or exceeds the supported size",
+                    "PairingConfirm"));
             }
 
-            var age = DateTime.UtcNow - verifiedAt;
-            if (age.TotalSeconds > PairingConstants.ChallengeTtlSeconds * 2)
+            // Consume the challenge before signature verification. Even an invalid
+            // attempt cannot replay the same nonce; a fresh challenge is required.
+            if (!_pendingChallenges.TryRemove(challenge.RequestId, out var consumedChallenge)
+                || consumedChallenge.Challenge != challenge)
             {
-                return PairingServiceResult<PairingComplete>.Failure(CreateError("CONFIRM_STALE", "Confirmation is too old", "PairingConfirm", retryable: true, requiredAction: "Restart pairing process"));
+                return PairingServiceResult<PairingComplete>.Failure(CreateError(
+                    "CHALLENGE_ALREADY_USED",
+                    "The pairing challenge has already been consumed",
+                    "PairingConfirm",
+                    retryable: true));
             }
 
-            // Load the Android device's public key from the trust store (must have been saved during offer verification)
-            var trustStore = await LoadTrustStoreAsync();
-            var pendingRecord = trustStore.FirstOrDefault(d => d.DeviceId == challenge.DeviceId);
-            if (pendingRecord == null || string.IsNullOrWhiteSpace(pendingRecord.FingerprintSha256))
+            var peer = pendingChallenge.Offer.Device;
+            var keyPolicy = PairingPolicy.ValidatePublicKeyFingerprint(
+                peer.PublicKeySpkiB64 ?? string.Empty,
+                peer.FingerprintSha256);
+            if (!keyPolicy.IsValid)
             {
-                // We need to find the fingerprint from the original offer - this is passed via challenge context
-                // For security, we require the fingerprint to be available in the trust store or passed in
-                return PairingServiceResult<PairingComplete>.Failure(CreateError("PEER_KEY_MISSING", "Android device public key fingerprint not available for signature verification", "PairingConfirm", requiredAction: "Scan a fresh QR pairing offer first"));
+                return PairingServiceResult<PairingComplete>.Failure(CreateError(
+                    keyPolicy.ErrorCode ?? "INVALID_PUBLIC_KEY",
+                    keyPolicy.ErrorMessage ?? "Peer public key validation failed",
+                    "PairingConfirm"));
             }
 
-            // Verify ECDSA signature against the Android device's public key
             var signatureBytes = Convert.FromBase64String(confirm.Signature);
-            var canonicalPayload = CreateCanonicalChallengePayload(challenge);
-
-            var verificationResult = await VerifyAndroidSignatureAsync(canonicalPayload, signatureBytes, challenge.DeviceId, ct);
-            if (!verificationResult.IsSuccess)
+            var publicKeyBytes = Convert.FromBase64String(peer.PublicKeySpkiB64!);
+            using (var peerKey = ECDsa.Create())
             {
-                return verificationResult;
+                peerKey.ImportSubjectPublicKeyInfo(publicKeyBytes, out var bytesConsumed);
+                if (bytesConsumed != publicKeyBytes.Length
+                    || peerKey.KeySize != 256
+                    || !peerKey.VerifyData(
+                        CreateCanonicalChallengePayload(challenge),
+                        signatureBytes,
+                        HashAlgorithmName.SHA256,
+                        DSASignatureFormat.Rfc3279DerSequence))
+                {
+                    return PairingServiceResult<PairingComplete>.Failure(CreateError(
+                        "SIGNATURE_VERIFICATION_FAILED",
+                        "ECDSA signature or peer public-key validation failed",
+                        "PairingConfirm"));
+                }
             }
 
-            // All verifications passed - create session and trust record
-            var sessionId = Guid.NewGuid().ToString("N");
-            var establishedAt = DateTime.UtcNow.ToString("O");
-
-            // Get Windows identity for peerDeviceId
             var windowsIdentityResult = await GenerateOrLoadWindowsIdentityAsync(ct);
-            if (!windowsIdentityResult.IsSuccess)
+            if (!windowsIdentityResult.IsSuccess || windowsIdentityResult.Value == null)
             {
-                return PairingServiceResult<PairingComplete>.Failure(windowsIdentityResult.Error!);
+                return PairingServiceResult<PairingComplete>.Failure(
+                    windowsIdentityResult.Error
+                    ?? CreateError("NO_WINDOWS_IDENTITY", "Windows identity is not available", "PairingService"));
             }
 
-            var peerRecord = new TrustedDeviceRecord(
-                DeviceId: challenge.DeviceId,
-                DeviceModel: "Coconut Android",
-                FingerprintSha256: pendingRecord.FingerprintSha256,
-                Platform: "android",
-                PairedAtUtc: establishedAt,
-                LastSeenAtUtc: establishedAt,
-                IsRevoked: false,
-                Capabilities: new List<string> { "screen", "input", "files", "telemetry", "media" },
-                PublicKeySpkiB64: pendingRecord.PublicKeySpkiB64
-            );
+            var trustStore = await LoadTrustStoreAsync();
+            var existingIndex = trustStore.FindIndex(device =>
+                string.Equals(device.DeviceId, peer.DeviceId, StringComparison.Ordinal));
+            if (existingIndex >= 0 && !trustStore[existingIndex].IsRevoked)
+            {
+                return PairingServiceResult<PairingComplete>.Failure(CreateError(
+                    "DEVICE_ALREADY_TRUSTED",
+                    "The peer became trusted during this pairing attempt. Review the existing device record.",
+                    "TrustStore"));
+            }
 
-            // Save to trust store
-            var existingIndex = trustStore.FindIndex(d => d.DeviceId == challenge.DeviceId);
+            var establishedAt = DateTimeOffset.UtcNow.ToString("O");
+            var trustedRecord = peer with
+            {
+                PairedAtUtc = establishedAt,
+                LastSeenAtUtc = establishedAt,
+                IsRevoked = false,
+                RevokedAtUtc = null,
+                // No remote capabilities are granted by identity pairing alone.
+                Capabilities = new List<string>()
+            };
+
             if (existingIndex >= 0)
             {
-                trustStore[existingIndex] = peerRecord;
+                trustStore[existingIndex] = trustedRecord;
             }
             else
             {
-                trustStore.Add(peerRecord);
+                trustStore.Add(trustedRecord);
             }
             await SaveTrustStoreAsync(trustStore);
 
+            _pendingOffers.TryRemove(peer.DeviceId, out _);
+            foreach (var staleChallenge in _pendingChallenges)
+            {
+                if (string.Equals(
+                    staleChallenge.Value.Offer.Device.DeviceId,
+                    peer.DeviceId,
+                    StringComparison.Ordinal))
+                {
+                    _pendingChallenges.TryRemove(staleChallenge.Key, out _);
+                }
+            }
+
             var complete = new PairingComplete(
                 ProtocolVersion: PairingConstants.ProtocolVersion,
-                SessionId: sessionId,
-                DeviceId: windowsIdentityResult.Value!.DeviceId,
-                PeerDeviceId: challenge.DeviceId,
+                SessionId: Guid.NewGuid().ToString("N"),
+                DeviceId: windowsIdentityResult.Value.DeviceId,
+                PeerDeviceId: peer.DeviceId,
                 EstablishedAtUtc: establishedAt,
-                Capabilities: new List<string> { "screen", "input", "files", "telemetry", "media" }
-            );
+                Capabilities: new List<string>());
 
-            _logger.LogInformation("Pairing completed with device {DeviceId}, session {SessionId}", challenge.DeviceId, sessionId);
+            _logger.LogInformation(
+                "Pairing identity proof completed for device {DeviceId}; capabilities remain ungranted",
+                peer.DeviceId);
             return PairingServiceResult<PairingComplete>.Success(complete);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to verify pairing confirm");
-            return PairingServiceResult<PairingComplete>.Failure(CreateError("INTERNAL_ERROR", "Failed to verify pairing confirm", "PairingService", diagnosticDetail: ex.Message));
-        }
-    }
-
-    private async Task<PairingServiceResult<PairingComplete>> VerifyAndroidSignatureAsync(
-        byte[] canonicalPayload,
-        byte[] signatureBytes,
-        string androidDeviceId,
-        CancellationToken ct)
-    {
-        try
-        {
-            // Load the Android SPKI from the trust store (stored during offer verification)
-            var trustStore = await LoadTrustStoreAsync();
-            var record = trustStore.FirstOrDefault(d => d.DeviceId == androidDeviceId);
-            if (record != null && !string.IsNullOrEmpty(record.PublicKeySpkiB64))
-            {
-                var spkiBytes = Convert.FromBase64String(record.PublicKeySpkiB64);
-                using var ecdsa = ECDsa.Create();
-                ecdsa.ImportSubjectPublicKeyInfo(spkiBytes, out _);
-                var isValid = ecdsa.VerifyData(canonicalPayload, signatureBytes, HashAlgorithmName.SHA256);
-                if (!isValid)
-                {
-                    return PairingServiceResult<PairingComplete>.Failure(CreateError("SIGNATURE_VERIFICATION_FAILED", "ECDSA signature verification failed - invalid signature", "PairingConfirm"));
-                }
-                return PairingServiceResult<PairingComplete>.Success(null!); // Success marker
-            }
-
-            // If we don't have SPKI stored, we cannot verify - this is a security requirement
-            return PairingServiceResult<PairingComplete>.Failure(CreateError("PEER_PUBLIC_KEY_MISSING", "Android device public key (SPKI) not available for signature verification. Rescan QR code to obtain peer public key.", "PairingConfirm", requiredAction: "Rescan the pairing QR code from the Android device"));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "ECDSA signature verification error");
-            return PairingServiceResult<PairingComplete>.Failure(CreateError("SIGNATURE_VERIFICATION_ERROR", "Signature verification failed", "PairingConfirm", diagnosticDetail: ex.Message));
+            return PairingServiceResult<PairingComplete>.Failure(CreateError(
+                "INTERNAL_ERROR",
+                "Failed to verify pairing confirm",
+                "PairingService",
+                diagnosticDetail: ex.Message));
         }
     }
 
@@ -699,6 +1011,18 @@ public sealed class PairingService : IPairingService
             trustStore[index] = revokedRecord;
             await SaveTrustStoreAsync(trustStore);
 
+            _pendingOffers.TryRemove(revokedDeviceId, out _);
+            foreach (var pendingChallenge in _pendingChallenges)
+            {
+                if (string.Equals(
+                    pendingChallenge.Value.Offer.Device.DeviceId,
+                    revokedDeviceId,
+                    StringComparison.Ordinal))
+                {
+                    _pendingChallenges.TryRemove(pendingChallenge.Key, out _);
+                }
+            }
+
             _logger.LogInformation("Revoked trust for device {RevokedDeviceId} by {DeviceId}", revokedDeviceId, deviceId);
             return PairingServiceResult<bool>.Success(true);
         }
@@ -716,6 +1040,38 @@ public sealed class PairingService : IPairingService
     {
         try
         {
+            await Task.CompletedTask.ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
+
+            if (windowsIdentity == null)
+            {
+                return PairingServiceResult<PairingOfferEnvelope>.Failure(CreateError(
+                    "WINDOWS_IDENTITY_MISSING",
+                    "Windows identity is required to create a pairing offer",
+                    "PairingService"));
+            }
+
+            var identityPolicy = PairingPolicy.ValidateDeviceIdentitySummary(windowsIdentity);
+            var keyPolicy = PairingPolicy.ValidatePublicKeyFingerprint(
+                windowsIdentity.PublicKeySpkiB64 ?? string.Empty,
+                windowsIdentity.FingerprintSha256);
+            if (!identityPolicy.IsValid || !keyPolicy.IsValid)
+            {
+                var reason = !identityPolicy.IsValid ? identityPolicy : keyPolicy;
+                return PairingServiceResult<PairingOfferEnvelope>.Failure(CreateError(
+                    reason.ErrorCode ?? "INVALID_WINDOWS_IDENTITY",
+                    reason.ErrorMessage ?? "Windows identity failed validation",
+                    "PairingService"));
+            }
+
+            if (ttl <= TimeSpan.Zero || ttl > TimeSpan.FromMinutes(5))
+            {
+                return PairingServiceResult<PairingOfferEnvelope>.Failure(CreateError(
+                    "INVALID_OFFER_TTL",
+                    "Pairing offer lifetime must be greater than zero and no more than five minutes",
+                    "PairingService"));
+            }
+
             var issuedAt = DateTime.UtcNow;
             var expiresAt = issuedAt.Add(ttl);
 
@@ -747,40 +1103,6 @@ public sealed class PairingService : IPairingService
         {
             _logger.LogError(ex, "Failed to create pairing offer");
             return PairingServiceResult<PairingOfferEnvelope>.Failure(CreateError("INTERNAL_ERROR", "Failed to create pairing offer", "PairingService", diagnosticDetail: ex.Message));
-        }
-    }
-
-    public async Task<PairingServiceResult<TrustedDeviceRecord>> SaveTrustedDeviceAsync(
-        TrustedDeviceRecord record,
-        CancellationToken ct = default)
-    {
-        try
-        {
-            // Security: reject records with empty fingerprint
-            if (string.IsNullOrWhiteSpace(record.FingerprintSha256))
-            {
-                return PairingServiceResult<TrustedDeviceRecord>.Failure(CreateError("INVALID_FINGERPRINT", "Cannot save trusted device with empty fingerprint", "TrustStore"));
-            }
-
-            var trustStore = await LoadTrustStoreAsync();
-            var existingIndex = trustStore.FindIndex(d => d.DeviceId == record.DeviceId);
-            if (existingIndex >= 0)
-            {
-                trustStore[existingIndex] = record;
-            }
-            else
-            {
-                trustStore.Add(record);
-            }
-            await SaveTrustStoreAsync(trustStore);
-
-            _logger.LogInformation("Saved trusted device {DeviceId}", record.DeviceId);
-            return PairingServiceResult<TrustedDeviceRecord>.Success(record);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to save trusted device {DeviceId}", record.DeviceId);
-            return PairingServiceResult<TrustedDeviceRecord>.Failure(CreateError("INTERNAL_ERROR", "Failed to save trusted device", "TrustStore", diagnosticDetail: ex.Message));
         }
     }
 

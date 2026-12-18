@@ -16,4 +16,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Mark33.Windows.App\Mark33.Windows.App.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- This project uses its own executable test harness; reference test attributes/assertions
+         without injecting a competing xUnit test-runner entry point. -->
+    <PackageReference Include="xunit.v3.extensibility.core" Version="4.0.4" />
+    <PackageReference Include="xunit.v3.assert" Version="4.0.4" />
+  </ItemGroup>
 </Project>

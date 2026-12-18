@@ -2153,3 +2153,150 @@ Use `agent/claude/wn-039-autonomous-windows-completion-2026-12-17` from the late
 - `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`
 - `CLAUDE.md`
 
+
+
+## 48. WN-029 compile/security remediation — ChatGPT execution batch — 2026-12-17
+
+### Verified latest evidence
+- Main at work start: `1599e8a2bfa6202ce31cc5a384a34a9cff4ef5a6`.
+- The documentation PR #107 is merged; main Actions run #231 (`50102306902`) failed in both Windows-targeted .NET compile and Windows x64 verification jobs. The Rust test step in the cross-compile job passed **14/14**.
+- Exact .NET compiler errors reproduced in logs:
+  - `PairingModels.cs`: CS1737 optional parameters before required parameters at lines 29–49 and 68–71; CS9343 invalid base record declaration around line 180; CS0534 derived message records do not implement inherited `MessageType.init`.
+  - `PairingService.cs`: unresolved/nonexistent `Mark33.Windows.App.Services.CoreProtocolModels`; unavailable `Microsoft.Extensions.Logging` reference/types (`ILogger`, `LogLevel`, `EventId`, `ILoggerProvider`, `ILogger<T>`).
+- The WN-039 implementation writer has been reassigned directly to ChatGPT by owner instruction MSG-20261217-02; branch `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`.
+
+### First implementation batch (before source edits)
+- Fix C# model constructor syntax while retaining object-initializer and named-constructor call sites, camelCase/explicit JSON wire names, and polymorphic message discriminator behavior.
+- Remove the unused nonexistent CoreProtocolModels import.
+- Replace the unavailable Microsoft.Extensions.Logging dependency with a tiny System.Diagnostics-based local logger; do not add a NuGet dependency.
+- Add focused regression coverage for parameterless/object-initializer construction, polymorphic serialization/deserialization and stable wire names where current tests do not already cover it.
+- After compile passes, continue security review of CNG private-key reload/container-name binding, pending-offer persistence, challenge issuance/expiry/anti-replay and default capability grants.
+- Preserve all existing 103 Windows scenarios and add any new tests cumulatively; correct printed scenario total only after counting actual registrations.
+- Rollback: revert only the WN-029 source/test changes from this batch; do not modify user data, trust files, Android files, shared protocol or prior Windows features.
+
+### Current execution state — 2026-12-17 batch 1
+- **Branch:** `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`; draft PR #108: https://github.com/thevloger2024/mark33/pull/108 (OPEN / NOT MERGED).
+- **Files changed:** `windows/src/Mark33.Windows.App/Services/Pairing/PairingModels.cs`, `windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs`, `windows/src/Mark33.Windows.App/MainWindow.xaml`, `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`.
+- **Changes:** corrected optional record constructor syntax; polymorphic discriminator is handled by System.Text.Json while the app-facing MessageType is ignored by JSON; PairingStateIdle now declares its required parameter list; removed the unavailable logging reference and nonexistent namespace; persisted the current-user CNG container name in Windows-local identity metadata; hid/disabled simulation UI; corrected the test denominator to 152 explicit registrations.
+- **Static checks:** re-fetched all five changed paths from the branch; obsolete logging/core namespace references absent; current CNG key reload reads the saved KeyContainerName; runner contains 152 `await Run(...)` registrations and reports 152; simulation UI is not set Visible.
+- **.NET/Rust commands:** NOT RUN in this assistant execution environment (`dotnet` and `cargo` are unavailable). CI not yet observed for PR #108; fetch the PR-head run before claiming compile/test status.
+- **Physical ASUS/POCO pairing smoke:** NOT RUN.
+- **Security follow-up still open:** QR offer is still persisted as a pending trust-store row before verification, challenges are not registered as one-time issued nonces, the trust-save API permits unverified record writes, and post-pair capabilities are currently granted automatically. These must be addressed before WN-029 may be called secure/complete.
+- **No merge, deployment, signing or release authorized.
+
+
+## 49. WN-029 pairing test harness and service security regressions — 2026-12-17
+
+### Executable test harness repair
+The existing Windows test project is a hand-written executable runner, not a standard xUnit test-runner project, even though `PairingTests.cs` uses xUnit `[Fact]` attributes and assertions. It was missing xUnit v3 attribute/assert package references, its runner invoked stale method names and a nonexistent `PairingJsonTests` class, and it called instance methods as static methods. The corrective work:
+- Added test-only `xunit.v3.extensibility.core` and `xunit.v3.assert` 4.0.4 references without replacing the existing executable harness or adding an xUnit-generated Main entry point.
+- Added an `Action` overload to the existing `Run` helper while retaining the `Func<Task>` overload for asynchronous cases.
+- Created test-class instances and mapped runner registrations to the actual declared methods in `PairingPolicyTests`, `PairingModelsSerializationTests`, `PairingSecurityTests` and `PairingServiceSecurityTests`.
+- Registered all 12 model serialization cases, all existing crypto cases, and the three service lifecycle/replay cases. No test methods were removed.
+- Added explicit `System.IO` import for isolated service test directories.
+- The actual explicit scenario runner count is **158**, not the older inconsistent pairing-test narrative. The printed total is corrected accordingly.
+
+### Added/strengthened WN-029 security checks
+- P-256 SPKI import plus SHA-256 fingerprint binding, including curve OID check and fixed-time digest comparison.
+- Android-compatible DER ECDSA signature interoperability regression.
+- Reject non-P-256 SPKI even when the fingerprint matches the supplied public-key bytes.
+- QR offer remains pending and does not appear in the trusted-device list before signed proof.
+- A caller-supplied challenge not issued by the service is rejected.
+- A challenge is consumed on the first cryptographic attempt; a second use is rejected.
+- Invalid signature regression uses a syntactically valid DER ECDSA signature made with a wrong private key, ensuring the test reaches cryptographic verification rather than failing only on malformed Base64/ASN.1.
+- The Windows identity key reload now confirms the reopened CNG key's SPKI, fingerprint and derived device ID match the persisted public identity before reusing the key.
+
+### Verification state at append time
+- Latest run observed before this batch: #252 failed because the test source had missing xUnit references, stale method/class registrations and missing `System.IO`; Rust unit tests passed 14/14.
+- The first run containing the runner/class mapping, import and overload corrections is #257 (`50112685223`), currently in progress at the time of this append. Do not claim its result until completed and logs inspected.
+- Local .NET/Rust commands: NOT RUN in this assistant execution environment; GitHub Actions is the available build environment.
+- Physical ASUS ExpertBook P1 / POCO M6 5G test: NOT RUN.
+- WN-029 remains **not complete** until the current branch builds, all 158 scenarios execute and pass, pairing is exercised with a real peer, and hardware verification is recorded.
+- No Android/shared protocol/workflow/Class Hub changes. No merge/deployment/release authorized.
+
+
+## 50. WN-029 — bounded pairing state, valid proof path and current CI status — 2026-12-17
+
+### Additional bounded-state hardening
+- Added a maximum of **16 pending QR offers** and **32 pending challenges** in the Windows pairing service.
+- Pending offers/challenges are pruned when their expiry time has passed.
+- A newly created challenge invalidates any older challenge for the same peer; only one active challenge per device can remain current.
+- Overflow fails closed with `PENDING_OFFER_LIMIT` or `PENDING_CHALLENGE_LIMIT`. It does not silently evict an active peer ceremony.
+- Added service-level tests for the pending-offer capacity and same-peer challenge invalidation.
+
+### Valid proof success-path test
+- Added a live Android P-256 fixture that retains its private signing key for the duration of the test.
+- The success-path regression verifies: QR scan does not add a trusted record; only a service-issued challenge is signed; the correct DER signature succeeds; the trusted record is written after proof; public key/fingerprint match; capabilities remain empty; and the Windows CNG identity can be reopened after creating a new service instance.
+- This is a Windows-hosted cryptographic service test, not physical POCO/ASUS interoperability evidence.
+
+### Current cumulative Windows scenario count
+- Existing Windows baseline: 103 scenarios.
+- WN-029 additions: 59 methods in the pairing test source; the active executable runner registers the relevant policy, serialization, crypto and service cases.
+- Current exact runner denominator: **162 explicit `await Run(...)` registrations**. The build/test gate must confirm all 162 execute and pass; test method count by itself is not proof.
+
+### Current CI checkpoints
+- Run #262 (`50114022641`, head `1943998e6d6aaeaa0b38ce02eb62315af50f6a47`): Rust and Windows-targeted .NET compile jobs completed successfully; Windows x64 verification step completed successfully at that head (159-scenario runner). The overall job was still publishing/uploading the portable candidate at the last retrieved snapshot.
+- Run #264 (`50114539834`, head `99ccbf1773f96f82bdfb0172bb6b10576bf90759`): Rust 14-test and .NET cross-compile steps passed; Windows x64 verification was running. That head includes the 160th positive-path test.
+- Run #265 (`50114818840`, head `ef847fcb248d50d026968e0e27e646cc1a611aed`): current-state pending-offer/challenge capacity implementation; CI in progress at the time of this update.
+- Run #266 (`50114863978`, head `fba69af123276ceb9c17907b4cd9b6a972fdb055`): latest 162-scenario runner and test registrations; queued at the time of this update.
+- Do not treat older failed attempts (#257–#261) as evidence for the current head; those failures exposed earlier fixes and have been corrected in later commits.
+- Local `.NET`/Rust build commands remain NOT RUN in this assistant execution environment. Physical ASUS ExpertBook P1 + POCO M6 5G tests remain NOT RUN.
+- WN-029 is still not release-complete until the latest 162-case Windows job and package gate pass, and hardware tests are performed. The Android transport/UI and shared protocol remain read-only and are not claimed implemented.
+
+### WN-030 integration status
+The read-only Windows core currently supports only `health`, `capabilities`, `diagnostics`, and `shutdown` over bounded JSONL child-process IPC. The shared phone↔Windows v1 document explicitly says its session/pairing contract is a design document and implementation has not started. Android offers a QR code but no verified Windows transport or signed-response exchange is implemented in the approved write paths. Therefore a real authenticated Windows↔Android session cannot be completed in this WN-039 Windows-only branch without editing protected `app/**` / `shared/**` or adding an unapproved network contract. Record WN-030 end-to-end as BLOCKED / NOT RUN; continue independent Windows-only work instead of fabricating connectivity.
+
+
+## 51. WN-034 — Windows-host power, storage and network telemetry (Windows-only batch) — 2026-12-17
+
+### Delivered implementation scope
+- Added a local Windows telemetry snapshot and service.
+- Battery percent is shown only when Windows returns a valid finite fraction in the supported 0–1 range; desktops/no-battery/unknown sentinel values display unavailable.
+- AC power line state and Windows battery charge status are read from the Windows Forms system power status API already available to this WPF app.
+- System-drive total and user-available free bytes are read on demand via `DriveInfo`; invalid or inaccessible values display unavailable.
+- Network receive/send rates use one bounded one-second sample of byte counters on the best active non-loopback interface. If the interface changes, disappears or counters reset, rates are unavailable instead of showing a fabricated speed.
+- Network labels are coarse (Wi-Fi/Ethernet/Other). The service never reads adapter ID, SSID, BSSID, IP address, location, browser data or account identifiers into the UI.
+- Wi-Fi signal strength and display brightness are explicitly reported Unsupported by the current telemetry adapter. No unsupported API or hardware capability is guessed.
+- A new manual-refresh card was added to the existing WPF overview. There is no timer or continuous polling; refresh is cancelled during app shutdown.
+
+### Files
+- New: `windows/src/Mark33.Windows.App/Services/WindowsTelemetryModels.cs`
+- New: `windows/src/Mark33.Windows.App/Services/WindowsTelemetryPolicy.cs`
+- New: `windows/src/Mark33.Windows.App/Services/WindowsTelemetryService.cs`
+- New: `windows/tests/Mark33.Windows.Tests/WindowsTelemetryTests.cs`
+- Modified: `windows/src/Mark33.Windows.App/MainWindow.xaml`, `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`.
+
+### Tests and gates
+- Added five deterministic policy tests for network byte-rate calculation, invalid/reset counters, battery sentinels/percent conversion, storage invariants and coarse network type mapping.
+- The current runner now declares **167** explicit Windows scenarios (162 prior + 5 telemetry tests). The new 167-case Windows CI result is pending in run #272 (`50115712016`) at the time this entry was appended.
+- Prior WN-029 run #267 (`50114888027`, head `6049ded7bc2ef7dc47e41b6d529fc5e5cc8809d2`) completed SUCCESS: Rust verification PASS, Windows-targeted .NET compile PASS, Windows x64 suite **162/162 PASS**, portable Windows x64 publish PASS and artifact upload PASS. This is the verified WN-029 bounded-state baseline before WN-034 source changes.
+- Local .NET/Rust commands NOT RUN in this assistant execution environment. Physical ASUS ExpertBook P1 smoke NOT RUN.
+
+### Scope limits
+This batch adds Windows-host telemetry only. Phone-side battery/storage remains on the existing selected-USB-phone manual refresh. Phone Wi-Fi signal/brightness require a real authenticated peer contract and are not claimed implemented. No Android/shared protocol, Firebase, workflow, Class Hub, signing or deployment changes.
+
+
+### WN-034 CI correction — 2026-12-17
+- Initial telemetry head runs #270/#272 failed at test-project compilation because `WindowsTelemetryTests.cs` did not import `Xunit.Assert`; the errors were CS0103 for `Assert` in the new test file.
+- Corrected by adding `using Xunit;` to `windows/tests/Mark33.Windows.Tests/WindowsTelemetryTests.cs`; no product code or package/workflow settings changed for this correction.
+- Runs #273 (`50115956636`) and #274 (`50115977500`) were in progress at the time this note was appended. These run on heads preceding the final import-fix commit; re-fetch latest Actions runs for the final telemetry branch head before claiming WN-034 build/test success.
+- Exact runner count remains 167: 162 previously verified cases plus five telemetry policy tests.
+
+
+## 52. WN-037 — structured redacted Windows diagnostics — 2026-12-17
+
+### Implementation
+- Added a stable diagnostic event model/policy with timestamp, code, severity, sanitized component, exception type and correlation ID.
+- Added bounded JSON Lines output at `%LOCALAPPDATA%\\MARK33\\Logs\\events.jsonl`, with a 256 KiB active file and one rotated prior file.
+- Diagnostic tokens accept only letters/digits/dash/underscore/dot, with explicit limits. Path-like or unsafe values are redacted rather than partially retained.
+- No exception message, stack trace, user file path, device ID, SSID/BSSID, IP address, clipboard content or media content is serialized.
+- `RecordException` maps common protocol, timeout, process-start, access-denied and IO failures to stable codes. It continues writing the previous compact `faults.log` entry for backward compatibility.
+- WPF now records explicit `CORE_PROCESS_EXITED` and `SCRCPY_PROCESS_EXITED` events. Normal vs unexpected scrcpy exit uses only coarse severity/exception labels.
+- Logging remains best-effort: diagnostic failures are swallowed and must never crash/block the desktop app.
+
+### Tests
+- Four pure policy tests cover structured fields/correlation, unsafe path redaction, unknown severity/bounded code, and JSON field allowlisting.
+- Current Windows executable runner now declares **171** scenarios (167 previous + 4 diagnostics cases). CI for the latest 171-case head is pending; do not claim new diagnostics verification until it passes.
+
+### Remaining diagnostic coverage
+The stable event facility is now available for future ADB unauthorized/offline, transfer disk-full, permission denial, reconnect failure and operation timeout adapters. Those sources must add the relevant event calls when implemented; this batch does not claim all of those event sources have been wired end-to-end. Existing user-facing error messages and the existing diagnostics support summary remain unchanged.

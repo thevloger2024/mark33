@@ -189,7 +189,7 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 | WN-036 | Android ↔ Android controller/target phone and tablet workflows | ChatGPT (GPT-6) | `app/src/main/java/com/mark33/coconut/multidevice/**`, `shared/protocol/multidevice/**`, `app/src/androidTest/**/MultiDevice*Test.kt`, `docs/MULTI_DEVICE_ARCHITECTURE_PLAN.md`, plan/Hub/prompt/changelog | REGISTERED — phone-to-phone and phone-to-tablet control, capability catalogue, semantic matching, platform adapters. |
 | WN-037 | Screen-engine fallback, recovery and complete diagnostics | ChatGPT (GPT-6) | `app/src/main/java/com/mark33/coconut/connection/ScreenFallback*.kt`, `app/src/main/java/com/mark33/coconut/diagnostics/**`, `windows/src/Mark33.Windows.App/Services/Diagnostics/**`, `windows/tests/Mark33.Windows.Tests/DiagnosticsTests.cs`, `app/src/androidTest/**/ScreenFallback*Test.kt`, plan/Hub/prompt/changelog | REGISTERED — media projection fallback, diagnostic bundle export, recovery flows, QA checklist automation. |
 | WN-038 | Production hardening, package verification, installer and release readiness | ChatGPT (GPT-6) | `app/build.gradle.kts` (release config), `windows/src/Mark33.Windows.App/Installer/**`, `.github/workflows/**`, `windows/scripts/verify.ps1`, `docs/COCONUT_APK_RELEASE_PLAN.md`, `docs/QUALITY_GATES.md`, plan/Hub/prompt/changelog | REGISTERED — production signing, reproducible builds, installer (MSIX/MSI), CI gates, licensing audit, release checklist. |
-| WN-039 | Autonomous Windows Companion completion (Windows-only orchestration across WN-029–WN-038) | Claude Code (implementation agent); ChatGPT (coordinator/integration lead) | `windows/src/Mark33.Windows.App/**`, `windows/core/src/**`, `windows/tests/Mark33.Windows.Tests/**`, `windows/scripts/**`, `windows/README.md`, `windows/THIRD_PARTY_NOTICES.md`, and exact Windows planning/prompt/changelog docs. Read-only: `app/**`, root Android/Gradle files, `shared/**`, `.github/workflows/**`, Class Hub. | OWNER-AUTHORIZED SINGLE-SESSION WINDOWS WORKSTREAM — fix merged WN-029 compile/security gates first, then execute all Windows-ready roadmap slices sequentially. Dedicated branch `agent/claude/wn-039-autonomous-windows-completion-2026-12-17`; draft PR only; no merge. Android/shared protocol/Class Hub remain untouched. See master prompt and Windows completion tree. |
+| WN-039 | Autonomous Windows Companion completion (Windows-only orchestration across WN-029–WN-038) | ChatGPT (GPT-6; direct owner reassignment for this run) | `windows/src/Mark33.Windows.App/**`, `windows/core/src/**`, `windows/tests/Mark33.Windows.Tests/**`, `windows/scripts/**`, `windows/README.md`, `windows/THIRD_PARTY_NOTICES.md`, and exact Windows planning/prompt/changelog docs. Read-only: `app/**`, root Android/Gradle files, `shared/**`, `.github/workflows/**`, Class Hub. | IN PROGRESS — WN-029 CI fully verified at run #267: Rust PASS, .NET cross-compile PASS, Windows 162/162 PASS, portable publish/upload PASS. WN-034 Windows manual telemetry card/service and 5 tests added; current runner 167, CI #272 pending. WN-030 real peer transport remains blocked by read-only Android/shared contract. Physical ASUS/POCO tests NOT RUN. Dedicated branch `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`; draft PR only; no merge. WN-029 compile/security remediation first; Android/shared protocol/Class Hub remain untouched. See MSG-20261217-02. |
 | CH-001 | Separate Class Hub Coconut download integration | ChatGPT (GPT-6) | Class Hub repo: TypeScript/Vite + Firebase Hosting; APK download route, signature verification, release gating; this repo: `docs/COCONUT_APK_RELEASE_PLAN.md`, `docs/DEPENDENCIES.md` | REGISTERED — separate branch/PR; preserves Class Hub login/auth, student data, courses, batches, lectures; download disabled until verified owner-signed release. |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze — WN-029 through WN-038 are the explicit scoped exceptions per owner authorization. |
 
@@ -1145,3 +1145,107 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Overnight operation:** This is a local process, not a cloud job. The laptop must remain awake/online and the Claude Code/FCC process must remain active. No duplicate concurrent Claude process or unrestricted permission-bypass mode.
 - **Repository artifacts:** `CLAUDE.md`, `docs/AI_PROMPTS/CLAUDE_AUTONOMOUS_WINDOWS_COMPLETION_PROMPT.md`, `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`, updated `docs/PLAN_TREE.md`, updated prompt index, updated Windows implementation plan, and this append-only coordination/changelog record.
 - **Status:** DOCUMENTATION AND TASK AUTHORIZATION RECORDED. Claude has not yet started WN-039 and no Windows source fix is claimed by this message.
+
+
+### MSG-20261217-02 — Project owner → ChatGPT — WN-039 direct execution reassignment
+
+- **Date/time (Asia/Kolkata):** 2026-12-17.
+- **Owner instruction:** The owner explicitly requested ChatGPT to perform the code implementation itself according to the already merged WN-039 master prompt, rather than forwarding the prompt to Claude Code. This message records the direct reassignment for this run.
+- **Task:** WN-039, starting with G0 and WN-029 compile/security remediation.
+- **Execution owner:** ChatGPT (GPT-6), continuing as Windows integration lead. Claude's prompt remains the canonical requirements/runbook document, but Claude is not claimed to be the active writer for this branch.
+- **Branch:** `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`, created from verified main `1599e8a2bfa6202ce31cc5a384a34a9cff4ef5a6`.
+- **Write allowlist:** the existing WN-039 Windows source/test/script/Windows-doc allowlist only. Android, root Gradle/Android configuration, shared protocol, workflow YAML, Class Hub, Firebase/Auth/OAuth, signing secrets, billing, production deployment and repo settings remain read-only/prohibited.
+- **Initial evidence:** main verification run #231 has Rust tests 14/14 passing but Windows-targeted .NET compile fails with 36 errors in PairingModels.cs and PairingService.cs. The exact Actions logs were retrieved; no diagnosis is inferred solely from old notes.
+- **First batch intent:** resolve PairingModels constructor/polymorphic record syntax and remove unavailable/nonexistent logging namespace references without adding packages; then rerun CI and address remaining errors/security gaps from actual results.
+- **Git policy:** exact-path changes on the dedicated branch, draft PR only, no merge or production release.
+- **Status:** IN PROGRESS — code implementation started after required repository rules and CI evidence inspection.
+- **Android freeze respected:** YES.
+
+
+### MSG-20261217-03 — ChatGPT → Project owner — WN-039 / WN-029 first Windows compile-fix batch
+
+- **Date/time (Asia/Kolkata):** 2026-12-17.
+- **Task/branch:** WN-039, WN-029 batch 1; `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`.
+- **PR:** #108 — https://github.com/thevloger2024/mark33/pull/108 — OPEN, DRAFT, NOT MERGED.
+- **Base/head:** base `1599e8a2bfa6202ce31cc5a384a34a9cff4ef5a6`; current head was `468c9374e6aa97ffbd80ea2ff2fedc439c156e65` at PR creation.
+- **Exact changed source paths:** `windows/src/Mark33.Windows.App/Services/Pairing/PairingModels.cs`, `windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs`, `windows/src/Mark33.Windows.App/MainWindow.xaml`, `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`.
+- **Details:** compile-breaking optional record parameters and polymorphic record declaration corrected; JSON discriminator property no longer conflicts with app-facing MessageType; unavailable Microsoft.Extensions logging and non-existent CoreProtocolModels namespace removed; debug-only local diagnostics adapter used without adding a NuGet dependency; CNG key container name persisted in the user-local identity metadata and reused on reload; former simulation control hidden and disabled; UI copy corrected to state that transport is not connected; explicit Windows test runner count corrected to 152 actual registered cases.
+- **Verification evidence:** branch files re-fetched after edits. Static checks: obsolete logging/core namespace references absent; 152 test registrations counted; simulation code no longer sets Visible. Rust tests in pre-existing main run #231 passed 14/14, but that run did not include this branch head.
+- **Build/test status:** local .NET/Rust build and runtime tests NOT RUN because this execution environment lacks dotnet/cargo. PR #108 CI has not yet been observed.
+- **Security work remaining before WN-029 completion:** pending QR data must remain outside the trust store until signed proof succeeds; challenge registry and nonce one-time consumption are not yet enforced; unverified public trust-save API must be closed; default capabilities must be empty/consent-gated; real Android peer transport/hardware validation remains NOT RUN.
+- **Protected areas:** Android, root Gradle/configuration, shared protocol, workflows, Class Hub, Firebase/Auth/OAuth, signing, firewall, billing and deployment were not modified.
+- **Status:** compile-fix source batch committed; PR draft open; CI/security gates pending; no merge.
+- **Android freeze respected:** YES.
+
+
+### MSG-20261217-04 — ChatGPT → Project owner — WN-029 service-security and test-runner batch
+
+- **Date/time (Asia/Kolkata):** 2026-12-17.
+- **Task/branch/PR:** WN-039 / WN-029; `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`; PR #108 OPEN / NOT MERGED.
+- **Current source additions:** peer P-256 SPKI/fingerprint validation; DER ECDSA interop regression; pending QR offers remain memory-only; service-issued challenge registry with expiry and one-time consumption; least-privilege trusted records with empty capabilities; atomic fail-closed trust-store persistence; CNG reload checks its SPKI/fingerprint/device ID against the stored identity.
+- **Test harness corrections:** xUnit v3 test-only package references; existing executable runner kept; stale pairing test method/class names replaced by actual declared test methods; Action and Func<Task> runner overloads; isolated service tests and explicit System.IO import. Current runner declares 158 scenarios (103 previous Windows scenarios + 55 pairing policy/serialization/crypto/service cases).
+- **Exact files changed in this batch:** `windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs`, `windows/src/Mark33.Windows.App/Services/Pairing/PairingPolicy.cs`, `windows/tests/Mark33.Windows.Tests/PairingTests.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/tests/Mark33.Windows.Tests/Mark33.Windows.Tests.csproj`, `docs/DEPENDENCIES.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `AI_TEAM_HUB.md`, `docs/AI_CHANGELOG.md`.
+- **CI evidence:** Rust tests 14/14 passed in failed intermediate runs #252 and #255. #255 was based on a pre-correction head and failed because synchronous methods were passed through the async Func<Task> lambda shape and lacked System.IO. Run #257 (`50112685223`) is the first run with the current method-group overload/import corrections and was still running at message time; its result is pending.
+- **Build/test claims:** no Windows .NET successful build or executed 158/158 suite is claimed yet. Local .NET and Cargo are NOT RUN in this assistant execution environment. Physical ASUS/POCO tests remain NOT RUN.
+- **Open integration limit:** Android currently shows an offer QR but lacks a verified send/scan challenge-response transport. Current Windows UI deliberately does not simulate or mark a scanned code as trusted. Therefore end-to-end pairing remains incomplete and WN-030 cannot be claimed implemented.
+- **Android/shared protocol/workflows/Class Hub/Firebase/Auth/signing/deployment:** NONE changed.
+- **PR:** #108 open / not merged. No release or deploy.
+- **Android freeze respected:** YES.
+
+
+### MSG-20261217-05 — ChatGPT → Project owner — WN-029 bounded state, success-path and WN-030 contract audit
+
+- **Date/time (Asia/Kolkata):** 2026-12-17.
+- **Task/branch/PR:** WN-039 / WN-029, `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`; PR #108 OPEN / NOT MERGED.
+- **Additional WN-029 changes:** pending offer limit 16; pending challenge limit 32; prune expired state; keep one current challenge per peer; fail closed on capacity; add tests for pending offer capacity, same-peer challenge invalidation and a valid Android DER signature success path.
+- **Successful-proof test now checks:** trust list remains empty after QR scan; an issued challenge is signed with the matching Android P-256 private key; signed confirm succeeds; trust is persisted with matching SPKI/fingerprint and empty capabilities; Windows CNG public identity can be reloaded by a new service instance.
+- **Current exact runner:** 162 explicit test registrations (103 existing + 59 pairing/policy/security cases in the runner). CI #266 is the first run queued against this 162-case head.
+- **CI checkpoints:** #262 head `1943998e6d6aaeaa0b38ce02eb62315af50f6a47` had Rust and Windows-targeted .NET compile PASS and the Windows x64 verification step completed SUCCESS with its 159-case runner; portable candidate packaging was still in progress at last check. #264 head `99ccbf1773f96f82bdfb0172bb6b10576bf90759` had Rust/.NET compile PASS and the 160-case Windows x64 gate was running. #265 runs the bounded-state branch head; #266 runs the latest 162-case branch head.
+- **WN-030 architecture audit:** Windows Rust core's current command catalogue remains health/capabilities/diagnostics/shutdown. Shared protocol v1 describes pairing and sessions but is explicitly design-only. Android QR generation exists; no verified authenticated challenge transport/response currently exists in permitted Windows-only paths. WN-030 end-to-end therefore remains BLOCKED / NOT RUN pending owner-approved peer/protocol work. No Android/shared protocol edits were made.
+- **Build / device:** assistant environment lacks local dotnet/cargo; local builds NOT RUN. ASUS ExpertBook P1 + POCO M6 5G physical pairing NOT RUN.
+- **Protected areas:** Android, Gradle, shared protocol, workflow YAML, Class Hub, Firebase/Auth/OAuth, signing, firewall, paid settings, deployment and production release: NONE modified.
+- **Status:** WN-029 implementation is under CI validation; do not call complete until latest 162-case run and package gate are green plus physical smoke.
+- **Android freeze respected:** YES.
+
+
+### MSG-20261217-06 — ChatGPT → Project owner — WN-034 Windows-host telemetry batch
+
+- **Date/time (Asia/Kolkata):** 2026-12-17.
+- **Task/branch/PR:** WN-039 / WN-034 Windows-side implementation; `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`; PR #108 OPEN / NOT MERGED.
+- **Implemented:** new manual Windows telemetry service/model/policy and a WPF dashboard card for battery/AC power, system-drive capacity/free bytes and approximate network receive/send throughput.
+- **Privacy/safety:** no continuous polling; one user-triggered one-second sample; no SSID/BSSID, IP address, adapter ID, location, browser or account identifiers; no cloud/network upload. Wi-Fi signal and display brightness show Unsupported rather than a guessed value.
+- **New tests:** five deterministic telemetry policy tests. Current runner registers 167 total scenarios (previous 162 + 5).
+- **Exact changed paths:** `windows/src/Mark33.Windows.App/Services/WindowsTelemetryModels.cs`, `WindowsTelemetryPolicy.cs`, `WindowsTelemetryService.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `windows/tests/Mark33.Windows.Tests/WindowsTelemetryTests.cs`, `Program.cs`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `AI_TEAM_HUB.md`, `docs/AI_CHANGELOG.md`.
+- **Baseline verification:** WN-029 run #267 (`50114888027`) on head `6049ded7bc2ef7dc47e41b6d529fc5e5cc8809d2` completed SUCCESS: Rust checks PASS, Windows-targeted .NET compile PASS, 162/162 Windows scenarios PASS, portable publish and upload PASS.
+- **Current verification:** the WN-034 167-scenario head run #272 (`50115712016`) is in progress. Do not claim the new telemetry compile/tests pass until that run completes.
+- **Hardware tests:** ASUS ExpertBook P1 power/storage/network telemetry smoke NOT RUN; Windows desktop/laptop differences and unavailable capabilities must be confirmed on the owner device.
+- **Dependencies:** no new external runtime/package dependency; existing System.Windows.Forms/Windows APIs are already referenced.
+- **Protected areas:** Android, Gradle, shared protocol, workflow YAML, Class Hub, Firebase/Auth/OAuth, signing, billing, firewall and production deployment/release: NONE changed.
+- **Status:** Windows-host telemetry source/test batch created; current CI pending.
+- **Android freeze respected:** YES.
+
+
+### MSG-20261217-07 — ChatGPT → Project owner — WN-034 CI correction
+
+- **Date/time (Asia/Kolkata):** 2026-12-17.
+- **Task/branch:** WN-039 / WN-034, `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`; PR #108 OPEN / NOT MERGED.
+- **Finding:** run #272 failed compiling only the new `WindowsTelemetryTests.cs` because it did not import `Xunit.Assert` (CS0103).
+- **Fix:** added `using Xunit;` to the telemetry test file in commit `fa36b5d88a1eae4ae2940172fa695448bbcb7a46`; product telemetry service and WPF card were unchanged.
+- **CI:** runs #273/#274 were in progress at the last check; these heads predate the import correction. Re-check the latest branch-head Actions run before reporting WN-034 green.
+- **Current scenario total:** 167 registrations; previous WN-029 gate #267 passed 162/162.
+- **Scope:** Windows-only; no Android/shared protocol/workflow/Class Hub/Auth/signing/deployment changes.
+- **Android freeze respected:** YES.
+
+
+### MSG-20261217-08 — ChatGPT → Project owner — WN-037 structured diagnostic events
+
+- **Date/time (Asia/Kolkata):** 2026-12-17.
+- **Task/branch/PR:** WN-039 / WN-037, `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`; PR #108 OPEN / NOT MERGED.
+- **Implemented:** structured bounded local JSONL diagnostic events with timestamp, stable code, severity, safe component token, exception type and correlation ID; 256 KiB rotation; legacy `faults.log` preserved; exception messages/stack traces and unsafe paths/device/network identifiers excluded.
+- **Integrated event codes:** `CORE_PROCESS_EXITED`, `SCRCPY_PROCESS_EXITED`; common exception mapping covers protocol invalid, operation timeout, process start failure, access denied and IO channel interruption.
+- **Tests:** four deterministic policy tests registered. Current Windows test runner declares 171 scenarios (167 prior + 4 diagnostics tests).
+- **CI:** 171-scenario current head verification pending. WN-029 baseline run #267 completed success at 162/162; WN-034 runs #273–#276 had not yet yielded a confirmed final current-head result at the last update.
+- **Exact paths:** `windows/src/Mark33.Windows.App/Services/DiagnosticEventPolicy.cs`, `DiagnosticLog.cs`, `MainWindow.xaml.cs`, `windows/tests/Mark33.Windows.Tests/DiagnosticEventPolicyTests.cs`, `Program.cs`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, this hub and `docs/AI_CHANGELOG.md`.
+- **Limit:** ADB unauthorized/offline, transfer disk-full, permission denial and reconnect-failure event sources are not all wired yet; this batch adds the stable logging mechanism and process-exit events only.
+- **Protected areas:** Android/shared protocol/workflows/Class Hub/Firebase/Auth/signing/deployment unchanged.
+- **Android freeze respected:** YES.
