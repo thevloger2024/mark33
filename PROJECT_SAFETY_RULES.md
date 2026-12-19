@@ -69,3 +69,8 @@ Cross-device gates: protocol compatibility, pairing/revoke, permissions, screen 
 2. Append every completed work batch to docs/AI_CHANGELOG.md with date/time (Asia/Kolkata), AI/person, request, exact files, reason, branch/commit, commands, honest PASS/FAIL/NOT RUN results, deployment status and risks.
 3. Never erase, rewrite away or replace earlier changelog entries. A chat message alone is not project documentation.
 4. If a future contribution finds that no canonical change log exists, stop to create one in this repository before continuing implementation.
+
+
+## 8. Universal change-control and consolidated PR batching
+
+Follow `MARK-UNIVERSAL-CHANGE-CONTROL.md` while preserving the mandatory first-read of `AI_TEAM_HUB.md`. `docs/AI_CHANGELOG.md` remains the sole active append-only audit history for all MARK 33 planning, ownership handoffs, Windows/Android/shared-contract work, tests, CI, build, configuration, releases and deployment. Every batch records the requester/owner approval, actor, IST time, task/message ID, exact paths, reason, before/after behavior, ownership/security impacts, PASS/FAIL/NOT RUN evidence, branch/commit/PR, release/deploy state, rollback and remaining risk. Related files, plan, tests and log belong in one coherent PR; reuse a matching open PR and never open one per file or tiny change. A GitHub PR cannot span independent repositories. These rules do not override the absolute Android freeze, Windows task ownership, single-writer restrictions or release gates.

@@ -1249,3 +1249,18 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Limit:** ADB unauthorized/offline, transfer disk-full, permission denial and reconnect-failure event sources are not all wired yet; this batch adds the stable logging mechanism and process-exit events only.
 - **Protected areas:** Android/shared protocol/workflows/Class Hub/Firebase/Auth/signing/deployment unchanged.
 - **Android freeze respected:** YES.
+
+
+### MSG-20261219-01 — Project owner → ChatGPT coordinator — Universal MARK change-control policy
+
+- **Date/time (Asia/Kolkata):** 2026-12-19 22:17:56 IST.
+- **From → To:** Project owner → ChatGPT (GPT-6), coordinator / designated governance documentation maintainer.
+- **Task ID / branch / PR:** `MARK-UNIVERSAL-CHANGE-CONTROL`; branch `docs/universal-change-control`; consolidated policy PR PENDING.
+- **Read confirmation:** AI Team Hub, AGENTS.md, PROJECT_SAFETY_RULES.md and docs/AI_OWNERSHIP.md reviewed: YES.
+- **Context / owner request:** Owner requires all plans, site/app changes, features, configuration, tests, releases and deployments to be recorded comprehensively in one canonical file per repository, and wants related work grouped into fewer consolidated PRs rather than a PR per small file change.
+- **Decision:** Added root `MARK-UNIVERSAL-CHANGE-CONTROL.md`; preserved `docs/AI_CHANGELOG.md` as the only active canonical log; linked the policy from the contributor and safety rules. Related work must be consolidated into one PR per repository/work batch; a GitHub PR cannot span independent repositories.
+- **Exact files involved:** `MARK-UNIVERSAL-CHANGE-CONTROL.md`, `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `AI_TEAM_HUB.md`, `docs/AI_CHANGELOG.md`.
+- **Tests/evidence:** Read-back of current team ownership, project safety, Android freeze and canonical log — PASS. Source builds/tests NOT RUN (documentation-only).
+- **Scope and freeze:** Android freeze respected: YES. No Android/Gradle/APK/permission/Auth/Firebase files or workflows and no Windows source/shared contracts were changed. Windows source ownership remains as before.
+- **Status:** DONE — docs committed on the policy branch; PR/merge PENDING.
+- **Next owner / expected action:** ChatGPT coordinator to open and coordinate the one consolidated policy PR. No Android unfreeze or platform implementation is implied.
