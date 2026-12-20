@@ -2099,3 +2099,12 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Verification:** Release x64 build PASS with eight existing warnings. CI run 286 on the earlier revision had 177/178 tests pass and one WPF resource initialization failure. Follow-up CI is pending. Local runtime tests remain blocked by Windows Application Control.
 - **Scope:** Windows appearance test and records only. Android remains frozen. No release or deployment.
 - **Rollback:** Revert the follow-up test initialization change if needed.
+
+## MARK33-20261220-05 — 2026-12-20T15:00:14+05:30 — WN-039 Windows CI passed
+
+- **Actor / task:** Codex, WN-039 verification.
+- **Files:** AI_TEAM_HUB.md and this changelog.
+- **Evidence:** Windows W0 verification run #288 on commit 00b8839e23760a3be151403b049c00a7fb5baae6 completed successfully in both jobs. The Windows test runner reported 178/178 passed, including all seven appearance tests. The W0.1 source, build and process-supervision checks also completed successfully.
+- **Run:** https://github.com/thevloger2024/mark33/actions/runs/50607467787
+- **Local checks:** Release x64 build PASS with eight existing warnings. Local test launch remains blocked by Windows Application Control. The CI run supplies runtime test evidence.
+- **Remaining:** Interactive theme switching and restart on the owner's laptop are NOT RUN. PR #112 is a draft. Android remains frozen, with no release or deployment.
