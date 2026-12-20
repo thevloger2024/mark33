@@ -2358,3 +2358,7 @@ Additional paths `windows/src/Mark33.Windows.App/DesktopDiagnosticsWindow.xaml` 
 Extend the existing Windows file-transfer card to accept multiple PC selections and multiple phone Downloads selections. Run existing single-file operations sequentially, show the current file and completed count, and stop on failure or cancellation. A single download retains the existing Save dialog. Multiple downloads use an explicitly chosen destination folder and preserve existing files. Do not change the phone interface or transfer service.
 
 Paths added to the assignment are `windows/src/Mark33.Windows.App/Services/FileTransferBatch.cs` and the existing desktop test file and registration. Add deterministic batch tests for order, failure and cancellation. Revert the UI and batch helper together if the workflow regresses.
+
+### WN-040 — Verification follow-up
+
+CI run 291 passed on the desktop batch and published a temporary portable candidate. A follow-up extends bounded local-core recovery to initial startup failures and directs the dashboard brightness label to the display settings. The follow-up Release build passed. Its CI is pending. Full completion and hardware verification remain blocked as described in the completion tree.

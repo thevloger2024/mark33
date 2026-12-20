@@ -447,7 +447,7 @@ public partial class MainWindow : Window
                 $"↓ {FormatTelemetryRate(snapshot.DownloadBytesPerSecond)} · ↑ {FormatTelemetryRate(snapshot.UploadBytesPerSecond)}";
 
             WindowsTelemetryCapabilitiesText.Text =
-                $"Wi-Fi signal: {snapshot.WifiSignalStatus} · Brightness: {snapshot.DisplayBrightnessStatus}";
+                $"Wi-Fi signal: {snapshot.WifiSignalStatus} · Display brightness: Settings → Display";
             WindowsTelemetryRefreshTimeText.Text =
                 $"Captured: {snapshot.CapturedAtUtc.ToLocalTime():dd MMM yyyy, HH:mm:ss} · manual refresh; no polling.";
         }
@@ -1018,6 +1018,7 @@ public partial class MainWindow : Window
             _coreRestartInProgress = false;
             CoreRetryButton.Visibility = coreReady ? Visibility.Collapsed : Visibility.Visible;
             CoreRetryButton.IsEnabled = !coreReady && !_shutdownInProgress && !_shutdownComplete;
+            if (!coreReady) QueueCoreRecovery();
         }
     }
 

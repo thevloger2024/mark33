@@ -1309,3 +1309,7 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 ### MSG-20261220-06 — Codex → Project owner — WN-040 desktop checkpoint
 
 The desktop batch adds working navigation, setup and diagnostics, persistent tray and receive-folder preferences, supported Windows brightness controls, bounded local-core recovery and sequential multi-file transfers. The .NET Release build and Rust formatting passed. Local test execution is blocked by Windows Application Control, and the Rust linker is unavailable. Full completion remains blocked. The feature matrix and recovery checkpoint are in `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`. The draft PR will provide standard Windows CI evidence. Android remains frozen.
+
+### MSG-20261220-07 — Codex → Project owner — WN-040 CI checkpoint
+
+Draft PR #113 is open. [Windows CI run 291](https://github.com/thevloger2024/mark33/actions/runs/50620216368) passed both jobs on commit `2d0c716dbd72ade14de3a2510d4e9e7f38520642` and produced a temporary portable candidate. The local follow-up adds bounded recovery after initial core startup failure and points the brightness status to Display settings. Follow-up CI is pending. Full application completion and physical device validation remain blocked or unverified.

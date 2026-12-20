@@ -2147,3 +2147,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - `windows/tests/Mark33.Windows.Tests/DesktopExperienceTests.cs`
 - `windows/tests/Mark33.Windows.Tests/Program.cs`
 - `windows/THIRD_PARTY_NOTICES.md`
+
+## WN-040 — 2026-12-20T17:14:17+05:30 — Codex verification and startup follow-up
+
+- Requester and approval — Project owner approved WN-040. Actor — Codex.
+- Branch — agent/codex/wn-040-coconut-windows-completion-2026-12-20. Draft PR — https://github.com/thevloger2024/mark33/pull/113.
+- Files — windows/src/Mark33.Windows.App/MainWindow.xaml.cs, docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md, docs/WINDOWS_IMPLEMENTATION_PLAN.md, docs/AI_CHANGELOG.md, AI_TEAM_HUB.md.
+- Before — Local core recovery followed unexpected exits. The dashboard brightness label reported the telemetry service's availability.
+- After — Initial core startup failures also use the bounded recovery policy. The dashboard directs brightness changes to Display settings.
+- Verification — Release x64 .NET build PASS with eight existing warnings. [Windows CI run 291](https://github.com/thevloger2024/mark33/actions/runs/50620216368) passed both jobs for commit 2d0c716dbd72ade14de3a2510d4e9e7f38520642, with 190/190 Windows scenarios and 14 Rust tests passed. Follow-up CI is pending.
+- Packaging — The [portable candidate](https://github.com/thevloger2024/mark33/actions/runs/50620216368/artifacts/17362764710) ZIP SHA-256 is 7B89E102554081F82088A16353176A31E93B8CDDCCFE27609C02719CEE79CAD1. The artifact expires on 27 December 2026. No installer or deployment.
+- Status — Desktop batch build and automated CI verified. Full completion, interactive behavior and physical ASUS and POCO checks remain unverified. Android remains frozen.
+- Rollback — Revert this follow-up to restore the previous startup and dashboard behavior. Revert the WN-040 implementation commits to remove the desktop batch.

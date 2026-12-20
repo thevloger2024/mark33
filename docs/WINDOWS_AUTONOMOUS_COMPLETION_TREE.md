@@ -184,3 +184,9 @@ The owner requests one self-directed Claude Code run so they do not need to past
 - Next dependency-ready action is to inspect the standard draft PR CI results and candidate artifact, then record the outcome in the changelog. Any remaining blocked features require a separately permitted implementation path and, where applicable, a supported peer.
 
 Rollback by reverting the WN-040 commits. The separate desktop preference file can remain unused. Android, shared contracts and workflow configuration are unchanged.
+
+### WN-040 verification checkpoint
+
+Windows CI [run 291](https://github.com/thevloger2024/mark33/actions/runs/50620216368) passed both jobs for commit `2d0c716dbd72ade14de3a2510d4e9e7f38520642`. The Windows runner reported 190/190 desktop scenarios and 14 Rust tests passed. The standard workflow produced the [portable candidate](https://github.com/thevloger2024/mark33/actions/runs/50620216368/artifacts/17362764710) with ZIP SHA-256 `7B89E102554081F82088A16353176A31E93B8CDDCCFE27609C02719CEE79CAD1`. The artifact expires on 27 December 2026.
+
+A follow-up queues the same bounded local recovery after initial core startup failure and directs the telemetry brightness label to Settings. The .NET Release build passed again. CI for the follow-up is pending. Draft [PR #113](https://github.com/thevloger2024/mark33/pull/113) remains open. No installer or physical hardware validation was produced.
