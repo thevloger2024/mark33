@@ -7,8 +7,8 @@
         MinWidth="1060"
         MinHeight="700"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource WindowBackground}"
-        Foreground="#E8EEF5">
+        Background="{DynamicResource WindowBackground}"
+        Foreground="{DynamicResource TextBrush}">
     <Grid Margin="18">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="224" />
@@ -17,50 +17,60 @@
         </Grid.ColumnDefinitions>
 
         <Border Grid.Column="0"
-                Background="#101923"
-                BorderBrush="{StaticResource PanelBorder}"
+                Background="{DynamicResource SidebarBackground}"
+                BorderBrush="{DynamicResource PanelBorder}"
                 BorderThickness="1"
                 CornerRadius="18"
                 Padding="18">
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Top">
-                    <Border Background="#1A2A39" CornerRadius="12" Padding="12" Margin="0,0,0,24">
+                    <Border Background="{DynamicResource BrandBackground}" CornerRadius="12" Padding="12" Margin="0,0,0,24">
                         <StackPanel>
                             <TextBlock Text="MARK 33" FontSize="22" FontWeight="Bold" />
                             <TextBlock Text="WINDOWS COMPANION"
                                        FontSize="9"
-                                       Foreground="{StaticResource MutedText}"
+                                       Foreground="{DynamicResource MutedText}"
                                        Margin="1,4,0,0" />
                         </StackPanel>
                     </Border>
 
                     <TextBlock Text="WORKSPACE"
                                FontSize="10"
-                               Foreground="{StaticResource MutedText}"
+                               Foreground="{DynamicResource MutedText}"
                                FontWeight="Bold"
                                Margin="4,0,0,10" />
-                    <Border Background="#203548" CornerRadius="9" Padding="12" Margin="0,0,0,6">
+                    <Border Background="{DynamicResource SelectedBackground}" CornerRadius="9" Padding="12" Margin="0,0,0,6">
                         <TextBlock Text="◈   Overview" FontWeight="SemiBold" />
                     </Border>
-                    <TextBlock Text="▣   Devices" Foreground="#718398" Margin="12,13,0,13" />
-                    <TextBlock Text="▤   Screen sharing" Foreground="#718398" Margin="12,13,0,13" />
-                    <TextBlock Text="⌘   Remote controls" Foreground="#718398" Margin="12,13,0,13" />
-                    <TextBlock Text="⚙   Diagnostics" Foreground="#718398" Margin="12,13,0,13" />
+                    <TextBlock Text="▣   Devices" Foreground="{DynamicResource DisabledText}" Margin="12,13,0,13" />
+                    <TextBlock Text="▤   Screen sharing" Foreground="{DynamicResource DisabledText}" Margin="12,13,0,13" />
+                    <TextBlock Text="⌘   Remote controls" Foreground="{DynamicResource DisabledText}" Margin="12,13,0,13" />
+                    <TextBlock Text="⚙   Diagnostics" Foreground="{DynamicResource DisabledText}" Margin="12,13,0,13" />
+                    <TextBlock x:Name="AppearanceLabel" Text="APPEARANCE" FontSize="10" FontWeight="Bold"
+                               Foreground="{DynamicResource MutedText}" Margin="4,18,0,8" />
+                    <ComboBox x:Name="AppearanceComboBox" Margin="4,0,4,0" MinHeight="28"
+                              AutomationProperties.LabeledBy="{Binding ElementName=AppearanceLabel}"
+                              SelectionChanged="OnAppearanceChanged">
+                        <ComboBoxItem Content="Dark" />
+                        <ComboBoxItem Content="Light" />
+                    </ComboBox>
+                    <TextBlock x:Name="AppearanceStatus" Visibility="Collapsed" TextWrapping="Wrap"
+                               Foreground="{DynamicResource WarningText}" Margin="4,6,4,0" />
                 </StackPanel>
 
                 <Border DockPanel.Dock="Bottom"
-                        Background="#142230"
-                        BorderBrush="#26384A"
+                        Background="{DynamicResource SidebarCardBackground}"
+                        BorderBrush="{DynamicResource SidebarCardBorder}"
                         BorderThickness="1"
                         CornerRadius="11"
                         Padding="12"
                         Margin="0,20,0,0">
                     <StackPanel>
-                        <TextBlock Text="LOCAL-FIRST" FontWeight="Bold" FontSize="10" Foreground="{StaticResource AccentBrush}" />
+                        <TextBlock Text="LOCAL-FIRST" FontWeight="Bold" FontSize="10" Foreground="{DynamicResource AccentBrush}" />
                         <TextBlock Text="Your devices. Your network. Your control."
                                    TextWrapping="Wrap"
                                    FontSize="11"
-                                   Foreground="{StaticResource MutedText}"
+                                   Foreground="{DynamicResource MutedText}"
                                    Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
@@ -85,27 +95,27 @@
                                FontSize="27"
                                FontWeight="Bold" />
                     <TextBlock Text="Control and monitor your trusted Android device from Windows."
-                               Foreground="{StaticResource MutedText}"
+                               Foreground="{DynamicResource MutedText}"
                                FontSize="13"
                                Margin="0,6,0,0" />
                 </StackPanel>
                 <Border Grid.Column="1"
-                        Background="#1B2B39"
-                        BorderBrush="#304558"
+                        Background="{DynamicResource StatusBackground}"
+                        BorderBrush="{DynamicResource StatusBorder}"
                         BorderThickness="1"
                         CornerRadius="20"
                         Padding="13,8"
                         VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="8" Height="8" Fill="#E7B566" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <Ellipse Width="8" Height="8" Fill="{DynamicResource WarningBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                         <TextBlock Text="NOT CONNECTED" FontWeight="Bold" FontSize="10" />
                     </StackPanel>
                 </Border>
             </Grid>
 
             <Border Grid.Row="1"
-                    Background="#142330"
-                    BorderBrush="#294153"
+                    Background="{DynamicResource CardBackground}"
+                    BorderBrush="{DynamicResource CardBorder}"
                     BorderThickness="1"
                     CornerRadius="16"
                     Padding="20"
@@ -116,16 +126,16 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="ANDROID USB TOOLS" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold" />
+                        <TextBlock Text="ANDROID USB TOOLS" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold" />
                         <TextBlock x:Name="PhoneConnectionTitleText" Text="No phone scanned yet" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" />
                         <TextBlock x:Name="PhoneConnectionDetailText"
                                    Text="Connect your Android phone by USB, enable USB debugging and scan for devices."
-                                   Foreground="{StaticResource MutedText}"
+                                   Foreground="{DynamicResource MutedText}"
                                    FontSize="12"
                                    TextWrapping="Wrap"
                                    MaxWidth="620" />
                         <TextBlock Text="ADB authorization is separate from MARK 33 secure pairing."
-                                   Foreground="{StaticResource MutedText}"
+                                   Foreground="{DynamicResource MutedText}"
                                    FontSize="10"
                                    TextWrapping="Wrap"
                                    Margin="0,8,0,0" />
@@ -161,12 +171,12 @@
                                 HorizontalAlignment="Right"
                                 Padding="12,8"
                                 FontSize="10"
-                                Background="#1A3D2E"
-                                BorderBrush="#2E7D5A"
-                                Foreground="#58D6B0" />
+                                Background="{DynamicResource SuccessBackground}"
+                                BorderBrush="{DynamicResource SuccessBorder}"
+                                Foreground="{DynamicResource AccentBrush}" />
                         <TextBlock x:Name="AndroidToolsStatusText"
                                    Text="Bundled ADB/scrcpy tools are verified when you scan."
-                                   Foreground="{StaticResource MutedText}"
+                                   Foreground="{DynamicResource MutedText}"
                                    FontSize="10"
                                    TextWrapping="Wrap"
                                    HorizontalAlignment="Right"
@@ -178,8 +188,8 @@
             <!-- MARK 33 SECURE PAIRING -->
             <Border x:Name="PairingSection"
                     Grid.Row="1"
-                    Background="#142330"
-                    BorderBrush="#294153"
+                    Background="{DynamicResource CardBackground}"
+                    BorderBrush="{DynamicResource CardBorder}"
                     BorderThickness="1"
                     CornerRadius="16"
                     Padding="20"
@@ -191,16 +201,16 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel x:Name="PairingStep1Panel">
-                        <TextBlock Text="MARK 33 SECURE PAIRING" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold" />
+                        <TextBlock Text="MARK 33 SECURE PAIRING" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold" />
                         <TextBlock x:Name="PairingTitleText" Text="Pair a new Android device" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" />
                         <TextBlock x:Name="PairingDetailText"
                                    Text="On your Android device, open Coconut → Pair device. Scan the QR code below with the Coconut app."
-                                   Foreground="{StaticResource MutedText}"
+                                   Foreground="{DynamicResource MutedText}"
                                    FontSize="12"
                                    TextWrapping="Wrap"
                                    MaxWidth="620" />
                         <TextBlock Text="The QR code expires in 5 minutes. The 6-digit code must match on both devices."
-                                   Foreground="{StaticResource MutedText}"
+                                   Foreground="{DynamicResource MutedText}"
                                    FontSize="10"
                                    TextWrapping="Wrap"
                                    Margin="0,8,0,0" />
@@ -210,7 +220,7 @@
                                 Width="200"
                                 Height="200"
                                 Background="White"
-                                BorderBrush="#304558"
+                                BorderBrush="{DynamicResource StatusBorder}"
                                 BorderThickness="1"
                                 CornerRadius="12"
                                 Padding="12"
@@ -219,14 +229,14 @@
                         </Border>
                         <TextBlock x:Name="PairingQrCodeStatusText"
                                    Text="Waiting for Coconut pairing screen…"
-                                   Foreground="{StaticResource MutedText}"
+                                   Foreground="{DynamicResource MutedText}"
                                    FontSize="10"
                                    TextWrapping="Wrap"
                                    HorizontalAlignment="Right"
                                    Margin="0,8,0,0" />
                         <StackPanel x:Name="PairingVerificationPanel" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0" Visibility="Collapsed">
                             <TextBlock Text="Verification code: "
-                                       Foreground="{StaticResource MutedText}"
+                                       Foreground="{DynamicResource MutedText}"
                                        FontSize="14"
                                        VerticalAlignment="Center" />
                             <TextBlock x:Name="PairingVerificationCodeText"
@@ -234,12 +244,12 @@
                                        FontSize="24"
                                        FontWeight="Bold"
                                        FontFamily="Consolas"
-                                       Foreground="{StaticResource AccentBrush}"
+                                       Foreground="{DynamicResource AccentBrush}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
                         <StackPanel x:Name="PairingCountdownPanel" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0" Visibility="Collapsed">
                             <TextBlock Text="Expires in: "
-                                       Foreground="{StaticResource MutedText}"
+                                       Foreground="{DynamicResource MutedText}"
                                        FontSize="11"
                                        VerticalAlignment="Center" />
                             <TextBlock x:Name="PairingCountdownText"
@@ -247,7 +257,7 @@
                                        FontSize="11"
                                        FontWeight="Bold"
                                        FontFamily="Consolas"
-                                       Foreground="#E7B566"
+                                       Foreground="{DynamicResource WarningBrush}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
                         <Button x:Name="CancelPairingButton"
@@ -264,8 +274,8 @@
             <!-- PAIRING CONFIRMATION -->
             <Border x:Name="PairingConfirmSection"
                     Grid.Row="1"
-                    Background="#142330"
-                    BorderBrush="#294153"
+                    Background="{DynamicResource CardBackground}"
+                    BorderBrush="{DynamicResource CardBorder}"
                     BorderThickness="1"
                     CornerRadius="16"
                     Padding="20"
@@ -277,11 +287,11 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="MARK 33 PAIRING CONFIRMATION" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold" />
+                        <TextBlock Text="MARK 33 PAIRING CONFIRMATION" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold" />
                         <TextBlock x:Name="PairingConfirmTitleText" Text="Confirm the 6-digit code on your phone" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" />
                         <TextBlock x:Name="PairingConfirmDetailText"
                                    Text="The code on your phone must match the code below exactly. If they differ, cancel and try again."
-                                   Foreground="{StaticResource MutedText}"
+                                   Foreground="{DynamicResource MutedText}"
                                    FontSize="12"
                                    TextWrapping="Wrap"
                                    MaxWidth="620" />
@@ -289,7 +299,7 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Width="330">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                             <TextBlock Text="Verification code: "
-                                       Foreground="{StaticResource MutedText}"
+                                       Foreground="{DynamicResource MutedText}"
                                        FontSize="14"
                                        VerticalAlignment="Center" />
                             <TextBlock x:Name="PairingConfirmCodeText"
@@ -297,12 +307,12 @@
                                        FontSize="28"
                                        FontWeight="Bold"
                                        FontFamily="Consolas"
-                                       Foreground="{StaticResource AccentBrush}"
+                                       Foreground="{DynamicResource AccentBrush}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                             <TextBlock Text="Expires in: "
-                                       Foreground="{StaticResource MutedText}"
+                                       Foreground="{DynamicResource MutedText}"
                                        FontSize="11"
                                        VerticalAlignment="Center" />
                             <TextBlock x:Name="PairingConfirmCountdownText"
@@ -310,7 +320,7 @@
                                        FontSize="11"
                                        FontWeight="Bold"
                                        FontFamily="Consolas"
-                                       Foreground="#E7B566"
+                                       Foreground="{DynamicResource WarningBrush}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
@@ -319,18 +329,18 @@
                                     Click="OnPairingConfirmMatchClick"
                                     Padding="16,10"
                                     FontSize="11"
-                                    Background="#1A3D2E"
-                                    BorderBrush="#2E7D5A"
-                                    Foreground="#58D6B0" />
+                                    Background="{DynamicResource SuccessBackground}"
+                                    BorderBrush="{DynamicResource SuccessBorder}"
+                                    Foreground="{DynamicResource AccentBrush}" />
                             <Button x:Name="PairingConfirmMismatchButton"
                                     Content="Codes differ — Cancel"
                                     Click="OnPairingConfirmMismatchClick"
                                     Margin="8,0,0,0"
                                     Padding="16,10"
                                     FontSize="11"
-                                    Background="#3D1A1A"
-                                    BorderBrush="#7D2E2E"
-                                    Foreground="#E07A7A" />
+                                    Background="{DynamicResource ErrorBackground}"
+                                    BorderBrush="{DynamicResource ErrorBorder}"
+                                    Foreground="{DynamicResource ErrorBrush}" />
                         </StackPanel>
                     </StackPanel>
                 </Grid>
@@ -339,8 +349,8 @@
             <!-- PAIRING CHALLENGE (WN-030 transport integration placeholder) -->
             <Border x:Name="PairingChallengeSection"
                     Grid.Row="1"
-                    Background="#142330"
-                    BorderBrush="#294153"
+                    Background="{DynamicResource CardBackground}"
+                    BorderBrush="{DynamicResource CardBorder}"
                     BorderThickness="1"
                     CornerRadius="16"
                     Padding="20"
@@ -352,23 +362,23 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="MARK 33 CHALLENGE/RESPONSE" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold" />
+                        <TextBlock Text="MARK 33 CHALLENGE/RESPONSE" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold" />
                         <TextBlock Text="Cryptographic challenge sent to Android" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" />
                         <TextBlock Text="Android will sign this challenge with its Keystore private key and return a signed confirmation."
-                                   Foreground="{StaticResource MutedText}"
+                                   Foreground="{DynamicResource MutedText}"
                                    FontSize="12"
                                    TextWrapping="Wrap"
                                    MaxWidth="620" />
                         <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                            <TextBlock Text="Request ID: " Foreground="{StaticResource MutedText}" FontSize="11" VerticalAlignment="Center" />
-                            <TextBlock x:Name="PairingChallengeRequestIdText" Text="—" FontSize="11" FontFamily="Consolas" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="Request ID: " Foreground="{DynamicResource MutedText}" FontSize="11" VerticalAlignment="Center" />
+                            <TextBlock x:Name="PairingChallengeRequestIdText" Text="—" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <TextBlock Text="Nonce: " Foreground="{StaticResource MutedText}" FontSize="11" VerticalAlignment="Center" />
-                            <TextBlock x:Name="PairingChallengeNonceText" Text="—" FontSize="11" FontFamily="Consolas" Foreground="{StaticResource MutedText}" VerticalAlignment="Center" />
+                            <TextBlock Text="Nonce: " Foreground="{DynamicResource MutedText}" FontSize="11" VerticalAlignment="Center" />
+                            <TextBlock x:Name="PairingChallengeNonceText" Text="—" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource MutedText}" VerticalAlignment="Center" />
                         </StackPanel>
                         <TextBlock Text="Waiting for Android response via authenticated transport (WN-030)…"
-                                   Foreground="#E7B566"
+                                   Foreground="{DynamicResource WarningBrush}"
                                    FontSize="11"
                                    FontWeight="SemiBold"
                                    TextWrapping="Wrap"
@@ -384,9 +394,9 @@
                                 HorizontalAlignment="Right"
                                 Padding="12,8"
                                 FontSize="10"
-                                Background="#2D2D2D"
-                                BorderBrush="#555"
-                                Foreground="#CCC" />
+                                Background="{DynamicResource DisabledBackground}"
+                                BorderBrush="{DynamicResource DisabledBorder}"
+                                Foreground="{DynamicResource DisabledForeground}" />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -394,8 +404,8 @@
             <!-- PAIRING COMPLETE -->
             <Border x:Name="PairingCompleteSection"
                     Grid.Row="1"
-                    Background="#142330"
-                    BorderBrush="#294153"
+                    Background="{DynamicResource CardBackground}"
+                    BorderBrush="{DynamicResource CardBorder}"
                     BorderThickness="1"
                     CornerRadius="16"
                     Padding="20"
@@ -407,11 +417,11 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="MARK 33 PAIRING COMPLETE" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold" />
+                        <TextBlock Text="MARK 33 PAIRING COMPLETE" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold" />
                         <TextBlock x:Name="PairingCompleteTitleText" Text="Device paired successfully" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" />
                         <TextBlock x:Name="PairingCompleteDetailText"
                                    Text="Your Android device is now a trusted MARK 33 device. You can use all paired features."
-                                   Foreground="{StaticResource MutedText}"
+                                   Foreground="{DynamicResource MutedText}"
                                    FontSize="12"
                                    TextWrapping="Wrap"
                                    MaxWidth="620" />
@@ -442,12 +452,12 @@
 
                 <StackPanel Grid.Row="0" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="2,0,0,12">
                     <TextBlock Text="Device overview" FontSize="16" FontWeight="Bold" />
-                    <TextBlock Text="   FOUNDATION BUILD" FontSize="9" Foreground="{StaticResource MutedText}" VerticalAlignment="Center" />
+                    <TextBlock Text="   FOUNDATION BUILD" FontSize="9" Foreground="{DynamicResource MutedText}" VerticalAlignment="Center" />
                 </StackPanel>
 
                 <Border Grid.Row="1" Grid.Column="0"
-                        Background="{StaticResource PanelBackground}"
-                        BorderBrush="{StaticResource PanelBorder}"
+                        Background="{DynamicResource PanelBackground}"
+                        BorderBrush="{DynamicResource PanelBorder}"
                         BorderThickness="1"
                         CornerRadius="15"
                         Padding="18">
@@ -457,30 +467,30 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="ANDROID DEVICE" Foreground="{StaticResource MutedText}" FontSize="10" FontWeight="Bold" />
-                            <Border Grid.Column="1" Background="#2B3033" CornerRadius="12" Padding="9,4">
-                                <TextBlock Text="NOT PAIRED" FontSize="9" FontWeight="Bold" Foreground="#DDBA7B" />
+                            <TextBlock Text="ANDROID DEVICE" Foreground="{DynamicResource MutedText}" FontSize="10" FontWeight="Bold" />
+                            <Border Grid.Column="1" Background="{DynamicResource WarningBackground}" CornerRadius="12" Padding="9,4">
+                                <TextBlock Text="NOT PAIRED" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource WarningText}" />
                             </Border>
                         </Grid>
                         <StackPanel Orientation="Horizontal" Margin="0,18,0,10">
-                            <Border Width="54" Height="54" Background="#203447" CornerRadius="14">
+                            <Border Width="54" Height="54" Background="{DynamicResource IconBackground}" CornerRadius="14">
                                 <TextBlock Text="▯" FontSize="29" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                             <StackPanel VerticalAlignment="Center" Margin="13,0,0,0">
                                 <TextBlock Text="Coconut on Android" FontSize="16" FontWeight="SemiBold" />
                                 <TextBlock Text="POCO M6 5G target · not yet verified"
                                            FontSize="11"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            Margin="0,4,0,0" />
                             </StackPanel>
                         </StackPanel>
-                        <Separator Background="#263646" Margin="0,12,0,12" />
+                        <Separator Background="{DynamicResource SeparatorBrush}" Margin="0,12,0,12" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="Trusted identity" Foreground="{StaticResource MutedText}" FontSize="11" />
+                            <TextBlock Text="Trusted identity" Foreground="{DynamicResource MutedText}" FontSize="11" />
                             <TextBlock Grid.Column="1" Text="Not configured" FontSize="11" />
                         </Grid>
                         <Grid Margin="0,11,0,0">
@@ -488,7 +498,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="Connection transport" Foreground="{StaticResource MutedText}" FontSize="11" />
+                            <TextBlock Text="Connection transport" Foreground="{DynamicResource MutedText}" FontSize="11" />
                             <TextBlock Grid.Column="1" Text="None" FontSize="11" />
                         </Grid>
                         <Grid Margin="0,11,0,0">
@@ -496,37 +506,37 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="Last heartbeat" Foreground="{StaticResource MutedText}" FontSize="11" />
+                            <TextBlock Text="Last heartbeat" Foreground="{DynamicResource MutedText}" FontSize="11" />
                             <TextBlock Grid.Column="1" Text="—" FontSize="11" />
                         </Grid>
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Row="1" Grid.Column="2"
-                        Background="{StaticResource PanelBackground}"
-                        BorderBrush="{StaticResource PanelBorder}"
+                        Background="{DynamicResource PanelBackground}"
+                        BorderBrush="{DynamicResource PanelBorder}"
                         BorderThickness="1"
                         CornerRadius="15"
                         Padding="18">
                     <StackPanel>
-                        <TextBlock Text="WINDOWS CORE ENGINE" Foreground="{StaticResource MutedText}" FontSize="10" FontWeight="Bold" />
+                        <TextBlock Text="WINDOWS CORE ENGINE" Foreground="{DynamicResource MutedText}" FontSize="10" FontWeight="Bold" />
                         <StackPanel Orientation="Horizontal" Margin="0,17,0,10">
-                            <Ellipse x:Name="CoreStatusDot" Width="10" Height="10" Fill="#E7B566" VerticalAlignment="Center" Margin="0,0,9,0" />
+                            <Ellipse x:Name="CoreStatusDot" Width="10" Height="10" Fill="{DynamicResource WarningBrush}" VerticalAlignment="Center" Margin="0,0,9,0" />
                             <TextBlock x:Name="CoreStatusText" Text="Checking core engine…" FontSize="14" FontWeight="SemiBold" />
                         </StackPanel>
                         <TextBlock x:Name="CoreStatusDetail"
                                    Text="The Rust sidecar is checked independently from phone pairing."
-                                   Foreground="{StaticResource MutedText}"
+                                   Foreground="{DynamicResource MutedText}"
                                    FontSize="11"
                                    TextWrapping="Wrap"
                                    MinHeight="42" />
-                        <Separator Background="#263646" Margin="0,13,0,12" />
+                        <Separator Background="{DynamicResource SeparatorBrush}" Margin="0,13,0,12" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="Core version" Foreground="{StaticResource MutedText}" FontSize="11" />
+                            <TextBlock Text="Core version" Foreground="{DynamicResource MutedText}" FontSize="11" />
                             <TextBlock x:Name="CoreVersionText" Grid.Column="1" Text="—" FontSize="11" />
                         </Grid>
                         <Button x:Name="CoreRetryButton"
@@ -543,11 +553,11 @@
                 <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Margin="2,18,0,0">
                     <TextBlock Text="Quick actions" FontSize="16" FontWeight="Bold" Margin="0,0,0,12" />
                     <UniformGrid Columns="2">
-                        <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15" Margin="0,0,10,0">
+                        <Border Background="{DynamicResource PanelBackground}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15" Margin="0,0,10,0">
                             <StackPanel>
-                                <TextBlock Text="▣" FontSize="22" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="▣" FontSize="22" Foreground="{DynamicResource AccentBrush}" />
                                 <TextBlock Text="Open phone screen" FontWeight="SemiBold" Margin="0,8,0,3" />
-                                <TextBlock Text="One-click scrcpy access" FontSize="10" Foreground="{StaticResource MutedText}" />
+                                <TextBlock Text="One-click scrcpy access" FontSize="10" Foreground="{DynamicResource MutedText}" />
                                 <Button x:Name="QuickOpenPhoneScreenButton"
                                         Content="Open selected phone"
                                         IsEnabled="False"
@@ -557,19 +567,19 @@
                                         FontSize="10" />
                             </StackPanel>
                         </Border>
-                        <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15" Margin="0,0,10,0">
+                        <Border Background="{DynamicResource PanelBackground}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15" Margin="0,0,10,0">
                             <StackPanel>
-                                <TextBlock Text="⌨" FontSize="22" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="⌨" FontSize="22" Foreground="{DynamicResource AccentBrush}" />
                                 <TextBlock Text="Remote controls" FontWeight="SemiBold" Margin="0,8,0,3" />
-                                <TextBlock Text="Keyboard, touchpad and apps" FontSize="10" Foreground="{StaticResource MutedText}" />
+                                <TextBlock Text="Keyboard, touchpad and apps" FontSize="10" Foreground="{DynamicResource MutedText}" />
                                 <Button Content="Not available yet" IsEnabled="False" Margin="0,12,0,0" HorizontalAlignment="Left" FontSize="10" />
                             </StackPanel>
                         </Border>
-                        <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15">
+                        <Border Background="{DynamicResource PanelBackground}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15">
                             <StackPanel>
-                                <TextBlock Text="⌁" FontSize="22" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="⌁" FontSize="22" Foreground="{DynamicResource AccentBrush}" />
                                 <TextBlock Text="Diagnostics" FontWeight="SemiBold" Margin="0,8,0,3" />
-                                <TextBlock Text="Live local Rust core status" FontSize="10" Foreground="{StaticResource MutedText}" />
+                                <TextBlock Text="Live local Rust core status" FontSize="10" Foreground="{DynamicResource MutedText}" />
                                 <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                     <Button x:Name="DiagnosticsButton"
                                             Content="Refresh diagnostics"
@@ -588,38 +598,38 @@
                                 <TextBlock x:Name="DiagnosticsCopyStatusText"
                                            Text="A shareable summary excludes machine paths and private data."
                                            FontSize="9"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            Margin="0,8,0,0"
                                            TextWrapping="Wrap" />
                                 <TextBlock x:Name="DiagnosticsStatusText"
                                            Text="Available after core startup."
                                            FontSize="10"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            Margin="0,10,0,4" />
                                 <TextBlock x:Name="DiagnosticsDetailsText"
                                            Text="No local diagnostics have been requested."
                                            FontSize="10"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            TextWrapping="Wrap" />
                                 <TextBlock x:Name="DeviceControlStatusText"
                                            Text="Device control: not checked"
                                            FontSize="10"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            Margin="0,8,0,0"
                                            TextWrapping="Wrap" />
                                 <TextBlock x:Name="DiagnosticsCapabilitiesText"
                                            Text="Core commands: not checked"
                                            FontSize="10"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            Margin="0,4,0,0"
                                            TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
-                        <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15">
+                        <Border Background="{DynamicResource PanelBackground}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15">
                             <StackPanel>
-                                <TextBlock Text="⇄" FontSize="22" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="⇄" FontSize="22" Foreground="{DynamicResource AccentBrush}" />
                                 <TextBlock Text="Phone file transfer" FontWeight="SemiBold" Margin="0,8,0,3" />
-                                <TextBlock Text="Send files to or receive files from the phone Downloads folder. No delete or overwrite." FontSize="10" Foreground="{StaticResource MutedText}" TextWrapping="Wrap" />
+                                <TextBlock Text="Send files to or receive files from the phone Downloads folder. No delete or overwrite." FontSize="10" Foreground="{DynamicResource MutedText}" TextWrapping="Wrap" />
                                 <ListBox x:Name="PhoneFilesListBox"
                                          Height="92"
                                          Margin="0,10,0,0"
@@ -655,16 +665,16 @@
                                 <TextBlock x:Name="PhoneFileTransferStatusText"
                                            Text="Select an authorized USB phone to transfer files."
                                            FontSize="10"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            Margin="0,8,0,0"
                                            TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
-                        <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15">
+                        <Border Background="{DynamicResource PanelBackground}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15">
                             <StackPanel>
-                                <TextBlock Text="◉" FontSize="22" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="◉" FontSize="22" Foreground="{DynamicResource AccentBrush}" />
                                 <TextBlock Text="Phone battery &amp; storage" FontWeight="SemiBold" Margin="0,8,0,3" />
-                                <TextBlock Text="On-demand read-only status from the selected USB phone." FontSize="10" Foreground="{StaticResource MutedText}" TextWrapping="Wrap" />
+                                <TextBlock Text="On-demand read-only status from the selected USB phone." FontSize="10" Foreground="{DynamicResource MutedText}" TextWrapping="Wrap" />
                                 <Button x:Name="RefreshPhoneStatusButton"
                                         Content="Refresh phone status"
                                         IsEnabled="False"
@@ -680,7 +690,7 @@
                                 <TextBlock x:Name="PhoneBatteryDetailsText"
                                            Text="Charging, temperature and voltage appear after refresh."
                                            FontSize="10"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            Margin="0,4,0,0"
                                            TextWrapping="Wrap" />
                                 <TextBlock x:Name="PhoneStorageStatusText"
@@ -691,22 +701,22 @@
                                 <TextBlock x:Name="PhoneStorageDetailsText"
                                            Text="Used and free space in /sdcard appear after refresh."
                                            FontSize="10"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            Margin="0,4,0,0"
                                            TextWrapping="Wrap" />
                                 <TextBlock x:Name="PhoneStatusRefreshTimeText"
                                            Text="No background polling; refresh is manual."
                                            FontSize="9"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            Margin="0,8,0,0"
                                            TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
-                        <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15">
+                        <Border Background="{DynamicResource PanelBackground}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15">
                             <StackPanel>
-                                <TextBlock Text="▤" FontSize="22" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="▤" FontSize="22" Foreground="{DynamicResource AccentBrush}" />
                                 <TextBlock Text="Phone model &amp; Android version" FontWeight="SemiBold" Margin="0,8,0,3" />
-                                <TextBlock Text="Reads public product/build properties only; no serial number or account identifiers." FontSize="10" Foreground="{StaticResource MutedText}" TextWrapping="Wrap" />
+                                <TextBlock Text="Reads public product/build properties only; no serial number or account identifiers." FontSize="10" Foreground="{DynamicResource MutedText}" TextWrapping="Wrap" />
                                 <Button x:Name="RefreshPhoneIdentityButton"
                                         Content="Refresh device information"
                                         IsEnabled="False"
@@ -723,28 +733,28 @@
                                 <TextBlock x:Name="PhoneIdentityBuildText"
                                            Text="Android release and API level appear after refresh."
                                            FontSize="10"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            Margin="0,4,0,0"
                                            TextWrapping="Wrap" />
                                 <TextBlock x:Name="PhoneIdentitySecurityPatchText"
                                            Text="Security patch: not reported"
                                            FontSize="10"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            Margin="0,4,0,0"
                                            TextWrapping="Wrap" />
                                 <TextBlock x:Name="PhoneIdentityRefreshTimeText"
                                            Text="No background polling; refresh is manual."
                                            FontSize="9"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            Margin="0,8,0,0"
                                            TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
-                        <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15">
+                        <Border Background="{DynamicResource PanelBackground}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15">
                             <StackPanel>
-                                <TextBlock Text="▧" FontSize="22" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="▧" FontSize="22" Foreground="{DynamicResource AccentBrush}" />
                                 <TextBlock Text="Phone screenshot" FontWeight="SemiBold" Margin="0,8,0,3" />
-                                <TextBlock Text="Capture the current phone screen once and save a PNG locally. No recording or cloud upload." FontSize="10" Foreground="{StaticResource MutedText}" TextWrapping="Wrap" />
+                                <TextBlock Text="Capture the current phone screen once and save a PNG locally. No recording or cloud upload." FontSize="10" Foreground="{DynamicResource MutedText}" TextWrapping="Wrap" />
                                 <Button x:Name="CapturePhoneScreenshotButton"
                                         Content="Save phone screenshot"
                                         IsEnabled="False"
@@ -755,16 +765,16 @@
                                 <TextBlock x:Name="PhoneScreenshotStatusText"
                                            Text="Select an authorized USB phone to capture a screenshot."
                                            FontSize="10"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            Margin="0,8,0,0"
                                            TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
-                        <Border Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15" Margin="0,0,10,0">
+                        <Border Background="{DynamicResource PanelBackground}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15" Margin="0,0,10,0">
                             <StackPanel>
-                                <TextBlock Text="▦" FontSize="22" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="▦" FontSize="22" Foreground="{DynamicResource AccentBrush}" />
                                 <TextBlock Text="Windows power, storage &amp; network" FontWeight="SemiBold" Margin="0,8,0,3" />
-                                <TextBlock Text="Manual, local Windows telemetry. No background polling or network identity collection." FontSize="10" Foreground="{StaticResource MutedText}" TextWrapping="Wrap" />
+                                <TextBlock Text="Manual, local Windows telemetry. No background polling or network identity collection." FontSize="10" Foreground="{DynamicResource MutedText}" TextWrapping="Wrap" />
                                 <Button x:Name="RefreshWindowsTelemetryButton"
                                         Content="Refresh Windows status"
                                         Click="OnRefreshWindowsTelemetryClick"
@@ -780,31 +790,31 @@
                                 <TextBlock x:Name="WindowsStorageStatusText"
                                            Text="System drive: not checked"
                                            FontSize="10"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            Margin="0,5,0,0"
                                            TextWrapping="Wrap" />
                                 <TextBlock x:Name="WindowsNetworkStatusText"
                                            Text="Network: not checked"
                                            FontSize="10"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            Margin="0,5,0,0"
                                            TextWrapping="Wrap" />
                                 <TextBlock x:Name="WindowsNetworkRateText"
                                            Text="Network rates: not sampled"
                                            FontSize="10"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            Margin="0,4,0,0"
                                            TextWrapping="Wrap" />
                                 <TextBlock x:Name="WindowsTelemetryCapabilitiesText"
                                            Text="Wi-Fi signal and display brightness: Unsupported"
                                            FontSize="9"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            Margin="0,8,0,0"
                                            TextWrapping="Wrap" />
                                 <TextBlock x:Name="WindowsTelemetryRefreshTimeText"
                                            Text="No background polling; refresh is manual."
                                            FontSize="9"
-                                           Foreground="{StaticResource MutedText}"
+                                           Foreground="{DynamicResource MutedText}"
                                            Margin="0,6,0,0"
                                            TextWrapping="Wrap" />
                             </StackPanel>
@@ -819,11 +829,11 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="No phone data is being read or transmitted in this foundation build."
-                           Foreground="{StaticResource MutedText}"
+                           Foreground="{DynamicResource MutedText}"
                            FontSize="10"
                            VerticalAlignment="Center" />
                 <TextBlock Grid.Column="1" Text="MARK 33 · PRIVATE BUILD"
-                           Foreground="{StaticResource MutedText}"
+                           Foreground="{DynamicResource MutedText}"
                            FontSize="9"
                            FontWeight="Bold"
                            VerticalAlignment="Center" />

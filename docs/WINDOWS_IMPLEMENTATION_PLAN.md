@@ -2300,3 +2300,13 @@ This batch adds Windows-host telemetry only. Phone-side battery/storage remains 
 
 ### Remaining diagnostic coverage
 The stable event facility is now available for future ADB unauthorized/offline, transfer disk-full, permission denial, reconnect failure and operation timeout adapters. Those sources must add the relevant event calls when implemented; this batch does not claim all of those event sources have been wired end-to-end. Existing user-facing error messages and the existing diagnostics support summary remain unchanged.
+
+
+## WN-039 — Windows appearance preferences — 2026-12-20
+
+- **Owner approval:** The project owner explicitly assigned Codex the Windows appearance implementation in this conversation. Branch `agent/codex/wn-039-windows-appearance-2026-12-20`.
+- **Scope:** Apply consistent Light and Dark palettes to the WPF window and controls. Add a keyboard-accessible selector and persist its selection separately from existing settings. Keep Dark as the fallback.
+- **Acceptance:** Switch immediately, restore the choice after restart, show save failures, and retain readable text, focus and control states. Exercise preference and palette behavior in the existing test runner. Verify the Windows Release build and perform visual checks where available.
+- **Files:** `windows/src/Mark33.Windows.App/App.xaml`, `windows/src/Mark33.Windows.App/App.xaml.cs`, `windows/src/Mark33.Windows.App/MainWindow.xaml`, `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`, `windows/src/Mark33.Windows.App/Services/AppearancePalette.cs`, `windows/src/Mark33.Windows.App/Services/AppearancePreferences.cs`, `windows/tests/Mark33.Windows.Tests/AppearancePreferencesTests.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/README.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `AI_TEAM_HUB.md`, `docs/AI_CHANGELOG.md`.
+- **Rollback:** Revert this batch. The separate appearance preference can remain unused. Android, shared contracts, workflows and release settings stay unchanged.
+- **Verification:** Release x64 restore and build PASS with 8 existing warnings. Static XML and palette checks PASS. The local test launch was blocked by Windows Application Control before tests ran, so runtime and visual checks remain pending.

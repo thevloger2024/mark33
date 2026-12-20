@@ -3,14 +3,12 @@ using System.IO;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
-using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Mark33.Windows.App.Services;
 using Mark33.Windows.App.Services.Pairing;
 using QRCoder;
 using WinForms = System.Windows.Forms;
-using MediaColor = System.Windows.Media.Color;
 
 namespace Mark33.Windows.App;
 
@@ -47,6 +45,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        AppearanceComboBox.SelectedIndex = AppearancePalette.Current == AppearanceTheme.Light ? 1 : 0;
+        UpdateAppearanceStatus(saved: true);
         _phoneFileTransfer = new PhoneFileTransferService(_phoneTools);
         _phoneDeviceStatusService = new PhoneDeviceStatusService(_phoneTools);
         _phoneDeviceIdentityService = new PhoneDeviceIdentityService(_phoneTools);
@@ -57,6 +57,35 @@ public partial class MainWindow : Window
         StateChanged += OnWindowStateChanged;
         Closing += OnWindowClosing;
         ConfigureTrayIcon();
+    }
+
+    private void OnAppearanceChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.ComboBox combo || combo.SelectedIndex is < 0 or > 1)
+        {
+            return;
+        }
+
+        var theme = combo.SelectedIndex == 1 ? AppearanceTheme.Light : AppearanceTheme.Dark;
+        if (theme == AppearancePalette.Current)
+        {
+            return;
+        }
+
+        var saved = AppearancePalette.Change(theme);
+        UpdateAppearanceStatus(saved);
+    }
+
+    private void UpdateAppearanceStatus(bool saved)
+    {
+        AppearanceStatus.Text = !saved
+            ? "Appearance could not be saved for the next launch."
+            : !AppearancePalette.ControlThemeAvailable
+                ? "Some controls are using the default Windows style."
+                : string.Empty;
+        AppearanceStatus.Visibility = string.IsNullOrEmpty(AppearanceStatus.Text)
+            ? Visibility.Collapsed
+            : Visibility.Visible;
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -1056,12 +1085,13 @@ public partial class MainWindow : Window
     {
         CoreStatusText.Text = title;
         CoreStatusDetail.Text = detail;
-        CoreStatusDot.Fill = color switch
+        var brush = color switch
         {
-            "#58D6B0" => new SolidColorBrush(MediaColor.FromRgb(0x58, 0xD6, 0xB0)),
-            "#E07A7A" => new SolidColorBrush(MediaColor.FromRgb(0xE0, 0x7A, 0x7A)),
-            _ => new SolidColorBrush(MediaColor.FromRgb(0xE7, 0xB5, 0x66))
+            "#58D6B0" => "AccentBrush",
+            "#E07A7A" => "ErrorBrush",
+            _ => "WarningBrush"
         };
+        CoreStatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, brush);
     }
 
     private void ConfigureTrayIcon()

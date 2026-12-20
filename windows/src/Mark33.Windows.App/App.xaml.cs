@@ -14,6 +14,7 @@ public partial class App : System.Windows.Application
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
+        AppearancePalette.Initialize(Resources);
         base.OnStartup(e);
 
         var mainWindow = new MainWindow();

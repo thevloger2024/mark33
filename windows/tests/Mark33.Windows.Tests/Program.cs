@@ -17,6 +17,14 @@ internal static class Program
             return await FakeCore.RunAsync(args.Skip(1).ToArray());
         }
 
+        if (args.Length == 1 && args[0] == "--appearance-tests")
+        {
+            var appearanceFailures = new List<string>();
+            await RunAppearanceTestsAsync(appearanceFailures);
+            Console.WriteLine($"MARK 33 appearance tests: {7 - appearanceFailures.Count}/7 passed.");
+            return appearanceFailures.Count == 0 ? 0 : 1;
+        }
+
         var failures = new List<string>();
         var pairingPolicyTests = new PairingPolicyTests();
         var pairingSerializationTests = new PairingModelsSerializationTests();
@@ -24,6 +32,7 @@ internal static class Program
         var pairingServiceSecurityTests = new PairingServiceSecurityTests();
         var windowsTelemetryTests = new WindowsTelemetryTests();
         var diagnosticEventTests = new DiagnosticEventPolicyTests();
+        var appearanceTests = new AppearancePreferencesTests();
         await Run("multiple JSONL frames and buffered bytes", MultipleFramesAsync, failures);
         await Run("CRLF and unterminated EOF frame", CrLfAndEofAsync, failures);
         await Run("split UTF-8 sequence", SplitUtf8Async, failures);
@@ -129,6 +138,7 @@ internal static class Program
         await Run("Windows telemetry validates battery percent availability", windowsTelemetryTests.BatteryPercent_MapsValidFractionAndRejectsUnavailableSentinels, failures);
         await Run("Windows telemetry validates storage capacity", windowsTelemetryTests.StorageSnapshot_RequiresNonNegativeCapacityAndFreeBytesWithinTotal, failures);
         await Run("Windows telemetry reports only coarse network type", windowsTelemetryTests.NetworkType_UsesCoarseLabelsAndNoAdapterIdentity, failures);
+        await RunAppearanceTestsAsync(failures);
         await Run("diagnostic policy creates structured event with correlation ID", diagnosticEventTests.Create_ProducesStableStructuredEventWithCorrelationId, failures);
         await Run("diagnostic policy redacts unsafe path-like values", diagnosticEventTests.Create_RedactsPathLikeAndUnsafeComponentValues, failures);
         await Run("diagnostic policy rejects unknown severity and bounds fields", diagnosticEventTests.Create_RejectsUnknownSeverityAndBoundsTokens, failures);
@@ -206,13 +216,25 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {171 - failures.Count}/171 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {178 - failures.Count}/178 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
         }
 
         return failures.Count == 0 ? 0 : 1;
+    }
+
+    private static async Task RunAppearanceTestsAsync(List<string> failures)
+    {
+        var appearanceTests = new AppearancePreferencesTests();
+        await Run("appearance parses supported themes and defaults to dark", appearanceTests.Parse_RecognizesLightAndDefaultsToDark, failures);
+        await Run("appearance defaults when preference is missing", appearanceTests.Load_MissingFileDefaultsToDark, failures);
+        await Run("appearance preference round trips", appearanceTests.Save_RoundTripsAndReplacesPreference, failures);
+        await Run("appearance handles invalid themes and unavailable storage", appearanceTests.Save_RejectsInvalidThemeAndUnavailableDestination, failures);
+        await Run("appearance palettes switch resources in place", appearanceTests.Palette_SwitchesAllResourcesInPlace, failures);
+        await Run("appearance palettes provide readable text contrast", appearanceTests.Palette_TextHasReadableContrastOnPrimarySurfaces, failures);
+        await Run("appearance loads WPF control themes", appearanceTests.ControlThemes_LoadBothWpfDictionaries, failures);
     }
 
     private static async Task Run(
