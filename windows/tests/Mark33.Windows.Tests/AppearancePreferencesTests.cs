@@ -119,7 +119,7 @@ public sealed class AppearancePreferencesTests
         Assert.True(thread.Join(TimeSpan.FromSeconds(30)), "WPF theme loading timed out.");
         if (error is not null)
         {
-            throw new InvalidOperationException("WPF theme loading failed.", error);
+            throw new InvalidOperationException($"WPF theme loading failed. {error}", error);
         }
     }
 

@@ -2070,3 +2070,12 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Deployment:** NONE. No release or deployment performed.
 - **Rollback:** Revert this batch. The standalone appearance preference can remain unused.
 - **Remaining risks:** Runtime WPF resource loading, interactive switching and restart appearance require verification on an allowed Windows test environment.
+
+## MARK33-20261220-02 — 2026-12-20T14:42:43+05:30 — WN-039 CI diagnosis
+
+- **Actor / task:** Codex, WN-039 follow-up.
+- **Files:** windows/tests/Mark33.Windows.Tests/AppearancePreferencesTests.cs and this changelog.
+- **Reason:** Windows CI passed six appearance checks but failed the WPF control-theme loading test. Include the underlying exception in the test failure so the cause can be reproduced and corrected.
+- **Verification:** Release x64 build PASS with eight existing warnings after a single-process retry. Windows CI on commit dcd8c57 reported six appearance checks PASS and one FAIL. Local test execution remains blocked before startup by Windows Application Control. CI for this diagnostic change is pending.
+- **Scope:** Windows appearance test diagnostics only. Android remains frozen.
+- **Rollback:** Revert this test diagnostic change after resolving the theme loading failure.
