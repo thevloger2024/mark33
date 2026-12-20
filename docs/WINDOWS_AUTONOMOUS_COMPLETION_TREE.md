@@ -149,3 +149,50 @@ If any gate is unavailable, report **IMPLEMENTATION COMPLETE / VERIFICATION INCO
 ## 6. Current owner instruction
 
 The owner requests one self-directed Claude Code run so they do not need to paste a new task prompt after each batch. This document and the master prompt implement that request for Windows-owned files only. Existing Android freeze, protocol ownership, no-merge and no-production-release rules remain in force.
+
+## WN-040 execution checkpoint — 2026-12-20
+
+**Status** BLOCKED for full completion. The independent desktop batch is implemented and its .NET Release x64 build passed. Full runtime, hardware and package verification remain open. The owner authorized branch `agent/codex/wn-040-coconut-windows-completion-2026-12-20` from main `11849a882006348aa1554e609ee1b1bd554b1bde`. The implementation is currently uncommitted. The draft PR and its checks will provide the final commit and verification evidence.
+
+| Feature | Status | Windows work and remaining limits |
+|---|---|---|
+| A · Desktop | IMPLEMENTED, BUILD VERIFIED | Working sidebar destinations, scrollable workspace, persistent themes, settings, setup and diagnostics windows. Interactive accessibility and layout checks remain NOT RUN. |
+| B · Setup | PARTIAL | Guide reflects current workspace status and opens device controls. Full guided permission and peer setup is unavailable. |
+| C · Device management | EXISTING, NOT HARDWARE VERIFIED | Existing USB discovery, selection and status remain in place. No new trust-management behavior was added. |
+| D · Pairing and trust | BLOCKED | Security-specific work is outside the permitted execution scope. No new pairing or trust behavior was implemented or verified. |
+| E · Authenticated connection | BLOCKED | Security-specific implementation is outside the permitted execution scope. A working corresponding phone session has not been established. |
+| F · Tray | PARTIAL | Persistent close, minimize and tray-notification preferences, existing tray actions and duplicate-instance prevention. Sign-in startup is not implemented. |
+| G · Recovery | PARTIAL | Bounded local-core retry and resume handling, with manual retry after the limit. Phone reconnection and recovery on physical device removal remain unverified. |
+| H · Screen | EXISTING, NOT HARDWARE VERIFIED | Existing USB screen actions remain. Wireless and alternative live engines were not added. |
+| I · Transfer | PARTIAL | Multiple Windows files or phone Downloads selections run sequentially through the existing transfer service, with per-file progress and cancellation. Stops on the first failure. Automatic retry and broader phone browsing are not implemented. |
+| J · Dashboard | EXISTING, NOT HARDWARE VERIFIED | Existing Windows and phone status views remain. Physical metric accuracy and freshness have not been checked. |
+| K · Display | PARTIAL | Windows brightness uses the local WMI monitor interface when available, with explicit Apply and unsupported/timeout states. Hardware behavior is NOT RUN. Phone brightness is unavailable. |
+| L · Phone input | BLOCKED | Security-specific remote-input work is outside the permitted scope and the corresponding peer is unavailable. |
+| M · Application launcher | BLOCKED | Remote triggering and trust are outside the permitted scope. No launcher was added. |
+| N · Wake | NOT IMPLEMENTED | Hardware support was not established. Network and system configuration work is outside the permitted scope. |
+| O · Media | BLOCKED | No supported camera, flash, video or audio peer workflow has been verified. Android remains frozen. |
+| P · Diagnostics | PARTIAL | A local status window and export provide coarse runtime, selected-device, transfer and screen-action state. Export excludes file paths and device identifiers. |
+| Q · Settings | PARTIAL | General, Appearance, Display and About settings are available. Startup, full connection/trust, transfer-limit and mirroring preference controls remain unavailable. |
+
+### Verification and recovery
+
+- .NET restore and Release x64 build PASS. The build reported eight existing warnings. Twelve new desktop scenarios are registered, bringing the full runner to 190. These counts are registrations, not local test passes.
+- Local desktop test launch FAIL before execution because Windows Application Control blocked the test assembly. Use the existing Windows CI run for runtime evidence. Do not bypass the control.
+- Rust formatting PASS. Locked tests, Clippy and Release build FAIL before tests because the MSVC linker `link.exe` is unavailable. The full local verification script was NOT RUN because its required Rust build cannot complete.
+- Local full portable packaging and interactive launch NOT RUN. The standard Windows CI workflow can produce a temporary candidate. No installer, signed release or deployment has been produced locally.
+- Physical ASUS ExpertBook P1 and POCO M6 5G checks are NOT RUN. No device or display result is inferred from a build.
+- Next dependency-ready action is to inspect the standard draft PR CI results and candidate artifact, then record the outcome in the changelog. Any remaining blocked features require a separately permitted implementation path and, where applicable, a supported peer.
+
+Rollback by reverting the WN-040 commits. The separate desktop preference file can remain unused. Android, shared contracts and workflow configuration are unchanged.
+
+### WN-040 verification checkpoint
+
+Windows CI [run 291](https://github.com/thevloger2024/mark33/actions/runs/50620216368) passed both jobs for commit `2d0c716dbd72ade14de3a2510d4e9e7f38520642`. The Windows runner reported 190/190 Windows scenarios and 14 Rust tests passed. The standard workflow produced the [portable candidate](https://github.com/thevloger2024/mark33/actions/runs/50620216368/artifacts/17362764710) with ZIP SHA-256 `7B89E102554081F82088A16353176A31E93B8CDDCCFE27609C02719CEE79CAD1`. The artifact expires on 27 December 2026.
+
+A follow-up queues the same bounded local recovery after initial core startup failure and directs the telemetry brightness label to Settings. The .NET Release build passed again. CI for the follow-up is pending. Draft [PR #113](https://github.com/thevloger2024/mark33/pull/113) remains open. No installer or physical hardware validation was produced.
+
+### WN-040 final source verification
+
+[Windows CI run 292](https://github.com/thevloger2024/mark33/actions/runs/50620769791) passed both jobs for source commit `2e3710ed458bd77f212e6c55311cdd5aa757bbaa`. The Windows job reported 190/190 Windows scenarios and 14 Rust tests passed. The [portable candidate](https://github.com/thevloger2024/mark33/actions/runs/50620769791/artifacts/17364205761) contains `MARK33-Windows-x64.zip` with CI-reported SHA-256 `3B504257AF0101828F65D618B4913294D32F9E5FF415970EB2601AE32348B7CE`. The artifact expires on 27 December 2026.
+
+The current source is build and automated-test verified. Interactive launch, tray, display and physical phone checks remain NOT RUN. No installer or production release was created. Full WN-040 completion remains BLOCKED for the feature boundaries listed above. A documentation-only commit records this evidence.

@@ -1299,3 +1299,21 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Task / branch / PR:** WN-039, `agent/codex/wn-039-wpf-test-followup-2026-12-20`, PR #112.
 - **Status:** Windows CI run #288 passed both jobs and all 178 Windows tests, including all seven appearance tests, on commit `00b8839e23760a3be151403b049c00a7fb5baae6`. Release x64 build passed locally with eight existing warnings.
 - **Remaining:** Interactive visual switching and restart on the owner's laptop remain unverified. Android stays frozen. No release or deployment.
+
+### MSG-20261220-05 — Project owner and Codex — WN-040 assignment
+
+- 2026-12-20T16:40:23+05:30 IST. Owner authorized Codex to implement the Windows-only completion scope on `agent/codex/wn-040-coconut-windows-completion-2026-12-20`, from main `11849a882006348aa1554e609ee1b1bd554b1bde`.
+- **WN-040 task board** — Codex is the active writer for the Windows desktop experience batch. Exact paths and acceptance criteria are in the WN-040 section of `docs/WINDOWS_IMPLEMENTATION_PLAN.md`. Android and shared contracts remain frozen or read-only.
+- **Status** — IN PROGRESS. Security-focused implementation and review are outside Codex's permitted scope. No release, deployment or merge is authorized.
+
+### MSG-20261220-06 — Codex → Project owner — WN-040 desktop checkpoint
+
+The desktop batch adds working navigation, setup and diagnostics, persistent tray and receive-folder preferences, supported Windows brightness controls, bounded local-core recovery and sequential multi-file transfers. The .NET Release build and Rust formatting passed. Local test execution is blocked by Windows Application Control, and the Rust linker is unavailable. Full completion remains blocked. The feature matrix and recovery checkpoint are in `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`. The draft PR will provide standard Windows CI evidence. Android remains frozen.
+
+### MSG-20261220-07 — Codex → Project owner — WN-040 CI checkpoint
+
+Draft PR #113 is open. [Windows CI run 291](https://github.com/thevloger2024/mark33/actions/runs/50620216368) passed both jobs on commit `2d0c716dbd72ade14de3a2510d4e9e7f38520642` and produced a temporary portable candidate. The local follow-up adds bounded recovery after initial core startup failure and points the brightness status to Display settings. Follow-up CI is pending. Full application completion and physical device validation remain blocked or unverified.
+
+### MSG-20261220-08 — Codex → Project owner — WN-040 verification
+
+[Windows CI run 292](https://github.com/thevloger2024/mark33/actions/runs/50620769791) passed both jobs on source commit `2e3710ed458bd77f212e6c55311cdd5aa757bbaa`. The Windows runner reported 190/190 scenarios and 14 Rust tests passed. Draft PR #113 contains the desktop batch and the documented limits. The temporary portable candidate and checksum are recorded in the completion tree. Full completion and hardware validation remain open. Android stays frozen.

@@ -2310,3 +2310,59 @@ The stable event facility is now available for future ADB unauthorized/offline, 
 - **Files:** `windows/src/Mark33.Windows.App/App.xaml`, `windows/src/Mark33.Windows.App/App.xaml.cs`, `windows/src/Mark33.Windows.App/MainWindow.xaml`, `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`, `windows/src/Mark33.Windows.App/Services/AppearancePalette.cs`, `windows/src/Mark33.Windows.App/Services/AppearancePreferences.cs`, `windows/tests/Mark33.Windows.Tests/AppearancePreferencesTests.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/README.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `AI_TEAM_HUB.md`, `docs/AI_CHANGELOG.md`.
 - **Rollback:** Revert this batch. The separate appearance preference can remain unused. Android, shared contracts, workflows and release settings stay unchanged.
 - **Verification:** Release x64 restore and build PASS with 8 existing warnings. Static XML and palette checks PASS. The local test launch was blocked by Windows Application Control before tests ran, so runtime and visual checks remain pending.
+
+## WN-040 — Windows desktop completion — 2026-12-20
+
+Codex owns the Windows-only desktop completion batch on `agent/codex/wn-040-coconut-windows-completion-2026-12-20`, based on `11849a882006348aa1554e609ee1b1bd554b1bde`. The owner approved the assignment in the task conversation.
+
+### Desktop experience batch
+
+Add working navigation, a setup guide, persistent general and tray preferences, a receive-folder default, local display brightness controls where supported, and a local support summary. Preserve the existing appearance choice and tray defaults. Brightness changes require an explicit user action and an available Windows monitor interface. Unavailable capabilities remain clearly labelled.
+
+The planned paths are listed below.
+
+- `windows/src/Mark33.Windows.App/App.xaml.cs`
+- `windows/src/Mark33.Windows.App/MainWindow.xaml`
+- `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`
+- `windows/src/Mark33.Windows.App/DesktopSettingsWindow.xaml` and `DesktopSettingsWindow.xaml.cs`
+- `windows/src/Mark33.Windows.App/SetupGuideWindow.xaml` and `SetupGuideWindow.xaml.cs`
+- `windows/src/Mark33.Windows.App/Services/DesktopPreferences.cs`
+- `windows/src/Mark33.Windows.App/Services/DisplayBrightnessService.cs`
+- `windows/src/Mark33.Windows.App/Services/DesktopSupportReport.cs`
+- `windows/src/Mark33.Windows.App/Mark33.Windows.App.csproj`
+- `windows/tests/Mark33.Windows.Tests/DesktopExperienceTests.cs`
+- `windows/tests/Mark33.Windows.Tests/Program.cs`
+- `windows/README.md`, `windows/THIRD_PARTY_NOTICES.md`, `docs/DEPENDENCIES.md`
+- `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`, `AI_TEAM_HUB.md`, `docs/AI_CHANGELOG.md`
+
+Acceptance covers preference round trips and defaults, accurate unavailable display states, local support-summary content, navigation and tray behavior. Run targeted desktop tests and the .NET Release build. Physical display, tray and phone checks require the owner's hardware and remain unverified until observed. Revert the desktop batch to restore the prior UI and tray behavior. Existing preference files remain independent.
+
+### Boundaries and remaining work
+
+Authentication, security-focused reviews, remote input and related security implementation are outside Codex's permitted execution scope. Peer-dependent features remain blocked where the frozen Android interface has no working counterpart. No Android, shared contract, workflow, release or deployment changes are authorized. Existing phone operations remain in place. Further independent work is recorded in the completion tree.
+
+### WN-040 — Local desktop recovery follow-up
+
+Add bounded recovery for the local core after an unexpected exit and refresh its availability after Windows resumes. Keep manual retry available after the attempt limit. Do not initiate phone connections during recovery. The existing smoke-test path continues to exercise manual recovery.
+
+Additional path `windows/src/Mark33.Windows.App/Services/CoreRecoveryPolicy.cs`. Tests join `windows/tests/Mark33.Windows.Tests/DesktopExperienceTests.cs` and its existing registration in `Program.cs`. Roll back this batch if local core recovery interferes with shutdown or manual retry.
+
+### WN-040 — Desktop diagnostics view
+
+Add a local status view with refresh and export for the application runtime, selected-device state, screen action availability and transfer activity. Reuse the existing status already displayed in the workspace. Exports contain only coarse status values.
+
+Additional paths `windows/src/Mark33.Windows.App/DesktopDiagnosticsWindow.xaml` and `windows/src/Mark33.Windows.App/DesktopDiagnosticsWindow.xaml.cs`. Update `windows/src/Mark33.Windows.App/Services/DesktopSupportReport.cs` and the existing desktop tests. Roll back the view independently if it disrupts navigation.
+
+### WN-040 — Multi-file desktop transfers
+
+Extend the existing Windows file-transfer card to accept multiple PC selections and multiple phone Downloads selections. Run existing single-file operations sequentially, show the current file and completed count, and stop on failure or cancellation. A single download retains the existing Save dialog. Multiple downloads use an explicitly chosen destination folder and preserve existing files. Do not change the phone interface or transfer service.
+
+Paths added to the assignment are `windows/src/Mark33.Windows.App/Services/FileTransferBatch.cs` and the existing desktop test file and registration. Add deterministic batch tests for order, failure and cancellation. Revert the UI and batch helper together if the workflow regresses.
+
+### WN-040 — Verification follow-up
+
+CI run 291 passed on the desktop batch and published a temporary portable candidate. A follow-up extends bounded local-core recovery to initial startup failures and directs the dashboard brightness label to the display settings. The follow-up Release build passed. Its CI is pending. Full completion and hardware verification remain blocked as described in the completion tree.
+
+### WN-040 — Source verification recorded
+
+CI run 292 passed both jobs on source commit `2e3710ed458bd77f212e6c55311cdd5aa757bbaa`. The Windows runner reported 190/190 scenarios and 14 Rust tests passed. A temporary portable ZIP and its checksum are recorded in the completion tree. The remaining feature and hardware limitations are unchanged. Draft PR #113 remains open.

@@ -50,3 +50,17 @@ The Phone file transfer card provides a **Cancel transfer** action while sending
 Choose **Dark** or **Light** from the Appearance selector in the left sidebar. The change applies immediately and is restored at the next launch. Dark is used when no valid preference exists. The choice is stored separately in `%LOCALAPPDATA%\MARK33\appearance.txt`. If saving fails, the current window retains the selected appearance and displays a warning.
 
 The app styles its WPF window, cards, buttons, selection controls and tooltips. Standard controls use the matching WPF Fluent resources when available. Windows-owned dialogs and the notification-area menu follow their operating-system styles.
+
+## WN-040 desktop controls
+
+Open **Settings** in the sidebar or tray menu to change close-to-tray, minimize-to-tray and tray notification preferences. General settings and the suggested receive folder are saved under `%LOCALAPPDATA%\MARK33\desktop-preferences.json`. The existing appearance preference remains in `appearance.txt`. Dark is the default when no valid appearance preference exists.
+
+The **Display** settings tab checks Windows monitor brightness support when opened. Select a reported display, choose a supported level and press **Apply brightness** to request a change. Unsupported drivers and timeouts are shown explicitly. A request that times out may still be processing in Windows, so refresh before retrying.
+
+Use **Setup guide** for a summary of the current workspace state and **Diagnostics** for a local support summary. Export saves a text file at the location you choose. The summary contains coarse status and general settings and omits file paths and device identifiers.
+
+The file-transfer card accepts multiple PC files or multiple selected files from the phone Downloads list. Transfers run one at a time and stop at the first failure or cancellation. For multiple receives, choose a destination folder. Existing destination files are preserved. Check the destination after cancellation before retrying, as an earlier file may already have completed.
+
+The desktop attempts bounded recovery of the local core after an unexpected exit. After three attempts within five minutes, use the existing core retry action. Resuming Windows checks the local core. This does not automatically reconnect a phone or restart screen sharing.
+
+Sign-in startup, phone brightness, remote input, authenticated phone sessions and remote media remain unavailable in this batch. USB and screen workflows retain their existing requirements.

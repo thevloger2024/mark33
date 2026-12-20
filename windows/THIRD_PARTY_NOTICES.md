@@ -23,3 +23,9 @@ Do not distribute or claim a self-contained final installer until:
 - **Other files:** retain all unmodified files from the official Windows archive (including its server/runtime DLLs and any upstream notices). Do not replace individual files with downloads from mirrors or unrelated builds.
 - **Scope/limitation:** this is an owner-reviewed private candidate, not a final installer or public release. The full component-by-component transitive binary license audit remains a release gate; do not claim it is complete based only on the main scrcpy license. Reconcile every bundled component's version/SPDX terms and required notices before public redistribution.
 - **Runtime safety:** ADB is used only for `devices -l` discovery in this task. scrcpy is launched for a user-selected, ADB-authorized USB device with audio forwarding disabled by default. MARK 33 pairing, file access and camera/microphone sessions are not implied.
+
+## WN-040 — Windows display support
+
+- System.Management 10.0.16 is distributed under the MIT license. Official package source is [NuGet](https://www.nuget.org/packages/System.Management/10.0.16) and source code is maintained in the [dotnet repository](https://github.com/dotnet/runtime).
+- The package declares System.CodeDom 10.0.16 under MIT. The current Windows Desktop framework restore supplies the assembly and prunes the separate package. Retain the applicable .NET license and notices with the published application.
+- The Windows display feature uses the local WMI monitor interface. No additional service or bundled executable is added by this feature.

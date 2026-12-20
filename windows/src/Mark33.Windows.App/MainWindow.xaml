@@ -39,13 +39,12 @@
                                Foreground="{DynamicResource MutedText}"
                                FontWeight="Bold"
                                Margin="4,0,0,10" />
-                    <Border Background="{DynamicResource SelectedBackground}" CornerRadius="9" Padding="12" Margin="0,0,0,6">
-                        <TextBlock Text="◈   Overview" FontWeight="SemiBold" />
-                    </Border>
-                    <TextBlock Text="▣   Devices" Foreground="{DynamicResource DisabledText}" Margin="12,13,0,13" />
-                    <TextBlock Text="▤   Screen sharing" Foreground="{DynamicResource DisabledText}" Margin="12,13,0,13" />
-                    <TextBlock Text="⌘   Remote controls" Foreground="{DynamicResource DisabledText}" Margin="12,13,0,13" />
-                    <TextBlock Text="⚙   Diagnostics" Foreground="{DynamicResource DisabledText}" Margin="12,13,0,13" />
+                    <Button Content="Overview" Click="OnNavigateOverview" HorizontalContentAlignment="Left" Margin="0,0,0,4" />
+                    <Button Content="Devices" Click="OnNavigateDevices" HorizontalContentAlignment="Left" Margin="0,0,0,4" />
+                    <Button Content="Screen sharing" Click="OnNavigateScreen" HorizontalContentAlignment="Left" Margin="0,0,0,4" />
+                    <Button Content="Diagnostics" Click="OnNavigateDiagnostics" HorizontalContentAlignment="Left" Margin="0,0,0,4" />
+                    <Button Content="Setup guide" Click="OnOpenSetupGuide" HorizontalContentAlignment="Left" Margin="0,0,0,4" />
+                    <Button Content="Settings" Click="OnOpenSettings" HorizontalContentAlignment="Left" />
                     <TextBlock x:Name="AppearanceLabel" Text="APPEARANCE" FontSize="10" FontWeight="Bold"
                                Foreground="{DynamicResource MutedText}" Margin="4,18,0,8" />
                     <ComboBox x:Name="AppearanceComboBox" Margin="4,0,4,0" MinHeight="28"
@@ -91,10 +90,10 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel>
-                    <TextBlock Text="Your connected workspace"
+                    <TextBlock Text="Windows workspace"
                                FontSize="27"
                                FontWeight="Bold" />
-                    <TextBlock Text="Control and monitor your trusted Android device from Windows."
+                    <TextBlock Text="Manage phone tools and local companion settings."
                                Foreground="{DynamicResource MutedText}"
                                FontSize="13"
                                Margin="0,6,0,0" />
@@ -438,7 +437,9 @@
                 </Grid>
             </Border>
 
-            <Grid Grid.Row="2">
+            <ScrollViewer x:Name="WorkspaceScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+            <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -452,7 +453,7 @@
 
                 <StackPanel Grid.Row="0" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="2,0,0,12">
                     <TextBlock Text="Device overview" FontSize="16" FontWeight="Bold" />
-                    <TextBlock Text="   FOUNDATION BUILD" FontSize="9" Foreground="{DynamicResource MutedText}" VerticalAlignment="Center" />
+                    <TextBlock Text="   LOCAL STATUS" FontSize="9" Foreground="{DynamicResource MutedText}" VerticalAlignment="Center" />
                 </StackPanel>
 
                 <Border Grid.Row="1" Grid.Column="0"
@@ -572,7 +573,8 @@
                                 <TextBlock Text="⌨" FontSize="22" Foreground="{DynamicResource AccentBrush}" />
                                 <TextBlock Text="Remote controls" FontWeight="SemiBold" Margin="0,8,0,3" />
                                 <TextBlock Text="Keyboard, touchpad and apps" FontSize="10" Foreground="{DynamicResource MutedText}" />
-                                <Button Content="Not available yet" IsEnabled="False" Margin="0,12,0,0" HorizontalAlignment="Left" FontSize="10" />
+                                <TextBlock Text="Requires a supported peer connection." TextWrapping="Wrap" Margin="0,12,0,0"
+                                           Foreground="{DynamicResource MutedText}" FontSize="10" />
                             </StackPanel>
                         </Border>
                         <Border Background="{DynamicResource PanelBackground}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="13" Padding="15">
@@ -632,6 +634,7 @@
                                 <TextBlock Text="Send files to or receive files from the phone Downloads folder. No delete or overwrite." FontSize="10" Foreground="{DynamicResource MutedText}" TextWrapping="Wrap" />
                                 <ListBox x:Name="PhoneFilesListBox"
                                          Height="92"
+                                         SelectionMode="Extended"
                                          Margin="0,10,0,0"
                                          SelectionChanged="OnPhoneFileSelectionChanged"
                                          ToolTip="Only simple file names in /sdcard/Download are shown." />
@@ -642,7 +645,7 @@
                                             Click="OnRefreshPhoneFilesClick"
                                             FontSize="10" />
                                     <Button x:Name="SendPhoneFileButton"
-                                            Content="Send file to phone"
+                                            Content="Send files to phone"
                                             IsEnabled="False"
                                             Click="OnSendPhoneFileClick"
                                             Margin="8,0,0,0"
@@ -822,13 +825,14 @@
                     </UniformGrid>
                 </StackPanel>
             </Grid>
+            </ScrollViewer>
 
             <Grid Grid.Row="3" Margin="2,16,2,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="No phone data is being read or transmitted in this foundation build."
+                <TextBlock Text="Device actions run when you request them."
                            Foreground="{DynamicResource MutedText}"
                            FontSize="10"
                            VerticalAlignment="Center" />

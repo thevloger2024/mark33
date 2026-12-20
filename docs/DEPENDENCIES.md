@@ -30,3 +30,13 @@ Name, exact version, official source URL, platform/architecture, SPDX license, r
 
 ## Packaging rule
 Bundle only verified official release assets. Do not check in binaries until provenance and license records exist. Include third-party notices in Android and Windows deliverables. "Free" does not automatically permit redistribution.
+
+## WN-040 Windows display brightness
+
+| Component | Purpose | Source and license | Platform | Status |
+|---|---|---|---|---|
+| System.Management 10.0.16 | Read and set supported Windows monitor brightness through WMI | [NuGet](https://www.nuget.org/packages/System.Management/10.0.16), [dotnet source](https://github.com/dotnet/runtime), MIT | Windows x64, .NET 10 | Direct app package, resolved by restore and included in publish output |
+
+The package declares System.CodeDom 10.0.16 as a dependency for .NET 10. The current .NET 10 Windows Desktop restore prunes that package in favor of the framework-provided assembly, so it is not a separately resolved app package in this build. See the [System.CodeDom package](https://www.nuget.org/packages/System.CodeDom/10.0.16) for its MIT metadata. The package repository metadata identifies the .NET source at commit `70751fcf866e05a69b085a8d9e233b5da81aef80`.
+
+The Windows WMI monitor interface depends on the display driver and can be unavailable. Review servicing updates within .NET 10 when updating the pin. Remove the package reference and display service if this feature is retired. Include the .NET MIT notice with redistributed components.

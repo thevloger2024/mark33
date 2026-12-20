@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <PackageReference Include="QRCoder" Version="1.6.0" />
+    <PackageReference Include="System.Management" Version="10.0.16" />
     <Content Include="..\..\core\target\release\mark33-core.exe"
              Link="core\mark33-core.exe"
              CopyToOutputDirectory="PreserveNewest"

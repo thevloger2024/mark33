@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using Mark33.Windows.App.Services;
@@ -7,9 +8,32 @@ namespace Mark33.Windows.App;
 public partial class App : System.Windows.Application
 {
     private int _dispatcherErrorDialogVisible;
+    private Mutex? _instanceMutex;
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        try
+        {
+            var mutex = new Mutex(initiallyOwned: true, @"Local\MARK33.Windows.Companion", out var createdNew);
+            if (!createdNew)
+            {
+                mutex.Dispose();
+                var smokeTest = e.Args.Contains("--w0-smoke-test", StringComparer.OrdinalIgnoreCase);
+                if (!smokeTest)
+                {
+                    System.Windows.MessageBox.Show("MARK 33 Companion is already running. Use the existing window or tray icon.",
+                        "MARK 33 Companion", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                Shutdown(smokeTest ? 1 : 0);
+                return;
+            }
+            _instanceMutex = mutex;
+        }
+        catch (Exception exception) when (exception is UnauthorizedAccessException or IOException)
+        {
+            DiagnosticLog.RecordException(exception, "DesktopInstance");
+        }
+
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
@@ -25,6 +49,17 @@ public partial class App : System.Windows.Application
         {
             _ = mainWindow.RunW0LifecycleSmokeTestAsync();
         }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        if (_instanceMutex is not null)
+        {
+            _instanceMutex.ReleaseMutex();
+            _instanceMutex.Dispose();
+            _instanceMutex = null;
+        }
+        base.OnExit(e);
     }
 
     private void OnDispatcherUnhandledException(
