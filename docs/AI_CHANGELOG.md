@@ -2108,3 +2108,42 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Run:** https://github.com/thevloger2024/mark33/actions/runs/50607467787
 - **Local checks:** Release x64 build PASS with eight existing warnings. Local test launch remains blocked by Windows Application Control. The CI run supplies runtime test evidence.
 - **Remaining:** Interactive theme switching and restart on the owner's laptop are NOT RUN. PR #112 is a draft. Android remains frozen, with no release or deployment.
+
+## WN-040 — 2026-12-20T17:07:14+05:30 — Codex desktop implementation batch
+
+- Requester and approval — Project owner explicitly assigned WN-040 in the task conversation.
+- Actor — Codex. Branch — agent/codex/wn-040-coconut-windows-completion-2026-12-20. Base main — 11849a882006348aa1554e609ee1b1bd554b1bde.
+- Before — The desktop had a single-file transfer card, basic tray behavior and an appearance selector. Several navigation labels had no action.
+- After — Added working navigation, setup and diagnostics windows, local support export, persistent tray and receive-folder preferences, explicit Windows brightness controls where supported, bounded local-core recovery and multi-file sequential transfers.
+- Status — Desktop batch IMPLEMENTED and BUILD VERIFIED. Full assignment BLOCKED. Security-specific work is outside the permitted scope. Peer-dependent features, startup, wake and media work remain incomplete.
+- Tests — .NET restore and Release x64 build PASS with eight existing warnings. Twelve desktop tests registered, 190 total registrations. Local test launch FAIL before execution due to Windows Application Control. Rust format PASS. cargo test --locked, cargo clippy --locked --all-targets --all-features -- -D warnings and cargo build --release --locked FAIL before completion because link.exe is unavailable. Full local verification and hardware tests NOT RUN.
+- Git and packaging — Implementation commit and draft PR pending. Local complete package and installer NOT RUN. No release or deployment.
+- Remaining risks — Display driver support, interactive WPF and tray behavior, phone workflows and the complete package require verification. Android remains frozen and shared contracts remain unchanged.
+- Rollback — Revert the WN-040 commits. The separate desktop preference file can remain unused.
+
+### Exact files
+
+- `AI_TEAM_HUB.md`
+- `docs/AI_CHANGELOG.md`
+- `docs/DEPENDENCIES.md`
+- `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`
+- `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+- `windows/README.md`
+- `windows/src/Mark33.Windows.App/App.xaml.cs`
+- `windows/src/Mark33.Windows.App/DesktopDiagnosticsWindow.xaml`
+- `windows/src/Mark33.Windows.App/DesktopDiagnosticsWindow.xaml.cs`
+- `windows/src/Mark33.Windows.App/DesktopSettingsWindow.xaml`
+- `windows/src/Mark33.Windows.App/DesktopSettingsWindow.xaml.cs`
+- `windows/src/Mark33.Windows.App/MainWindow.xaml`
+- `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`
+- `windows/src/Mark33.Windows.App/Mark33.Windows.App.csproj`
+- `windows/src/Mark33.Windows.App/Services/CoreRecoveryPolicy.cs`
+- `windows/src/Mark33.Windows.App/Services/DesktopPreferences.cs`
+- `windows/src/Mark33.Windows.App/Services/DesktopSupportReport.cs`
+- `windows/src/Mark33.Windows.App/Services/DisplayBrightnessService.cs`
+- `windows/src/Mark33.Windows.App/Services/FileTransferBatch.cs`
+- `windows/src/Mark33.Windows.App/SetupGuideWindow.xaml`
+- `windows/src/Mark33.Windows.App/SetupGuideWindow.xaml.cs`
+- `windows/tests/Mark33.Windows.Tests/DesktopExperienceTests.cs`
+- `windows/tests/Mark33.Windows.Tests/Program.cs`
+- `windows/THIRD_PARTY_NOTICES.md`

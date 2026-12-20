@@ -25,6 +25,14 @@ internal static class Program
             return appearanceFailures.Count == 0 ? 0 : 1;
         }
 
+        if (args.Length == 1 && args[0] == "--desktop-tests")
+        {
+            var desktopFailures = new List<string>();
+            await RunDesktopExperienceTestsAsync(desktopFailures);
+            Console.WriteLine($"MARK 33 desktop tests: {12 - desktopFailures.Count}/12 passed.");
+            return desktopFailures.Count == 0 ? 0 : 1;
+        }
+
         var failures = new List<string>();
         var pairingPolicyTests = new PairingPolicyTests();
         var pairingSerializationTests = new PairingModelsSerializationTests();
@@ -139,6 +147,7 @@ internal static class Program
         await Run("Windows telemetry validates storage capacity", windowsTelemetryTests.StorageSnapshot_RequiresNonNegativeCapacityAndFreeBytesWithinTotal, failures);
         await Run("Windows telemetry reports only coarse network type", windowsTelemetryTests.NetworkType_UsesCoarseLabelsAndNoAdapterIdentity, failures);
         await RunAppearanceTestsAsync(failures);
+        await RunDesktopExperienceTestsAsync(failures);
         await Run("diagnostic policy creates structured event with correlation ID", diagnosticEventTests.Create_ProducesStableStructuredEventWithCorrelationId, failures);
         await Run("diagnostic policy redacts unsafe path-like values", diagnosticEventTests.Create_RedactsPathLikeAndUnsafeComponentValues, failures);
         await Run("diagnostic policy rejects unknown severity and bounds fields", diagnosticEventTests.Create_RejectsUnknownSeverityAndBoundsTokens, failures);
@@ -216,13 +225,30 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {178 - failures.Count}/178 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {190 - failures.Count}/190 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
         }
 
         return failures.Count == 0 ? 0 : 1;
+    }
+
+    private static async Task RunDesktopExperienceTestsAsync(List<string> failures)
+    {
+        var tests = new DesktopExperienceTests();
+        await Run("desktop defaults preserve tray behavior", tests.MissingPreferencesUseExistingTrayDefaults, failures);
+        await Run("desktop preferences round trip", tests.PreferencesRoundTrip, failures);
+        await Run("desktop malformed preferences use defaults", tests.MalformedPreferencesUseDefaults, failures);
+        await Run("desktop preferences report unavailable storage", tests.UnavailableDestinationReportsFailure, failures);
+        await Run("desktop receive folder requires a full path", tests.RelativeReceiveFolderIsDiscarded, failures);
+        await Run("desktop brightness uses supported levels", tests.BrightnessUsesAvailableLevels, failures);
+        await Run("desktop support summary excludes folder paths", tests.SupportSummaryOmitsReceiveFolder, failures);
+        await Run("desktop core recovery backs off and stops", tests.RecoveryBacksOffAndStops, failures);
+        await Run("desktop core recovery window and reset", tests.RecoveryWindowAndManualResetRestoreAttempts, failures);
+        await Run("desktop file batch runs in order", tests.FileBatchRunsInOrder, failures);
+        await Run("desktop file batch stops on failure", tests.FileBatchStopsOnFailure, failures);
+        await Run("desktop file batch stops on cancellation", tests.FileBatchStopsOnCancellation, failures);
     }
 
     private static async Task RunAppearanceTestsAsync(List<string> failures)

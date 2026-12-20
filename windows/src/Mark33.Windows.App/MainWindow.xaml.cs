@@ -29,6 +29,13 @@ public partial class MainWindow : Window
     private WinForms.NotifyIcon? _trayIcon;
     private WinForms.ContextMenuStrip? _trayMenu;
     private bool _loadStarted;
+    private DesktopPreferences _desktopPreferences = new();
+    private Task<DesktopPreferences>? _desktopPreferencesLoad;
+    private bool _desktopPreferencesLoaded;
+    private readonly CoreRecoveryPolicy _coreRecoveryPolicy = new();
+    private CancellationTokenSource? _coreRecoveryCancellation;
+    private Task? _coreRecoveryTask;
+    private bool _powerEventsSubscribed;
     private bool _exitRequested;
     private bool _shutdownInProgress;
     private bool _shutdownComplete;
@@ -57,6 +64,15 @@ public partial class MainWindow : Window
         StateChanged += OnWindowStateChanged;
         Closing += OnWindowClosing;
         ConfigureTrayIcon();
+        try
+        {
+            Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
+            _powerEventsSubscribed = true;
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            DiagnosticLog.RecordException(exception, "PowerEvents");
+        }
     }
 
     private void OnAppearanceChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -98,6 +114,7 @@ public partial class MainWindow : Window
         _loadStarted = true;
         try
         {
+            await EnsureDesktopPreferencesAsync();
             await StartCoreAsync(restart: false);
         }
         finally
@@ -106,9 +123,148 @@ public partial class MainWindow : Window
         }
     }
 
+    private async Task EnsureDesktopPreferencesAsync()
+    {
+        if (_desktopPreferencesLoaded) return;
+        _desktopPreferencesLoad ??= DesktopPreferencesStore.LoadAsync(DesktopPreferencesStore.DefaultPath);
+        var preferences = await _desktopPreferencesLoad;
+        if (!_desktopPreferencesLoaded)
+        {
+            _desktopPreferences = preferences;
+            _desktopPreferencesLoaded = true;
+        }
+    }
+
+    private void OnNavigateOverview(object sender, RoutedEventArgs e)
+    {
+        WorkspaceScroll.ScrollToTop();
+        Focus();
+    }
+
+    private void OnNavigateDevices(object sender, RoutedEventArgs e)
+    {
+        WorkspaceScroll.ScrollToTop();
+        if (!AndroidDeviceComboBox.Focus()) ScanAndroidDevicesButton.Focus();
+    }
+
+    private void OnNavigateScreen(object sender, RoutedEventArgs e)
+    {
+        OpenPhoneScreenButton.BringIntoView();
+        if (!OpenPhoneScreenButton.Focus()) ScanAndroidDevicesButton.Focus();
+    }
+
+    private void OnNavigateDiagnostics(object sender, RoutedEventArgs e)
+    {
+        var window = new DesktopDiagnosticsWindow(_desktopPreferences, GetDesktopStatus, OpenCoreControls) { Owner = this };
+        window.ShowDialog();
+    }
+
+    private void OpenCoreControls()
+    {
+        DiagnosticsButton.BringIntoView();
+        DiagnosticsButton.Focus();
+    }
+
+    private DesktopStatusSnapshot GetDesktopStatus() => new(_core.IsRunning,
+        AndroidDeviceComboBox.SelectedItem is not null, OpenPhoneScreenButton.IsEnabled,
+        _phoneFileTransferCancellation.CanCancel, AndroidToolsStatusText.Text);
+
+    private async void OnOpenSettings(object sender, RoutedEventArgs e)
+    {
+        await EnsureDesktopPreferencesAsync();
+        if (_shutdownInProgress || _shutdownComplete) return;
+        var window = new DesktopSettingsWindow(_desktopPreferences, GetDesktopStatus()) { Owner = this };
+        if (window.ShowDialog() == true)
+        {
+            _desktopPreferences = window.SavedPreferences;
+            AppearanceComboBox.SelectedIndex = AppearancePalette.Current == AppearanceTheme.Light ? 1 : 0;
+            UpdateAppearanceStatus(saved: true);
+        }
+    }
+
+    private void OnOpenSetupGuide(object sender, RoutedEventArgs e)
+    {
+        var window = new SetupGuideWindow(GetSetupSteps, () => OnNavigateDevices(this, new RoutedEventArgs())) { Owner = this };
+        window.ShowDialog();
+    }
+
+    private IReadOnlyList<SetupGuideStep> GetSetupSteps() =>
+    [
+        new("Windows companion", _core.IsRunning ? "Ready" : "Action required",
+            _core.IsRunning ? "The local core is running." : "Use the existing core retry action in the workspace."),
+        new("Bundled phone tools", "Review current status", AndroidToolsStatusText.Text),
+        new("USB device", AndroidDeviceComboBox.SelectedItem is null ? "Not selected" : "Selected",
+            AndroidDeviceComboBox.SelectedItem is null ? "Open the device workspace to scan and select a device." : "A device is selected in the workspace."),
+        new("Screen sharing", OpenPhoneScreenButton.IsEnabled ? "Action available" : "Unavailable",
+            OpenPhoneScreenButton.IsEnabled ? "The Open phone screen action is available in the workspace." : "Select an available device in the workspace first."),
+        new("Application pairing", "Incomplete", "A working peer connection is required before a paired session can be reported.")
+    ];
+
     private async void OnCoreRetryClick(object sender, RoutedEventArgs e)
     {
+        await CancelCoreRecoveryAsync();
+        _coreRecoveryPolicy.Reset();
         await StartCoreAsync(restart: true);
+    }
+
+    private void OnPowerModeChanged(object? sender, Microsoft.Win32.PowerModeChangedEventArgs e)
+    {
+        try
+        {
+            _ = Dispatcher.InvokeAsync(() =>
+            {
+                if (e.Mode == Microsoft.Win32.PowerModes.Suspend) _coreRecoveryCancellation?.Cancel();
+                if (e.Mode == Microsoft.Win32.PowerModes.Resume) _ = RecoverAfterResumeAsync();
+            });
+        }
+        catch (InvalidOperationException) { }
+    }
+
+    private async Task RecoverAfterResumeAsync()
+    {
+        await CancelCoreRecoveryAsync();
+        if (!_core.IsRunning) QueueCoreRecovery();
+    }
+
+    private void QueueCoreRecovery()
+    {
+        if (_isSmokeTest || _shutdownInProgress || _shutdownComplete || _exitRequested || _coreRecoveryTask is not null) return;
+        _coreRecoveryCancellation = new CancellationTokenSource();
+        _coreRecoveryTask = RunCoreRecoveryAsync(_coreRecoveryCancellation.Token);
+    }
+
+    private async Task RunCoreRecoveryAsync(CancellationToken cancellationToken)
+    {
+        await Task.Yield();
+        try
+        {
+            while (!IsCoreReady && !_shutdownInProgress && !_shutdownComplete && !_exitRequested
+                   && _coreRecoveryPolicy.TrySchedule(DateTimeOffset.UtcNow, out var delay))
+            {
+                await Task.Delay(delay, cancellationToken);
+                if (IsCoreReady || _shutdownInProgress || _exitRequested) return;
+                await StartCoreAsync(restart: true);
+                if (IsCoreReady) return;
+            }
+            if (!_shutdownInProgress && !_shutdownComplete && !_exitRequested && !IsCoreReady)
+                DiagnosticsStatusText.Text = "Automatic recovery has stopped. Use Retry core engine to try again.";
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+        finally
+        {
+            _coreRecoveryCancellation?.Dispose();
+            _coreRecoveryCancellation = null;
+            _coreRecoveryTask = null;
+        }
+    }
+
+    private bool IsCoreReady => _core.IsRunning && CoreStatusText.Text == "Core engine ready";
+
+    private async Task CancelCoreRecoveryAsync()
+    {
+        var recovery = _coreRecoveryTask;
+        _coreRecoveryCancellation?.Cancel();
+        if (recovery is not null) await recovery;
     }
 
     private async void OnScanAndroidDevicesClick(object sender, RoutedEventArgs e)
@@ -562,10 +718,10 @@ public partial class MainWindow : Window
 
         using var dialog = new WinForms.OpenFileDialog
         {
-            Title = "Choose a file to send to Android",
+            Title = "Choose files to send to Android",
             Filter = "All files (*.*)|*.*",
             CheckFileExists = true,
-            Multiselect = false
+            Multiselect = true
         };
         if (dialog.ShowDialog() != WinForms.DialogResult.OK)
         {
@@ -585,12 +741,18 @@ public partial class MainWindow : Window
 
         SetFileTransferButtonsEnabled(false);
         CancelPhoneFileTransferButton.IsEnabled = true;
-        PhoneFileTransferStatusText.Text = "Sending file to /sdcard/Download… Press Cancel transfer to stop.";
+        PhoneFileTransferStatusText.Text = "Starting transfer…";
         try
         {
-            var result = await _phoneFileTransfer.SendToPhoneAsync(selected.Serial, dialog.FileName, transferToken);
-            PhoneFileTransferStatusText.Text = result.Message;
-            if (result.Succeeded)
+            var result = await FileTransferBatch.RunAsync(dialog.FileNames,
+                (file, token) => _phoneFileTransfer.SendToPhoneAsync(selected.Serial, file, token),
+                (index, total, file) => PhoneFileTransferStatusText.Text =
+                    $"Sending {index} of {total}: {Path.GetFileName(file)}. Press Cancel transfer to stop.",
+                transferToken);
+            PhoneFileTransferStatusText.Text = result.Failure is null
+                ? $"Sent {result.Completed} of {result.Total} files to phone Downloads."
+                : $"Sent {result.Completed} of {result.Total} files. {result.Failure}";
+            if (result.Completed > 0)
             {
                 var refreshed = await _phoneFileTransfer.ListPhoneDownloadsAsync(selected.Serial, transferToken);
                 if (refreshed.Succeeded)
@@ -623,30 +785,40 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (PhoneFilesListBox.SelectedItem is not PhoneDownloadFile phoneFile)
+        var phoneFiles = PhoneFilesListBox.SelectedItems.Cast<PhoneDownloadFile>().ToArray();
+        if (phoneFiles.Length == 0)
         {
             PhoneFileTransferStatusText.Text = "Select a file from the phone Downloads list first.";
             return;
         }
 
-        using var dialog = new WinForms.SaveFileDialog
+        string[] destinations;
+        if (phoneFiles.Length == 1)
         {
-            Title = "Save phone file to this PC",
-            FileName = phoneFile.Name,
-            Filter = "All files (*.*)|*.*",
-            AddExtension = false,
-            OverwritePrompt = false,
-            CheckPathExists = true
-        };
-        if (dialog.ShowDialog() != WinForms.DialogResult.OK)
-        {
-            return;
+            using var dialog = new WinForms.SaveFileDialog
+            {
+                Title = "Save phone file to this PC",
+                FileName = phoneFiles[0].Name,
+                InitialDirectory = _desktopPreferences.ReceiveFolder ?? string.Empty,
+                Filter = "All files (*.*)|*.*",
+                AddExtension = false,
+                OverwritePrompt = false,
+                CheckPathExists = true
+            };
+            if (dialog.ShowDialog() != WinForms.DialogResult.OK) return;
+            destinations = [dialog.FileName];
         }
-
-        if (File.Exists(dialog.FileName))
+        else
         {
-            PhoneFileTransferStatusText.Text = "That PC file already exists. Choose a different name; MARK 33 will not overwrite it.";
-            return;
+            using var dialog = new WinForms.FolderBrowserDialog
+            {
+                Description = "Choose a folder for the selected phone files",
+                UseDescriptionForTitle = true
+            };
+            if (_desktopPreferences.ReceiveFolder is { } folder && Directory.Exists(folder))
+                dialog.SelectedPath = folder;
+            if (dialog.ShowDialog() != WinForms.DialogResult.OK) return;
+            destinations = phoneFiles.Select(file => Path.Combine(dialog.SelectedPath, file.Name)).ToArray();
         }
 
         CancellationToken transferToken;
@@ -662,12 +834,20 @@ public partial class MainWindow : Window
 
         SetFileTransferButtonsEnabled(false);
         CancelPhoneFileTransferButton.IsEnabled = true;
-        PhoneFileTransferStatusText.Text = $"Receiving {phoneFile.Name} from phone… Press Cancel transfer to stop.";
+        PhoneFileTransferStatusText.Text = "Starting transfer…";
         try
         {
-            var result = await _phoneFileTransfer.ReceiveFromPhoneAsync(
-                selected.Serial, phoneFile.Name, dialog.FileName, transferToken);
-            PhoneFileTransferStatusText.Text = result.Message;
+            var jobs = phoneFiles.Select((file, index) => (File: file, Destination: destinations[index])).ToArray();
+            var result = await FileTransferBatch.RunAsync(jobs,
+                (job, token) => File.Exists(job.Destination)
+                    ? Task.FromResult(new PhoneFileTransferResult(false, "A destination file already exists. Choose another location."))
+                    : _phoneFileTransfer.ReceiveFromPhoneAsync(selected.Serial, job.File.Name, job.Destination, token),
+                (index, total, job) => PhoneFileTransferStatusText.Text =
+                    $"Receiving {index} of {total}: {job.File.Name}. Press Cancel transfer to stop.",
+                transferToken);
+            PhoneFileTransferStatusText.Text = result.Failure is null
+                ? $"Received {result.Completed} of {result.Total} files."
+                : $"Received {result.Completed} of {result.Total} files. {result.Failure}";
         }
         catch (OperationCanceledException) when (transferToken.IsCancellationRequested)
         {
@@ -743,6 +923,7 @@ public partial class MainWindow : Window
                 CoreRetryButton.Visibility = Visibility.Visible;
                 CoreRetryButton.IsEnabled = true;
                 _coreExitObserved.TrySetResult(true);
+                QueueCoreRecovery();
             });
         }
         catch (InvalidOperationException)
@@ -1098,9 +1279,22 @@ public partial class MainWindow : Window
     {
         _trayMenu = new WinForms.ContextMenuStrip();
         var openItem = new WinForms.ToolStripMenuItem("Open MARK 33");
+        var deviceStatus = new WinForms.ToolStripMenuItem { Enabled = false };
+        var transferStatus = new WinForms.ToolStripMenuItem { Enabled = false };
+        var screenItem = new WinForms.ToolStripMenuItem("Screen sharing");
+        var diagnosticsItem = new WinForms.ToolStripMenuItem("Diagnostics");
+        var settingsItem = new WinForms.ToolStripMenuItem("Settings");
         var exitItem = new WinForms.ToolStripMenuItem("Exit MARK 33");
 
         openItem.Click += (_, _) => RestoreFromTray();
+        screenItem.Click += (_, _) => { RestoreFromTray(); OnNavigateScreen(this, new RoutedEventArgs()); };
+        diagnosticsItem.Click += (_, _) => { RestoreFromTray(); OnNavigateDiagnostics(this, new RoutedEventArgs()); };
+        settingsItem.Click += (_, _) => { RestoreFromTray(); OnOpenSettings(this, new RoutedEventArgs()); };
+        _trayMenu.Opening += (_, _) =>
+        {
+            deviceStatus.Text = AndroidDeviceComboBox.SelectedItem is null ? "No USB device selected" : "USB device selected";
+            transferStatus.Text = _phoneFileTransferCancellation.CanCancel ? "Transfer in progress" : "No active transfer";
+        };
         exitItem.Click += (_, _) =>
         {
             _exitRequested = true;
@@ -1108,6 +1302,11 @@ public partial class MainWindow : Window
         };
 
         _trayMenu.Items.Add(openItem);
+        _trayMenu.Items.Add(deviceStatus);
+        _trayMenu.Items.Add(transferStatus);
+        _trayMenu.Items.Add(screenItem);
+        _trayMenu.Items.Add(diagnosticsItem);
+        _trayMenu.Items.Add(settingsItem);
         _trayMenu.Items.Add(new WinForms.ToolStripSeparator());
         _trayMenu.Items.Add(exitItem);
 
@@ -1128,7 +1327,7 @@ public partial class MainWindow : Window
 
     private void OnWindowStateChanged(object? sender, EventArgs e)
     {
-        if (WindowState != WindowState.Minimized || _shutdownComplete)
+        if (WindowState != WindowState.Minimized || _shutdownComplete || !_desktopPreferences.MinimizeToTray)
         {
             return;
         }
@@ -1137,11 +1336,14 @@ public partial class MainWindow : Window
         if (_trayIcon is not null)
         {
             _trayIcon.Visible = true;
-            _trayIcon.ShowBalloonTip(
-                1500,
-                "MARK 33 is still running",
-                "The companion has moved to the system tray.",
-                WinForms.ToolTipIcon.Info);
+            if (_desktopPreferences.ShowTrayNotifications)
+            {
+                _trayIcon.ShowBalloonTip(
+                    1500,
+                    "MARK 33 is still running",
+                    "The companion has moved to the system tray.",
+                    WinForms.ToolTipIcon.Info);
+            }
         }
     }
 
@@ -1164,6 +1366,7 @@ public partial class MainWindow : Window
 
     private async void OnWindowClosing(object? sender, CancelEventArgs e)
     {
+        if (!_desktopPreferences.CloseToTray) _exitRequested = true;
         if (!_exitRequested)
         {
             e.Cancel = true;
@@ -1191,6 +1394,16 @@ public partial class MainWindow : Window
         _phoneToolsCancellation.Cancel();
         try
         {
+            if (_powerEventsSubscribed)
+            {
+                try { Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged; }
+                catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception)
+                {
+                    DiagnosticLog.RecordException(exception, "PowerEvents");
+                }
+                _powerEventsSubscribed = false;
+            }
+            await CancelCoreRecoveryAsync();
             await _phoneFileTransfer.WaitForIdleAsync();
             await _phoneDeviceStatusService.WaitForIdleAsync();
             await _phoneDeviceIdentityService.WaitForIdleAsync();
