@@ -187,6 +187,12 @@ Rollback by reverting the WN-040 commits. The separate desktop preference file c
 
 ### WN-040 verification checkpoint
 
-Windows CI [run 291](https://github.com/thevloger2024/mark33/actions/runs/50620216368) passed both jobs for commit `2d0c716dbd72ade14de3a2510d4e9e7f38520642`. The Windows runner reported 190/190 desktop scenarios and 14 Rust tests passed. The standard workflow produced the [portable candidate](https://github.com/thevloger2024/mark33/actions/runs/50620216368/artifacts/17362764710) with ZIP SHA-256 `7B89E102554081F82088A16353176A31E93B8CDDCCFE27609C02719CEE79CAD1`. The artifact expires on 27 December 2026.
+Windows CI [run 291](https://github.com/thevloger2024/mark33/actions/runs/50620216368) passed both jobs for commit `2d0c716dbd72ade14de3a2510d4e9e7f38520642`. The Windows runner reported 190/190 Windows scenarios and 14 Rust tests passed. The standard workflow produced the [portable candidate](https://github.com/thevloger2024/mark33/actions/runs/50620216368/artifacts/17362764710) with ZIP SHA-256 `7B89E102554081F82088A16353176A31E93B8CDDCCFE27609C02719CEE79CAD1`. The artifact expires on 27 December 2026.
 
 A follow-up queues the same bounded local recovery after initial core startup failure and directs the telemetry brightness label to Settings. The .NET Release build passed again. CI for the follow-up is pending. Draft [PR #113](https://github.com/thevloger2024/mark33/pull/113) remains open. No installer or physical hardware validation was produced.
+
+### WN-040 final source verification
+
+[Windows CI run 292](https://github.com/thevloger2024/mark33/actions/runs/50620769791) passed both jobs for source commit `2e3710ed458bd77f212e6c55311cdd5aa757bbaa`. The Windows job reported 190/190 Windows scenarios and 14 Rust tests passed. The [portable candidate](https://github.com/thevloger2024/mark33/actions/runs/50620769791/artifacts/17364205761) contains `MARK33-Windows-x64.zip` with CI-reported SHA-256 `3B504257AF0101828F65D618B4913294D32F9E5FF415970EB2601AE32348B7CE`. The artifact expires on 27 December 2026.
+
+The current source is build and automated-test verified. Interactive launch, tray, display and physical phone checks remain NOT RUN. No installer or production release was created. Full WN-040 completion remains BLOCKED for the feature boundaries listed above. A documentation-only commit records this evidence.

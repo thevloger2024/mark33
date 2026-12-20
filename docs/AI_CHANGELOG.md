@@ -2159,3 +2159,14 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Packaging — The [portable candidate](https://github.com/thevloger2024/mark33/actions/runs/50620216368/artifacts/17362764710) ZIP SHA-256 is 7B89E102554081F82088A16353176A31E93B8CDDCCFE27609C02719CEE79CAD1. The artifact expires on 27 December 2026. No installer or deployment.
 - Status — Desktop batch build and automated CI verified. Full completion, interactive behavior and physical ASUS and POCO checks remain unverified. Android remains frozen.
 - Rollback — Revert this follow-up to restore the previous startup and dashboard behavior. Revert the WN-040 implementation commits to remove the desktop batch.
+
+## WN-040 — 2026-12-20T17:19:41+05:30 — Codex final source verification
+
+- Requester and approval — Project owner approved WN-040. Actor — Codex.
+- Branch — agent/codex/wn-040-coconut-windows-completion-2026-12-20. Source commit — 2e3710ed458bd77f212e6c55311cdd5aa757bbaa. Draft PR — https://github.com/thevloger2024/mark33/pull/113.
+- Files — AI_TEAM_HUB.md, docs/AI_CHANGELOG.md, docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md, docs/WINDOWS_IMPLEMENTATION_PLAN.md.
+- Reason and behavior — Record the completed automated source verification. This batch changes documentation only.
+- Verification — [Windows CI run 292](https://github.com/thevloger2024/mark33/actions/runs/50620769791) PASS, both jobs. Windows runner 190/190 passed and Rust 14 passed. Local .NET Release build PASS with eight existing warnings. Local test launch remains blocked by Windows Application Control and local Rust builds lack link.exe.
+- Packaging — [Temporary portable candidate](https://github.com/thevloger2024/mark33/actions/runs/50620769791/artifacts/17364205761) contains MARK33-Windows-x64.zip. CI-reported ZIP SHA-256 3B504257AF0101828F65D618B4913294D32F9E5FF415970EB2601AE32348B7CE. Artifact expires 27 December 2026. No installer, release or deployment.
+- Status and risks — Desktop batch is build and automated-test verified. Full WN-040 remains blocked or partial as listed in the completion tree. Interactive and physical ASUS and POCO checks are NOT RUN. Android and shared contracts remain unchanged.
+- Rollback — Revert the WN-040 implementation commits. The separate desktop preference file can remain unused.

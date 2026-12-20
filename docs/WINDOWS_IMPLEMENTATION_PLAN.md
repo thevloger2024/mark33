@@ -2362,3 +2362,7 @@ Paths added to the assignment are `windows/src/Mark33.Windows.App/Services/FileT
 ### WN-040 — Verification follow-up
 
 CI run 291 passed on the desktop batch and published a temporary portable candidate. A follow-up extends bounded local-core recovery to initial startup failures and directs the dashboard brightness label to the display settings. The follow-up Release build passed. Its CI is pending. Full completion and hardware verification remain blocked as described in the completion tree.
+
+### WN-040 — Source verification recorded
+
+CI run 292 passed both jobs on source commit `2e3710ed458bd77f212e6c55311cdd5aa757bbaa`. The Windows runner reported 190/190 scenarios and 14 Rust tests passed. A temporary portable ZIP and its checksum are recorded in the completion tree. The remaining feature and hardware limitations are unchanged. Draft PR #113 remains open.
