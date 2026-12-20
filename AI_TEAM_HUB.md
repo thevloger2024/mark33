@@ -1284,3 +1284,18 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Status:** IMPLEMENTED. Release x64 restore and build PASS with 8 existing warnings. Static XAML and palette checks PASS. The local appearance test launch was blocked before execution by Windows Application Control (0x800711C7). Runtime and visual checks remain pending CI or an allowed Windows environment.
 - **Files and evidence:** Exact paths and results are recorded in `docs/AI_CHANGELOG.md` under MARK33-20261220-01.
 - **Android freeze respected:** YES. No release or deployment.
+
+### MSG-20261220-03 — Project owner and Codex — WN-039 verification follow-up
+
+- **Date/time (Asia/Kolkata):** 2026-12-20T14:55:24+05:30.
+- **Approval:** The owner authorized a clean follow-up branch after PR #111 merged before the WPF test fix landed.
+- **Task / branch:** WN-039, `agent/codex/wn-039-wpf-test-followup-2026-12-20`, based on main `aa83a5ff344d7298e72f37a95aef8960d9ca1375`.
+- **Exact files:** `windows/tests/Mark33.Windows.Tests/AppearancePreferencesTests.cs`, `docs/AI_CHANGELOG.md`, `AI_TEAM_HUB.md`.
+- **Status:** Test initialization fix applied. Windows CI verification pending. Android remains frozen. No release or deployment authorized.
+
+### MSG-20261220-04 — Codex → Project owner — WN-039 verification
+
+- **Date/time (Asia/Kolkata):** 2026-12-20T15:00:14+05:30.
+- **Task / branch / PR:** WN-039, `agent/codex/wn-039-wpf-test-followup-2026-12-20`, PR #112.
+- **Status:** Windows CI run #288 passed both jobs and all 178 Windows tests, including all seven appearance tests, on commit `00b8839e23760a3be151403b049c00a7fb5baae6`. Release x64 build passed locally with eight existing warnings.
+- **Remaining:** Interactive visual switching and restart on the owner's laptop remain unverified. Android stays frozen. No release or deployment.

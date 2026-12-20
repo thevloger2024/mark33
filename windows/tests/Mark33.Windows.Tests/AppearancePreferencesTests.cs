@@ -101,8 +101,17 @@ public sealed class AppearancePreferencesTests
         Exception? error = null;
         var thread = new Thread(() =>
         {
+            System.Windows.Application? application = null;
             try
             {
+                if (System.Windows.Application.Current is null)
+                {
+                    application = new System.Windows.Application
+                    {
+                        ShutdownMode = ShutdownMode.OnExplicitShutdown
+                    };
+                }
+
                 foreach (var theme in new[] { AppearanceTheme.Dark, AppearanceTheme.Light })
                 {
                     var dictionary = AppearancePalette.CreateControlTheme(theme);
@@ -112,6 +121,10 @@ public sealed class AppearancePreferencesTests
             catch (Exception exception)
             {
                 error = exception;
+            }
+            finally
+            {
+                application?.Shutdown();
             }
         }) { IsBackground = true };
         thread.SetApartmentState(ApartmentState.STA);
