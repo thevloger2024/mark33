@@ -2079,3 +2079,12 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Verification:** Release x64 build PASS with eight existing warnings after a single-process retry. Windows CI on commit dcd8c57 reported six appearance checks PASS and one FAIL. Local test execution remains blocked before startup by Windows Application Control. CI for this diagnostic change is pending.
 - **Scope:** Windows appearance test diagnostics only. Android remains frozen.
 - **Rollback:** Revert this test diagnostic change after resolving the theme loading failure.
+
+## MARK33-20261220-03 — 2026-12-20T14:47:58+05:30 — WN-039 WPF test initialization
+
+- **Actor / task:** Codex, WN-039 follow-up.
+- **Files:** windows/tests/Mark33.Windows.Tests/AppearancePreferencesTests.cs and this changelog.
+- **Reason:** Windows CI run 286 reported a URI prefix error when the standalone test loaded WPF dictionaries without a WPF application. The test now creates an application on its STA thread before loading both dictionaries and shuts down the instance it created.
+- **Verification:** Release x64 build PASS with eight existing warnings. CI run 286: 177/178 passed, one appearance test failed. The corrected test awaits Windows CI. Local test launch remains blocked by Windows Application Control.
+- **Scope:** Windows appearance test initialization only. Android remains frozen.
+- **Rollback:** Revert this follow-up if the test initialization causes regressions.
