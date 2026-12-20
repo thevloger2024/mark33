@@ -1264,3 +1264,23 @@ The canonical prompt kit is stored in `docs/AI_PROMPTS/`. **Every AI session mus
 - **Scope and freeze:** Android freeze respected: YES. No Android/Gradle/APK/permission/Auth/Firebase files or workflows and no Windows source/shared contracts were changed. Windows source ownership remains as before.
 - **Status:** DONE — docs committed on the policy branch; PR/merge PENDING.
 - **Next owner / expected action:** ChatGPT coordinator to open and coordinate the one consolidated policy PR. No Android unfreeze or platform implementation is implied.
+
+
+### MSG-20261220-01 — Project owner → Codex — WN-039 Windows appearance assignment
+
+- **Date/time (Asia/Kolkata):** 2026-12-20.
+- **Approval:** The project owner explicitly assigned Codex the Windows-only appearance implementation in this conversation.
+- **Task / branch:** WN-039, `agent/codex/wn-039-windows-appearance-2026-12-20`.
+- **Exact allowed files:** `windows/src/Mark33.Windows.App/App.xaml`, `windows/src/Mark33.Windows.App/App.xaml.cs`, `windows/src/Mark33.Windows.App/MainWindow.xaml`, `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`, `windows/src/Mark33.Windows.App/Services/AppearancePalette.cs`, `windows/src/Mark33.Windows.App/Services/AppearancePreferences.cs`, `windows/tests/Mark33.Windows.Tests/AppearancePreferencesTests.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, `windows/README.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `AI_TEAM_HUB.md`, `docs/AI_CHANGELOG.md`.
+- **Scope:** WPF light/dark styles, persistent selection, tests and documentation. Preserve current Windows behavior. Android remains frozen. Cybersecurity work is outside this assignment.
+- **Acceptance:** Immediate switching, restart persistence, readable control states, successful available .NET checks and truthful reporting of unrun visual checks.
+- **Status:** IN PROGRESS. No deployment or release authorized.
+
+
+### MSG-20261220-02 — Codex → Project owner — WN-039 appearance implementation
+
+- **Date/time (Asia/Kolkata):** 2026-12-20T14:31:27+05:30.
+- **Task / branch:** WN-039, `agent/codex/wn-039-windows-appearance-2026-12-20`.
+- **Status:** IMPLEMENTED. Release x64 restore and build PASS with 8 existing warnings. Static XAML and palette checks PASS. The local appearance test launch was blocked before execution by Windows Application Control (0x800711C7). Runtime and visual checks remain pending CI or an allowed Windows environment.
+- **Files and evidence:** Exact paths and results are recorded in `docs/AI_CHANGELOG.md` under MARK33-20261220-01.
+- **Android freeze respected:** YES. No release or deployment.

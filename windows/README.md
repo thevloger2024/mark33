@@ -43,3 +43,10 @@ ChatGPT owns `windows/**`. Do not place Android Kotlin/Gradle source here.
 
 
 The Phone file transfer card provides a **Cancel transfer** action while sending or receiving. Cancellation uses the active operation's linked token and preserves existing cleanup of remote upload staging files and local download partial files. App shutdown also cancels the operation and waits for the transfer service to become idle. If cancellation occurs after an upload's final phone-side rename during the later list refresh, check phone Downloads before retrying because that final move may already have completed.
+
+
+## Windows appearance
+
+Choose **Dark** or **Light** from the Appearance selector in the left sidebar. The change applies immediately and is restored at the next launch. Dark is used when no valid preference exists. The choice is stored separately in `%LOCALAPPDATA%\MARK33\appearance.txt`. If saving fails, the current window retains the selected appearance and displays a warning.
+
+The app styles its WPF window, cards, buttons, selection controls and tooltips. Standard controls use the matching WPF Fluent resources when available. Windows-owned dialogs and the notification-area menu follow their operating-system styles.

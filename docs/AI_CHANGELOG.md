@@ -2040,3 +2040,33 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Scope:** Windows-only. Android/Gradle, shared protocol, workflows, Class Hub, Firebase/Auth/OAuth, signing, billing, firewall, deployment/release untouched.
 - **Rollback:** revert the structured diagnostics source/test additions from PR #108; legacy fault log remains compatible.
 - **Android freeze respected:** YES.
+
+
+## MARK33-20261220-01 — 2026-12-20T14:31:27+05:30 — WN-039 Windows appearance
+
+- **Requester / approval:** Project owner explicitly assigned Codex the Windows-only appearance task in this conversation.
+- **Actor / tool:** Codex, GPT-6.
+- **Status:** IMPLEMENTED. Release build passed. Runtime appearance tests could not start on this machine.
+- **Reason / plan / acceptance:** WN-039 adds consistent light and dark WPF palettes, a keyboard-accessible selector and a separately stored preference. The Windows implementation plan and Team Hub record the scope. Acceptance includes immediate switching, restart persistence, readable control states and tests.
+- **Before → after:** The window used a fixed dark palette. The selector now applies either palette immediately and saves it for the next launch. Missing or invalid preferences fall back to Dark. Save failures and unavailable standard control styling are reported in the window.
+- **Affected app / screen:** MARK 33 Windows Companion WPF overview, buttons, selection controls, tooltips and standard WPF controls. Windows-owned dialogs and the tray menu retain their operating-system styles.
+- **Exact files:**
+  - `windows/src/Mark33.Windows.App/App.xaml` — modified.
+  - `windows/src/Mark33.Windows.App/App.xaml.cs` — modified.
+  - `windows/src/Mark33.Windows.App/MainWindow.xaml` — modified.
+  - `windows/src/Mark33.Windows.App/MainWindow.xaml.cs` — modified.
+  - `windows/src/Mark33.Windows.App/Services/AppearancePalette.cs` — added.
+  - `windows/src/Mark33.Windows.App/Services/AppearancePreferences.cs` — added.
+  - `windows/tests/Mark33.Windows.Tests/AppearancePreferencesTests.cs` — added.
+  - `windows/tests/Mark33.Windows.Tests/Program.cs` — modified.
+  - `windows/README.md` — modified.
+  - `docs/WINDOWS_IMPLEMENTATION_PLAN.md` — modified.
+  - `AI_TEAM_HUB.md` — modified.
+  - `docs/AI_CHANGELOG.md` — modified.
+- **Protected-workflow impact:** Android freeze respected. No shared contract, authentication, permission, dependency, workflow, hosting, signing or release configuration changes. The new local preference is stored in `%LOCALAPPDATA%\MARK33\appearance.txt`.
+- **Branch / commit / PR:** `agent/codex/wn-039-windows-appearance-2026-12-20` from `ba94d861f0a0ccd7e14223282264c0c64978a639`. Commit and draft PR pending when this entry was written.
+- **Checks:** XML parsing and palette/reference checks — PASS, 34 keys and 178 registered scenarios including seven appearance tests. `git diff --check` — PASS. `dotnet restore Mark33.Windows.sln -p:Platform=x64` — PASS with .NET SDK 10.0.405. `dotnet build Mark33.Windows.sln --configuration Release -p:Platform=x64 --no-restore --disable-build-servers` — PASS, 0 errors and 8 existing warnings (WFO0003, CS8602). The first repeat build was canceled with MSB5021; the command above completed successfully.
+- **Runtime tests:** The targeted `--appearance-tests` launch failed before tests ran because Windows Application Control blocked the compiled test DLL (0x800711C7). Appearance tests, full suite and visual restart smoke are NOT RUN locally. Existing CI verification remains pending.
+- **Deployment:** NONE. No release or deployment performed.
+- **Rollback:** Revert this batch. The standalone appearance preference can remain unused.
+- **Remaining risks:** Runtime WPF resource loading, interactive switching and restart appearance require verification on an allowed Windows test environment.
