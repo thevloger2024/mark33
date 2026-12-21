@@ -49,17 +49,30 @@ function Install-TestPackage {
         -not (Test-Path -LiteralPath $groupLink) -or -not (Test-Path -LiteralPath $desktopLink)) {
         throw "The installed application or requested shortcuts are missing."
     }
+    $null = Get-TestUninstaller
+}
+
+function Get-TestUninstaller {
+    $uninstallers = @(Get-ChildItem -LiteralPath $appDir -Filter "unins*.exe" -File -ErrorAction SilentlyContinue)
+    if ($uninstallers.Count -ne 1) { throw "Expected one generated uninstaller in the test installation." }
+    return $uninstallers[0]
 }
 
 function Uninstall-TestPackage {
-    $uninstaller = Join-Path $appDir "unins000.exe"
-    Invoke-TestProcess $uninstaller @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART")
-    for ($attempt = 0; $attempt -lt 40 -and (Test-Path -LiteralPath $registration); $attempt++) {
+    $uninstaller = Get-TestUninstaller
+    Invoke-TestProcess $uninstaller.FullName @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART")
+    # The uninstaller can finish cleanup in a separate process after the launcher exits.
+    for ($attempt = 0; $attempt -lt 120; $attempt++) {
+        $remaining = @(Get-ChildItem -LiteralPath $appDir -Filter "unins*" -File -ErrorAction SilentlyContinue)
+        if (-not (Test-Path -LiteralPath $registration) -and $remaining.Count -eq 0 -and
+            -not (Test-Path -LiteralPath $groupLink) -and -not (Test-Path -LiteralPath $desktopLink) -and
+            -not (Test-Path -LiteralPath (Join-Path $appDir "Mark33.Windows.Companion.exe"))) { break }
         Start-Sleep -Milliseconds 500
     }
     if ((Test-Path -LiteralPath $registration) -or (Test-Path -LiteralPath $groupLink) -or
         (Test-Path -LiteralPath $desktopLink) -or
-        (Test-Path -LiteralPath (Join-Path $appDir "Mark33.Windows.Companion.exe"))) {
+        (Test-Path -LiteralPath (Join-Path $appDir "Mark33.Windows.Companion.exe")) -or
+        @(Get-ChildItem -LiteralPath $appDir -Filter "unins*" -File -ErrorAction SilentlyContinue).Count -ne 0) {
         throw "Uninstall did not remove the test installation."
     }
 }
@@ -88,11 +101,11 @@ try {
 }
 finally {
     # Only clean up the installation created under this test's unique directory.
-    $uninstaller = Join-Path $appDir "unins000.exe"
-    if ((Test-Path -LiteralPath $registration) -and (Test-Path -LiteralPath $uninstaller)) {
+    if ((Test-Path -LiteralPath $registration) -and (Test-Path -LiteralPath $appDir)) {
         $registeredDir = (Get-ItemProperty -LiteralPath $registration).InstallLocation
         if ($registeredDir -and [IO.Path]::GetFullPath($registeredDir).TrimEnd("\") -eq [IO.Path]::GetFullPath($appDir).TrimEnd("\")) {
-            Invoke-TestProcess $uninstaller @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART")
+            $uninstaller = Get-TestUninstaller
+            Invoke-TestProcess $uninstaller.FullName @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART")
         }
     }
 }

@@ -2399,3 +2399,9 @@ Main `db090e14015668920e2ed80c4bc1fb30490133c0` contains merged PR #114. CI run 
 Codex will move the 6.7.1 version check into Inno Setup's preprocessor, which reports the compiler's own version, and prefer the installed compiler location before PATH. Preserve the version pin and all existing gates. The follow-up branch is `agent/codex/wn-042-installer-compiler-version-followup-2026-12-21`.
 
 Exact paths are `windows/installer/Coconut.iss`, `windows/scripts/build-installer.ps1`, this plan, `AI_TEAM_HUB.md` and `docs/AI_CHANGELOG.md`. Acceptance requires the existing Windows CI installer compilation and lifecycle checks. Roll back by reverting this follow-up. Physical device checks remain NOT RUN.
+
+### WN-042 — Installer lifecycle test follow-up
+
+CI run 297 compiled both installers and passed fresh install, upgrade, installed launch and uninstall. Reinstall then failed when the test attempted to start a missing `unins000.exe`. Extend the disposable-runner test to wait for uninstall cleanup and locate the generated uninstaller in the test directory.
+
+Additional path `windows/scripts/verify-installer.ps1`. The follow-up retains every existing lifecycle assertion. Roll back the test-harness change if it fails to complete on the Windows runner.

@@ -2192,3 +2192,13 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Checks — [Windows CI run 296](https://github.com/thevloger2024/mark33/actions/runs/50827047181) reported 194/194 Windows scenarios and 14 Rust tests passed, and produced an 88,501,733-byte portable ZIP. Installer compilation FAILED before execution. PowerShell parser PASS and `git diff --check` PASS for the follow-up. Installer compilation and lifecycle checks for this fix are NOT RUN locally and await Windows CI.
 - Scope and risk — Windows build tooling only. Android freeze respected: YES. Shared contracts unchanged. No new dependency, deployment, release or permission changes. Physical ASUS/POCO tests remain NOT RUN.
 - Rollback — Revert this follow-up. Existing preferences and user files remain unchanged.
+
+### WN-042 — Codex installer lifecycle test follow-up — 2026-12-21T20:49:29+05:30
+
+- Requester and approval — Project owner requested Windows completion and verification. Codex is the actor.
+- Branch and PR — `agent/codex/wn-042-installer-compiler-version-followup-2026-12-21`, draft [PR #115](https://github.com/thevloger2024/mark33/pull/115), based on main `db090e14015668920e2ed80c4bc1fb30490133c0`.
+- Paths — `windows/scripts/verify-installer.ps1`, `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md` and `docs/AI_CHANGELOG.md`.
+- Before and after — The test assumed the uninstaller was always named `unins000.exe` and could reinstall before cleanup finished. It now locates the generated uninstaller, checks its presence after installation and waits for cleanup before reinstalling. Product installation behavior is unchanged.
+- Checks — [CI run 297](https://github.com/thevloger2024/mark33/actions/runs/50831424847) compiled both installers with Inno Setup 6.7.1. Fresh install, upgrade, launch and uninstall PASS. Reinstall FAILED on a missing uninstaller stub. PowerShell parsing and `git diff --check` PASS for this correction. Windows CI rerun pending.
+- Scope and risk — Windows test harness only. Android freeze respected: YES. Shared contracts unchanged. No release or deployment. Real hardware tests remain NOT RUN.
+- Rollback — Revert the follow-up test-harness change. Existing user data and settings are unaffected.
