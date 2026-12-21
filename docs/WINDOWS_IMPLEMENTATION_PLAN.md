@@ -2391,3 +2391,11 @@ The owner requested WN-041 and subsequently WN-042–044. Main `c2e777e540572be8
 - `windows/README.md`, `docs/DEPENDENCIES.md`, `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`, this plan, `AI_TEAM_HUB.md`, and append-only `docs/AI_CHANGELOG.md`
 
 Acceptance requires the existing full Windows CI gate, additional desktop tests, a generated installer and a disposable install/upgrade/uninstall smoke test. A synthetic prior installer version tests upgrade mechanics only. Interactive and physical checks remain separate. Roll back by reverting the consolidated changes. Existing settings and transfer data are not removed.
+
+## WN-042 — Installer compiler version follow-up — 2026-12-21
+
+Main `db090e14015668920e2ed80c4bc1fb30490133c0` contains merged PR #114. CI run 296 passed the Windows and Rust tests but failed before installer compilation because the compiler executable's file version was reported as 0.0.0.0.
+
+Codex will move the 6.7.1 version check into Inno Setup's preprocessor, which reports the compiler's own version, and prefer the installed compiler location before PATH. Preserve the version pin and all existing gates. The follow-up branch is `agent/codex/wn-042-installer-compiler-version-followup-2026-12-21`.
+
+Exact paths are `windows/installer/Coconut.iss`, `windows/scripts/build-installer.ps1`, this plan, `AI_TEAM_HUB.md` and `docs/AI_CHANGELOG.md`. Acceptance requires the existing Windows CI installer compilation and lifecycle checks. Roll back by reverting this follow-up. Physical device checks remain NOT RUN.

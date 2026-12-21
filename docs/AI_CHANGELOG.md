@@ -2182,3 +2182,13 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Local checks — .NET restore with x64, one build node and cached sources PASS. Release x64 build PASS with eight existing warnings, one WFO0003 and seven CS8602. Desktop test launch FAILED before execution because Windows Application Control blocked the test assembly. Rust formatting PASS. Rust locked tests and release build FAILED before tests because `link.exe` is unavailable. PowerShell parser PASS for both installer scripts. Installer compilation and lifecycle checks NOT RUN locally because Inno Setup is unavailable.
 - Scope and risks — Windows-only changes. Android and shared contracts unchanged. Physical ASUS/POCO, display, transfer and screen checks NOT RUN. Installer is unsigned and the upgrade test uses a synthetic earlier version. CI evidence and package sizes are pending.
 - Rollback — Revert the consolidated change. Existing user preferences and files remain in place.
+
+### WN-042 — Codex installer compiler follow-up — 2026-12-21T20:43:08+05:30
+
+- Requester and approval — Project owner requested completion and verification of the Windows app. Codex is the actor.
+- Branch — `agent/codex/wn-042-installer-compiler-version-followup-2026-12-21`, based on merged PR #114 at `db090e14015668920e2ed80c4bc1fb30490133c0`. Follow-up PR and commit pending.
+- Paths — `windows/installer/Coconut.iss` now checks the Inno preprocessor version, `windows/scripts/build-installer.ps1` prefers the installed compiler, and `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md` and `docs/AI_CHANGELOG.md` record the change.
+- Reason — The previous build checked the executable's file metadata and CI reported 0.0.0.0. The compiler now checks its own version against the same 6.7.1 pin. Existing installation behavior is unchanged.
+- Checks — [Windows CI run 296](https://github.com/thevloger2024/mark33/actions/runs/50827047181) reported 194/194 Windows scenarios and 14 Rust tests passed, and produced an 88,501,733-byte portable ZIP. Installer compilation FAILED before execution. PowerShell parser PASS and `git diff --check` PASS for the follow-up. Installer compilation and lifecycle checks for this fix are NOT RUN locally and await Windows CI.
+- Scope and risk — Windows build tooling only. Android freeze respected: YES. Shared contracts unchanged. No new dependency, deployment, release or permission changes. Physical ASUS/POCO tests remain NOT RUN.
+- Rollback — Revert this follow-up. Existing preferences and user files remain unchanged.

@@ -1,8 +1,20 @@
 ; Build through windows/scripts/build-installer.ps1 using a complete self-contained publish.
+#if Ver < EncodeVer(6,7,1,0)
+  #error Inno Setup 6.7.1 is required to build Coconut.
+#endif
+#if Ver >= EncodeVer(6,7,2,0)
+  #error Inno Setup 6.7.1 is required to build Coconut.
+#endif
 #define PublishDir GetEnv("COCONUT_PUBLISH_DIR")
 #define InstallerDir GetEnv("COCONUT_INSTALLER_DIR")
 #define AppVersion GetEnv("COCONUT_APP_VERSION")
-#if PublishDir == "" || InstallerDir == "" || AppVersion == ""
+#if PublishDir == ""
+  #error Build this installer with build-installer.ps1.
+#endif
+#if InstallerDir == ""
+  #error Build this installer with build-installer.ps1.
+#endif
+#if AppVersion == ""
   #error Build this installer with build-installer.ps1.
 #endif
 
