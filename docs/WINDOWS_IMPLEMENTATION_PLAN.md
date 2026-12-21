@@ -2405,3 +2405,7 @@ Exact paths are `windows/installer/Coconut.iss`, `windows/scripts/build-installe
 CI run 297 compiled both installers and passed fresh install, upgrade, installed launch and uninstall. Reinstall then failed when the test attempted to start a missing `unins000.exe`. Extend the disposable-runner test to wait for uninstall cleanup and locate the generated uninstaller in the test directory.
 
 Additional path `windows/scripts/verify-installer.ps1`. The follow-up retains every existing lifecycle assertion. Roll back the test-harness change if it fails to complete on the Windows runner.
+
+### WN-042 — Package evidence
+
+CI run 298 passed both jobs and the full installer lifecycle. The package size was visible, but the PowerShell output did not reliably show the package file hashes. Print the size and SHA-256 as a single log line for each candidate. Add `.github/workflows/windows-w0.yml` to the existing build-script path and record the resulting run in the completion tree and changelog. Preserve all test gates and package contents.

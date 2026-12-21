@@ -2202,3 +2202,13 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Checks — [CI run 297](https://github.com/thevloger2024/mark33/actions/runs/50831424847) compiled both installers with Inno Setup 6.7.1. Fresh install, upgrade, launch and uninstall PASS. Reinstall FAILED on a missing uninstaller stub. PowerShell parsing and `git diff --check` PASS for this correction. Windows CI rerun pending.
 - Scope and risk — Windows test harness only. Android freeze respected: YES. Shared contracts unchanged. No release or deployment. Real hardware tests remain NOT RUN.
 - Rollback — Revert the follow-up test-harness change. Existing user data and settings are unaffected.
+
+### WN-042 / WN-043 — Codex candidate evidence — 2026-12-21T20:55:52+05:30
+
+- Requester and approval — Project owner requested Windows completion and verification. Actor — Codex.
+- Branch and PR — `agent/codex/wn-042-installer-compiler-version-followup-2026-12-21`, draft [PR #115](https://github.com/thevloger2024/mark33/pull/115). Verified source commit — `9e16eb2454c39379f6f96638519a3924c9a73904`.
+- Paths — `.github/workflows/windows-w0.yml` and `windows/scripts/build-installer.ps1` now print each package's file size and SHA-256. `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `AI_TEAM_HUB.md` and `docs/AI_CHANGELOG.md` record the evidence and scope.
+- Verification — [CI run 298](https://github.com/thevloger2024/mark33/actions/runs/50832577530) PASS on both jobs. Windows 194/194 and Rust 14/14 passed. .NET Release build passed with eight existing warnings. Portable and installed WPF lifecycle smoke, fresh install, synthetic upgrade, uninstall and reinstall passed.
+- Candidates — [Installer](https://github.com/thevloger2024/mark33/actions/runs/50832577530/artifacts/17450947594) 62,500,454 bytes and [portable ZIP](https://github.com/thevloger2024/mark33/actions/runs/50832577530/artifacts/17450649875) 88,501,739 bytes. Their GitHub artifact archive digests are recorded in the completion tree. The installer is unsigned.
+- Follow-up checks — PowerShell parser and `git diff --check` PASS. CI for the logging-only follow-up is pending. Physical ASUS/POCO, display, transfer and screen tests remain NOT RUN.
+- Scope and rollback — Windows packaging output and documentation only. Android freeze respected: YES. Shared contracts unchanged. No release or deployment. Revert the follow-up to restore previous log output.

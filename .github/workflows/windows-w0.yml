@@ -194,8 +194,9 @@ jobs:
           Copy-Item -Path ".\windows\README.md" -Destination (Join-Path $PublishDirectory "README.md") -Force
 
           Compress-Archive -Path (Join-Path $PublishDirectory "*") -DestinationPath $Archive -CompressionLevel Optimal -Force
-          Get-Item -LiteralPath $Archive | Select-Object Name, Length
-          Get-FileHash -Path $Archive -Algorithm SHA256
+          $Package = Get-Item -LiteralPath $Archive
+          $PackageHash = (Get-FileHash -LiteralPath $Archive -Algorithm SHA256).Hash
+          Write-Output ("Package {0} bytes={1} SHA256={2}" -f $Package.Name, $Package.Length, $PackageHash)
 
       - name: Upload portable Windows x64 candidate
         uses: actions/upload-artifact@v4

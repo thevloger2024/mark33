@@ -42,8 +42,9 @@ try {
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $installer -PathType Leaf)) {
         throw "Installer compilation failed."
     }
-    Get-Item -LiteralPath $installer | Select-Object Name, Length
-    Get-FileHash -LiteralPath $installer -Algorithm SHA256
+    $package = Get-Item -LiteralPath $installer
+    $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
+    Write-Output ("Package {0} bytes={1} SHA256={2}" -f $package.Name, $package.Length, $hash)
 }
 finally {
     $env:COCONUT_PUBLISH_DIR = $previousPublish

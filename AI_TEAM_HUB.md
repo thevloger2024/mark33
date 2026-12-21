@@ -1329,3 +1329,7 @@ PR #114 has merged at `db090e14015668920e2ed80c4bc1fb30490133c0`. Windows CI run
 ### WN-042 — Installer lifecycle verification — 2026-12-21
 
 Draft PR #115 compiled the installers in CI run 297. Fresh installation, upgrade, launch and uninstall passed. The reinstall check failed on a missing uninstaller stub. Codex is updating `windows/scripts/verify-installer.ps1` on the existing PR branch, with the plan and changelog updated for the follow-up. Android remains frozen.
+
+### WN-042 — Candidate evidence — 2026-12-21
+
+CI run 298 passed both jobs, including installer lifecycle checks. Codex will record the evidence and make package SHA-256 and size explicit in the Windows CI log on PR #115. No release or deployment is authorized.

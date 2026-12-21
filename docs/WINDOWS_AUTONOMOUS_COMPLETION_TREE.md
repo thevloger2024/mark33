@@ -209,3 +209,11 @@ Main `c2e777e540572be8e9bfe07206c9790a7ba63327` contains the merge of PR #113. E
 | WN-044 | BLOCKED | Security-focused implementation and review are outside the permitted scope. No Android or shared-contract changes were made. |
 
 The candidate remains unsigned. A synthetic prior version checks the installer mechanism and does not validate upgrades from every historical build. Roll back by reverting the consolidated PR. Keep existing preferences and user files.
+
+### WN-042 / WN-043 automated checkpoint — 2026-12-21
+
+[Windows CI run 298](https://github.com/thevloger2024/mark33/actions/runs/50832577530) passed both jobs on commit `9e16eb2454c39379f6f96638519a3924c9a73904`. The Windows runner reported 194/194 scenarios, 14 Rust tests and a successful .NET Release build with eight existing warnings. Portable and installed WPF lifecycle smoke, fresh installation, synthetic upgrade, uninstall and reinstall passed.
+
+The [installer candidate](https://github.com/thevloger2024/mark33/actions/runs/50832577530/artifacts/17450947594) contains a 62,500,454-byte installer. The [portable candidate](https://github.com/thevloger2024/mark33/actions/runs/50832577530/artifacts/17450649875) contains an 88,501,739-byte ZIP. These temporary artifacts expire on 28 December 2026. Their GitHub artifact archive SHA-256 values are `45483b0e64a47466ac24304a88addf915a30188e0a4f35d18fb3403834bb5319` and `e249b93cb9a8df0ced3ca235f7e93c0cff4730866e48ae2964541079f47ada76`, respectively. These values describe the artifact archives.
+
+Physical ASUS/POCO checks, display hardware, transfers and screen sessions remain NOT RUN. The installer is unsigned. No production release or deployment was created.
