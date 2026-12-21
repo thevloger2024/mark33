@@ -1321,3 +1321,11 @@ Draft PR #113 is open. [Windows CI run 291](https://github.com/thevloger2024/mar
 ### WN-041–043 — Codex task claim — 2026-12-21
 
 The owner requested Windows desktop completion, installer packaging and validation. Codex is the active writer on `agent/codex/wn-041-042-043-windows-candidate-2026-12-20`, based on main `c2e777e540572be8e9bfe07206c9790a7ba63327`. PR #113 is merged. No WN-041 PR was found. Exact paths and acceptance are in the WN-041–043 plan entry. WN-044 security design and review are outside the permitted scope. Android remains frozen. No merge, release or deployment is authorized.
+
+### WN-042 — Installer compiler follow-up — 2026-12-21
+
+PR #114 has merged at `db090e14015668920e2ed80c4bc1fb30490133c0`. Windows CI run 296 failed during installer compilation because compiler file metadata reported 0.0.0.0. Codex owns the follow-up on `agent/codex/wn-042-installer-compiler-version-followup-2026-12-21`. Exact paths and acceptance are in the latest Windows plan entry. Android and shared contracts remain unchanged.
+
+### WN-042 — Installer lifecycle verification — 2026-12-21
+
+Draft PR #115 compiled the installers in CI run 297. Fresh installation, upgrade, launch and uninstall passed. The reinstall check failed on a missing uninstaller stub. Codex is updating `windows/scripts/verify-installer.ps1` on the existing PR branch, with the plan and changelog updated for the follow-up. Android remains frozen.

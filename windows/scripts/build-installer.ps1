@@ -18,15 +18,13 @@ foreach ($file in @("Mark33.Windows.Companion.exe", "core/mark33-core.exe")) {
         throw "The self-contained publish is missing $file."
     }
 }
-$compiler = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
-if (-not $compiler) {
-    $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6/ISCC.exe"
+$compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6/ISCC.exe"
+if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) {
+    $compiler = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
 }
+if (-not $compiler) { throw "Inno Setup 6.7.1 is required." }
 if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) { throw "Inno Setup 6.7.1 is required." }
-$versionInfo = (Get-Item -LiteralPath $compiler).VersionInfo
-if ($versionInfo.FileMajorPart -ne 6 -or $versionInfo.FileMinorPart -ne 7 -or $versionInfo.FileBuildPart -ne 1) {
-    throw "Inno Setup 6.7.1 is required. Found $($versionInfo.FileVersion)."
-}
+# Coconut.iss checks the compiler's own version through Inno's preprocessor.
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $output = (Resolve-Path -LiteralPath $OutputDirectory).Path
 $installer = Join-Path $output "Coconut-Setup-$Version-x64.exe"
@@ -39,7 +37,7 @@ try {
     $env:COCONUT_PUBLISH_DIR = $publish
     $env:COCONUT_INSTALLER_DIR = $output
     $env:COCONUT_APP_VERSION = $Version
-    Write-Output "Building Coconut $Version with Inno Setup $($versionInfo.FileVersion)."
+    Write-Output "Building Coconut $Version with $compiler."
     & $compiler (Join-Path $windowsRoot "installer/Coconut.iss")
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $installer -PathType Leaf)) {
         throw "Installer compilation failed."
