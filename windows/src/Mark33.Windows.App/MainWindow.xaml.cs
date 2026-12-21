@@ -121,6 +121,11 @@ public partial class MainWindow : Window
         {
             _loadCompleted.TrySetResult(true);
         }
+        if (!_desktopPreferences.SetupGuideSeen && IsVisible &&
+            !Environment.GetCommandLineArgs().Contains("--w0-smoke-test", StringComparer.OrdinalIgnoreCase))
+        {
+            OnOpenSetupGuide(this, new RoutedEventArgs());
+        }
     }
 
     private async Task EnsureDesktopPreferencesAsync()
@@ -167,7 +172,10 @@ public partial class MainWindow : Window
 
     private DesktopStatusSnapshot GetDesktopStatus() => new(_core.IsRunning,
         AndroidDeviceComboBox.SelectedItem is not null, OpenPhoneScreenButton.IsEnabled,
-        _phoneFileTransferCancellation.CanCancel, AndroidToolsStatusText.Text);
+        _phoneFileTransferCancellation.CanCancel, AndroidToolsStatusText.Text,
+        CoreVersionText.Text, File.Exists(Path.Combine(AppContext.BaseDirectory, "core", "mark33-core.exe")),
+        PhoneToolFilesAvailable: File.Exists(Path.Combine(AppContext.BaseDirectory, "tools", "scrcpy", "adb.exe"))
+            && File.Exists(Path.Combine(AppContext.BaseDirectory, "tools", "scrcpy", "scrcpy.exe")));
 
     private async void OnOpenSettings(object sender, RoutedEventArgs e)
     {
@@ -182,22 +190,41 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnOpenSetupGuide(object sender, RoutedEventArgs e)
+    private async void OnOpenSetupGuide(object sender, RoutedEventArgs e)
     {
         var window = new SetupGuideWindow(GetSetupSteps, () => OnNavigateDevices(this, new RoutedEventArgs())) { Owner = this };
         window.ShowDialog();
+        if (!_desktopPreferences.SetupGuideSeen)
+        {
+            var updated = _desktopPreferences with { SetupGuideSeen = true };
+            _desktopPreferences = updated;
+            IsEnabled = false;
+            try
+            {
+                if (!await DesktopPreferencesStore.TrySaveAsync(DesktopPreferencesStore.DefaultPath, updated))
+                {
+                    System.Windows.MessageBox.Show(this, "The setup guide preference could not be saved. The guide may appear again after restart.",
+                        "Coconut settings", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+            finally { IsEnabled = true; }
+        }
     }
 
     private IReadOnlyList<SetupGuideStep> GetSetupSteps() =>
     [
+        new("Welcome to Coconut", "Ready", "Use the Windows companion to view device status, share a USB phone screen and transfer files."),
         new("Windows companion", _core.IsRunning ? "Ready" : "Action required",
             _core.IsRunning ? "The local core is running." : "Use the existing core retry action in the workspace."),
+        new("Core executable", File.Exists(Path.Combine(AppContext.BaseDirectory, "core", "mark33-core.exe")) ? "Present" : "Missing",
+            "If the core is missing, extract the complete portable package or reinstall Coconut."),
         new("Bundled phone tools", "Review current status", AndroidToolsStatusText.Text),
         new("USB device", AndroidDeviceComboBox.SelectedItem is null ? "Not selected" : "Selected",
             AndroidDeviceComboBox.SelectedItem is null ? "Open the device workspace to scan and select a device." : "A device is selected in the workspace."),
-        new("Screen sharing", OpenPhoneScreenButton.IsEnabled ? "Action available" : "Unavailable",
-            OpenPhoneScreenButton.IsEnabled ? "The Open phone screen action is available in the workspace." : "Select an available device in the workspace first."),
-        new("Application pairing", "Incomplete", "A working peer connection is required before a paired session can be reported.")
+        new("Screen sharing", _phoneTools.IsScreenRunning ? "Running" : OpenPhoneScreenButton.IsEnabled ? "Action available" : "Unavailable",
+            _phoneTools.IsScreenRunning ? "A screen session is running." : OpenPhoneScreenButton.IsEnabled
+                ? "The Open phone screen action is available in the workspace." : "Select an available USB device in the workspace first."),
+        new("Application pairing", "Requires supported peer", "USB detection alone does not establish a Coconut paired session.")
     ];
 
     private async void OnCoreRetryClick(object sender, RoutedEventArgs e)
@@ -751,7 +778,7 @@ public partial class MainWindow : Window
                 transferToken);
             PhoneFileTransferStatusText.Text = result.Failure is null
                 ? $"Sent {result.Completed} of {result.Total} files to phone Downloads."
-                : $"Sent {result.Completed} of {result.Total} files. {result.Failure}";
+                : $"Sent {result.Completed} of {result.Total} files. {Path.GetFileName(dialog.FileNames[result.Completed])}: {result.Failure} Check phone Downloads before retrying.";
             if (result.Completed > 0)
             {
                 var refreshed = await _phoneFileTransfer.ListPhoneDownloadsAsync(selected.Serial, transferToken);
@@ -844,10 +871,16 @@ public partial class MainWindow : Window
                     : _phoneFileTransfer.ReceiveFromPhoneAsync(selected.Serial, job.File.Name, job.Destination, token),
                 (index, total, job) => PhoneFileTransferStatusText.Text =
                     $"Receiving {index} of {total}: {job.File.Name}. Press Cancel transfer to stop.",
-                transferToken);
+                transferToken, (job, failure) =>
+                {
+                    if (File.Exists(job.Destination)) return false;
+                    return System.Windows.MessageBox.Show(this,
+                        $"{job.File.Name}: {failure}\n\nCheck the destination and resolve the issue before retrying this file once.",
+                        "Retry failed receive?", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+                });
             PhoneFileTransferStatusText.Text = result.Failure is null
                 ? $"Received {result.Completed} of {result.Total} files."
-                : $"Received {result.Completed} of {result.Total} files. {result.Failure}";
+                : $"Received {result.Completed} of {result.Total} files. {phoneFiles[result.Completed].Name}: {result.Failure}";
         }
         catch (OperationCanceledException) when (transferToken.IsCancellationRequested)
         {

@@ -1317,3 +1317,7 @@ Draft PR #113 is open. [Windows CI run 291](https://github.com/thevloger2024/mar
 ### MSG-20261220-08 — Codex → Project owner — WN-040 verification
 
 [Windows CI run 292](https://github.com/thevloger2024/mark33/actions/runs/50620769791) passed both jobs on source commit `2e3710ed458bd77f212e6c55311cdd5aa757bbaa`. The Windows runner reported 190/190 scenarios and 14 Rust tests passed. Draft PR #113 contains the desktop batch and the documented limits. The temporary portable candidate and checksum are recorded in the completion tree. Full completion and hardware validation remain open. Android stays frozen.
+
+### WN-041–043 — Codex task claim — 2026-12-21
+
+The owner requested Windows desktop completion, installer packaging and validation. Codex is the active writer on `agent/codex/wn-041-042-043-windows-candidate-2026-12-20`, based on main `c2e777e540572be8e9bfe07206c9790a7ba63327`. PR #113 is merged. No WN-041 PR was found. Exact paths and acceptance are in the WN-041–043 plan entry. WN-044 security design and review are outside the permitted scope. Android remains frozen. No merge, release or deployment is authorized.

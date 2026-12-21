@@ -1,7 +1,7 @@
 <Window x:Class="Mark33.Windows.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="MARK 33 Companion"
+        Title="Coconut · MARK 33 Companion"
         Width="1320"
         Height="820"
         MinWidth="1060"

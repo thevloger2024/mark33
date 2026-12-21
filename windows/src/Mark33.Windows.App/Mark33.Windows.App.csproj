@@ -12,6 +12,8 @@
     <AssemblyName>Mark33.Windows.Companion</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Version>0.1.0</Version>
+    <Product>Coconut</Product>
+    <AssemblyTitle>Coconut</AssemblyTitle>
   </PropertyGroup>
 
   <ItemGroup>

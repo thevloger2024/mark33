@@ -2366,3 +2366,28 @@ CI run 291 passed on the desktop batch and published a temporary portable candid
 ### WN-040 — Source verification recorded
 
 CI run 292 passed both jobs on source commit `2e3710ed458bd77f212e6c55311cdd5aa757bbaa`. The Windows runner reported 190/190 scenarios and 14 Rust tests passed. A temporary portable ZIP and its checksum are recorded in the completion tree. The remaining feature and hardware limitations are unchanged. Draft PR #113 remains open.
+
+## WN-041–043 — Windows desktop, installer and validation — 2026-12-21
+
+The owner requested WN-041 and subsequently WN-042–044. Main `c2e777e540572be8e9bfe07206c9790a7ba63327` contains merged WN-040 PR #113. No WN-041 PR was found. Codex will use one branch `agent/codex/wn-041-042-043-windows-candidate-2026-12-20` for independent Windows work and one draft PR.
+
+### Scope and acceptance
+
+- WN-041 — Confirm brightness readback before reporting a change, expand coarse local diagnostics, report individual transfer failures and permit an explicit bounded retry for a failed receive. Keep existing operations and settings compatible.
+- WN-042 — Add a per-user Inno Setup installer for the existing self-contained x64 publish. Use the existing app version and stable installer identity, optional desktop shortcut and standard uninstall. Support manual upgrades over the same installer identity while preserving settings. Add a disposable Windows CI install/upgrade/uninstall test. No online updater, signing or startup registration is added.
+- WN-043 — Record available automated evidence, hardware limitations and an owner-operated ASUS/POCO acceptance checklist. Test installation only on the disposable CI runner. Hardware and performance remain unverified without the physical devices.
+- WN-044 — Security architecture, threat modeling and security review are outside Codex's permitted scope. No security design or implementation is performed. Android and shared contracts remain unchanged.
+
+### Exact paths
+
+- `windows/src/Mark33.Windows.App/MainWindow.xaml` and `MainWindow.xaml.cs`
+- `windows/src/Mark33.Windows.App/Mark33.Windows.App.csproj`
+- `windows/src/Mark33.Windows.App/DesktopSettingsWindow.xaml.cs` and `DesktopDiagnosticsWindow.xaml.cs`
+- `windows/src/Mark33.Windows.App/Services/DisplayBrightnessService.cs`, `DesktopSupportReport.cs`, `FileTransferBatch.cs`, `DesktopPreferences.cs`
+- `windows/tests/Mark33.Windows.Tests/DesktopExperienceTests.cs` and `Program.cs`
+- `windows/installer/Coconut.iss`
+- `windows/scripts/build-installer.ps1` and `verify-installer.ps1`
+- `.github/workflows/windows-w0.yml` for the Windows candidate and disposable installer checks
+- `windows/README.md`, `docs/DEPENDENCIES.md`, `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`, this plan, `AI_TEAM_HUB.md`, and append-only `docs/AI_CHANGELOG.md`
+
+Acceptance requires the existing full Windows CI gate, additional desktop tests, a generated installer and a disposable install/upgrade/uninstall smoke test. A synthetic prior installer version tests upgrade mechanics only. Interactive and physical checks remain separate. Roll back by reverting the consolidated changes. Existing settings and transfer data are not removed.
