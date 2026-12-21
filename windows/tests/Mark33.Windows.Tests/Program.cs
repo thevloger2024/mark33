@@ -29,7 +29,7 @@ internal static class Program
         {
             var desktopFailures = new List<string>();
             await RunDesktopExperienceTestsAsync(desktopFailures);
-            Console.WriteLine($"MARK 33 desktop tests: {12 - desktopFailures.Count}/12 passed.");
+            Console.WriteLine($"MARK 33 desktop tests: {16 - desktopFailures.Count}/16 passed.");
             return desktopFailures.Count == 0 ? 0 : 1;
         }
 
@@ -225,7 +225,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {190 - failures.Count}/190 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {194 - failures.Count}/194 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");
@@ -249,6 +249,10 @@ internal static class Program
         await Run("desktop file batch runs in order", tests.FileBatchRunsInOrder, failures);
         await Run("desktop file batch stops on failure", tests.FileBatchStopsOnFailure, failures);
         await Run("desktop file batch stops on cancellation", tests.FileBatchStopsOnCancellation, failures);
+        await Run("desktop brightness requires readback", tests.BrightnessRequiresReadback, failures);
+        await Run("desktop file batch retries once with consent", tests.FileBatchRetriesOnceWithConsent, failures);
+        await Run("desktop file batch requires retry consent", tests.FileBatchDoesNotRetryWithoutConsent, failures);
+        await Run("desktop support summary reports local state", tests.SupportSummaryReportsLocalState, failures);
     }
 
     private static async Task RunAppearanceTestsAsync(List<string> failures)

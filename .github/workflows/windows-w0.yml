@@ -191,8 +191,10 @@ jobs:
               throw "Published ADB/scrcpy files do not match the verified package manifest."
           }
           Copy-Item -Path ".\windows\THIRD_PARTY_NOTICES.md" -Destination (Join-Path $PublishDirectory "THIRD_PARTY_NOTICES.md") -Force
+          Copy-Item -Path ".\windows\README.md" -Destination (Join-Path $PublishDirectory "README.md") -Force
 
           Compress-Archive -Path (Join-Path $PublishDirectory "*") -DestinationPath $Archive -CompressionLevel Optimal -Force
+          Get-Item -LiteralPath $Archive | Select-Object Name, Length
           Get-FileHash -Path $Archive -Algorithm SHA256
 
       - name: Upload portable Windows x64 candidate
@@ -200,5 +202,28 @@ jobs:
         with:
           name: mark33-windows-x64-candidate
           path: ${{ runner.temp }}\MARK33-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Build Coconut installer candidates
+        shell: pwsh
+        run: |
+          $publish = Join-Path $env:RUNNER_TEMP "MARK33-Windows-x64"
+          & .\windows\scripts\build-installer.ps1 -PublishDirectory $publish -OutputDirectory (Join-Path $env:RUNNER_TEMP "Coconut-installer")
+          & .\windows\scripts\build-installer.ps1 -PublishDirectory $publish -OutputDirectory (Join-Path $env:RUNNER_TEMP "Coconut-previous-test") -Version "0.0.0"
+
+      - name: Verify disposable Coconut installation and upgrade
+        shell: pwsh
+        run: |
+          $installer = @(Get-ChildItem (Join-Path $env:RUNNER_TEMP "Coconut-installer") -Filter "*.exe" -File)
+          $previous = @(Get-ChildItem (Join-Path $env:RUNNER_TEMP "Coconut-previous-test") -Filter "*.exe" -File)
+          if ($installer.Count -ne 1 -or $previous.Count -ne 1) { throw "Expected one installer per candidate directory." }
+          & .\windows\scripts\verify-installer.ps1 -InstallerPath $installer[0].FullName -PreviousInstallerPath $previous[0].FullName -PublishDirectory (Join-Path $env:RUNNER_TEMP "MARK33-Windows-x64")
+
+      - name: Upload Coconut installer candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: coconut-windows-x64-installer-candidate
+          path: ${{ runner.temp }}\Coconut-installer\*.exe
           if-no-files-found: error
           retention-days: 7

@@ -60,8 +60,13 @@ public partial class DesktopSettingsWindow : Window
         if (_saving) return;
         _saving = true;
         SaveButton.IsEnabled = false;
-        var preferences = new DesktopPreferences(CloseToTrayCheck.IsChecked == true,
-            MinimizeToTrayCheck.IsChecked == true, TrayNotificationsCheck.IsChecked == true, _receiveFolder);
+        var preferences = SavedPreferences with
+        {
+            CloseToTray = CloseToTrayCheck.IsChecked == true,
+            MinimizeToTray = MinimizeToTrayCheck.IsChecked == true,
+            ShowTrayNotifications = TrayNotificationsCheck.IsChecked == true,
+            ReceiveFolder = _receiveFolder
+        };
         try
         {
             if (!await DesktopPreferencesStore.TrySaveAsync(DesktopPreferencesStore.DefaultPath, preferences))
@@ -143,6 +148,7 @@ public partial class DesktopSettingsWindow : Window
             DisplayStatus.Text = result.Status switch
             {
                 DisplayBrightnessStatus.Available => apply ? "Brightness refreshed from Windows." : "Display brightness is available.",
+                DisplayBrightnessStatus.NotConfirmed => "Windows did not confirm the requested brightness. Refresh to check the current value.",
                 DisplayBrightnessStatus.Unsupported => "Windows reports no supported brightness control for this display.",
                 DisplayBrightnessStatus.Busy => "A previous display request is still running. Try again later.",
                 DisplayBrightnessStatus.TimedOut => "Windows did not respond in time. A requested change may still be processing. Refresh to check.",

@@ -8,7 +8,8 @@ internal static class FileTransferBatch
         IReadOnlyList<T> items,
         Func<T, CancellationToken, Task<PhoneFileTransferResult>> transfer,
         Action<int, int, T> onStarting,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<T, string, bool>? confirmRetry = null)
     {
         var completed = 0;
         foreach (var item in items)
@@ -16,6 +17,15 @@ internal static class FileTransferBatch
             cancellationToken.ThrowIfCancellationRequested();
             onStarting(completed + 1, items.Count, item);
             var result = await transfer(item, cancellationToken);
+            if (!result.Succeeded && confirmRetry is not null)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (confirmRetry(item, result.Message))
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    result = await transfer(item, cancellationToken);
+                }
+            }
             if (!result.Succeeded) return new(completed, items.Count, result.Message);
             completed++;
         }

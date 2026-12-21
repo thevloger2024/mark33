@@ -64,3 +64,32 @@ The file-transfer card accepts multiple PC files or multiple selected files from
 The desktop attempts bounded recovery of the local core after an unexpected exit. After three attempts within five minutes, use the existing core retry action. Resuming Windows checks the local core. This does not automatically reconnect a phone or restart screen sharing.
 
 Sign-in startup, phone brightness, remote input, authenticated phone sessions and remote media remain unavailable in this batch. USB and screen workflows retain their existing requirements.
+
+## Coconut Windows installer and portable package
+
+The Windows verification workflow produces temporary x64 candidates after its checks pass. The installer is named `Coconut-Setup-<version>-x64.exe`. The portable archive is `MARK33-Windows-x64.zip`. Both contain the self-contained desktop app, local Rust core and bundled phone tools. The workflow reports each package's byte size and SHA-256 in its log.
+
+For an installer candidate, close Coconut, run the installer, and choose whether to create a Desktop shortcut. The default installation folder is `%LOCALAPPDATA%\Programs\Coconut`. Start Coconut from the Start menu. To upgrade, close the app and run a newer installer over the existing installation. Use Windows Settings → Apps → Installed apps → Coconut to uninstall. App preferences and transferred files are retained. The installer is unsigned.
+
+For a portable candidate, extract the entire ZIP to a new folder and run `Mark33.Windows.Companion.exe` from that folder. Keep the accompanying files together. The installer and portable build share the same per-user preferences under `%LOCALAPPDATA%\MARK33`.
+
+The installer build uses [Inno Setup 6.7.1](https://jrsoftware.org/inno-setup/). To build from a complete self-contained publish, run `windows/scripts/build-installer.ps1` with `-PublishDirectory` and `-OutputDirectory`. The Windows CI job checks a fresh install, a same-identity upgrade using a synthetic earlier version, launch smoke, uninstall and reinstall on a disposable runner. The synthetic upgrade does not establish compatibility with every prior real release. There is no online updater or production release in this workflow.
+
+## ASUS and POCO acceptance checklist
+
+The following checks require the owner's ASUS ExpertBook P1 and POCO M6 5G. They remain **NOT RUN** until observed on those devices. Keep personal files backed up and use disposable files for transfer checks.
+
+1. Install the candidate, launch Coconut from the Start menu, and verify the tray, close and minimize settings. Restart and confirm appearance, tray and receive-folder preferences persist.
+2. Run the setup guide and diagnostics. Export a local summary and verify the displayed runtime and core state. Check unsupported display controls are reported clearly. If supported, apply a brightness level and confirm the refreshed reading.
+3. Connect the phone using its normal USB consent flow. Scan and select it, refresh battery and storage, and open and close the phone screen. Check the screen action recovers after unplugging and reconnecting.
+4. Send and receive disposable files, try a multi-file batch and cancellation, and check the destination before retrying a failed receive. Verify existing files remain intact.
+5. Close Coconut and restart it. Install a newer candidate over the existing installation, then uninstall and confirm app preferences and separately saved files remain. Record the versions and any failures.
+6. Observe startup time, idle CPU and memory, screen responsiveness and transfer duration. Record the device, Windows version, test conditions and any unexpected exits. No performance measurements have been collected for this batch.
+
+For a local baseline, these read-only PowerShell commands show the OS and current process counters. CPU is cumulative seconds and working set is in bytes.
+
+    Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, OSArchitecture
+    Get-Process -Name 'Mark33.Windows.Companion','mark33-core' -ErrorAction SilentlyContinue |
+        Select-Object ProcessName, Id, CPU, WorkingSet64
+
+Repeat the process snapshot after a measured interval to compare CPU time. Record observations locally without including personal file names or device identifiers.

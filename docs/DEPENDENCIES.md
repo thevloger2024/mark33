@@ -40,3 +40,11 @@ Bundle only verified official release assets. Do not check in binaries until pro
 The package declares System.CodeDom 10.0.16 as a dependency for .NET 10. The current .NET 10 Windows Desktop restore prunes that package in favor of the framework-provided assembly, so it is not a separately resolved app package in this build. See the [System.CodeDom package](https://www.nuget.org/packages/System.CodeDom/10.0.16) for its MIT metadata. The package repository metadata identifies the .NET source at commit `70751fcf866e05a69b085a8d9e233b5da81aef80`.
 
 The Windows WMI monitor interface depends on the display driver and can be unavailable. Review servicing updates within .NET 10 when updating the pin. Remove the package reference and display service if this feature is retired. Include the .NET MIT notice with redistributed components.
+
+## WN-042 Windows installer build tool
+
+| Component | Purpose | Source and license | Platform | Status |
+|---|---|---|---|---|
+| Inno Setup 6.7.1 | Compile the per-user Coconut installer | [Official project](https://jrsoftware.org/inno-setup/), [Inno Setup License](https://github.com/jrsoftware/issrc/blob/main/license.txt) | Windows build host | Build-time tool, not bundled with the application |
+
+The project uses the version supplied by the Windows 2022 CI image and checks the compiler version before building. The license includes redistribution terms and requests commercial users purchase a license. This personal-use project does not redistribute the compiler. Review the upstream terms if the use or distribution model changes. The compiler pin and script must be updated together when upgrading the tool.

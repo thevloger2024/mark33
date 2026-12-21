@@ -5,6 +5,7 @@ namespace Mark33.Windows.App.Services;
 public enum DisplayBrightnessStatus
 {
     Available,
+    NotConfirmed,
     Unsupported,
     Unavailable,
     Busy,
@@ -34,6 +35,13 @@ public sealed class DisplayBrightnessService
         return levels.Where(level => level is >= 0 and <= 100)
             .Distinct().OrderBy(level => Math.Abs(level - percent)).ThenBy(level => level)
             .Select(level => (int?)level).FirstOrDefault();
+    }
+
+    public static DisplayBrightnessStatus ConfirmApplied(
+        IReadOnlyList<DisplayBrightnessReading> displays, string displayId, int expectedLevel)
+    {
+        return displays.Any(display => display.Id == displayId && display.Percent == expectedLevel)
+            ? DisplayBrightnessStatus.Available : DisplayBrightnessStatus.NotConfirmed;
     }
 
     private static async Task<DisplayBrightnessResult> RunAsync(
@@ -74,6 +82,15 @@ public sealed class DisplayBrightnessService
                     }
                     if (!updated) return new DisplayBrightnessResult(DisplayBrightnessStatus.Unavailable, displays);
                     displays = ReadDisplays(scope);
+                    var confirmation = ConfirmApplied(displays, displayId!, level.Value);
+                    for (var attempt = 0; attempt < 4 && confirmation == DisplayBrightnessStatus.NotConfirmed; attempt++)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        Thread.Sleep(500);
+                        displays = ReadDisplays(scope);
+                        confirmation = ConfirmApplied(displays, displayId!, level.Value);
+                    }
+                    return new DisplayBrightnessResult(confirmation, displays);
                 }
                 return new DisplayBrightnessResult(displays.Count == 0
                     ? DisplayBrightnessStatus.Unsupported : DisplayBrightnessStatus.Available, displays);

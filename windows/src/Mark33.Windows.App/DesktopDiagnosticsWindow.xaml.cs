@@ -9,6 +9,9 @@ public partial class DesktopDiagnosticsWindow : Window
     private readonly DesktopPreferences _preferences;
     private readonly Func<DesktopStatusSnapshot> _getStatus;
     private readonly Action _openCoreControls;
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly DisplayBrightnessService _brightness = new();
+    private bool _refreshing;
 
     public DesktopDiagnosticsWindow(DesktopPreferences preferences, Func<DesktopStatusSnapshot> getStatus, Action openCoreControls)
     {
@@ -17,17 +20,38 @@ public partial class DesktopDiagnosticsWindow : Window
         _openCoreControls = openCoreControls;
         InitializeComponent();
         RefreshStatus();
+        Loaded += async (_, _) => await RefreshDisplayAsync();
     }
 
-    private void RefreshStatus()
+    private void RefreshStatus(DisplayBrightnessStatus? displayStatus = null)
     {
-        var status = _getStatus();
+        var status = _getStatus() with { DisplayStatus = displayStatus };
         ToolStatusText.Text = status.ToolStatus;
         SummaryText.Text = DesktopSupportReport.Create(_preferences, AppearancePalette.Current, status);
     }
 
-    private void OnRefresh(object sender, RoutedEventArgs e) => RefreshStatus();
+    private async Task RefreshDisplayAsync()
+    {
+        if (_refreshing) return;
+        _refreshing = true;
+        try
+        {
+            var result = await _brightness.ReadAsync(_lifetime.Token);
+            if (!_lifetime.IsCancellationRequested) RefreshStatus(result.Status);
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
+        finally { _refreshing = false; }
+    }
+
+    private async void OnRefresh(object sender, RoutedEventArgs e) => await RefreshDisplayAsync();
     private void OnClose(object sender, RoutedEventArgs e) => Close();
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+        base.OnClosed(e);
+    }
 
     private void OnOpenCore(object sender, RoutedEventArgs e)
     {

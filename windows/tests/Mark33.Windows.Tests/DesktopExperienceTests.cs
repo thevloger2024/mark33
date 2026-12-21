@@ -16,7 +16,7 @@ public sealed class DesktopExperienceTests
     {
         var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
         var path = Path.Combine(directory, "preferences.json");
-        var preferences = new DesktopPreferences(false, true, false, Path.GetTempPath());
+        var preferences = new DesktopPreferences(false, true, false, Path.GetTempPath(), SetupGuideSeen: true);
         try
         {
             Assert.True(await DesktopPreferencesStore.TrySaveAsync(path, preferences));
@@ -24,6 +24,10 @@ public sealed class DesktopExperienceTests
             var replacement = preferences with { MinimizeToTray = false };
             Assert.True(await DesktopPreferencesStore.TrySaveAsync(path, replacement));
             Assert.Equal(replacement, await DesktopPreferencesStore.LoadAsync(path));
+            await File.WriteAllTextAsync(path, """{"CloseToTray":false,"MinimizeToTray":true,"ShowTrayNotifications":false}""");
+            var legacy = await DesktopPreferencesStore.LoadAsync(path);
+            Assert.False(legacy.CloseToTray);
+            Assert.False(legacy.SetupGuideSeen);
         }
         finally
         {
@@ -148,5 +152,52 @@ public sealed class DesktopExperienceTests
                 return Task.FromResult(new PhoneFileTransferResult(true, "Done"));
             }, (_, _, _) => { }, cancellation.Token));
         Assert.Equal(new[] { 1 }, visited);
+    }
+
+    public void BrightnessRequiresReadback()
+    {
+        DisplayBrightnessReading[] displays = [new("display", 40, [0, 40, 80])];
+        Assert.Equal(DisplayBrightnessStatus.Available, DisplayBrightnessService.ConfirmApplied(displays, "display", 40));
+        Assert.Equal(DisplayBrightnessStatus.NotConfirmed, DisplayBrightnessService.ConfirmApplied(displays, "display", 80));
+        Assert.Equal(DisplayBrightnessStatus.NotConfirmed, DisplayBrightnessService.ConfirmApplied(displays, "other", 40));
+    }
+
+    public async Task FileBatchRetriesOnceWithConsent()
+    {
+        var attempts = 0;
+        var prompts = 0;
+        var result = await FileTransferBatch.RunAsync<int>([1], (_, _) =>
+        {
+            attempts++;
+            return Task.FromResult(new PhoneFileTransferResult(false, "Unavailable"));
+        }, (_, _, _) => { }, CancellationToken.None, (_, _) => { prompts++; return true; });
+        Assert.Equal(2, attempts);
+        Assert.Equal(1, prompts);
+        Assert.Equal(0, result.Completed);
+        Assert.Equal("Unavailable", result.Failure);
+    }
+
+    public async Task FileBatchDoesNotRetryWithoutConsent()
+    {
+        var attempts = 0;
+        var result = await FileTransferBatch.RunAsync<int>([1], (_, _) =>
+        {
+            attempts++;
+            return Task.FromResult(new PhoneFileTransferResult(false, "Unavailable"));
+        }, (_, _, _) => { }, CancellationToken.None, (_, _) => false);
+        Assert.Equal(1, attempts);
+        Assert.Equal(0, result.Completed);
+    }
+
+    public void SupportSummaryReportsLocalState()
+    {
+        var status = new DesktopStatusSnapshot(true, false, false, false, "private detail",
+            "1.2.3", true, DisplayBrightnessStatus.Unsupported, true);
+        var summary = DesktopSupportReport.Create(new DesktopPreferences(), AppearanceTheme.Dark, status);
+        Assert.Contains("Core version: 1.2.3", summary);
+        Assert.Contains("Core executable in application folder: Present", summary);
+        Assert.Contains("Display brightness: Unsupported", summary);
+        Assert.Contains("Bundled phone tool files: Present", summary);
+        Assert.DoesNotContain("private detail", summary);
     }
 }

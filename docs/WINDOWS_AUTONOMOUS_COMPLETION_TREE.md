@@ -196,3 +196,16 @@ A follow-up queues the same bounded local recovery after initial core startup fa
 [Windows CI run 292](https://github.com/thevloger2024/mark33/actions/runs/50620769791) passed both jobs for source commit `2e3710ed458bd77f212e6c55311cdd5aa757bbaa`. The Windows job reported 190/190 Windows scenarios and 14 Rust tests passed. The [portable candidate](https://github.com/thevloger2024/mark33/actions/runs/50620769791/artifacts/17364205761) contains `MARK33-Windows-x64.zip` with CI-reported SHA-256 `3B504257AF0101828F65D618B4913294D32F9E5FF415970EB2601AE32348B7CE`. The artifact expires on 27 December 2026.
 
 The current source is build and automated-test verified. Interactive launch, tray, display and physical phone checks remain NOT RUN. No installer or production release was created. Full WN-040 completion remains BLOCKED for the feature boundaries listed above. A documentation-only commit records this evidence.
+
+### WN-041–043 Windows candidate — 2026-12-21
+
+Main `c2e777e540572be8e9bfe07206c9790a7ba63327` contains the merge of PR #113. Earlier references to that PR as open describe the historical checkpoint.
+
+| Task | Status | Evidence and limits |
+|---|---|---|
+| WN-041 | PARTIAL | Desktop guide, brightness confirmation, local diagnostics and explicit failed-receive retry are implemented. Interactive tray, display and phone behavior are NOT HARDWARE VERIFIED. |
+| WN-042 | PARTIAL | Per-user Inno Setup installer and portable ZIP are prepared by the Windows workflow. Disposable-runner verification covers synthetic upgrade, installation, launch smoke and uninstall once CI passes. No online updater, signed release or production deployment is included. |
+| WN-043 | PARTIAL | Automated checks and packaging evidence are recorded in the PR and changelog. ASUS and POCO acceptance, physical transfers, screen sessions, recovery and performance are NOT RUN. See the checklist in [Windows README](../windows/README.md). |
+| WN-044 | BLOCKED | Security-focused implementation and review are outside the permitted scope. No Android or shared-contract changes were made. |
+
+The candidate remains unsigned. A synthetic prior version checks the installer mechanism and does not validate upgrades from every historical build. Roll back by reverting the consolidated PR. Keep existing preferences and user files.

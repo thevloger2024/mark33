@@ -7,7 +7,8 @@ public sealed record DesktopPreferences(
     bool CloseToTray = true,
     bool MinimizeToTray = true,
     bool ShowTrayNotifications = true,
-    string? ReceiveFolder = null);
+    string? ReceiveFolder = null,
+    bool SetupGuideSeen = false);
 
 public static class DesktopPreferencesStore
 {
