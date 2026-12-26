@@ -52,3 +52,8 @@ Add Android-to-Android as a first-class connection flow beside Android-to-Window
 ### PAIR-002 — Cross-platform identity/nonce parity — 2026-12-26
 
 The follow-up hardens QR offer handling on both sides: 120-second maximum lifetime, 16-byte canonical unpadded Base64URL nonce, <=128-character model, <=16KiB UTF-8 QR payload, exact P-256 parameters, SPKI fingerprint and device-ID hash-prefix binding. The Windows trust-store validator also rechecks embedded public-key records. This reduces identity/format ambiguity but does not create a connected peer session or authenticated transport. CI and device verification remain pending/not run, respectively.
+
+
+### PAIR-003 — Windows pairing service and policy cleanup — 2026-12-26
+
+The final stale 5-minute pairing lifetime reference was removed from service validation and WPF QR/countdown copy was corrected to two minutes. Windows policy now parses offer/challenge timestamps invariantly as UTC, bounds challenge request IDs and trusted-device model strings, and reports the exact nonce encoding rule. Regression tests added; latest-head CI pending.
