@@ -288,3 +288,19 @@ Run Android JVM tests, lint and Debug/Release assembly in the PR CI. No network 
 ## REL-003 source-review correction — 2026-12-26
 
 The first validator draft referenced a shared `PairingConstants` object that is not part of the app-local package. Replace those references with the already existing `ProtocolContractInfo` identity constants and local validator constants, avoiding a shared-contract dependency. Correct the oversized-payload test fixture to use non-blank data so the size guard, rather than the empty-input guard, is exercised. These are static review corrections before the CI gate.
+
+
+## PAIR-001 — Inbound QR scanning and v1 peer identity validation — 2026-12-26
+
+### Delivered source foundation
+- Add a user-invoked CameraX scanner using the existing ZXing core dependency.
+- Request CAMERA permission only when scanning is selected; stop/unbind the camera when the dialog closes.
+- Bound the frame analyzer and QR payload; validate strict JSON, version/project/app, identity ID, SPKI, exact P-256 curve, fingerprint binding, nonce and expiry.
+- Accept both `coconut-` and `windows-` peer identity prefixes while verifying the identity ID against the key fingerprint.
+- Show decoded identity as **validated / not paired** only. Invalid payloads are rejected; no trust record is stored.
+- Align Android and Windows v1 QR offer lifetime to 120 seconds; Windows creation and policy guard must reject longer lifetime.
+
+### Acceptance boundary
+- Android JVM + Windows pairing unit tests and both platform CI gates must pass on the latest PR head.
+- Scanner UI/device camera, on-device decoding, true peer challenge/response, TLS/authenticated session, trust persistence, LAN discovery and all remote capability operations remain NOT RUN / NOT IMPLEMENTED until separately delivered.
+- This batch does not authorize or imply a connected state, app release, Firebase/Class Hub publication or physical device acceptance.
