@@ -101,6 +101,9 @@ class PairingOfferValidator(
             return invalid(PairingOfferValidationResult.Code.INVALID_VERIFICATION_CODE, "The pairing verification code is malformed.")
         }
 
+        if (!NONCE_BASE64_URL.matches(envelope.nonce)) {
+            return invalid(PairingOfferValidationResult.Code.INVALID_NONCE, "The pairing nonce must be canonical unpadded Base64URL for 16 bytes.")
+        }
         val nonce = try {
             Base64.getUrlDecoder().decode(envelope.nonce)
         } catch (_: IllegalArgumentException) {
@@ -211,6 +214,7 @@ class PairingOfferValidator(
         const val KEY_ALGORITHM = "EC"
 
         private val DEVICE_ID = Regex("^(coconut|windows)-[a-f0-9]{12}$")
+        private val NONCE_BASE64_URL = Regex("^[A-Za-z0-9_-]{22}$")
         private val VERIFICATION_CODE = Regex("^\\d{6}$")
 
         private val P256_P = BigInteger("FFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF", 16)
