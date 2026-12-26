@@ -97,6 +97,26 @@ public class PairingPolicyTests
     }
 
     [Fact]
+    public void ValidatePairingOfferEnvelope_NonCanonicalNonce_ReturnsFail()
+    {
+        var envelope = CreateValidEnvelope(nonce: "AAAAAAAAAAAAAAAAAAAAAB");
+        var result = PairingPolicy.ValidatePairingOfferEnvelope(envelope);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("INVALID_NONCE", result.ErrorCode);
+    }
+
+    [Fact]
+    public void ValidatePairingOfferEnvelope_DeviceModelAbove128Characters_ReturnsFail()
+    {
+        var envelope = CreateValidEnvelope() with { DeviceModel = new string('x', 129) };
+        var result = PairingPolicy.ValidatePairingOfferEnvelope(envelope);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("INVALID_DEVICE_MODEL", result.ErrorCode);
+    }
+
+    [Fact]
     public void ValidatePairingOfferEnvelope_ExpiredOffer_ReturnsFailWithRetryable()
     {
         var issuedAt = DateTime.UtcNow.AddMinutes(-11).ToString("O");
