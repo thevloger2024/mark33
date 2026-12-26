@@ -36,6 +36,7 @@ sealed interface PairingOfferValidationResult {
         WRONG_PROJECT,
         WRONG_APP,
         INVALID_DEVICE_ID,
+        DEVICE_ID_KEY_MISMATCH,
         INVALID_DEVICE_MODEL,
         INVALID_VERIFICATION_CODE,
         INVALID_NONCE,
@@ -109,8 +110,9 @@ class PairingOfferValidator(
         } catch (_: IllegalArgumentException) {
             return invalid(PairingOfferValidationResult.Code.INVALID_NONCE, "The pairing nonce is malformed.")
         }
-        if (nonce.size != NONCE_BYTES) {
-            return invalid(PairingOfferValidationResult.Code.INVALID_NONCE, "The pairing nonce has an invalid length.")
+        if (nonce.size != NONCE_BYTES ||
+            Base64.getUrlEncoder().withoutPadding().encodeToString(nonce) != envelope.nonce) {
+            return invalid(PairingOfferValidationResult.Code.INVALID_NONCE, "The pairing nonce is not a canonical 16-byte Base64URL value.")
         }
 
         val publicKeySpki = envelope.publicKeySpkiB64
@@ -147,7 +149,7 @@ class PairingOfferValidator(
         }
         val expectedDeviceId = "${envelope.deviceId.substringBefore('-')}-${fingerprintHex.take(12).lowercase()}"
         if (envelope.deviceId != expectedDeviceId) {
-            return invalid(PairingOfferValidationResult.Code.INVALID_DEVICE_ID, "The device ID does not match its public-key identity.")
+            return invalid(PairingOfferValidationResult.Code.DEVICE_ID_KEY_MISMATCH, "The device ID does not match its public-key identity.")
         }
 
         val issuedAt = try {
