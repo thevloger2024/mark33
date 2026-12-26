@@ -1508,7 +1508,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            var offerResult = await _pairingService.CreatePairingOfferAsync(identityResult.Value, TimeSpan.FromMinutes(5));
+            var offerResult = await _pairingService.CreatePairingOfferAsync(identityResult.Value, TimeSpan.FromSeconds(PairingConstants.DefaultOfferTtlSeconds));
             if (!offerResult.IsSuccess || offerResult.Value == null)
             {
                 AndroidToolsStatusText.Text = offerResult.Error?.UserMessage ?? "Failed to create pairing offer.";
