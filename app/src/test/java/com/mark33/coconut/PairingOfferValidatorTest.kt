@@ -38,6 +38,26 @@ class PairingOfferValidatorTest {
     }
 
     @Test
+    fun rejectsPaddedNonceEvenWhenItDecodesToSixteenBytes() {
+        val payload = mutateOfferJson("nonce", "AAECAwQFBgcICQoLDA0ODw==")
+        val result = PairingOfferValidator(nowProvider = { now }).validate(payload)
+        assertEquals(
+            PairingOfferValidationResult.Code.INVALID_NONCE,
+            (result as PairingOfferValidationResult.Invalid).code
+        )
+    }
+
+    @Test
+    fun rejectsDeviceIdThatDoesNotMatchItsPublicKeyFingerprint() {
+        val payload = mutateOfferJson("deviceId", "coconut-000000000000")
+        val result = PairingOfferValidator(nowProvider = { now }).validate(payload)
+        assertEquals(
+            PairingOfferValidationResult.Code.DEVICE_ID_KEY_MISMATCH,
+            (result as PairingOfferValidationResult.Invalid).code
+        )
+    }
+
+    @Test
     fun rejectsPublicKeyFingerprintMismatch() {
         val payload = mutateOfferJson("fingerprintSha256", "00:00")
         val result = PairingOfferValidator(nowProvider = { now }).validate(payload)
