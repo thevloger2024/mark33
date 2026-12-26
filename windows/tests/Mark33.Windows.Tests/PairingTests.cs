@@ -325,7 +325,7 @@ public class PairingPolicyTests
         string deviceId = "coconut-abcdef123456",
         string fingerprint = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
         string verificationCode = "123456",
-        string nonce = "AbCdEfGhIjKlMnOpQrStUvWxYz123456",
+        string nonce = "AAECAwQFBgcICQoLDA0ODw",
         string? issuedAt = null,
         string? expiresAt = null)
     {
@@ -348,7 +348,7 @@ public class PairingPolicyTests
     private static PairingChallenge CreateValidChallenge(
         string requestId = "abc123def456",
         string deviceId = "coconut-abcdef123456",
-        string nonce = "AbCdEfGhIjKlMnOpQrStUvWxYz123456",
+        string nonce = "AAECAwQFBgcICQoLDA0ODw",
         string? issuedAt = null)
     {
         return new PairingChallenge
