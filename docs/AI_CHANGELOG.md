@@ -2265,3 +2265,18 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Files:** modified `PairingOfferValidator.kt`, `PairingOfferValidatorTest.kt`, `docs/PROJECT_PLAN.md`, `docs/AI_CHANGELOG.md`.
 - **Verification:** Source review correction committed; Android CI is required to verify compilation and tests. No tests are reported PASS yet.
 - **Compatibility/security:** No protocol-v1 schema, dependency, permission, secret, signing or deployment changes.
+
+
+## MARK33-20261226-07 — PAIR-001 inbound QR scanner and cross-platform offer validation — 2026-12-26
+
+- **Actor / requester:** ChatGPT (GPT-6); project owner authorized cross-platform implementation on 2026-12-26.
+- **Branch / PR:** `agent/chatgpt/release-readiness-2026-12-26`; PR #117 (draft).
+- **Task:** Add real Android QR camera scanning and ensure Android and Windows pairing offers use compatible, bounded v1 identity/expiry rules.
+- **Changes:** Added a CameraX preview + bounded ZXing QR analyzer in `PairingQrScanner.kt`; the UI asks for Camera permission only when the user invokes scanning. A decoded QR passes the strict Android `PairingOfferValidator` and the UI shows the peer ID/model/fingerprint with an explicit NOT PAIRED state. Invalid payloads are rejected. The QR analyzer bounds payload length, image pixel count and decode cadence, closes every ImageProxy and prevents camera binding after dialog disposal.
+- **Validation hardening:** Added Windows platform ID support to the Android validator, exact NIST P-256 curve parameter checks, a UTF-8 byte cap in addition to character cap, and Android tests for Windows identity acceptance and UTF-8 oversize rejection.
+- **Cross-platform expiry compatibility:** Windows QR offers are now generated with the shared 120-second default; Windows offer creation and policy validation also enforce the 120-second maximum. Added a Windows regression test that rejects a 121-second offer. This matches Android's 120-second offer validator without changing protocol v1 fields.
+- **Files:** Added `app/src/main/java/com/mark33/coconut/pairing/PairingQrScanner.kt`; modified `app/src/main/java/com/mark33/coconut/pairing/PairingScreen.kt`, `PairingOfferValidator.kt`, `PairingOfferValidatorTest.kt`, `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`, `windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs`, `PairingPolicy.cs`, `windows/tests/Mark33.Windows.Tests/PairingTests.cs`, this plan, audit, Hub and changelog.
+- **Security/compatibility:** No shared protocol-v1 message/field change; no new library (uses existing CameraX and ZXing dependencies); CAMERA permission already existed for local capture and is requested at scan time. No private key export, trust-store write, Firebase/Auth/hosting, Class Hub, unrelated MARK repo or production release changes. A QR scan verifies public-key identity only; it does NOT complete pairing, establish a session or authorize controls.
+- **Tests / CI:** Added Android and Windows regression tests. GitHub Actions on the evolving PR branch are being re-triggered as commits land; latest run status must be read from PR head before any PASS claim. Local Gradle/.NET execution was not performed in this tool session. Camera preview/QR detection and real-device acceptance remain NOT RUN.
+- **Remaining:** No LAN discovery/listener, TLS authenticated peer session, live challenge/response over a transport, persisted accepted peer workflow on Android UI, Android-to-Android or Android-to-Windows end-to-end session. These must not be represented as working.
+- **Rollback:** Revert PAIR-001 additive code/doc changes on the feature branch; no persisted user data or trust store was changed.
