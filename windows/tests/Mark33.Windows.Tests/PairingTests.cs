@@ -132,6 +132,19 @@ public class PairingPolicyTests
     }
 
     [Fact]
+    public void ValidatePairingOfferEnvelope_LifetimeAbove120Seconds_ReturnsFail()
+    {
+        var issuedAt = DateTime.UtcNow;
+        var envelope = CreateValidEnvelope(
+            issuedAt: issuedAt.ToString("O"),
+            expiresAt: issuedAt.AddSeconds(121).ToString("O"));
+        var result = PairingPolicy.ValidatePairingOfferEnvelope(envelope);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("INVALID_TTL", result.ErrorCode);
+    }
+
+    [Fact]
     public void ValidatePairingChallenge_ValidChallenge_ReturnsSuccess()
     {
         var challenge = CreateValidChallenge();
