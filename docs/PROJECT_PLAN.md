@@ -241,3 +241,20 @@ Added: `.github/workflows/android-ci.yml`.
 
 ### Acceptance and boundaries
 Preserve application ID `com.aistudio.coconut.m33kvt`, version `0.8.0-rc1`/versionCode 2, local Debug identity when present, user data, existing Android/Windows workflows and Class Hub auth/data. No protocol-v1 changes, Firebase activation, permission additions, secrets, APK deployment or production release. Automated CI is required; owner-operated POCO/ASUS/two-Android testing is deferred until implementation is substantially complete. Rollback by reverting this PR, preserving any ignored local debug keystore and user data.
+
+## REL-002 — Android QR pairing envelope compile failure — 2026-12-26
+
+### Failure evidence
+Android CI run `51916327365` reached the Gradle compile/test task and failed with the Kotlin compiler error:
+
+`No parameter with name 'publicKeySpkiB64' found.`
+
+The source mismatch is precise: `KeystoreIdentityManager.createPairingOffer()` already obtains the Android Keystore certificate's public-key SubjectPublicKeyInfo and passes it to the constructor, but the app-owned `PairingOfferEnvelope` serializer model had no matching property. The coordinated `shared/protocol/pairing/PairingModels.kt` model already declares this optional property.
+
+### Fix
+- Add `publicKeySpkiB64: String? = null` to the Android app's QR offer envelope, matching the existing shared field name, type and default.
+- Add JVM contract tests for public-key serialization/round-trip and decoding of a legacy QR offer without the optional key.
+- Do not change shared protocol-v1 message names, the QR expiry, cryptographic algorithms, pairing trust state, or private-key handling.
+
+### Acceptance
+Rerun Android CI: JVM tests, Debug/Release lint, Debug/Release assemble and unsigned Release verification. This source fix is not complete until the new CI run passes.

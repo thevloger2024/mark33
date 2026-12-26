@@ -2218,3 +2218,17 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Deployment:** NONE. No APK/EXE release, Firebase Hosting or Class Hub distribution.
 - **Rollback:** Revert this branch/PR. Preserve any ignored local Debug keystore and user app data.
 - **Remaining blockers:** Owner release keystore and four build environment values; real peer transport and end-to-end pairing; missing instrumentation/UI tests; physical QA; complete license/provenance and signed-release review.
+
+## MARK33-20261226-03 — REL-002 Android pairing envelope serialization fix — 2026-12-26
+
+- **Requester / approval:** Project owner requested a full source/environment/workflow review and implementation completion; Android is explicitly unfrozen for this ChatGPT task.
+- **Actor:** ChatGPT (GPT-6).
+- **Branch:** `agent/chatgpt/release-readiness-2026-12-26`; PR #117.
+- **CI evidence:** Android run #51916327365 failed during Kotlin compilation with `No parameter with name 'publicKeySpkiB64' found`. This was a real source compile defect, not runner allocation failure.
+- **Root cause:** `KeystoreIdentityManager.createPairingOffer()` passes the encoded Android Keystore public-key SPKI into `PairingOfferEnvelope`; the app-local serializable model omitted the optional field that already exists in the shared pairing model.
+- **Fix:** Add nullable optional `publicKeySpkiB64` defaulting to null to the app-local QR offer envelope. This preserves legacy QR payload compatibility. Add JVM tests covering serialization round-trip of a present public key and decoding of an older offer without the optional property.
+- **Files:** modified `app/src/main/java/com/mark33/coconut/pairing/PairingModels.kt`, `AI_TEAM_HUB.md`, `docs/PROJECT_PLAN.md`, `docs/AI_CHANGELOG.md`; added `app/src/test/java/com/mark33/coconut/CoconutPairingEnvelopeContractTest.kt`.
+- **Security/compatibility:** No private key leaves Android Keystore; only the public SPKI is included in the bootstrap QR. No shared protocol-v1 changes, network transport, dependency, permission, Firebase/Auth, Class Hub, package identity or release signing changes.
+- **Tests:** New JVM regression cases are authored. Execution/build/lint remain PENDING the corrected Android CI run; do not claim PASS until the workflow completes.
+- **Device checks/deployment:** POCO, ASUS, peer pairing and release/deployment remain NOT RUN.
+- **Rollback:** Revert the REL-002 follow-up commit; it is additive and does not modify persisted identity or user data.
