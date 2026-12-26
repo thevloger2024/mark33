@@ -304,3 +304,17 @@ The first validator draft referenced a shared `PairingConstants` object that is 
 - Android JVM + Windows pairing unit tests and both platform CI gates must pass on the latest PR head.
 - Scanner UI/device camera, on-device decoding, true peer challenge/response, TLS/authenticated session, trust persistence, LAN discovery and all remote capability operations remain NOT RUN / NOT IMPLEMENTED until separately delivered.
 - This batch does not authorize or imply a connected state, app release, Firebase/Class Hub publication or physical device acceptance.
+
+
+## PAIR-002 — Cross-platform identity and nonce hardening — 2026-12-26
+
+### Security rules implemented
+- Device IDs are platform-prefixed (`coconut-` or `windows-`) plus the first 12 lowercase hex characters of SHA-256(SPKI). Windows inbound QR validation and persisted key-bearing trust records verify this binding.
+- Both platforms require the exact NIST P-256 curve parameters, not merely any EC key with a 256-bit field.
+- Pairing nonces are exactly 16 bytes represented as canonical unpadded Base64URL (22 characters); padded/noncanonical encodings are rejected.
+- Both sides enforce an offer lifetime of no more than 120 seconds.
+- Both sides enforce QR payload length and UTF-8 bytes <=16 KiB and device model length <=128 characters.
+- Android UI shows the six-digit code from a scanned Windows offer so that the user can compare both screens. It still labels the result as identity-validated, not paired.
+
+### Verification
+Added Android and Windows unit tests for each new policy boundary. Android and Windows CI on the latest head must pass before this batch is considered verified. No scanner/transport hardware tests or end-to-end connectivity are claimed.
