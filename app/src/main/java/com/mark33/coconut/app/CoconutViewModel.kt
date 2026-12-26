@@ -585,7 +585,7 @@ class CoconutViewModel(
                 diagnostics.record(
                     severity = DiagnosticSeverity.INFO,
                     component = "pairing.challenge",
-                    message = "Signed one-time Windows pairing challenge with Android Keystore for \${identity.deviceId}.",
+                    message = "Signed one-time Windows pairing challenge with Android Keystore for ${identity.deviceId}.",
                     repairHint = "Copy or show the signed response only to the Windows Companion that issued this challenge."
                 )
                 updateDerivedState {
@@ -602,7 +602,7 @@ class CoconutViewModel(
                 diagnostics.record(
                     severity = DiagnosticSeverity.ERROR,
                     component = "pairing.challenge",
-                    message = "Android challenge signing failed: \${e.javaClass.simpleName}.",
+                    message = "Android challenge signing failed: ${e.javaClass.simpleName}.",
                     repairHint = "Only sign a fresh challenge addressed to this device; regenerate the offer if the challenge expired."
                 )
                 updateDerivedState { it.copy(signedPairingResponse = null, isBusy = false) }
@@ -626,7 +626,7 @@ class CoconutViewModel(
                 preferencesRepository.saveTargetAllowedScopes(emptySet())
                 identityStore.revokeIdentity()
                 signedPairingChallengeIds.clear()
-                val revokedAt = nowUtcProvider
+                val revokedAt = nowUtcProvider()
                 diagnostics.record(
                     severity = DiagnosticSeverity.WARNING,
                     component = "pairing.revoke",
