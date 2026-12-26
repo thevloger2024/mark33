@@ -184,6 +184,39 @@ public static class PairingPolicy
         }
     }
 
+    public static PairingPolicyResult ValidateDeviceIdPublicKeyBinding(
+        string deviceId,
+        string publicKeySpkiB64,
+        string fingerprintSha256)
+    {
+        if (string.IsNullOrWhiteSpace(deviceId) || !DeviceIdRegex.IsMatch(deviceId))
+            return PairingPolicyResult.Fail("INVALID_DEVICE_ID", "Device ID format invalid");
+
+        var keyPolicy = ValidatePublicKeyFingerprint(publicKeySpkiB64, fingerprintSha256);
+        if (!keyPolicy.IsValid)
+            return keyPolicy;
+
+        try
+        {
+            var spkiBytes = Convert.FromBase64String(publicKeySpkiB64);
+            var digest = SHA256.HashData(spkiBytes);
+            var suffix = Convert.ToHexString(digest)[..12].ToLowerInvariant();
+            var separator = deviceId.IndexOf('-', StringComparison.Ordinal);
+            var prefix = deviceId[..separator];
+            var expectedDeviceId = prefix + "-" + suffix;
+            if (!string.Equals(deviceId, expectedDeviceId, StringComparison.Ordinal))
+                return PairingPolicyResult.Fail(
+                    "DEVICE_ID_KEY_MISMATCH",
+                    "Device ID does not match the SHA-256 identity of the advertised public key");
+
+            return PairingPolicyResult.Success();
+        }
+        catch (Exception exception) when (exception is FormatException or CryptographicException or ArgumentException)
+        {
+            return PairingPolicyResult.Fail("INVALID_PUBLIC_KEY", "Public key identity could not be verified");
+        }
+    }
+
     public static PairingPolicyResult ValidateDeviceIdentitySummary(DeviceIdentitySummary identity)
     {
         if (identity == null)
@@ -206,6 +239,16 @@ public static class PairingPolicy
 
         if (!DateTime.TryParse(identity.CreatedAtUtc, out _))
             return PairingPolicyResult.Fail("INVALID_CREATED_AT", "Created timestamp is not valid ISO-8601");
+
+        if (!string.IsNullOrWhiteSpace(identity.PublicKeySpkiB64))
+        {
+            var binding = ValidateDeviceIdPublicKeyBinding(
+                identity.DeviceId,
+                identity.PublicKeySpkiB64,
+                identity.FingerprintSha256);
+            if (!binding.IsValid)
+                return binding;
+        }
 
         return PairingPolicyResult.Success();
     }
