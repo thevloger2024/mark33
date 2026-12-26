@@ -1,7 +1,7 @@
 # MARK 33 — AI Team Hub (Mandatory First Read)
 
 **Status:** ACTIVE — team coordination and Windows Companion work  
-**Last updated:** 2026-12-26 (Asia/Kolkata) — owner requested implementation-first progress and ongoing repository updates; WN-045 Windows signing readiness and App Control diagnostics opened from main `322a0e0e45789a2f88549fd82e89e7f38520642`. Android freeze remains in force; no Android writes or tests performed.  
+**Last updated:** 2026-12-26 (Asia/Kolkata) — owner requested implementation-first progress and ongoing repository updates; WN-045 Windows signing readiness and App Control diagnostics opened from main `322a0e0e45789a2f88549fd82e89a6d41565e5eb`. Android freeze remains in force; no Android writes or tests performed.  
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  

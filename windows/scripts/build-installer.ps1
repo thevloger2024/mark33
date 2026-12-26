@@ -38,6 +38,7 @@ if (-not [string]::IsNullOrWhiteSpace($CertificateThumbprint)) {
     }
     $certificate = $certificateMatches[0]
     if (-not $certificate.HasPrivateKey) { throw "The selected code-signing certificate has no accessible private key." }
+    if ($certificate.Subject -eq $certificate.Issuer) { throw "A self-signed leaf certificate is not accepted. Use a certificate issued by a trusted Code Signing CA." }
     $now = [DateTime]::UtcNow
     if ($certificate.NotBefore.ToUniversalTime() -gt $now -or $certificate.NotAfter.ToUniversalTime() -le $now) {
         throw "The selected code-signing certificate is not currently valid."
