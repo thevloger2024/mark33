@@ -923,6 +923,41 @@ public class PairingSecurityTests
     }
 
     [Fact]
+    public void ValidateDeviceIdPublicKeyBinding_ValidAndroidAndWindowsIds_ReturnsSuccess()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var spki = ecdsa.ExportSubjectPublicKeyInfo();
+        var digest = SHA256.HashData(spki);
+        var hex = Convert.ToHexString(digest);
+        var fingerprint = string.Join(":", Enumerable.Range(0, 32).Select(i => hex.Substring(i * 2, 2)));
+        var suffix = hex[..12].ToLowerInvariant();
+
+        var android = PairingPolicy.ValidateDeviceIdPublicKeyBinding(
+            "coconut-" + suffix, Convert.ToBase64String(spki), fingerprint);
+        var windows = PairingPolicy.ValidateDeviceIdPublicKeyBinding(
+            "windows-" + suffix, Convert.ToBase64String(spki), fingerprint);
+
+        Assert.True(android.IsValid);
+        Assert.True(windows.IsValid);
+    }
+
+    [Fact]
+    public void ValidateDeviceIdPublicKeyBinding_MismatchedDeviceId_ReturnsFail()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var spki = ecdsa.ExportSubjectPublicKeyInfo();
+        var digest = SHA256.HashData(spki);
+        var hex = Convert.ToHexString(digest);
+        var fingerprint = string.Join(":", Enumerable.Range(0, 32).Select(i => hex.Substring(i * 2, 2)));
+
+        var result = PairingPolicy.ValidateDeviceIdPublicKeyBinding(
+            "coconut-000000000000", Convert.ToBase64String(spki), fingerprint);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("DEVICE_ID_KEY_MISMATCH", result.ErrorCode);
+    }
+
+    [Fact]
     public void ECDSA_Verify_WrongIdentityFingerprint_Rejected()
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
