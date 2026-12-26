@@ -2405,3 +2405,34 @@ Exact paths are `windows/installer/Coconut.iss`, `windows/scripts/build-installe
 CI run 297 compiled both installers and passed fresh install, upgrade, installed launch and uninstall. Reinstall then failed when the test attempted to start a missing `unins000.exe`. Extend the disposable-runner test to wait for uninstall cleanup and locate the generated uninstaller in the test directory.
 
 Additional path `windows/scripts/verify-installer.ps1`. The follow-up retains every existing lifecycle assertion. Roll back the test-harness change if it fails to complete on the Windows runner.
+
+## WN-045 — Windows release signing readiness and App Control diagnosis — 2026-12-26
+
+### Request and scope
+The owner asked to finish the remaining Coconut application work before owner-operated device testing and to keep the repository updated as work proceeds. This batch addresses the Windows installer block without weakening Windows security. It is Windows-only. Android remains frozen under the current owner rule; no Android, shared protocol, Firebase/Auth, Class Hub or workflow configuration is changed.
+
+### Deliverables
+- Extend `windows/scripts/build-installer.ps1` with optional owner-certificate signing.
+- Require a certificate in the current user's `Cert:\CurrentUser\My` store; validate its 40-character thumbprint, validity window, private-key availability and Code Signing EKU.
+- Sign only the project-owned WPF executable and Rust core, then sign the Inno Setup installer. Use SHA-256 and a timestamp server. Verify every signature and expected publisher after signing.
+- Fail closed on invalid signatures, a pre-existing signature from a different publisher, an expired/not-yet-valid certificate, missing private key or an untrusted signature chain. Do not overwrite vendor signatures on bundled ADB/scrcpy binaries.
+- Keep CI/test artifacts unsigned when no certificate is supplied, clearly label them unsigned candidates, and require `-RequireSignature` for an owner-requested signed build.
+- Add `windows/scripts/diagnose-app-block.ps1` to inspect file signature/hash and matching Code Integrity/AppLocker events without changing security configuration.
+
+### Signed-build command
+On the Windows build machine, after a publicly trusted Code Signing certificate and its private key have been provisioned to the current user's certificate store:
+```powershell
+.\windows\scripts\build-installer.ps1 -PublishDirectory .\artifacts\publish -OutputDirectory .\artifacts\signed-installer -CertificateThumbprint "REPLACE_WITH_CERTIFICATE_THUMBPRINT" -RequireSignature
+```
+The certificate thumbprint is an identifier, not a private key. Never put a PFX, private key, certificate password or secret into GitHub, the repository or chat. A signed file can still be blocked by an administrator-enforced App Control/WDAC/AppLocker policy; the policy owner must approve the publisher. SmartScreen reputation is separate and is not promised by Authenticode signing.
+
+### Exact paths
+- Modified: `windows/scripts/build-installer.ps1`, `windows/README.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`, `AI_TEAM_HUB.md`, `docs/AI_CHANGELOG.md`.
+- Added: `windows/scripts/diagnose-app-block.ps1`.
+
+### Acceptance, checks and rollback
+- Keep the existing Windows W0 Rust/.NET/test/package/installer workflow unchanged. CI is the normal verification gate for the modified installer script; no device/hardware test is requested in this batch.
+- Certificate-backed signing and post-signature trust verification are `NOT RUN` until an owner-controlled trusted Code Signing certificate is available on the Windows build machine.
+- Physical ASUS and phone verification remains `NOT RUN` by the owner's requested sequence.
+- No certificate, private key, password, signing secret, CI secret, workflow setting, SmartScreen setting, App Control policy or system security configuration is changed.
+- Rollback: revert the WN-045 branch/PR. The previous unsigned build path remains available when the certificate parameters are omitted.

@@ -2202,3 +2202,19 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Checks — [CI run 297](https://github.com/thevloger2024/mark33/actions/runs/50831424847) compiled both installers with Inno Setup 6.7.1. Fresh install, upgrade, launch and uninstall PASS. Reinstall FAILED on a missing uninstaller stub. PowerShell parsing and `git diff --check` PASS for this correction. Windows CI rerun pending.
 - Scope and risk — Windows test harness only. Android freeze respected: YES. Shared contracts unchanged. No release or deployment. Real hardware tests remain NOT RUN.
 - Rollback — Revert the follow-up test-harness change. Existing user data and settings are unaffected.
+
+## MARK33-20261226-01 — 2026-12-26 — WN-045 Windows signing readiness and App Control diagnostics
+
+- **Requester / approval:** Project owner requested implementation-first Coconut completion and continuous repository updates; no owner-operated physical testing until implementation completion.
+- **Actor / tool:** ChatGPT (GPT-6), GitHub repository tools.
+- **Status:** IMPLEMENTED ON BRANCH; CI PENDING; SIGNED RELEASE BLOCKED BY MISSING OWNER CERTIFICATE.
+- **Reason / plan / acceptance:** Reduce the unsigned-installer block safely. Add certificate-store signing for project-owned Windows binaries and installer; add read-only diagnostics for Code Integrity/AppLocker. Preserve CI candidate generation and never weaken OS security.
+- **Before → after / user-visible impact:** Windows installer script previously only produced unsigned candidates. It can now optionally sign the WPF executable, Rust core and installer with a validated current-user Code Signing certificate and verify the final Authenticode publisher. A diagnostic script now inspects signature/hash and matching block events.
+- **Exact files:** `windows/scripts/build-installer.ps1` (modified); `windows/scripts/diagnose-app-block.ps1` (added); `windows/README.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`, `AI_TEAM_HUB.md`, `docs/AI_CHANGELOG.md` (modified).
+- **Impact review:** Windows-only. Android freeze respected: YES. Shared protocol, Android, Firebase/Auth, user data, Class Hub, release workflows, CI YAML and deployments: NONE changed. No security settings changed.
+- **Branch / commit / PR:** `agent/chatgpt/wn-045-windows-signing-diagnostics-2026-12-26`; commit and PR pending this consolidated change batch.
+- **Checks:** Repository read-back and source ownership review — PASS. PowerShell execution/parser — NOT RUN in this Linux tool environment. Certificate validation/signing — NOT RUN; no owner certificate provided. Physical hardware/device testing — deferred per owner request.
+- **Deployment:** NONE; no production release or deployment.
+- **Owner approval:** Owner requested the implementation batch. A public trusted Code Signing certificate and any organization App Control publisher approval remain owner/administrator prerequisites.
+- **Rollback:** Revert the WN-045 PR/commit. Omitting the new certificate parameters retains the former unsigned CI/test candidate path.
+- **Remaining risks:** A valid signature does not guarantee SmartScreen reputation or override WDAC/AppLocker policy. End-to-end phone pairing, Android-to-Android and Android-to-Windows functionality remain incomplete while Android is frozen and peer transport is absent.

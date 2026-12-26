@@ -209,3 +209,16 @@ Main `c2e777e540572be8e9bfe07206c9790a7ba63327` contains the merge of PR #113. E
 | WN-044 | BLOCKED | Security-focused implementation and review are outside the permitted scope. No Android or shared-contract changes were made. |
 
 The candidate remains unsigned. A synthetic prior version checks the installer mechanism and does not validate upgrades from every historical build. Roll back by reverting the consolidated PR. Keep existing preferences and user files.
+
+### WN-045 — Windows signing and block diagnosis — 2026-12-26
+
+| Item | Status | Evidence / boundary |
+|---|---|---|
+| Product-owned WPF/Rust code signing | IMPLEMENTED IN SCRIPT; CERTIFICATE PENDING | Optional CurrentUser certificate-store signing; validates Code Signing EKU, private key, validity and final Authenticode trust. No certificate was supplied, so signing itself is NOT RUN. |
+| Installer signature | IMPLEMENTED IN SCRIPT; CERTIFICATE PENDING | Installer is compiled only after product executables are signed, then itself is signed and verified. No self-signed or embedded key is created. |
+| CI test candidates | UNSIGNED BY DESIGN | Existing CI continues to produce test candidates without a certificate; these are not production releases. |
+| App Control diagnosis | IMPLEMENTED | Read-only script reports target signature/hash and matching Code Integrity/AppLocker events. It does not change Windows security settings. |
+| SmartScreen/App Control approval | EXTERNAL BLOCKER | Authenticode signing does not guarantee SmartScreen reputation or override administrator-enforced publisher policy. Approval by the relevant policy administrator may still be required. |
+| Android app and pairing | FROZEN / NOT IMPLEMENTED IN THIS BATCH | This Windows-only change does not modify Android files or shared contracts. |
+
+No Android, shared protocol, workflow YAML, release secret, Class Hub, Firebase/Auth or deployment was changed. CI and local PowerShell parsing are pending this branch's checks. No physical device tests were performed.

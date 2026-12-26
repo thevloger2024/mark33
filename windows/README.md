@@ -69,11 +69,40 @@ Sign-in startup, phone brightness, remote input, authenticated phone sessions an
 
 The Windows verification workflow produces temporary x64 candidates after its checks pass. The installer is named `Coconut-Setup-<version>-x64.exe`. The portable archive is `MARK33-Windows-x64.zip`. Both contain the self-contained desktop app, local Rust core and bundled phone tools. The workflow reports each package's byte size and SHA-256 in its log.
 
-For an installer candidate, close Coconut, run the installer, and choose whether to create a Desktop shortcut. The default installation folder is `%LOCALAPPDATA%\Programs\Coconut`. Start Coconut from the Start menu. To upgrade, close the app and run a newer installer over the existing installation. Use Windows Settings → Apps → Installed apps → Coconut to uninstall. App preferences and transferred files are retained. The installer is unsigned.
+For an installer candidate, close Coconut, run the installer, and choose whether to create a Desktop shortcut. The default installation folder is `%LOCALAPPDATA%\Programs\Coconut`. Start Coconut from the Start menu. To upgrade, close the app and run a newer installer over the existing installation. Use Windows Settings → Apps → Installed apps → Coconut to uninstall. App preferences and transferred files are retained. The installer candidate is unsigned by default; see the signing-readiness section below.
 
 For a portable candidate, extract the entire ZIP to a new folder and run `Mark33.Windows.Companion.exe` from that folder. Keep the accompanying files together. The installer and portable build share the same per-user preferences under `%LOCALAPPDATA%\MARK33`.
 
-The installer build uses [Inno Setup 6.7.1](https://jrsoftware.org/inno-setup/). To build from a complete self-contained publish, run `windows/scripts/build-installer.ps1` with `-PublishDirectory` and `-OutputDirectory`. The Windows CI job checks a fresh install, a same-identity upgrade using a synthetic earlier version, launch smoke, uninstall and reinstall on a disposable runner. The synthetic upgrade does not establish compatibility with every prior real release. There is no online updater or production release in this workflow.
+
+## Windows signing readiness and App Control diagnostics
+
+The GitHub Actions installer candidate is unsigned unless an owner-controlled Code Signing certificate is supplied to the signing-aware build. A candidate without a valid trusted signature is not a release and may still be blocked by SmartScreen or App Control.
+
+The installer build uses [Inno Setup 6.7.1](https://jrsoftware.org/inno-setup/). To build an unsigned CI/test candidate from a complete self-contained publish, run `windows/scripts/build-installer.ps1` with `-PublishDirectory` and `-OutputDirectory`.
+
+For an owner-controlled signed candidate, first install a publicly trusted Code Signing certificate with its private key in the current Windows user's `Cert:\CurrentUser\My` certificate store. Then pass only its 40-character thumbprint; the private key remains in the Windows certificate store and is never written to the repository:
+
+```powershell
+.\windows\scripts\build-installer.ps1 `
+  -PublishDirectory .\artifacts\publish `
+  -OutputDirectory .\artifacts\signed-installer `
+  -CertificateThumbprint "REPLACE_WITH_CERTIFICATE_THUMBPRINT" `
+  -RequireSignature
+```
+
+The signing-aware build checks certificate validity, private-key availability and the Code Signing EKU. It signs the product-owned WPF executable and Rust core before packaging, then signs and verifies the installer with SHA-256 and an RFC 3161 timestamp. Existing valid signatures from a different publisher and any invalid pre-existing signature are rejected rather than overwritten. Bundled ADB/scrcpy vendor binaries are not re-signed.
+
+A signed installer still does not override an App Control/WDAC/AppLocker policy. If Windows reports that an administrator blocked the app, the administrator must approve the publisher or policy rule; do not disable SmartScreen, Defender or App Control. SmartScreen reputation is separate from certificate-chain validity and is not guaranteed by signing alone.
+
+To diagnose a block without changing security settings, run:
+
+```powershell
+.\windows\scripts\diagnose-app-block.ps1 -Path "$env:USERPROFILE\Downloads\Coconut-Setup-0.1.0-x64.exe"
+```
+
+The script reads the target file's SHA-256/AuthentiCode status and matching Code Integrity/AppLocker events from the last 24 hours. It does not change policy or upload logs. Review the output for personal paths before sharing.
+
+The Windows CI job checks a fresh install, a same-identity upgrade using a synthetic earlier version, launch smoke, uninstall and reinstall on a disposable runner. The synthetic upgrade does not establish compatibility with every prior real release. There is no online updater or production release in this workflow.
 
 ## ASUS and POCO acceptance checklist
 

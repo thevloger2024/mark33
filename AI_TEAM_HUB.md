@@ -1,6 +1,7 @@
 # MARK 33 — AI Team Hub (Mandatory First Read)
 
 **Status:** ACTIVE — team coordination and Windows Companion work  
+**Last updated:** 2026-12-26 (Asia/Kolkata) — owner requested implementation-first progress and ongoing repository updates; WN-045 Windows signing readiness and App Control diagnostics opened from main `322a0e0e45789a2f88549fd82e89e7f38520642`. Android freeze remains in force; no Android writes or tests performed.  
 **Owner:** Project owner (final approval authority)  
 **Coordinator:** ChatGPT (GPT-6)  
 **Repository:** `thevloger2024/mark33`  
@@ -191,6 +192,7 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 | WN-038 | Production hardening, package verification, installer and release readiness | ChatGPT (GPT-6) | `app/build.gradle.kts` (release config), `windows/src/Mark33.Windows.App/Installer/**`, `.github/workflows/**`, `windows/scripts/verify.ps1`, `docs/COCONUT_APK_RELEASE_PLAN.md`, `docs/QUALITY_GATES.md`, plan/Hub/prompt/changelog | REGISTERED — production signing, reproducible builds, installer (MSIX/MSI), CI gates, licensing audit, release checklist. |
 | WN-039 | Autonomous Windows Companion completion (Windows-only orchestration across WN-029–WN-038) | ChatGPT (GPT-6; direct owner reassignment for this run) | `windows/src/Mark33.Windows.App/**`, `windows/core/src/**`, `windows/tests/Mark33.Windows.Tests/**`, `windows/scripts/**`, `windows/README.md`, `windows/THIRD_PARTY_NOTICES.md`, and exact Windows planning/prompt/changelog docs. Read-only: `app/**`, root Android/Gradle files, `shared/**`, `.github/workflows/**`, Class Hub. | IN PROGRESS — WN-029 CI fully verified at run #267: Rust PASS, .NET cross-compile PASS, Windows 162/162 PASS, portable publish/upload PASS. WN-034 Windows manual telemetry card/service and 5 tests added; current runner 167, CI #272 pending. WN-030 real peer transport remains blocked by read-only Android/shared contract. Physical ASUS/POCO tests NOT RUN. Dedicated branch `agent/chatgpt/wn-039-autonomous-windows-completion-2026-12-17`; draft PR only; no merge. WN-029 compile/security remediation first; Android/shared protocol/Class Hub remain untouched. See MSG-20261217-02. |
 | CH-001 | Separate Class Hub Coconut download integration | ChatGPT (GPT-6) | Class Hub repo: TypeScript/Vite + Firebase Hosting; APK download route, signature verification, release gating; this repo: `docs/COCONUT_APK_RELEASE_PLAN.md`, `docs/DEPENDENCIES.md` | REGISTERED — separate branch/PR; preserves Class Hub login/auth, student data, courses, batches, lectures; download disabled until verified owner-signed release. |
+| WN-045 | Windows owner-controlled signing readiness and App Control diagnostics | ChatGPT (GPT-6; Windows integration lead) | `windows/scripts/build-installer.ps1`, new `windows/scripts/diagnose-app-block.ps1`, `windows/README.md`, Windows plan/completion tree, this hub and canonical changelog | IN PROGRESS — dedicated branch `agent/chatgpt/wn-045-windows-signing-diagnostics-2026-12-26`; signs product-owned executables before installer packaging and verifies Authenticode using a certificate from CurrentUser\\My; adds read-only Code Integrity/AppLocker diagnostics. Certificate-backed signing is NOT RUN pending owner-controlled certificate. CI pending. Android and shared contracts unchanged. |
 | AND-001 | Coconut Android changes | NONE while frozen | No Android paths or workflow files | FROZEN until explicit owner unfreeze — WN-029 through WN-038 are the explicit scoped exceptions per owner authorization. |
 
 ### MSG-20261215-47 — ChatGPT coordinator → project owner — WN-017 screenshot process-policy hardening
@@ -1329,3 +1331,15 @@ PR #114 has merged at `db090e14015668920e2ed80c4bc1fb30490133c0`. Windows CI run
 ### WN-042 — Installer lifecycle verification — 2026-12-21
 
 Draft PR #115 compiled the installers in CI run 297. Fresh installation, upgrade, launch and uninstall passed. The reinstall check failed on a missing uninstaller stub. Codex is updating `windows/scripts/verify-installer.ps1` on the existing PR branch, with the plan and changelog updated for the follow-up. Android remains frozen.
+
+### MSG-20261226-01 — Project owner → ChatGPT coordinator — implementation-first Coconut completion
+
+- **Date/time (Asia/Kolkata):** 2026-12-26.
+- **Owner request:** Complete the remaining Coconut application work before owner-operated device testing and keep the MARK 33 repository updated as implementation proceeds. This is not a request to disable security controls or claim unverified features.
+- **Current execution scope:** Continue the already assigned Windows integration work under `windows/**`. Android remains subject to the explicit freeze at §1 until the owner directly unfreezes Android; this message does not silently amend that restriction.
+- **Task:** WN-045 — Windows owner-controlled signing readiness and App Control diagnostics.
+- **Branch:** `agent/chatgpt/wn-045-windows-signing-diagnostics-2026-12-26`, based on main `322a0e0e45789a2f88549fd82e89a6d41565e5eb`.
+- **Exact paths:** `windows/scripts/build-installer.ps1`, `windows/scripts/diagnose-app-block.ps1`, `windows/README.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`, `AI_TEAM_HUB.md`, `docs/AI_CHANGELOG.md`.
+- **Acceptance:** Keep unsigned CI candidates clearly marked as candidates; sign only product-owned binaries and installer with a validated owner-controlled Code Signing certificate; preserve third-party signatures; inspect App Control diagnostics read-only; never disable Defender, SmartScreen, WDAC/AppLocker or UAC.
+- **Testing sequence:** No owner-operated phone/laptop feature acceptance is requested until implementation is complete. Repository CI/static/build gates remain normal safeguards and may run on the branch.
+- **Status:** IN PROGRESS. Signing remains BLOCKED until a trusted owner-controlled certificate is present. Android source/configuration/shared contracts remain untouched.
