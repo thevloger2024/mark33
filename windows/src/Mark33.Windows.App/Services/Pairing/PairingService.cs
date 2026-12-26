@@ -538,11 +538,11 @@ public sealed class PairingService : IPairingService
                 || issuedAt > now.AddSeconds(5)
                 || expiresAt <= now
                 || expiresAt <= issuedAt
-                || expiresAt - issuedAt > TimeSpan.FromMinutes(5))
+                || expiresAt - issuedAt > TimeSpan.FromSeconds(PairingConstants.DefaultOfferTtlSeconds))
             {
                 return PairingServiceResult<PairingOffer>.Failure(CreateError(
                     "INVALID_OFFER_TIME",
-                    "Pairing offer timestamps are invalid, expired or exceed the five-minute limit",
+                    "Pairing offer timestamps are invalid, expired or exceed the 120-second limit",
                     "PairingOfferEnvelope",
                     retryable: true));
             }
