@@ -2232,3 +2232,14 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Tests:** New JVM regression cases are authored. Execution/build/lint remain PENDING the corrected Android CI run; do not claim PASS until the workflow completes.
 - **Device checks/deployment:** POCO, ASUS, peer pairing and release/deployment remain NOT RUN.
 - **Rollback:** Revert the REL-002 follow-up commit; it is additive and does not modify persisted identity or user data.
+
+## MARK33-20261226-04 — REL-001 local signing/environment protection — 2026-12-26
+
+- **Actor/task:** ChatGPT (GPT-6), REL-001 follow-up in PR #117; owner-authorized Android environment completion.
+- **Finding:** No root `.gitignore` file exists in the current repository snapshot. The Android build can optionally read a machine-local root `debug.keystore` and owner-provided release signing containers.
+- **Change:** Add root ignore rules for `local.properties`, local Gradle metadata/build outputs, root Debug keystore and local JKS/PKCS12/PFX signing containers/properties. Do not ignore/remove the tracked `app/coconut.apk` or source assets.
+- **Files:** Added `.gitignore`; updated `docs/PROJECT_PLAN.md` and this append-only changelog.
+- **Security/compatibility:** No key, certificate or secret added. The existing Debug key may still be used locally when present, but is not included in Git. Release keys remain owner-managed environment inputs.
+- **Verification:** Android CI run #51916885137 PASS (JVM tests, Debug/Release lint and builds, unsigned Release check). Windows CI run #51916885138 PASS (Rust/.NET and Windows x64 gates). Physical device testing and owner release signing NOT RUN.
+- **Deployment:** NONE. This does not publish an APK or installer.
+- **Rollback:** Revert the `.gitignore` and documentation follow-up without deleting local files or signing material.

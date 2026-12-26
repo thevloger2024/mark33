@@ -258,3 +258,7 @@ The source mismatch is precise: `KeystoreIdentityManager.createPairingOffer()` a
 
 ### Acceptance
 Rerun Android CI: JVM tests, Debug/Release lint, Debug/Release assemble and unsigned Release verification. This source fix is not complete until the new CI run passes.
+
+### REL-001 local signing/environment protection follow-up
+
+The current root repository snapshot has no `.gitignore`. Add minimal ignore rules for machine-local Android/Gradle configuration, generated local build state and signing containers only. The existing tracked `app/coconut.apk` and source assets must remain tracked and unchanged. The Debug build may use a local root `debug.keystore` only if it already exists; that file must never be committed. Release signing values remain owner-managed environment inputs.
