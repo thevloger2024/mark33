@@ -57,7 +57,15 @@ import com.mark33.coconut.media.CaptureSessionStateMachine
 import com.mark33.coconut.media.CapturedMediaAsset
 import com.mark33.coconut.media.FinalizedCaptureFile
 import com.mark33.coconut.pairing.DeviceIdentityStore
+import com.mark33.coconut.pairing.PairingChallenge
+import com.mark33.coconut.pairing.PairingChallengeValidator
+import com.mark33.coconut.pairing.PairingChallengeValidationResult
+import com.mark33.coconut.pairing.PairingConfirm
+import com.mark33.coconut.pairing.SignedPairingResponse
 import java.io.File
+import java.nio.charset.StandardCharsets
+import java.time.Instant
+import java.util.Base64
 import com.mark33.coconut.pairing.QrMatrix
 import com.mark33.coconut.pairing.QrMatrixGenerator
 import com.mark33.coconut.pairing.SetupStatus
@@ -110,6 +118,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 data class CoconutUiState(
     val setupStatus: SetupStatus = SetupStatus.NotPaired,
@@ -134,6 +144,7 @@ data class CoconutUiState(
     val readinessChecks: List<ReadinessCheckItem> = emptyList(),
     val permissionAudit: List<PermissionAuditItem> = PermissionAuditRegistry.currentAudit(),
     val activeQrMatrix: QrMatrix? = null,
+    val signedPairingResponse: SignedPairingResponse? = null,
     val isBusy: Boolean = false,
     val isRefreshingTelemetry: Boolean = false,
     val keystoreAvailable: Boolean = true,
@@ -200,6 +211,7 @@ class CoconutViewModel(
     val diagnosticEvents: StateFlow<List<DiagnosticEvent>> = diagnostics.events
 
     private var offerCountdownJob: Job? = null
+    private val signedPairingChallengeIds = mutableSetOf<String>()
     private var lastObservedTargetRevocationSignal: Int = targetHostController.hostState.value.revocationSignalCount
 
     init {
@@ -528,6 +540,80 @@ class CoconutViewModel(
         }
     }
 
+
+    fun signPairingChallenge(challenge: PairingChallenge) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, signedPairingResponse = null) }
+            try {
+                val identity = identityStore.loadExistingIdentity()
+                    ?: identityStore.generateOrLoadIdentity()
+                val challengeJson = Json.encodeToString(challenge)
+                val validation = PairingChallengeValidator(
+                    nowProvider = { Instant.parse(nowUtcProvider()) }
+                ).validate(challengeJson, identity.deviceId)
+                if (validation !is PairingChallengeValidationResult.Valid) {
+                    val reason = (validation as? PairingChallengeValidationResult.Invalid)?.message
+                        ?: "Pairing challenge validation failed."
+                    throw IllegalArgumentException(reason)
+                }
+                if (!signedPairingChallengeIds.add(challenge.requestId)) {
+                    throw IllegalStateException("This one-time pairing challenge has already been signed in this app session.")
+                }
+
+                val canonicalPayload = listOf(
+                    challenge.requestId,
+                    challenge.deviceId,
+                    challenge.nonce,
+                    challenge.issuedAtUtc
+                ).joinToString("|").toByteArray(StandardCharsets.UTF_8)
+                val signatureBytes = identityStore.signPayload(canonicalPayload)
+                require(signatureBytes.isNotEmpty() && signatureBytes.size <= 512) {
+                    "The Android Keystore returned an invalid ECDSA signature."
+                }
+
+                val confirm = PairingConfirm(
+                    requestId = challenge.requestId,
+                    deviceId = identity.deviceId,
+                    challengeNonce = challenge.nonce,
+                    signature = Base64.getEncoder().encodeToString(signatureBytes),
+                    verifiedAtUtc = nowUtcProvider()
+                )
+                val responseJson = Json.encodeToString(confirm)
+                val qrMatrix = withContext(defaultDispatcher) {
+                    QrMatrixGenerator.encode(responseJson)
+                }
+                diagnostics.record(
+                    severity = DiagnosticSeverity.INFO,
+                    component = "pairing.challenge",
+                    message = "Signed one-time Windows pairing challenge with Android Keystore for \${identity.deviceId}.",
+                    repairHint = "Copy or show the signed response only to the Windows Companion that issued this challenge."
+                )
+                updateDerivedState {
+                    it.copy(
+                        signedPairingResponse = SignedPairingResponse(
+                            confirm = confirm,
+                            payloadJson = responseJson,
+                            qrMatrix = qrMatrix
+                        ),
+                        isBusy = false
+                    )
+                }
+            } catch (e: Exception) {
+                diagnostics.record(
+                    severity = DiagnosticSeverity.ERROR,
+                    component = "pairing.challenge",
+                    message = "Android challenge signing failed: \${e.javaClass.simpleName}.",
+                    repairHint = "Only sign a fresh challenge addressed to this device; regenerate the offer if the challenge expired."
+                )
+                updateDerivedState { it.copy(signedPairingResponse = null, isBusy = false) }
+            }
+        }
+    }
+
+    fun clearSignedPairingResponse() {
+        updateDerivedState { it.copy(signedPairingResponse = null) }
+    }
+
     fun revokeIdentity() {
         offerCountdownJob?.cancel()
         offerCountdownJob = null
@@ -539,7 +625,8 @@ class CoconutViewModel(
                 targetHostController.stopOnRevocation("Stopped: local Android Keystore identity revoked")
                 preferencesRepository.saveTargetAllowedScopes(emptySet())
                 identityStore.revokeIdentity()
-                val revokedAt = nowUtcProvider()
+                signedPairingChallengeIds.clear()
+                val revokedAt = nowUtcProvider
                 diagnostics.record(
                     severity = DiagnosticSeverity.WARNING,
                     component = "pairing.revoke",
@@ -554,6 +641,7 @@ class CoconutViewModel(
                             checkedAtUtc = revokedAt
                         ),
                         activeQrMatrix = null,
+                        signedPairingResponse = null,
                         lastSignedScreenRequest = null,
                         lastSignedFallbackEnvelope = null,
                         lastSignedPcControlRequest = null,
