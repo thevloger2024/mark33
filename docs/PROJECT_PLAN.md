@@ -328,3 +328,8 @@ Added Android and Windows unit tests for each new policy boundary. Android and W
 - Challenge request IDs are bounded to 12–64 URL-safe characters; trusted-device model names are bounded to 128 characters; nonce validation messages explain exact canonical 16-byte encoding.
 - Added regression coverage for oversized challenge IDs and trusted-device models.
 - Latest CI must verify this revision; no test/device completion is inferred from source edits.
+
+ 
+## REL-004 — Android test compile repair — 2026-12-26
+
+The latest Android CI run identified a Kotlin syntax error in the backtick-named challenge-signing test in `CoconutViewModelPairingTest.kt`: the declaration omitted `()` before the expression body. The empty parameter list is restored. Acceptance is a successful new-head Android run covering unit tests, lint, Debug/Release assemble and unsigned Release verification, with Windows regression CI also green.
