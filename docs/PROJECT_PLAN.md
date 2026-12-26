@@ -318,3 +318,13 @@ The first validator draft referenced a shared `PairingConstants` object that is 
 
 ### Verification
 Added Android and Windows unit tests for each new policy boundary. Android and Windows CI on the latest head must pass before this batch is considered verified. No scanner/transport hardware tests or end-to-end connectivity are claimed.
+
+
+## PAIR-003 — Windows pairing policy and expiry display parity — 2026-12-26
+
+- Removed the final stale five-minute service-level offer check; all Windows creation, policy and service-level validation now use the same 120-second constant.
+- Windows UI says QR expiry is two minutes and both pairing countdown placeholders show 02:00.
+- Windows offer/challenge timestamps are parsed using invariant ISO-8601 UTC DateTimeOffset handling.
+- Challenge request IDs are bounded to 12–64 URL-safe characters; trusted-device model names are bounded to 128 characters; nonce validation messages explain exact canonical 16-byte encoding.
+- Added regression coverage for oversized challenge IDs and trusted-device models.
+- Latest CI must verify this revision; no test/device completion is inferred from source edits.
