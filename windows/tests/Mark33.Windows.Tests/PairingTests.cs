@@ -174,6 +174,16 @@ public class PairingPolicyTests
     }
 
     [Fact]
+    public void ValidatePairingChallenge_OversizedRequestId_ReturnsFail()
+    {
+        var challenge = CreateValidChallenge(requestId: new string('a', 65));
+        var result = PairingPolicy.ValidatePairingChallenge(challenge);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("INVALID_REQUEST_ID", result.ErrorCode);
+    }
+
+    [Fact]
     public void ValidatePairingChallenge_NullChallenge_ReturnsFail()
     {
         var result = PairingPolicy.ValidatePairingChallenge(null!);
@@ -970,6 +980,16 @@ public class PairingSecurityTests
         var result = PairingPolicy.ValidatePairingOfferEnvelope(envelope);
         Assert.False(result.IsValid);
         Assert.Equal("UNSUPPORTED_VERSION", result.ErrorCode);
+    }
+
+    [Fact]
+    public void ValidateTrustedDeviceRecord_DeviceModelAbove128Characters_ReturnsFail()
+    {
+        var record = CreateValidTrustedDeviceRecord() with { DeviceModel = new string('x', 129) };
+        var result = PairingPolicy.ValidateTrustedDeviceRecord(record);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("INVALID_DEVICE_MODEL", result.ErrorCode);
     }
 
     [Fact]
