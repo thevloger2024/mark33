@@ -334,7 +334,7 @@
                                        FontSize="11"
                                        VerticalAlignment="Center" />
                             <TextBlock x:Name="PairingConfirmCountdownText"
-                                       Text="05:00"
+                                       Text="02:00"
                                        FontSize="11"
                                        FontWeight="Bold"
                                        FontFamily="Consolas"
@@ -380,7 +380,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="MARK 33 CHALLENGE/RESPONSE" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold" />
+                        <TextBlock Text="MARK 33 ANDROID SIGNATURE CHALLENGE" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold" />
                         <TextBlock Text="Cryptographic challenge sent to Android" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" />
                         <TextBlock Text="After the six-digit code matches, scan this one-time challenge QR on Android. Coconut signs it with the Android Keystore key. Paste the signed confirmation JSON below; no remote capabilities are granted by identity verification."
                                    Foreground="{DynamicResource MutedText}"
@@ -395,7 +395,7 @@
                             <TextBlock Text="Nonce: " Foreground="{DynamicResource MutedText}" FontSize="11" VerticalAlignment="Center" />
                             <TextBlock x:Name="PairingChallengeNonceText" Text="—" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource MutedText}" VerticalAlignment="Center" />
                         </StackPanel>
-                        <TextBlock Text="Waiting for Android response via authenticated transport (WN-030)…"
+                        <TextBlock Text="Android signs the one-time challenge. Paste its signed response JSON above; this verifies identity only and grants no remote capabilities."
                                    Foreground="{DynamicResource WarningBrush}"
                                    FontSize="11"
                                    FontWeight="SemiBold"
@@ -464,10 +464,10 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="MARK 33 PAIRING COMPLETE" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold" />
-                        <TextBlock x:Name="PairingCompleteTitleText" Text="Device paired successfully" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" />
+                        <TextBlock Text="MARK 33 ANDROID IDENTITY VERIFICATION" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold" />
+                        <TextBlock x:Name="PairingCompleteTitleText" Text="Android identity verified" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" />
                         <TextBlock x:Name="PairingCompleteDetailText"
-                                   Text="Your Android device is now a trusted MARK 33 device. You can use all paired features."
+                                   Text="Android public identity is stored in the Windows trust store with zero remote capabilities. Secure network connection and remote actions are not active."
                                    Foreground="{DynamicResource MutedText}"
                                    FontSize="12"
                                    TextWrapping="Wrap"
