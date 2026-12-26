@@ -2202,3 +2202,114 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Checks — [CI run 297](https://github.com/thevloger2024/mark33/actions/runs/50831424847) compiled both installers with Inno Setup 6.7.1. Fresh install, upgrade, launch and uninstall PASS. Reinstall FAILED on a missing uninstaller stub. PowerShell parsing and `git diff --check` PASS for this correction. Windows CI rerun pending.
 - Scope and risk — Windows test harness only. Android freeze respected: YES. Shared contracts unchanged. No release or deployment. Real hardware tests remain NOT RUN.
 - Rollback — Revert the follow-up test-harness change. Existing user data and settings are unaffected.
+
+## MARK33-20261226-02 — REL-001 Android release environment and CI foundation — 2026-12-26
+
+- **Requester / approval:** Project owner explicitly asked ChatGPT to complete Coconut, review/fix code and environments/workflows; this 2026-12-26 instruction unfreezes Android and supersedes the 2026-12-14 freeze.
+- **Actor:** ChatGPT (GPT-6), GitHub repository tools.
+- **Branch:** `agent/chatgpt/release-readiness-2026-12-26`, based on main `322a0e0e45789a2f88549fd82e89a6d41565e5eb`.
+- **Status:** IMPLEMENTED ON BRANCH; Android CI PENDING. Do not report workflow as passing until an actual Actions run succeeds.
+- **Audit findings:** Main had 95 Android production source/resource files, 13 JVM test files and no instrumentation-test directory. No Android CI workflow existed. Release reused the debug signing config, and the root debug keystore is not tracked. Android QR identity and Target Host standby exist, but Android NSD/mDNS discovery and authenticated peer-session transport were not present. Windows PR #116 CI run #51913226106 succeeded in both jobs; that is not Android or cross-device evidence.
+- **Behavior changes:** Release no longer uses the debug signer. It stays unsigned unless four owner-controlled `COCONUT_RELEASE_*` environment values are all set and the referenced keystore exists. Existing local `debug.keystore` continues signing Debug when present; clean checkout uses standard AGP debug signing. Wrapper 9.3.1 SHA-256 pinned. Android CI runs JVM tests, Debug/Release lint and builds and rejects a signed Release artifact without approved signing inputs.
+- **Files:** modified `app/build.gradle.kts`, `gradle/wrapper/gradle-wrapper.properties`, `AI_TEAM_HUB.md`, `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, `docs/PROJECT_PLAN.md`, `docs/AI_CHANGELOG.md`; added `.github/workflows/android-ci.yml`.
+- **Dependencies/permissions:** No app dependencies or runtime permissions added. No secrets or private keys committed.
+- **Checks:** Source/document review PASS. Gradle Kotlin DSL, clean build, JVM tests, lint, Debug/Release assembly and Android workflow execution NOT RUN in this tool environment; GitHub Actions pending.
+- **Device checks:** POCO, ASUS, Android-to-Android and Android-to-Windows physical acceptance NOT RUN by the requested implementation-first sequence.
+- **Deployment:** NONE. No APK/EXE release, Firebase Hosting or Class Hub distribution.
+- **Rollback:** Revert this branch/PR. Preserve any ignored local Debug keystore and user app data.
+- **Remaining blockers:** Owner release keystore and four build environment values; real peer transport and end-to-end pairing; missing instrumentation/UI tests; physical QA; complete license/provenance and signed-release review.
+
+## MARK33-20261226-03 — REL-002 Android pairing envelope serialization fix — 2026-12-26
+
+- **Requester / approval:** Project owner requested a full source/environment/workflow review and implementation completion; Android is explicitly unfrozen for this ChatGPT task.
+- **Actor:** ChatGPT (GPT-6).
+- **Branch:** `agent/chatgpt/release-readiness-2026-12-26`; PR #117.
+- **CI evidence:** Android run #51916327365 failed during Kotlin compilation with `No parameter with name 'publicKeySpkiB64' found`. This was a real source compile defect, not runner allocation failure.
+- **Root cause:** `KeystoreIdentityManager.createPairingOffer()` passes the encoded Android Keystore public-key SPKI into `PairingOfferEnvelope`; the app-local serializable model omitted the optional field that already exists in the shared pairing model.
+- **Fix:** Add nullable optional `publicKeySpkiB64` defaulting to null to the app-local QR offer envelope. This preserves legacy QR payload compatibility. Add JVM tests covering serialization round-trip of a present public key and decoding of an older offer without the optional property.
+- **Files:** modified `app/src/main/java/com/mark33/coconut/pairing/PairingModels.kt`, `AI_TEAM_HUB.md`, `docs/PROJECT_PLAN.md`, `docs/AI_CHANGELOG.md`; added `app/src/test/java/com/mark33/coconut/CoconutPairingEnvelopeContractTest.kt`.
+- **Security/compatibility:** No private key leaves Android Keystore; only the public SPKI is included in the bootstrap QR. No shared protocol-v1 changes, network transport, dependency, permission, Firebase/Auth, Class Hub, package identity or release signing changes.
+- **Tests:** New JVM regression cases are authored. Execution/build/lint remain PENDING the corrected Android CI run; do not claim PASS until the workflow completes.
+- **Device checks/deployment:** POCO, ASUS, peer pairing and release/deployment remain NOT RUN.
+- **Rollback:** Revert the REL-002 follow-up commit; it is additive and does not modify persisted identity or user data.
+
+## MARK33-20261226-04 — REL-001 local signing/environment protection — 2026-12-26
+
+- **Actor/task:** ChatGPT (GPT-6), REL-001 follow-up in PR #117; owner-authorized Android environment completion.
+- **Finding:** No root `.gitignore` file exists in the current repository snapshot. The Android build can optionally read a machine-local root `debug.keystore` and owner-provided release signing containers.
+- **Change:** Add root ignore rules for `local.properties`, local Gradle metadata/build outputs, root Debug keystore and local JKS/PKCS12/PFX signing containers/properties. Do not ignore/remove the tracked `app/coconut.apk` or source assets.
+- **Files:** Added `.gitignore`; updated `docs/PROJECT_PLAN.md` and this append-only changelog.
+- **Security/compatibility:** No key, certificate or secret added. The existing Debug key may still be used locally when present, but is not included in Git. Release keys remain owner-managed environment inputs.
+- **Verification:** Android CI run #51916885137 PASS (JVM tests, Debug/Release lint and builds, unsigned Release check). Windows CI run #51916885138 PASS (Rust/.NET and Windows x64 gates). Physical device testing and owner release signing NOT RUN.
+- **Deployment:** NONE. This does not publish an APK or installer.
+- **Rollback:** Revert the `.gitignore` and documentation follow-up without deleting local files or signing material.
+
+## MARK33-20261226-05 — REL-003 strict inbound QR offer validation — 2026-12-26
+
+- **Actor/request:** ChatGPT (GPT-6); project owner authorized Android completion on 2026-12-26.
+- **Task/branch:** REL-003 on `agent/chatgpt/release-readiness-2026-12-26`; PR #117.
+- **Reason:** Prevent malformed, expired, replay-preparation or mismatched identity QR payloads from being shown as valid peer offers. QR validity must not be confused with trust or a connected session.
+- **Implementation:** Pure Kotlin validator bounds input, validates exact project/app/protocol, model/device ID, six-digit code, 16-byte nonce, mandatory public SPKI, EC P-256 key encoding, SHA-256 fingerprint/device-ID binding, time skew and maximum 120-second offer lifetime. Legacy offer without public key stays decodable but is rejected for new trusted pairing.
+- **Files:** added `app/src/main/java/com/mark33/coconut/pairing/PairingOfferValidator.kt`; added `app/src/test/java/com/mark33/coconut/PairingOfferValidatorTest.kt`; updated `AI_TEAM_HUB.md`, `docs/PROJECT_PLAN.md`, and this changelog.
+- **Compatibility/security:** No shared protocol v1 field/message change, no private key leaves Android Keystore, no new dependency/permission, no Firebase/Auth/Windows/Class Hub change. Valid result is still UNTRUSTED; authenticated transport and explicit user acceptance remain separate.
+- **Verification:** JVM regression tests authored for valid P-256 offer, fingerprint mismatch, expiry, oversized lifetime, legacy missing key and payload bound. CI execution is PENDING; no PASS claimed yet.
+- **Device/release:** Physical devices and production signing NOT RUN. No deployment.
+- **Rollback:** Revert REL-003 additive validator/test files and associated records; existing pairing QR generation is unchanged.
+
+
+## MARK33-20261226-06 — REL-003 pre-CI source-review correction — 2026-12-26
+
+- **Actor/task:** ChatGPT (GPT-6), REL-003 follow-up in PR #117.
+- **Findings:** The first validator draft referenced `PairingConstants` from the Android pairing package, while only `ProtocolContractInfo` is available in the Android source. The oversized-payload test used whitespace and therefore exercised the empty-payload branch instead of the size guard.
+- **Fix:** Use existing `ProtocolContractInfo` constants plus local validator constants for EC, TTL, and P-256; make the size test pass non-blank oversized content and assert `PAYLOAD_TOO_LARGE`.
+- **Files:** modified `PairingOfferValidator.kt`, `PairingOfferValidatorTest.kt`, `docs/PROJECT_PLAN.md`, `docs/AI_CHANGELOG.md`.
+- **Verification:** Source review correction committed; Android CI is required to verify compilation and tests. No tests are reported PASS yet.
+- **Compatibility/security:** No protocol-v1 schema, dependency, permission, secret, signing or deployment changes.
+
+
+## MARK33-20261226-07 — PAIR-001 inbound QR scanner and cross-platform offer validation — 2026-12-26
+
+- **Actor / requester:** ChatGPT (GPT-6); project owner authorized cross-platform implementation on 2026-12-26.
+- **Branch / PR:** `agent/chatgpt/release-readiness-2026-12-26`; PR #117 (draft).
+- **Task:** Add real Android QR camera scanning and ensure Android and Windows pairing offers use compatible, bounded v1 identity/expiry rules.
+- **Changes:** Added a CameraX preview + bounded ZXing QR analyzer in `PairingQrScanner.kt`; the UI asks for Camera permission only when the user invokes scanning. A decoded QR passes the strict Android `PairingOfferValidator` and the UI shows the peer ID/model/fingerprint with an explicit NOT PAIRED state. Invalid payloads are rejected. The QR analyzer bounds payload length, image pixel count and decode cadence, closes every ImageProxy and prevents camera binding after dialog disposal.
+- **Validation hardening:** Added Windows platform ID support to the Android validator, exact NIST P-256 curve parameter checks, a UTF-8 byte cap in addition to character cap, and Android tests for Windows identity acceptance and UTF-8 oversize rejection.
+- **Cross-platform expiry compatibility:** Windows QR offers are now generated with the shared 120-second default; Windows offer creation and policy validation also enforce the 120-second maximum. Added a Windows regression test that rejects a 121-second offer. This matches Android's 120-second offer validator without changing protocol v1 fields.
+- **Files:** Added `app/src/main/java/com/mark33/coconut/pairing/PairingQrScanner.kt`; modified `app/src/main/java/com/mark33/coconut/pairing/PairingScreen.kt`, `PairingOfferValidator.kt`, `PairingOfferValidatorTest.kt`, `windows/src/Mark33.Windows.App/MainWindow.xaml.cs`, `windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs`, `PairingPolicy.cs`, `windows/tests/Mark33.Windows.Tests/PairingTests.cs`, this plan, audit, Hub and changelog.
+- **Security/compatibility:** No shared protocol-v1 message/field change; no new library (uses existing CameraX and ZXing dependencies); CAMERA permission already existed for local capture and is requested at scan time. No private key export, trust-store write, Firebase/Auth/hosting, Class Hub, unrelated MARK repo or production release changes. A QR scan verifies public-key identity only; it does NOT complete pairing, establish a session or authorize controls.
+- **Tests / CI:** Added Android and Windows regression tests. GitHub Actions on the evolving PR branch are being re-triggered as commits land; latest run status must be read from PR head before any PASS claim. Local Gradle/.NET execution was not performed in this tool session. Camera preview/QR detection and real-device acceptance remain NOT RUN.
+- **Remaining:** No LAN discovery/listener, TLS authenticated peer session, live challenge/response over a transport, persisted accepted peer workflow on Android UI, Android-to-Android or Android-to-Windows end-to-end session. These must not be represented as working.
+- **Rollback:** Revert PAIR-001 additive code/doc changes on the feature branch; no persisted user data or trust store was changed.
+
+
+## MARK33-20261226-08 — PAIR-002 cross-platform identity and nonce hardening — 2026-12-26
+
+- **Actor/task:** ChatGPT (GPT-6), owner-authorized cross-platform pairing work; PR #117.
+- **Changes:** Android and Windows validators now require canonical unpadded Base64URL encoding for a 16-byte nonce, exact 120-second maximum offer TTL, a bounded device-model length, bounded QR text by UTF-8 bytes, and public-key SHA-256 binding to the advertised device ID. Windows trust-record validation also checks embedded public-key material when present; legacy trust records without embedded keys remain readable.
+- **Android validation:** Added explicit `DEVICE_ID_KEY_MISMATCH` result code; validates exact NIST P-256 domain parameters (p/a/b/G/n/cofactor), SPKI fingerprint and ID suffix; accepts both Coconut and Windows ID prefixes; rejects noncanonical nonce and UTF-8 oversize QR content.
+- **Windows validation:** Pairing offer creation/policy enforce 120 seconds, strict nonce canonicality, device-model cap, UTF-8 size limit and device ID/public-key binding at QR import. Persisted records with an embedded SPKI are rechecked against their ID/fingerprint.
+- **Regression tests:** Android adds Windows peer acceptance, fingerprint mismatch, malformed/padded/noncanonical nonce, device-ID mismatch, expiry and UTF-8 payload-size coverage. Windows adds >120-second, >128-character model, noncanonical nonce, Android/Windows ID binding and mismatched/tampered trust-record checks.
+- **Files:** Android pairing screen, QR scanner, offer validator and validator tests; Windows pairing screen QR TTL, service, policy and pairing tests; plan, nine-phase audit, team hub and changelog.
+- **Security boundary:** QR validation is not peer trust, pairing completion or a live session. No public/private key export; private keys remain platform-managed. Shared protocol-v1 schemas remain unchanged. No network listener or unencrypted command transport is introduced.
+- **Verification:** Latest PR head requires current Android and Windows CI runs to complete. Tests were added but not reported as passed until Actions results confirm. No local build or device-camera scan was executed in this session.
+- **Remaining:** LAN discovery, authenticated transport, actual mutual challenge/response over a channel, target consent handshake, trust import/revoke workflow integration, real sessions and remote capability execution remain unfinished.
+
+
+## MARK33-20261226-09 — PAIR-003 Windows policy hardening and TTL display parity — 2026-12-26
+
+- **Owner authorization:** Owner's 2026-12-26 active development authorization; PR #117, single-writer branch.
+- **Windows offer consistency:** Corrected the last independent PairingService 5-minute expiry check to use the protocol v1 120-second limit. Updated Windows QR instructions and both countdown placeholder values to two minutes.
+- **Policy hardening:** Windows validation now uses invariant-culture UTC DateTimeOffset parsing for offer and challenge timestamps; challenge request IDs are restricted to 12–64 URL-safe characters; trusted device records now enforce the same 128-character device-model bound as offers. Error messages state canonical 16-byte unpadded Base64URL nonce requirements.
+- **Regression tests:** Added oversized challenge request ID and oversized trusted-device model cases.
+- **Verification:** Latest-head CI remains required. A preceding Windows W0 run was green on SHA `7df863e...`; the current PAIR-003 commit still awaits its own run. No local Windows build is claimed.
+- **Boundary:** No protocol-v1 schema change, user-trust import, LAN session, permission grant, deployment or signed production artifact.
+- **Rollback:** Revert PAIR-003 commits on the PR branch.
+
+ 
+## MARK33-20261226-10 — Android CI test-compilation repair — 2026-12-26
+
+- **Trigger:** Android CI run `51924918050` on head `93849ac7...` failed in `:app:compileDebugUnitTestKotlin`.
+- **Root cause:** `CoconutViewModelPairingTest.kt` line 119 declared a backtick-named test without the required empty parameter list before `= runTest(...)`.
+- **Correction:** Added the missing `()` to the function declaration; no production code or protocol fields changed.
+- **Verification:** The correction commit is `32a28ceed70b3292b588c3626bbb4820be869dfe`. Its Android and Windows Actions runs must complete before this repair is marked green.
+- **Scope boundary:** No device testing, production signing, release or deployment.

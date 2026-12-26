@@ -487,6 +487,8 @@ fun CoconutApp(viewModel: CoconutViewModel) {
                                     onStartPairingOffer = { viewModel.startPairingOffer() },
                                     onCancelPairingOffer = { viewModel.cancelPairingOffer() },
                                     onRevokeIdentity = { viewModel.revokeIdentity() },
+                                    onSignPairingChallenge = { viewModel.signPairingChallenge(it) },
+                                    onClearSignedPairingResponse = { viewModel.clearSignedPairingResponse() },
                                     onShowMessage = ::showMessage
                                 )
                             }

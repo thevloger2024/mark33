@@ -495,7 +495,9 @@ public sealed class PairingService : IPairingService
         try
         {
             ct.ThrowIfCancellationRequested();
-            if (string.IsNullOrWhiteSpace(qrPayloadJson) || qrPayloadJson.Length > 16_384)
+            if (string.IsNullOrWhiteSpace(qrPayloadJson)
+                || qrPayloadJson.Length > 16_384
+                || Encoding.UTF8.GetByteCount(qrPayloadJson) > 16_384)
             {
                 return PairingServiceResult<PairingOffer>.Failure(CreateError(
                     "INVALID_OFFER_SIZE",
@@ -536,16 +538,17 @@ public sealed class PairingService : IPairingService
                 || issuedAt > now.AddSeconds(5)
                 || expiresAt <= now
                 || expiresAt <= issuedAt
-                || expiresAt - issuedAt > TimeSpan.FromMinutes(5))
+                || expiresAt - issuedAt > TimeSpan.FromSeconds(PairingConstants.DefaultOfferTtlSeconds))
             {
                 return PairingServiceResult<PairingOffer>.Failure(CreateError(
                     "INVALID_OFFER_TIME",
-                    "Pairing offer timestamps are invalid, expired or exceed the five-minute limit",
+                    "Pairing offer timestamps are invalid, expired or exceed the 120-second limit",
                     "PairingOfferEnvelope",
                     retryable: true));
             }
 
-            var publicKeyPolicy = PairingPolicy.ValidatePublicKeyFingerprint(
+            var publicKeyPolicy = PairingPolicy.ValidateDeviceIdPublicKeyBinding(
+                envelope.DeviceId,
                 envelope.PublicKeySpkiB64 ?? string.Empty,
                 envelope.FingerprintSha256);
             if (!publicKeyPolicy.IsValid)
@@ -1064,11 +1067,11 @@ public sealed class PairingService : IPairingService
                     "PairingService"));
             }
 
-            if (ttl <= TimeSpan.Zero || ttl > TimeSpan.FromMinutes(5))
+            if (ttl <= TimeSpan.Zero || ttl > TimeSpan.FromSeconds(PairingConstants.DefaultOfferTtlSeconds))
             {
                 return PairingServiceResult<PairingOfferEnvelope>.Failure(CreateError(
                     "INVALID_OFFER_TTL",
-                    "Pairing offer lifetime must be greater than zero and no more than five minutes",
+                    "Pairing offer lifetime must be greater than zero and no more than 120 seconds",
                     "PairingService"));
             }
 

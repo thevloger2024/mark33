@@ -208,7 +208,7 @@
                                    FontSize="12"
                                    TextWrapping="Wrap"
                                    MaxWidth="620" />
-                        <TextBlock Text="The QR code expires in 5 minutes. The 6-digit code must match on both devices."
+                        <TextBlock Text="The QR code expires in 2 minutes. The 6-digit code must match on both devices."
                                    Foreground="{DynamicResource MutedText}"
                                    FontSize="10"
                                    TextWrapping="Wrap"
@@ -233,6 +233,25 @@
                                    TextWrapping="Wrap"
                                    HorizontalAlignment="Right"
                                    Margin="0,8,0,0" />
+                        <TextBlock Text="Import the Android offer copied from Coconut:"
+                                   Foreground="{DynamicResource MutedText}"
+                                   FontSize="10"
+                                   TextWrapping="Wrap"
+                                   Margin="0,12,0,4" />
+                        <TextBox x:Name="AndroidPairingOfferJsonTextBox"
+                                 Height="64"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto"
+                                 HorizontalScrollBarVisibility="Disabled"
+                                 ToolTip="Paste the short-lived Android Coconut pairing QR JSON here." />
+                        <Button x:Name="ImportAndroidPairingOfferButton"
+                                Content="Validate Android offer"
+                                Click="OnImportAndroidOfferClick"
+                                Margin="0,6,0,0"
+                                HorizontalAlignment="Right"
+                                Padding="12,8"
+                                FontSize="10" />
                         <StackPanel x:Name="PairingVerificationPanel" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0" Visibility="Collapsed">
                             <TextBlock Text="Verification code: "
                                        Foreground="{DynamicResource MutedText}"
@@ -252,7 +271,7 @@
                                        FontSize="11"
                                        VerticalAlignment="Center" />
                             <TextBlock x:Name="PairingCountdownText"
-                                       Text="05:00"
+                                       Text="02:00"
                                        FontSize="11"
                                        FontWeight="Bold"
                                        FontFamily="Consolas"
@@ -315,7 +334,7 @@
                                        FontSize="11"
                                        VerticalAlignment="Center" />
                             <TextBlock x:Name="PairingConfirmCountdownText"
-                                       Text="05:00"
+                                       Text="02:00"
                                        FontSize="11"
                                        FontWeight="Bold"
                                        FontFamily="Consolas"
@@ -361,9 +380,9 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="MARK 33 CHALLENGE/RESPONSE" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold" />
+                        <TextBlock Text="MARK 33 ANDROID SIGNATURE CHALLENGE" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold" />
                         <TextBlock Text="Cryptographic challenge sent to Android" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" />
-                        <TextBlock Text="Android will sign this challenge with its Keystore private key and return a signed confirmation."
+                        <TextBlock Text="After the six-digit code matches, scan this one-time challenge QR on Android. Coconut signs it with the Android Keystore key. Paste the signed confirmation JSON below; no remote capabilities are granted by identity verification."
                                    Foreground="{DynamicResource MutedText}"
                                    FontSize="12"
                                    TextWrapping="Wrap"
@@ -376,7 +395,7 @@
                             <TextBlock Text="Nonce: " Foreground="{DynamicResource MutedText}" FontSize="11" VerticalAlignment="Center" />
                             <TextBlock x:Name="PairingChallengeNonceText" Text="—" FontSize="11" FontFamily="Consolas" Foreground="{DynamicResource MutedText}" VerticalAlignment="Center" />
                         </StackPanel>
-                        <TextBlock Text="Waiting for Android response via authenticated transport (WN-030)…"
+                        <TextBlock Text="Android signs the one-time challenge. Paste its signed response JSON above; this verifies identity only and grants no remote capabilities."
                                    Foreground="{DynamicResource WarningBrush}"
                                    FontSize="11"
                                    FontWeight="SemiBold"
@@ -384,6 +403,35 @@
                                    Margin="0,16,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Width="330">
+                        <Border Width="200"
+                                Height="200"
+                                Background="White"
+                                BorderBrush="{DynamicResource StatusBorder}"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="12"
+                                HorizontalAlignment="Right">
+                            <Image x:Name="PairingChallengeQrCodeImage" Stretch="Uniform" />
+                        </Border>
+                        <TextBlock Text="Paste the signed Android response:"
+                                   Foreground="{DynamicResource MutedText}"
+                                   FontSize="10"
+                                   TextWrapping="Wrap"
+                                   Margin="0,10,0,4" />
+                        <TextBox x:Name="AndroidPairingConfirmJsonTextBox"
+                                 Height="64"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto"
+                                 HorizontalScrollBarVisibility="Disabled"
+                                 ToolTip="Paste the signed PairingConfirm JSON copied from Coconut." />
+                        <Button x:Name="VerifyAndroidPairingResponseButton"
+                                Content="Verify signed Android response"
+                                Click="OnVerifyAndroidResponseClick"
+                                Margin="0,6,0,0"
+                                HorizontalAlignment="Right"
+                                Padding="12,8"
+                                FontSize="10" />
                         <Button x:Name="SimulateAndroidResponseButton"
                                 Content="🧪 Simulate Android Response (Dev Only)"
                                 Click="OnSimulateAndroidResponseClick"
@@ -416,10 +464,10 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="MARK 33 PAIRING COMPLETE" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold" />
-                        <TextBlock x:Name="PairingCompleteTitleText" Text="Device paired successfully" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" />
+                        <TextBlock Text="MARK 33 ANDROID IDENTITY VERIFICATION" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold" />
+                        <TextBlock x:Name="PairingCompleteTitleText" Text="Android identity verified" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" />
                         <TextBlock x:Name="PairingCompleteDetailText"
-                                   Text="Your Android device is now a trusted MARK 33 device. You can use all paired features."
+                                   Text="Android public identity is stored in the Windows trust store with zero remote capabilities. Secure network connection and remote actions are not active."
                                    Foreground="{DynamicResource MutedText}"
                                    FontSize="12"
                                    TextWrapping="Wrap"
