@@ -208,7 +208,7 @@
                                    FontSize="12"
                                    TextWrapping="Wrap"
                                    MaxWidth="620" />
-                        <TextBlock Text="The QR code expires in 5 minutes. The 6-digit code must match on both devices."
+                        <TextBlock Text="The QR code expires in 2 minutes. The 6-digit code must match on both devices."
                                    Foreground="{DynamicResource MutedText}"
                                    FontSize="10"
                                    TextWrapping="Wrap"
@@ -252,7 +252,7 @@
                                        FontSize="11"
                                        VerticalAlignment="Center" />
                             <TextBlock x:Name="PairingCountdownText"
-                                       Text="05:00"
+                                       Text="02:00"
                                        FontSize="11"
                                        FontWeight="Bold"
                                        FontFamily="Consolas"
