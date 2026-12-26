@@ -2304,3 +2304,12 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Verification:** Latest-head CI remains required. A preceding Windows W0 run was green on SHA `7df863e...`; the current PAIR-003 commit still awaits its own run. No local Windows build is claimed.
 - **Boundary:** No protocol-v1 schema change, user-trust import, LAN session, permission grant, deployment or signed production artifact.
 - **Rollback:** Revert PAIR-003 commits on the PR branch.
+
+ 
+## MARK33-20261226-10 — Android CI test-compilation repair — 2026-12-26
+
+- **Trigger:** Android CI run `51924918050` on head `93849ac7...` failed in `:app:compileDebugUnitTestKotlin`.
+- **Root cause:** `CoconutViewModelPairingTest.kt` line 119 declared a backtick-named test without the required empty parameter list before `= runTest(...)`.
+- **Correction:** Added the missing `()` to the function declaration; no production code or protocol fields changed.
+- **Verification:** The correction commit is `32a28ceed70b3292b588c3626bbb4820be869dfe`. Its Android and Windows Actions runs must complete before this repair is marked green.
+- **Scope boundary:** No device testing, production signing, release or deployment.
