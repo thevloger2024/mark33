@@ -2280,3 +2280,16 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Tests / CI:** Added Android and Windows regression tests. GitHub Actions on the evolving PR branch are being re-triggered as commits land; latest run status must be read from PR head before any PASS claim. Local Gradle/.NET execution was not performed in this tool session. Camera preview/QR detection and real-device acceptance remain NOT RUN.
 - **Remaining:** No LAN discovery/listener, TLS authenticated peer session, live challenge/response over a transport, persisted accepted peer workflow on Android UI, Android-to-Android or Android-to-Windows end-to-end session. These must not be represented as working.
 - **Rollback:** Revert PAIR-001 additive code/doc changes on the feature branch; no persisted user data or trust store was changed.
+
+
+## MARK33-20261226-08 — PAIR-002 cross-platform identity and nonce hardening — 2026-12-26
+
+- **Actor/task:** ChatGPT (GPT-6), owner-authorized cross-platform pairing work; PR #117.
+- **Changes:** Android and Windows validators now require canonical unpadded Base64URL encoding for a 16-byte nonce, exact 120-second maximum offer TTL, a bounded device-model length, bounded QR text by UTF-8 bytes, and public-key SHA-256 binding to the advertised device ID. Windows trust-record validation also checks embedded public-key material when present; legacy trust records without embedded keys remain readable.
+- **Android validation:** Added explicit `DEVICE_ID_KEY_MISMATCH` result code; validates exact NIST P-256 domain parameters (p/a/b/G/n/cofactor), SPKI fingerprint and ID suffix; accepts both Coconut and Windows ID prefixes; rejects noncanonical nonce and UTF-8 oversize QR content.
+- **Windows validation:** Pairing offer creation/policy enforce 120 seconds, strict nonce canonicality, device-model cap, UTF-8 size limit and device ID/public-key binding at QR import. Persisted records with an embedded SPKI are rechecked against their ID/fingerprint.
+- **Regression tests:** Android adds Windows peer acceptance, fingerprint mismatch, malformed/padded/noncanonical nonce, device-ID mismatch, expiry and UTF-8 payload-size coverage. Windows adds >120-second, >128-character model, noncanonical nonce, Android/Windows ID binding and mismatched/tampered trust-record checks.
+- **Files:** Android pairing screen, QR scanner, offer validator and validator tests; Windows pairing screen QR TTL, service, policy and pairing tests; plan, nine-phase audit, team hub and changelog.
+- **Security boundary:** QR validation is not peer trust, pairing completion or a live session. No public/private key export; private keys remain platform-managed. Shared protocol-v1 schemas remain unchanged. No network listener or unencrypted command transport is introduced.
+- **Verification:** Latest PR head requires current Android and Windows CI runs to complete. Tests were added but not reported as passed until Actions results confirm. No local build or device-camera scan was executed in this session.
+- **Remaining:** LAN discovery, authenticated transport, actual mutual challenge/response over a channel, target consent handshake, trust import/revoke workflow integration, real sessions and remote capability execution remain unfinished.
