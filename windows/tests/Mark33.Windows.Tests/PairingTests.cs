@@ -985,7 +985,14 @@ public class PairingSecurityTests
     [Fact]
     public void ValidateTrustedDeviceRecord_DeviceModelAbove128Characters_ReturnsFail()
     {
-        var record = CreateValidTrustedDeviceRecord() with { DeviceModel = new string('x', 129) };
+        var record = new TrustedDeviceRecord(
+            DeviceId: "coconut-abcdef123456",
+            DeviceModel: new string('x', 129),
+            FingerprintSha256: "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
+            Platform: "android",
+            PairedAtUtc: DateTime.UtcNow.AddDays(-1).ToString("O"),
+            LastSeenAtUtc: DateTime.UtcNow.ToString("O"),
+            Capabilities: new List<string> { "screen", "input", "files" });
         var result = PairingPolicy.ValidateTrustedDeviceRecord(record);
 
         Assert.False(result.IsValid);
