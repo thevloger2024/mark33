@@ -158,6 +158,10 @@ public static class PairingPolicy
         if (record.Platform != "android" && record.Platform != "windows")
             return PairingPolicyResult.Fail("INVALID_PLATFORM", "Platform must be 'android' or 'windows'");
 
+        var requiredDeviceIdPrefix = record.Platform == "android" ? "coconut-" : "windows-";
+        if (!record.DeviceId.StartsWith(requiredDeviceIdPrefix, StringComparison.Ordinal))
+            return PairingPolicyResult.Fail("DEVICE_PLATFORM_MISMATCH", "Device ID prefix does not match the trusted platform");
+
         if (!DateTime.TryParse(record.PairedAtUtc, out _))
             return PairingPolicyResult.Fail("INVALID_PAIRED_AT", "Paired timestamp is not valid ISO-8601");
 
