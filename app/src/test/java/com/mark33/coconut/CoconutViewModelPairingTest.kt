@@ -116,7 +116,7 @@ class CoconutViewModelPairingTest {
 
 
     @Test
-    fun `one time challenge signing creates an Android Keystore response QR and refuses replay` = runTest(testDispatcher) {
+    fun `one time challenge signing creates an Android Keystore response QR and refuses replay`() = runTest(testDispatcher) {
         val fakeStore = FakeDeviceIdentityStore()
         val vm = CoconutViewModel(
             identityStore = fakeStore,
