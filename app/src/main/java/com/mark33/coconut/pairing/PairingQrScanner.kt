@@ -86,6 +86,7 @@ internal fun PairingQrScannerDialog(
         val providerFuture = ProcessCameraProvider.getInstance(appContext)
         var cameraProvider: ProcessCameraProvider? = null
         var disposed = false
+        val lifecycleLock = Any()
         val mainExecutor = ContextCompat.getMainExecutor(appContext)
         val analysis = ImageAnalysis.Builder()
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
@@ -105,14 +106,16 @@ internal fun PairingQrScannerDialog(
         val listener = Runnable {
             try {
                 val provider = providerFuture.get()
-                if (disposed) return@Runnable
-                cameraProvider = provider
-                provider.bindToLifecycle(
-                    lifecycleOwner,
-                    CameraSelector.DEFAULT_BACK_CAMERA,
-                    preview,
-                    analysis
-                )
+                synchronized(lifecycleLock) {
+                    if (disposed) return@synchronized
+                    cameraProvider = provider
+                    provider.bindToLifecycle(
+                        lifecycleOwner,
+                        CameraSelector.DEFAULT_BACK_CAMERA,
+                        preview,
+                        analysis
+                    )
+                }
             } catch (exception: Exception) {
                 cameraError = "Camera could not start (" + exception.javaClass.simpleName + "). Close and retry."
                 analysis.clearAnalyzer()
@@ -121,9 +124,12 @@ internal fun PairingQrScannerDialog(
         providerFuture.addListener(listener, mainExecutor)
 
         onDispose {
-            disposed = true
+            val providerToUnbind = synchronized(lifecycleLock) {
+                disposed = true
+                cameraProvider.also { cameraProvider = null }
+            }
             analysis.clearAnalyzer()
-            cameraProvider?.unbind(preview, analysis)
+            providerToUnbind?.unbind(preview, analysis)
             analyzerExecutor.shutdownNow()
         }
     }
