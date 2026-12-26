@@ -495,7 +495,9 @@ public sealed class PairingService : IPairingService
         try
         {
             ct.ThrowIfCancellationRequested();
-            if (string.IsNullOrWhiteSpace(qrPayloadJson) || qrPayloadJson.Length > 16_384)
+            if (string.IsNullOrWhiteSpace(qrPayloadJson)
+                || qrPayloadJson.Length > 16_384
+                || Encoding.UTF8.GetByteCount(qrPayloadJson) > 16_384)
             {
                 return PairingServiceResult<PairingOffer>.Failure(CreateError(
                     "INVALID_OFFER_SIZE",
