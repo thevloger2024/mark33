@@ -47,3 +47,8 @@ Add Android-to-Android as a first-class connection flow beside Android-to-Window
 - The UI deliberately distinguishes **QR identity validated** from **paired / trusted / connected**.
 - Current latest PR CI runs are pending or rerunning while commits are being added. Android camera lifecycle, device decoding and physical peer acceptance are NOT RUN.
 - P1 remains partial. P2–P9 remain partial/local-only/plan-only as marked in the table; no end-to-end network transport or product-wide operational completeness is claimed.
+
+
+### PAIR-002 — Cross-platform identity/nonce parity — 2026-12-26
+
+The follow-up hardens QR offer handling on both sides: 120-second maximum lifetime, 16-byte canonical unpadded Base64URL nonce, <=128-character model, <=16KiB UTF-8 QR payload, exact P-256 parameters, SPKI fingerprint and device-ID hash-prefix binding. The Windows trust-store validator also rechecks embedded public-key records. This reduces identity/format ambiguity but does not create a connected peer session or authenticated transport. CI and device verification remain pending/not run, respectively.
