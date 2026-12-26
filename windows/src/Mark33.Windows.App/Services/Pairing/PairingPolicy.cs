@@ -107,7 +107,7 @@ public static class PairingPolicy
             return PairingPolicyResult.Fail("INVALID_DEVICE_ID", "Device ID format invalid");
 
         if (!IsCanonicalNonce(challenge.Nonce))
-            return PairingPolicyResult.Fail("INVALID_NONCE", "Nonce must be at least 16 URL-safe Base64 characters");
+            return PairingPolicyResult.Fail("INVALID_NONCE", "Nonce must be canonical unpadded Base64URL encoding of exactly 16 bytes");
 
         if (!DateTimeOffset.TryParse(
                 challenge.IssuedAtUtc,
