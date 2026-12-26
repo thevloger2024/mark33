@@ -1,6 +1,6 @@
 # MARK 33 — Nine-Phase Implementation Audit
 
-**Audit date:** 2026-12-13
+**Audit date:** 2026-12-26
 **Scope:** Latest audited GitHub main branch, not unpushed external AI Studio workspace history.
 **Purpose:** Distinguish completed source work from UI/contracts, local-only adapters, unverified builds and end-to-end functionality.
 
@@ -14,7 +14,7 @@ This is a source/document audit. It cannot rule out work done in an external AI 
 
 | Existing phase | What the repository shows | Audit status | What is still needed |
 |---|---|---|---|
-| P1 — Secure identity and setup | Android Keystore EC identity, short-lived pairing offer and QR/UI scaffolding; Windows mutual handshake not implemented; no complete authenticated device session | Partial | End-to-end QR/fingerprint verification, mTLS session, revoke/forget and two-device tests |
+| P1 — Secure identity and setup | Android Keystore EC identity, CameraX/ZXing inbound QR scanner, strict peer SPKI/P-256/fingerprint/expiry validation for Android and Windows IDs; Windows CNG identity and in-memory challenge/signature/trust-store service already exist; UI now exposes scan and keeps result untrusted | **Partial — QR scan foundation added 2026-12-26** | Wire a real cross-platform challenge/response, target consent, authenticated encrypted transport, verified trust import/revoke/forget UI and two-device tests |
 | P2 — Screen access | Android MediaProjection local view-only thumbnail/fallback path and ADB recovery guidance; capability says primary Windows scrcpy offline | Partial | Windows ADB/scrcpy host implementation, real stream/input validation and fresh consent/session lifecycle tests |
 | P3 — Persistent session/reconnect | Android foreground session service, Wi-Fi observer, heartbeat/backoff state and visible service controls | Local foundation only | Authenticated peer session, target host service, cross-device heartbeat/reconnect and force-stop/reboot tests |
 | P4 — Phone-to-PC control | Remote-control and app-launcher contracts/capabilities exist; Windows core is still local diagnostics/disconnected and has no device listener | Contract/scaffold only | Secure Windows transport, allowlisted actions and real pointer/keyboard/clipboard/wake tests |
@@ -27,12 +27,23 @@ This is a source/document audit. It cannot rule out work done in an external AI 
 ## Evidence gaps
 
 - The existing Google AI Studio changelog documents one major Android foundation batch; it does not provide independent completion evidence for nine distinct phases.
+- PAIR-001 adds an Android QR scanner and strict validation, plus a shared 120-second offer lifetime across Windows and Android. It validates a decoded peer identity locally only. It does not send/receive challenges, persist trust, or connect devices.
 - Many visible tool rows are capability contracts or UI readiness labels. They must not be counted as operational until the target adapter, authenticated transport and physical end-to-end test exist.
 - The Android screen fallback is explicitly view-only and local; it is not Android-to-Android remote input.
-- The Windows W0 dashboard does not yet discover or contact a phone. Windows pairing, LAN listener, ADB and scrcpy orchestration remain unimplemented.
-- Windows W0 suite has 23 scenarios in source, but latest Actions runs #57 and #61 have null step/log records; all 23 scenarios and Windows release build remain NOT RUN.
+- The Windows W0 dashboard still does not discover or contact a phone through Coconut LAN pairing. USB ADB and scrcpy orchestration is a separate existing local workflow. The Windows pairing service's QR and cryptographic challenge primitives are not wired to a network peer listener or Android scanner response.
+- Windows W0 has a much larger local fake-core regression suite than the 23 scenarios recorded in this older audit; actual current CI is tracked on PR #117 and must be checked against its latest head. Do not infer all scenarios or release signing are complete from source presence.
 
 ## New requirement: two controller/target workflows
 
 Add Android-to-Android as a first-class connection flow beside Android-to-Windows. Keep one shared tool catalogue but use separate target adapters and capability negotiation. The implementation plan is in docs/MULTI_DEVICE_ARCHITECTURE_PLAN.md. The Google AI Studio task prompt is in docs/GOOGLE_AI_STUDIO_MULTI_DEVICE_UPGRADE_PROMPT.md.
 
+
+
+## 2026-12-26 follow-up audit — PAIR-001
+
+- Android inbound QR scanning source now exists and is connected to the Pairing screen through an explicit user action and runtime CAMERA permission request.
+- Strict validation checks both Android and Windows identity IDs against the public-key fingerprint and exact P-256 domain parameters.
+- Windows offer creation, Windows policy and Android validator have a common maximum lifetime of 120 seconds.
+- The UI deliberately distinguishes **QR identity validated** from **paired / trusted / connected**.
+- Current latest PR CI runs are pending or rerunning while commits are being added. Android camera lifecycle, device decoding and physical peer acceptance are NOT RUN.
+- P1 remains partial. P2–P9 remain partial/local-only/plan-only as marked in the table; no end-to-end network transport or product-wide operational completeness is claimed.
