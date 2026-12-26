@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -86,6 +85,7 @@ internal fun PairingQrScannerDialog(
         val appContext = context.applicationContext
         val providerFuture = ProcessCameraProvider.getInstance(appContext)
         var cameraProvider: ProcessCameraProvider? = null
+        var disposed = false
         val mainExecutor = ContextCompat.getMainExecutor(appContext)
         val analysis = ImageAnalysis.Builder()
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
@@ -105,6 +105,7 @@ internal fun PairingQrScannerDialog(
         val listener = Runnable {
             try {
                 val provider = providerFuture.get()
+                if (disposed) return@Runnable
                 cameraProvider = provider
                 provider.bindToLifecycle(
                     lifecycleOwner,
@@ -120,6 +121,7 @@ internal fun PairingQrScannerDialog(
         providerFuture.addListener(listener, mainExecutor)
 
         onDispose {
+            disposed = true
             analysis.clearAnalyzer()
             cameraProvider?.unbind(preview, analysis)
             analyzerExecutor.shutdownNow()
