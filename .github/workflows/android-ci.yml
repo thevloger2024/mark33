@@ -29,7 +29,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: coconut-android-\${{ github.event.pull_request.number || github.ref }}
+  group: coconut-android-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -59,7 +59,7 @@ jobs:
           java -version
           ./gradlew --version
           sdkmanager --list_installed
-          echo "ANDROID_HOME=\${ANDROID_HOME:-unset}"
+          echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
       - name: Run Android tests, lint and both build variants
         shell: bash
         run: |

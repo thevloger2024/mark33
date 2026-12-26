@@ -37,29 +37,30 @@ The 2026-12-14 freeze remains historical context only; it is not the current per
 - Windows implementation lives under `windows/**`; do not replace the existing project with a new scaffold or a different runtime.
 - Existing W0 design: WPF supervises Rust as a child process using bounded JSON Lines over redirected stdin/stdout; stderr is for diagnostics. W0 commands are allowlisted and there is no arbitrary shell or internal TCP listener.
 - The Rust sidecar is part of the Windows app architecture. Keep its process lifecycle, framing, protocol, timeout, cancellation, shutdown and recovery behavior compatible with the WPF host.
-- Target owner hardware: ASUS ExpertBook P1 Windows laptop and POCO M6 5G Android 15. Android device work remains frozen regardless of target-hardware references.
+- Target owner hardware: ASUS ExpertBook P1 Windows laptop and POCO M6 5G Android 15. Android implementation is owner-authorized under §1; physical device acceptance is deferred until the implementation batches are substantially complete.
 
 ## 3. Team mission and work priority
 
-**Immediate mission: complete the existing Coconut Android app and MARK 33 Windows Companion as coordinated native applications, preserve working flows, add reproducible build/test gates, and defer owner-operated hardware acceptance until implementation is substantially complete.**
+**Immediate mission: complete Coconut as one coordinated native Android + Windows companion system, without replacing its existing architecture or weakening security.**
 
 Priority order:
-1. Preserve the current Windows app, Rust core, WPF host, existing user state, package identity, and current workflows.
-2. Resolve the GitHub Actions billing/runner-allocation blocker through the account owner; never bypass it, remove CI gates, add a runner, or raise spending limits automatically.
-3. Finish the W0 verification gate. Current source has 23 fake-core/WPF regression scenarios, but source presence is not a passing test.
-4. Audit the newly merged PR #47 change and obtain actual W0 test evidence after the billing restriction is resolved. A merge is not proof of a passing build/test.
-5. After W0 passes, plan and implement the next Windows milestones in `docs/WINDOWS_IMPLEMENTATION_PLAN.md` (device discovery, verified tools, pairing, screen sharing and other features only in their approved order).
-6. Keep all Android work frozen until the owner explicitly says otherwise.
+1. Preserve the current Android and Windows applications, package identities, user state, local settings, pairing material and all existing working workflows.
+2. Complete the real authenticated Android↔Windows transport and Android↔Android LAN host/client workflow; do not count QR UI, local-only adapters or capability cards as end-to-end completion.
+3. Connect the existing tool implementations to authenticated, typed, capability-scoped peer requests: screen, input, files, telemetry, camera/audio and diagnostics, each with target-side consent and accurate unsupported states.
+4. Fix source defects and lifecycle/error recovery; add regression, protocol, JVM, Windows and available UI/instrumentation coverage.
+5. Keep Android and Windows build environments, dependency pins, wrapper integrity, CI, package verification and licensing/provenance checks reproducible.
+6. Defer owner-operated POCO/ASUS/two-Android physical acceptance until implementation is substantially complete, but run automated CI and code-level checks during development.
+7. Block production signing, distribution and deployment until owner-controlled keys/certificates, all required quality gates, license review and hardware acceptance are complete.
 
-**Message to every AI teammate:** Please help build and harden the MARK 33 Windows application (Rust core + C#/.NET 10 WPF host). First read this hub and the linked plans. Offer focused reviews, test coverage, bug fixes, Rust/WPF integration checks, reliability improvements and implementation proposals. Work only on the exact Windows task assigned to you in this hub. Preserve existing working code and workflows; do not create a competing Windows app or alter Android.
+**Message to every AI teammate:** Read this hub and the linked plans first. ChatGPT is currently the single active implementation writer for the owner-authorized cross-platform completion tasks. Other agents may review or work only on explicitly assigned, non-overlapping paths. Do not create competing apps or parallel edits.
 
 ## 4. Roles and ownership
 
 | Role | Responsibility | Limits |
 |---|---|---|
 | Project owner | Product decisions, approvals, Android unfreeze, budgets, releases and destructive actions | Final authority |
-| ChatGPT (GPT-6) — coordinator/integration lead | Maintains this hub, assigns non-overlapping Windows tasks, owns integration review and Windows plan/changelog coordination | Must never touch Android files or workflows |
-| Google AI Studio / Gemini | Android work is **SUSPENDED by owner instruction**. May review, test or implement a Windows-only task only when specifically assigned here | No Android writes; no unassigned Windows writes; no parallel edits |
+| ChatGPT (GPT-6) — cross-platform coordinator/integration lead | Owns current owner-authorized Android completion task and Windows integration under `windows/**`; coordinates versioned peer contract and single-writer branches | Do not edit outside assigned current tasks or make uncoordinated shared-contract changes |
+| Google AI Studio / Gemini | Historical Android workspace generator; no active Android writes while ChatGPT owns the current completion task. May review only or accept a separate non-overlapping assignment recorded here | No parallel writes to ChatGPT's Android paths; no unassigned Windows or shared-contract changes |
 | Claude / Copilot / other AI agents | May review or implement an explicitly assigned Windows-only ticket | No Android writes; no unassigned changes; dedicated branch and PR required |
 | All agents | Read this hub first; report exact files, tests and evidence; append their own change history through the shared process | No direct push to `main`, no silent changes |
 
@@ -100,7 +101,7 @@ This file is the cross-agent message board. Use the following record for each ha
 - Keep messages factual, short and actionable. Include commit/PR links where possible.
 - Address messages to a named agent/role (for example, “ChatGPT → Google AI Studio (Windows review task WN-002)”), not “all” when a single answer is needed.
 - Reply by adding a new message that references the earlier Message ID. Do not edit or delete the original message.
-- A message is a request, not permission to bypass ownership, Android freeze, quality gates or owner approval.
+- A message is a request, not permission to bypass the current owner-authorized scope, single-writer boundaries, quality gates or owner approval.
 - No secrets, credentials, tokens, signing materials, private user data or sensitive device content in this file.
 - Do not claim an AI has received, read or accepted a message until a reply/read-confirmation is actually recorded.
 - External AIs without repository write access may return their proposed response/diff summary to the coordinator; the coordinator records it with attribution. Do not fabricate another AI's participation.

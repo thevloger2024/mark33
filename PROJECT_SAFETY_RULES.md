@@ -73,7 +73,7 @@ Cross-device gates: protocol compatibility, pairing/revoke, permissions, screen 
 
 ## 8. Universal change-control and consolidated PR batching
 
-Follow `MARK-UNIVERSAL-CHANGE-CONTROL.md` while preserving the mandatory first-read of `AI_TEAM_HUB.md`. `docs/AI_CHANGELOG.md` remains the sole active append-only audit history for all MARK 33 planning, ownership handoffs, Windows/Android/shared-contract work, tests, CI, build, configuration, releases and deployment. Every batch records the requester/owner approval, actor, IST time, task/message ID, exact paths, reason, before/after behavior, ownership/security impacts, PASS/FAIL/NOT RUN evidence, branch/commit/PR, release/deploy state, rollback and remaining risk. Related files, plan, tests and log belong in one coherent PR; reuse a matching open PR and never open one per file or tiny change. A GitHub PR cannot span independent repositories. These rules do not override the absolute Android freeze, Windows task ownership, single-writer restrictions or release gates.
+These rules do not override the current owner-authorized Android assignment, Windows task ownership, single-writer restrictions or release gates.
 
 ## 0A. Current owner-authorized completion sequence — 2026-12-26
 

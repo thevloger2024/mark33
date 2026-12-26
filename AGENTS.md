@@ -54,7 +54,7 @@ The owner has assigned Gemini, Claude, Kimi and Grok four separate first-stage W
 - The shared changelog is single-writer: agents queue PR merges and refresh their branch against latest `main` before merge. Earlier history must remain intact.
 - A public repository gives everyone read access but does not grant everyone write access. If an agent cannot push, it must stop and hand the report to the coordinator; no credentials or access workaround is allowed.
 - The agent is not considered active until it posts a real read-confirmation. Assignments do not imply that any external AI was notified or has accepted.
-- After the reviews are integrated, ChatGPT will propose separate, path-limited source tasks. No source task starts until the Windows W0 verification gate and owner approval are satisfied. The Android freeze remains absolute.
+- The historical Android freeze has been superseded by the direct 2026-12-26 owner instruction; Android work remains restricted to ChatGPT's active task and its dedicated branch.
 
 
 ## AI prompt kit — mandatory use
@@ -79,7 +79,7 @@ No force push, hard reset, destructive clean, blanket `git add .`, token/passwor
 
 
 ## Universal change-control — mandatory
-Read `MARK-UNIVERSAL-CHANGE-CONTROL.md` for every authorized work batch. The canonical append-only audit register remains `docs/AI_CHANGELOG.md`; never create a duplicate root AI_CHANGELOG or overwrite prior entries. Every plan, source, config, test, build, release or deployment batch must record requester/actor/IST time, task/approval, exact paths, before/after behavior, platform scope, checks PASS/FAIL/NOT RUN, branch/commit/PR, deployment state, rollback and risks. Group the complete authorized batch, associated plan/test/log changes into one PR; reuse a matching open PR. No PR per file/tiny edit. A GitHub PR cannot span independent MARK repos. All assignments, single-writer rules and the absolute Android freeze in `AI_TEAM_HUB.md` remain stricter and mandatory. ChatGPT remains the coordinator and designated governance maintainer for this policy batch.
+All assignments, single-writer rules and the current owner-authorized Android scope in `AI_TEAM_HUB.md` remain stricter and mandatory.
 
 ## Owner authorization update — 2026-12-26
 
