@@ -13,7 +13,7 @@ public static class PairingPolicy
     private static readonly Regex FingerprintRegex = new(@"^([0-9A-F]{2}:){31}[0-9A-F]{2}$", RegexOptions.Compiled);
     private static readonly Regex VerificationCodeRegex = new(@"^\d{6}$", RegexOptions.Compiled);
     private static readonly Regex DeviceIdRegex = new(@"^(coconut|windows)-[0-9a-f]{12}$", RegexOptions.Compiled);
-    private static readonly Regex NonceRegex = new(@"^[A-Za-z0-9_-]{16,}$", RegexOptions.Compiled);
+    private static readonly Regex NonceRegex = new(@"^[A-Za-z0-9_-]{22}$", RegexOptions.Compiled);
     private static readonly Regex Base64Regex = new(@"^[A-Za-z0-9+/]*={0,2}$", RegexOptions.Compiled);
 
     public static PairingPolicyResult ValidatePairingOfferEnvelope(PairingOfferEnvelope envelope)
