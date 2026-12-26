@@ -33,8 +33,8 @@ public static class PairingPolicy
         if (string.IsNullOrWhiteSpace(envelope.DeviceId) || !DeviceIdRegex.IsMatch(envelope.DeviceId))
             return PairingPolicyResult.Fail("INVALID_DEVICE_ID", "Device ID format invalid; expected 'coconut-<12 hex>' or 'windows-<12 hex>'");
 
-        if (string.IsNullOrWhiteSpace(envelope.DeviceModel))
-            return PairingPolicyResult.Fail("INVALID_DEVICE_MODEL", "Device model is required");
+        if (string.IsNullOrWhiteSpace(envelope.DeviceModel) || envelope.DeviceModel.Length > 128)
+            return PairingPolicyResult.Fail("INVALID_DEVICE_MODEL", "Device model is required and cannot exceed 128 characters");
 
         if (string.IsNullOrWhiteSpace(envelope.FingerprintSha256) || !FingerprintRegex.IsMatch(envelope.FingerprintSha256))
             return PairingPolicyResult.Fail("INVALID_FINGERPRINT", "Fingerprint must be colon-separated SHA-256 hex (32 bytes, 63 chars with colons)");
@@ -42,7 +42,7 @@ public static class PairingPolicy
         if (string.IsNullOrWhiteSpace(envelope.VerificationCode) || !VerificationCodeRegex.IsMatch(envelope.VerificationCode))
             return PairingPolicyResult.Fail("INVALID_VERIFICATION_CODE", "Verification code must be exactly 6 digits");
 
-        if (string.IsNullOrWhiteSpace(envelope.Nonce) || !NonceRegex.IsMatch(envelope.Nonce))
+        if (!IsCanonicalNonce(envelope.Nonce))
             return PairingPolicyResult.Fail("INVALID_NONCE", "Nonce must be at least 16 URL-safe Base64 characters");
 
         if (!DateTime.TryParse(envelope.IssuedAtUtc, out var issuedAt))
@@ -63,6 +63,28 @@ public static class PairingPolicy
         return PairingPolicyResult.Success();
     }
 
+    private static bool IsCanonicalNonce(string? nonce)
+    {
+        if (string.IsNullOrWhiteSpace(nonce) || !NonceRegex.IsMatch(nonce))
+            return false;
+
+        try
+        {
+            var base64 = nonce.Replace('-', '+').Replace('_', '/') + "==";
+            var bytes = Convert.FromBase64String(base64);
+            var canonical = Convert.ToBase64String(bytes)
+                .TrimEnd('=')
+                .Replace('+', '-')
+                .Replace('/', '_');
+            return bytes.Length == 16
+                && string.Equals(canonical, nonce, StringComparison.Ordinal);
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
     public static PairingPolicyResult ValidatePairingChallenge(PairingChallenge challenge)
     {
         if (challenge == null)
@@ -74,7 +96,7 @@ public static class PairingPolicy
         if (string.IsNullOrWhiteSpace(challenge.DeviceId) || !DeviceIdRegex.IsMatch(challenge.DeviceId))
             return PairingPolicyResult.Fail("INVALID_DEVICE_ID", "Device ID format invalid");
 
-        if (string.IsNullOrWhiteSpace(challenge.Nonce) || !NonceRegex.IsMatch(challenge.Nonce))
+        if (!IsCanonicalNonce(challenge.Nonce))
             return PairingPolicyResult.Fail("INVALID_NONCE", "Nonce must be at least 16 URL-safe Base64 characters");
 
         if (!DateTime.TryParse(challenge.IssuedAtUtc, out var issuedAt))
