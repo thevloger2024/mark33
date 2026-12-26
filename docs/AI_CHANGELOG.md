@@ -2243,3 +2243,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Verification:** Android CI run #51916885137 PASS (JVM tests, Debug/Release lint and builds, unsigned Release check). Windows CI run #51916885138 PASS (Rust/.NET and Windows x64 gates). Physical device testing and owner release signing NOT RUN.
 - **Deployment:** NONE. This does not publish an APK or installer.
 - **Rollback:** Revert the `.gitignore` and documentation follow-up without deleting local files or signing material.
+
+## MARK33-20261226-05 — REL-003 strict inbound QR offer validation — 2026-12-26
+
+- **Actor/request:** ChatGPT (GPT-6); project owner authorized Android completion on 2026-12-26.
+- **Task/branch:** REL-003 on `agent/chatgpt/release-readiness-2026-12-26`; PR #117.
+- **Reason:** Prevent malformed, expired, replay-preparation or mismatched identity QR payloads from being shown as valid peer offers. QR validity must not be confused with trust or a connected session.
+- **Implementation:** Pure Kotlin validator bounds input, validates exact project/app/protocol, model/device ID, six-digit code, 16-byte nonce, mandatory public SPKI, EC P-256 key encoding, SHA-256 fingerprint/device-ID binding, time skew and maximum 120-second offer lifetime. Legacy offer without public key stays decodable but is rejected for new trusted pairing.
+- **Files:** added `app/src/main/java/com/mark33/coconut/pairing/PairingOfferValidator.kt`; added `app/src/test/java/com/mark33/coconut/PairingOfferValidatorTest.kt`; updated `AI_TEAM_HUB.md`, `docs/PROJECT_PLAN.md`, and this changelog.
+- **Compatibility/security:** No shared protocol v1 field/message change, no private key leaves Android Keystore, no new dependency/permission, no Firebase/Auth/Windows/Class Hub change. Valid result is still UNTRUSTED; authenticated transport and explicit user acceptance remain separate.
+- **Verification:** JVM regression tests authored for valid P-256 offer, fingerprint mismatch, expiry, oversized lifetime, legacy missing key and payload bound. CI execution is PENDING; no PASS claimed yet.
+- **Device/release:** Physical devices and production signing NOT RUN. No deployment.
+- **Rollback:** Revert REL-003 additive validator/test files and associated records; existing pairing QR generation is unchanged.

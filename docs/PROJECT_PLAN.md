@@ -262,3 +262,24 @@ Rerun Android CI: JVM tests, Debug/Release lint, Debug/Release assemble and unsi
 ### REL-001 local signing/environment protection follow-up
 
 The current root repository snapshot has no `.gitignore`. Add minimal ignore rules for machine-local Android/Gradle configuration, generated local build state and signing containers only. The existing tracked `app/coconut.apk` and source assets must remain tracked and unchanged. The Debug build may use a local root `debug.keystore` only if it already exists; that file must never be committed. Release signing values remain owner-managed environment inputs.
+
+## REL-003 — Inbound QR pairing offer validation — 2026-12-26
+
+### Objective
+Add a strict pure-Kotlin policy boundary for untrusted QR payloads before any UI can present a target as ready to pair. A valid offer is not a trusted device and is not a connected session.
+
+### Checks
+- Bound QR input to 16 KiB and reject malformed/unsupported JSON.
+- Require protocol v1, exact MARK 33/Coconut identity, bounded device model, valid device ID and a six-digit verification code.
+- Require a 16-byte URL-safe Base64 nonce.
+- Require a decodable EC P-256 SubjectPublicKeyInfo; bind its SHA-256 fingerprint and derived Coconut device ID to the envelope.
+- Require valid issue/expiry timestamps, reject future-issued offers outside the clock-skew tolerance, expired offers and lifetimes beyond the configured 120 seconds.
+- Treat legacy offers without a public key as decodable for compatibility but not eligible for trusted import.
+
+### Files
+- Added `app/src/main/java/com/mark33/coconut/pairing/PairingOfferValidator.kt`.
+- Added `app/src/test/java/com/mark33/coconut/PairingOfferValidatorTest.kt`.
+- Updated this plan, `AI_TEAM_HUB.md` and append-only `docs/AI_CHANGELOG.md`.
+
+### Acceptance and limits
+Run Android JVM tests, lint and Debug/Release assembly in the PR CI. No network listener, peer trust record or connection state is created in REL-003. Existing QR generation and old model decode behavior remain unchanged. Physical Android/Windows pairing remains NOT RUN.
