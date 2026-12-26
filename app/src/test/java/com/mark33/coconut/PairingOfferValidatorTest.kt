@@ -75,9 +75,9 @@ class PairingOfferValidatorTest {
 
     @Test
     fun rejectsPayloadAboveBoundedSize() {
-        val result = PairingOfferValidator(nowProvider = { now }).validate(" ".repeat(16_385))
+        val result = PairingOfferValidator(nowProvider = { now }).validate("X".repeat(16_385))
         assertEquals(
-            PairingOfferValidationResult.Code.EMPTY_PAYLOAD,
+            PairingOfferValidationResult.Code.PAYLOAD_TOO_LARGE,
             (result as PairingOfferValidationResult.Invalid).code
         )
     }

@@ -283,3 +283,8 @@ Add a strict pure-Kotlin policy boundary for untrusted QR payloads before any UI
 
 ### Acceptance and limits
 Run Android JVM tests, lint and Debug/Release assembly in the PR CI. No network listener, peer trust record or connection state is created in REL-003. Existing QR generation and old model decode behavior remain unchanged. Physical Android/Windows pairing remains NOT RUN.
+
+
+## REL-003 source-review correction — 2026-12-26
+
+The first validator draft referenced a shared `PairingConstants` object that is not part of the app-local package. Replace those references with the already existing `ProtocolContractInfo` identity constants and local validator constants, avoiding a shared-contract dependency. Correct the oversized-payload test fixture to use non-blank data so the size guard, rather than the empty-input guard, is exercised. These are static review corrections before the CI gate.

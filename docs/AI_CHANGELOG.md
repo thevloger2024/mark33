@@ -2255,3 +2255,13 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Verification:** JVM regression tests authored for valid P-256 offer, fingerprint mismatch, expiry, oversized lifetime, legacy missing key and payload bound. CI execution is PENDING; no PASS claimed yet.
 - **Device/release:** Physical devices and production signing NOT RUN. No deployment.
 - **Rollback:** Revert REL-003 additive validator/test files and associated records; existing pairing QR generation is unchanged.
+
+
+## MARK33-20261226-06 — REL-003 pre-CI source-review correction — 2026-12-26
+
+- **Actor/task:** ChatGPT (GPT-6), REL-003 follow-up in PR #117.
+- **Findings:** The first validator draft referenced `PairingConstants` from the Android pairing package, while only `ProtocolContractInfo` is available in the Android source. The oversized-payload test used whitespace and therefore exercised the empty-payload branch instead of the size guard.
+- **Fix:** Use existing `ProtocolContractInfo` constants plus local validator constants for EC, TTL, and P-256; make the size test pass non-blank oversized content and assert `PAYLOAD_TOO_LARGE`.
+- **Files:** modified `PairingOfferValidator.kt`, `PairingOfferValidatorTest.kt`, `docs/PROJECT_PLAN.md`, `docs/AI_CHANGELOG.md`.
+- **Verification:** Source review correction committed; Android CI is required to verify compilation and tests. No tests are reported PASS yet.
+- **Compatibility/security:** No protocol-v1 schema, dependency, permission, secret, signing or deployment changes.

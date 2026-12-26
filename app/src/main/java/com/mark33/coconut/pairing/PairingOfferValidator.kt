@@ -1,5 +1,6 @@
 package com.mark33.coconut.pairing
 
+import com.mark33.coconut.core.ProtocolContractInfo
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
@@ -79,13 +80,13 @@ class PairingOfferValidator(
             return invalid(PairingOfferValidationResult.Code.INVALID_JSON, "The QR data is malformed.")
         }
 
-        if (envelope.protocolVersion != PairingConstants.PROTOCOL_VERSION) {
+        if (envelope.protocolVersion != ProtocolContractInfo.PROTOCOL_VERSION) {
             return invalid(PairingOfferValidationResult.Code.UNSUPPORTED_PROTOCOL, "This device uses an unsupported pairing protocol version.")
         }
-        if (envelope.project != PairingConstants.PROJECT_IDENTITY) {
+        if (envelope.project != ProtocolContractInfo.PROJECT_IDENTITY) {
             return invalid(PairingOfferValidationResult.Code.WRONG_PROJECT, "This QR code does not belong to MARK 33.")
         }
-        if (envelope.app != PairingConstants.APP_DISPLAY_NAME) {
+        if (envelope.app != ProtocolContractInfo.APP_DISPLAY_NAME) {
             return invalid(PairingOfferValidationResult.Code.WRONG_APP, "This QR code is not a Coconut pairing offer.")
         }
         if (!DEVICE_ID.matches(envelope.deviceId)) {
@@ -122,7 +123,7 @@ class PairingOfferValidator(
         }
 
         val publicKey = try {
-            KeyFactory.getInstance(PairingConstants.KEY_ALGORITHM)
+            KeyFactory.getInstance(KEY_ALGORITHM)
                 .generatePublic(X509EncodedKeySpec(publicKeyBytes))
         } catch (_: Exception) {
             return invalid(PairingOfferValidationResult.Code.INVALID_PUBLIC_KEY, "The public-key identity could not be decoded.")
@@ -160,7 +161,7 @@ class PairingOfferValidator(
         } catch (_: Exception) {
             return invalid(PairingOfferValidationResult.Code.INVALID_TIMESTAMP, "The pairing offer time window is invalid.")
         }
-        if (lifetime.isNegative || lifetime.isZero || lifetime > Duration.ofSeconds(PairingConstants.DEFAULT_OFFER_TTL_SECONDS.toLong())) {
+        if (lifetime.isNegative || lifetime.isZero || lifetime > Duration.ofSeconds(DEFAULT_OFFER_TTL_SECONDS.toLong())) {
             return invalid(PairingOfferValidationResult.Code.OFFER_TTL_INVALID, "The pairing offer lifetime is outside the allowed 120-second window.")
         }
 
@@ -192,6 +193,8 @@ class PairingOfferValidator(
         const val MAX_PUBLIC_KEY_BYTES = 2_048
         const val NONCE_BYTES = 16
         const val P256_FIELD_BITS = 256
+        const val DEFAULT_OFFER_TTL_SECONDS = 120
+        const val KEY_ALGORITHM = "EC"
 
         private val DEVICE_ID = Regex("^coconut-[a-f0-9]{12}$")
         private val VERIFICATION_CODE = Regex("^\\d{6}$")
