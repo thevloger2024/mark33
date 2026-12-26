@@ -6,6 +6,9 @@ import com.mark33.coconut.pairing.PairingOfferValidationResult
 import com.mark33.coconut.pairing.PairingOfferValidator
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,10 +32,7 @@ class PairingOfferValidatorTest {
 
     @Test
     fun rejectsPublicKeyFingerprintMismatch() {
-        val payload = validOfferJson().replace(
-            Regex("fingerprintSha256\\":\\"[A-F0-9:]+"),
-            "fingerprintSha256\\":\\"00:00"
-        )
+        val payload = mutateOfferJson("fingerprintSha256", "00:00")
         val result = PairingOfferValidator(nowProvider = { now }).validate(payload)
         assertEquals(
             PairingOfferValidationResult.Code.FINGERPRINT_MISMATCH,
@@ -65,7 +65,7 @@ class PairingOfferValidatorTest {
 
     @Test
     fun rejectsLegacyOfferWithoutPublicKeyForTrustedImport() {
-        val payload = validOfferJson().replace(Regex(",\\"publicKeySpkiB64\\":\\"[^\\"]+\\""), "")
+        val payload = mutateOfferJson("publicKeySpkiB64", null)
         val result = PairingOfferValidator(nowProvider = { now }).validate(payload)
         assertEquals(
             PairingOfferValidationResult.Code.MISSING_PUBLIC_KEY,
@@ -80,6 +80,20 @@ class PairingOfferValidatorTest {
             PairingOfferValidationResult.Code.PAYLOAD_TOO_LARGE,
             (result as PairingOfferValidationResult.Invalid).code
         )
+    }
+
+    private fun mutateOfferJson(fieldToChange: String, replacement: String?): String {
+        val original = Json.parseToJsonElement(validOfferJson()).jsonObject
+        val updated = buildJsonObject {
+            original.forEach { (field, value) ->
+                if (field == fieldToChange) {
+                    if (replacement != null) put(field, JsonPrimitive(replacement))
+                } else {
+                    put(field, value)
+                }
+            }
+        }
+        return json.encodeToString(updated)
     }
 
     private fun validOfferJson(
