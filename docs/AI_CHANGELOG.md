@@ -2293,3 +2293,14 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Security boundary:** QR validation is not peer trust, pairing completion or a live session. No public/private key export; private keys remain platform-managed. Shared protocol-v1 schemas remain unchanged. No network listener or unencrypted command transport is introduced.
 - **Verification:** Latest PR head requires current Android and Windows CI runs to complete. Tests were added but not reported as passed until Actions results confirm. No local build or device-camera scan was executed in this session.
 - **Remaining:** LAN discovery, authenticated transport, actual mutual challenge/response over a channel, target consent handshake, trust import/revoke workflow integration, real sessions and remote capability execution remain unfinished.
+
+
+## MARK33-20261226-09 — PAIR-003 Windows policy hardening and TTL display parity — 2026-12-26
+
+- **Owner authorization:** Owner's 2026-12-26 active development authorization; PR #117, single-writer branch.
+- **Windows offer consistency:** Corrected the last independent PairingService 5-minute expiry check to use the protocol v1 120-second limit. Updated Windows QR instructions and both countdown placeholder values to two minutes.
+- **Policy hardening:** Windows validation now uses invariant-culture UTC DateTimeOffset parsing for offer and challenge timestamps; challenge request IDs are restricted to 12–64 URL-safe characters; trusted device records now enforce the same 128-character device-model bound as offers. Error messages state canonical 16-byte unpadded Base64URL nonce requirements.
+- **Regression tests:** Added oversized challenge request ID and oversized trusted-device model cases.
+- **Verification:** Latest-head CI remains required. A preceding Windows W0 run was green on SHA `7df863e...`; the current PAIR-003 commit still awaits its own run. No local Windows build is claimed.
+- **Boundary:** No protocol-v1 schema change, user-trust import, LAN session, permission grant, deployment or signed production artifact.
+- **Rollback:** Revert PAIR-003 commits on the PR branch.
