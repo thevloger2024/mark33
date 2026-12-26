@@ -1,8 +1,12 @@
 package com.mark33.coconut.pairing
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,9 +43,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -74,12 +80,98 @@ fun PairingScreen(
     val context = LocalContext.current
     val semantics = LocalCoconutSemanticColors.current
     var showRevokeDialog by rememberSaveable { mutableStateOf(false) }
+    var showQrScanner by rememberSaveable { mutableStateOf(false) }
+    var showCameraPermissionHelp by rememberSaveable { mutableStateOf(false) }
+    var scannedOffer by remember { mutableStateOf<PairingOfferValidationResult?>(null) }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        showQrScanner = granted
+        showCameraPermissionHelp = !granted
+    }
+    val scanPeerQr = {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            showQrScanner = true
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
 
     val activeIdentity = when (val status = uiState.setupStatus) {
         is SetupStatus.IdentityReadyAwaitingPeer -> status.identity
         is SetupStatus.PairingOfferActive -> status.identity
         is SetupStatus.OfferExpired -> status.identity
         else -> null
+    }
+
+
+    if (showQrScanner) {
+        PairingQrScannerDialog(
+            onQrDecoded = { payload ->
+                showQrScanner = false
+                scannedOffer = PairingOfferValidator().validate(payload)
+            },
+            onDismiss = { showQrScanner = false }
+        )
+    }
+
+    scannedOffer?.let { result ->
+        AlertDialog(
+            onDismissRequest = { scannedOffer = null },
+            icon = {
+                Icon(
+                    imageVector = if (result is PairingOfferValidationResult.Valid) Icons.Filled.Shield else Icons.Filled.WarningAmber,
+                    contentDescription = null,
+                    tint = if (result is PairingOfferValidationResult.Valid) MaterialTheme.colorScheme.primary else semantics.danger
+                )
+            },
+            title = {
+                Text(
+                    if (result is PairingOfferValidationResult.Valid) {
+                        "QR identity validated · Not paired"
+                    } else {
+                        "Pairing QR rejected"
+                    }
+                )
+            },
+            text = {
+                when (result) {
+                    is PairingOfferValidationResult.Valid -> Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("Device: ${result.envelope.deviceModel}")
+                        Text("Device ID: ${result.envelope.deviceId}")
+                        Text("Fingerprint: ${result.envelope.fingerprintSha256}")
+                        Text(
+                            "The QR public key and fingerprint match. Trust, authenticated transport and pairing are still incomplete; this device has not been saved or connected.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    is PairingOfferValidationResult.Invalid -> Text(
+                        "${result.message} No device was trusted or saved.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { scannedOffer = null }) { Text("Close") }
+            }
+        )
+    }
+
+    if (showCameraPermissionHelp) {
+        AlertDialog(
+            onDismissRequest = { showCameraPermissionHelp = false },
+            title = { Text("Camera permission required") },
+            text = {
+                Text("Allow Coconut to use the camera to scan a peer pairing QR. Camera access is used only while the scanner is open.")
+            },
+            confirmButton = {
+                TextButton(onClick = { showCameraPermissionHelp = false }) { Text("OK") }
+            }
+        )
     }
 
     if (showRevokeDialog) {
@@ -322,6 +414,29 @@ fun PairingScreen(
                     )
                 }
 
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = scanPeerQr,
+                    enabled = !uiState.isBusy,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp)
+                        .testTag("pairing_scan_peer_qr_button"),
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.QrCode2,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Scan peer QR · Android / Windows")
+                }
+                Text(
+                    text = "A valid scan checks the peer's public-key fingerprint only. It does not yet establish trust or a network connection.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(modifier = Modifier.height(10.dp))
 
                 when (val status = uiState.setupStatus) {
