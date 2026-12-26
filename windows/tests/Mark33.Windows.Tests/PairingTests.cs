@@ -310,6 +310,16 @@ public class PairingPolicyTests
     }
 
     [Fact]
+    public void ValidateTrustedDeviceRecord_DeviceIdPrefixMustMatchPlatform()
+    {
+        var record = CreateValidTrustedDeviceRecord(platform: "windows");
+        var result = PairingPolicy.ValidateTrustedDeviceRecord(record);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("DEVICE_PLATFORM_MISMATCH", result.ErrorCode);
+    }
+
+    [Fact]
     public void ValidateTrustedDeviceRecord_MismatchedEmbeddedPublicKey_ReturnsFail()
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
