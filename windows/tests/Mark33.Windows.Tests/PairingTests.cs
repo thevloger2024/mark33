@@ -97,6 +97,26 @@ public class PairingPolicyTests
     }
 
     [Fact]
+    public void ValidatePairingOfferEnvelope_NonCanonicalNonce_ReturnsFail()
+    {
+        var envelope = CreateValidEnvelope(nonce: "AAAAAAAAAAAAAAAAAAAAAB");
+        var result = PairingPolicy.ValidatePairingOfferEnvelope(envelope);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("INVALID_NONCE", result.ErrorCode);
+    }
+
+    [Fact]
+    public void ValidatePairingOfferEnvelope_DeviceModelAbove128Characters_ReturnsFail()
+    {
+        var envelope = CreateValidEnvelope() with { DeviceModel = new string('x', 129) };
+        var result = PairingPolicy.ValidatePairingOfferEnvelope(envelope);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("INVALID_DEVICE_MODEL", result.ErrorCode);
+    }
+
+    [Fact]
     public void ValidatePairingOfferEnvelope_ExpiredOffer_ReturnsFailWithRetryable()
     {
         var issuedAt = DateTime.UtcNow.AddMinutes(-11).ToString("O");
@@ -132,12 +152,35 @@ public class PairingPolicyTests
     }
 
     [Fact]
+    public void ValidatePairingOfferEnvelope_LifetimeAbove120Seconds_ReturnsFail()
+    {
+        var issuedAt = DateTime.UtcNow;
+        var envelope = CreateValidEnvelope(
+            issuedAt: issuedAt.ToString("O"),
+            expiresAt: issuedAt.AddSeconds(121).ToString("O"));
+        var result = PairingPolicy.ValidatePairingOfferEnvelope(envelope);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("INVALID_TTL", result.ErrorCode);
+    }
+
+    [Fact]
     public void ValidatePairingChallenge_ValidChallenge_ReturnsSuccess()
     {
         var challenge = CreateValidChallenge();
         var result = PairingPolicy.ValidatePairingChallenge(challenge);
 
         Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public void ValidatePairingChallenge_OversizedRequestId_ReturnsFail()
+    {
+        var challenge = CreateValidChallenge(requestId: new string('a', 65));
+        var result = PairingPolicy.ValidatePairingChallenge(challenge);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("INVALID_REQUEST_ID", result.ErrorCode);
     }
 
     [Fact]
@@ -277,6 +320,36 @@ public class PairingPolicyTests
     }
 
     [Fact]
+    public void ValidateTrustedDeviceRecord_DeviceIdPrefixMustMatchPlatform()
+    {
+        var record = CreateValidTrustedDeviceRecord(platform: "windows");
+        var result = PairingPolicy.ValidateTrustedDeviceRecord(record);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("DEVICE_PLATFORM_MISMATCH", result.ErrorCode);
+    }
+
+    [Fact]
+    public void ValidateTrustedDeviceRecord_MismatchedEmbeddedPublicKey_ReturnsFail()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var spki = ecdsa.ExportSubjectPublicKeyInfo();
+        var digest = SHA256.HashData(spki);
+        var hex = Convert.ToHexString(digest);
+        var fingerprint = string.Join(":", Enumerable.Range(0, 32).Select(i => hex.Substring(i * 2, 2)));
+        var record = CreateValidTrustedDeviceRecord() with
+        {
+            PublicKeySpkiB64 = Convert.ToBase64String(spki),
+            FingerprintSha256 = fingerprint
+        };
+
+        var result = PairingPolicy.ValidateTrustedDeviceRecord(record);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("DEVICE_ID_KEY_MISMATCH", result.ErrorCode);
+    }
+
+    [Fact]
     public void ValidateDeviceIdentitySummary_ValidIdentity_ReturnsSuccess()
     {
         var identity = CreateValidDeviceIdentity();
@@ -292,7 +365,7 @@ public class PairingPolicyTests
         string deviceId = "coconut-abcdef123456",
         string fingerprint = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
         string verificationCode = "123456",
-        string nonce = "AbCdEfGhIjKlMnOpQrStUvWxYz123456",
+        string nonce = "AAECAwQFBgcICQoLDA0ODw",
         string? issuedAt = null,
         string? expiresAt = null)
     {
@@ -315,7 +388,7 @@ public class PairingPolicyTests
     private static PairingChallenge CreateValidChallenge(
         string requestId = "abc123def456",
         string deviceId = "coconut-abcdef123456",
-        string nonce = "AbCdEfGhIjKlMnOpQrStUvWxYz123456",
+        string nonce = "AAECAwQFBgcICQoLDA0ODw",
         string? issuedAt = null)
     {
         return new PairingChallenge
@@ -907,6 +980,58 @@ public class PairingSecurityTests
         var result = PairingPolicy.ValidatePairingOfferEnvelope(envelope);
         Assert.False(result.IsValid);
         Assert.Equal("UNSUPPORTED_VERSION", result.ErrorCode);
+    }
+
+    [Fact]
+    public void ValidateTrustedDeviceRecord_DeviceModelAbove128Characters_ReturnsFail()
+    {
+        var record = new TrustedDeviceRecord(
+            DeviceId: "coconut-abcdef123456",
+            DeviceModel: new string('x', 129),
+            FingerprintSha256: "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
+            Platform: "android",
+            PairedAtUtc: DateTime.UtcNow.AddDays(-1).ToString("O"),
+            LastSeenAtUtc: DateTime.UtcNow.ToString("O"),
+            Capabilities: new List<string> { "screen", "input", "files" });
+        var result = PairingPolicy.ValidateTrustedDeviceRecord(record);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("INVALID_DEVICE_MODEL", result.ErrorCode);
+    }
+
+    [Fact]
+    public void ValidateDeviceIdPublicKeyBinding_ValidAndroidAndWindowsIds_ReturnsSuccess()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var spki = ecdsa.ExportSubjectPublicKeyInfo();
+        var digest = SHA256.HashData(spki);
+        var hex = Convert.ToHexString(digest);
+        var fingerprint = string.Join(":", Enumerable.Range(0, 32).Select(i => hex.Substring(i * 2, 2)));
+        var suffix = hex[..12].ToLowerInvariant();
+
+        var android = PairingPolicy.ValidateDeviceIdPublicKeyBinding(
+            "coconut-" + suffix, Convert.ToBase64String(spki), fingerprint);
+        var windows = PairingPolicy.ValidateDeviceIdPublicKeyBinding(
+            "windows-" + suffix, Convert.ToBase64String(spki), fingerprint);
+
+        Assert.True(android.IsValid);
+        Assert.True(windows.IsValid);
+    }
+
+    [Fact]
+    public void ValidateDeviceIdPublicKeyBinding_MismatchedDeviceId_ReturnsFail()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var spki = ecdsa.ExportSubjectPublicKeyInfo();
+        var digest = SHA256.HashData(spki);
+        var hex = Convert.ToHexString(digest);
+        var fingerprint = string.Join(":", Enumerable.Range(0, 32).Select(i => hex.Substring(i * 2, 2)));
+
+        var result = PairingPolicy.ValidateDeviceIdPublicKeyBinding(
+            "coconut-000000000000", Convert.ToBase64String(spki), fingerprint);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("DEVICE_ID_KEY_MISMATCH", result.ErrorCode);
     }
 
     [Fact]

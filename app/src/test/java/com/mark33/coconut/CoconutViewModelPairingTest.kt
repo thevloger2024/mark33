@@ -23,6 +23,7 @@ import com.mark33.coconut.media.CaptureMediaRepository
 import com.mark33.coconut.media.CaptureMode
 import com.mark33.coconut.media.FinalizedCaptureFile
 import com.mark33.coconut.pairing.DeviceIdentityStore
+import com.mark33.coconut.pairing.PairingChallenge
 import java.io.File
 import com.mark33.coconut.pairing.DeviceIdentitySummary
 import com.mark33.coconut.pairing.PairingOffer
@@ -113,6 +114,53 @@ class CoconutViewModelPairingTest {
         assertEquals(1, fakeSession.revokedStopCount)
     }
 
+
+    @Test
+    fun `one time challenge signing creates an Android Keystore response QR and refuses replay`() = runTest(testDispatcher) {
+        val fakeStore = FakeDeviceIdentityStore()
+        val vm = CoconutViewModel(
+            identityStore = fakeStore,
+            telemetryProvider = FakeTelemetryProvider(),
+            debuggingAuditProvider = FakeDebuggingAuditProvider(),
+            preferencesRepository = FakePreferencesRepository(),
+            diagnostics = DiagnosticsRecorder(nowUtcProvider = { "2026-12-13T12:00:00Z" }),
+            sessionController = FakeSessionServiceController(),
+            batteryOptimizationProvider = FakeBatteryOptimizationAuditProvider(),
+            wakeOnLanDispatcher = FakeWakeOnLanDispatcher(),
+            scopedFileRepository = FakeScopedFileRepository(),
+            captureMediaRepository = FakeCaptureMediaRepository(),
+            defaultDispatcher = testDispatcher,
+            nowUtcProvider = { "2026-12-13T12:00:00Z" }
+        )
+        advanceUntilIdle()
+        vm.generateIdentity()
+        advanceUntilIdle()
+
+        val challenge = PairingChallenge(
+            requestId = "0123456789abcdef0123456789abcdef",
+            deviceId = "coconut-0123456789ab",
+            nonce = "AAECAwQFBgcICQoLDA0ODw",
+            issuedAtUtc = "2026-12-13T12:00:00Z"
+        )
+        assertNull(vm.uiState.value.signedPairingResponse)
+
+        vm.signPairingChallenge(challenge)
+        advanceUntilIdle()
+
+        val response = vm.uiState.value.signedPairingResponse
+        assertNotNull(response)
+        assertEquals(challenge.requestId, response!!.confirm.requestId)
+        assertEquals(challenge.deviceId, response.confirm.deviceId)
+        assertEquals(challenge.nonce, response.confirm.challengeNonce)
+        assertEquals("AQIDBA==", response.confirm.signature)
+        assertTrue(response.payloadJson.contains("AQIDBA=="))
+        assertTrue(response.qrMatrix.size > 0)
+
+        vm.signPairingChallenge(challenge)
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.signedPairingResponse)
+    }
+
     @Test
     fun `keystore failure maps cleanly to SetupStatus Error without crashing`() = runTest(testDispatcher) {
         val failingStore = FakeDeviceIdentityStore(shouldFailGenerate = true)
@@ -189,7 +237,7 @@ class CoconutViewModelPairingTest {
             }
             return storedIdentity ?: DeviceIdentitySummary(
                 alias = DeviceIdentityStore.KEY_ALIAS,
-                deviceId = "coconut-test12345678",
+                deviceId = "coconut-0123456789ab",
                 algorithm = "EC P-256 (Fake)",
                 fingerprintSha256 = "AA:BB:CC:DD:EE:FF:00:11",
                 shortFingerprint = "AABB-CCDD-EEFF-0011",
