@@ -216,3 +216,28 @@ Detailed workflow, role/state model, target adapter matrix, OS restrictions and 
 - W0 still requires Rust format/tests/Clippy/Release, .NET Release build, all 23 WPF/fake-core scenarios and ASUS laptop smoke. W1 ADB/device control, installer and release remain gated.
 - PR #44 run #79 (`49151062413`) was retried on 2026-12-14 (attempt 2). Both jobs `151436821595` and `151436821867` again failed with `runner_id=0`, empty steps and no logs; the retry still did not start a build or test command. The runner/dispatch cause remains unconfirmed.
 - No Android/Coconut APK or source, auth/Firebase, signing, shared protocol, workflow settings, paid budgets or deployments changed in this checkpoint.
+
+## Current cross-platform release-readiness checkpoint — 2026-12-26
+
+The project owner explicitly unfreezes Android and assigns ChatGPT to complete and re-check the existing Coconut application, including source, environment, build and CI workflows. This supersedes the Android freeze recorded on 2026-12-14. The active single-writer branch for this foundational batch is `agent/chatgpt/release-readiness-2026-12-26`.
+
+### Repository evidence at the start of this batch
+- Main SHA: `322a0e0e45789a2f88549fd82e89a6d41565e5eb` (2026-12-21).
+- Android workspace: 95 committed Kotlin/resource production files, 13 JVM unit-test source files, and no `app/src/androidTest/**` instrumentation test tree.
+- Android CI: no Android-specific GitHub Actions workflow existed; only `.github/workflows/windows-w0.yml` was present.
+- Android release signing: `app/build.gradle.kts` explicitly assigned the custom debug signing configuration to both Debug and Release. The root `debug.keystore` is not tracked in this repository.
+- Android source: Android Keystore identity and QR offer are present; local Target Host foreground-service standby and local adapters are present. The repository did not contain an Android NSD/mDNS listener or authenticated peer-session transport.
+- Windows PR #116 WN-045 Actions run #51913226106 completed SUCCESS for both Rust/.NET and Windows x64 verification/installer-candidate jobs. This proves only that Windows PR CI run, not Android or peer readiness.
+
+### REL-001 — environment, signing and CI fixes
+- Separate Debug and Release signing. Preserve the prior local `debug.keystore` signer only when that ignored local file exists; clean checkouts use Gradle's standard debug signing. Release stays unsigned unless all four `COCONUT_RELEASE_*` environment values are supplied together and the referenced keystore exists.
+- Pin Gradle 9.3.1 wrapper SHA-256.
+- Add `.github/workflows/android-ci.yml` to run JVM tests, Debug/Release lint, Debug/Release APK builds and assert that CI Release output is unsigned.
+- Update ownership and safety rules to match the 2026-12-26 direct authorization. Keep one active writer and security/release safeguards.
+
+### Exact files
+Modified: `app/build.gradle.kts`, `gradle/wrapper/gradle-wrapper.properties`, `AI_TEAM_HUB.md`, `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, `docs/PROJECT_PLAN.md`, `docs/AI_CHANGELOG.md`.
+Added: `.github/workflows/android-ci.yml`.
+
+### Acceptance and boundaries
+Preserve application ID `com.aistudio.coconut.m33kvt`, version `0.8.0-rc1`/versionCode 2, local Debug identity when present, user data, existing Android/Windows workflows and Class Hub auth/data. No protocol-v1 changes, Firebase activation, permission additions, secrets, APK deployment or production release. Automated CI is required; owner-operated POCO/ASUS/two-Android testing is deferred until implementation is substantially complete. Rollback by reverting this PR, preserving any ignored local debug keystore and user data.

@@ -1,12 +1,12 @@
 # MARK 33 — Project Safety Rules
 
 **Applies to:** Coconut Android, MARK 33 Windows Companion, shared contracts, CI, packaging and release work.
-**Effective:** 2026-12-13; owner override added 2026-12-14
+**Effective:** 2026-12-13; owner unfreeze override added 2026-12-26
 
-## 0. Mandatory AI coordination and Android freeze — owner instruction 2026-12-14
+## 0. Mandatory AI coordination and Android owner override — 2026-12-26
 
 - Every AI agent must read the root `AI_TEAM_HUB.md` before any repository inspection, edit, build, review or generated change. If unavailable, stop.
-- **Android/Coconut workflow is frozen for every AI until the owner explicitly unfreezes it.** No source, tests, resources, Gradle/wrapper, build outputs, APK, signing, package identity, permissions, Firebase/Auth/OAuth, Android CI, deployment, release or workflow changes. Prior AI ownership/roadmaps do not authorize work during this freeze. Read-only inspection only when necessary for an integration explanation.
+- **The 2026-12-14 Android freeze is superseded.** The owner explicitly authorized ChatGPT to resume and complete Android/Coconut development on 2026-12-26. Changes are limited to the active ChatGPT branch/task registered in `AI_TEAM_HUB.md`; ChatGPT is the single active writer. Other agents remain read-only unless separately assigned. The old freeze remains historical context.
 - ChatGPT is Windows integration lead. Other AI agents may assist Windows only after an explicit task assignment in `AI_TEAM_HUB.md`, on a separate branch, with exact allowed paths, a single active writer per file, and PR-based review. No unassigned or overlapping writes.
 - Preserve the existing Windows Rust 1.100.0 core + C#/.NET 10 WPF host. Do not replace the project, change toolchain/dependencies, loosen protocol/security checks, or disturb Windows user data/settings/workflows without a separately recorded plan and owner approval.
 - Every handoff/message must be appended to the hub with a message ID. Every completed agent batch must append exact file paths and honest verification evidence to `docs/AI_CHANGELOG.md`. Never claim another AI read, accepted or completed work until it has confirmed this itself.
@@ -23,8 +23,8 @@ Before every work batch:
 
 ## 2. Protected ownership boundaries
 
-- Google AI Studio is the historical Android workspace owner, but all Android implementation and workflows are currently FROZEN by the owner; no AI may write there until explicit unfreeze.
-- ChatGPT is the default Windows implementation/integration lead under `windows/**`. Other AIs may contribute only to the exact Windows files explicitly assigned in `AI_TEAM_HUB.md`, using separate branches and PR review.
+- Google AI Studio is the historical Android workspace owner. The owner directly reassigned the current Android completion effort to ChatGPT on 2026-12-26; ChatGPT is the single active writer on the registered branch/task. Do not create parallel Android edits.
+- ChatGPT is the default Windows implementation/integration lead under `windows/**` and the current cross-platform completion coordinator under the owner-authorized task. Other AIs may contribute only to exact files explicitly assigned in `AI_TEAM_HUB.md`, using separate branches and PR review.
 - shared/** is a coordinated, versioned interface. No unilateral schema or message changes; write a compatibility proposal and tests first.
 - docs/** is project governance. The designated documentation maintainer owns plans/rules; every agent appends its own factual work entry to docs/AI_CHANGELOG.md.
 - Do not move, rename, format or broadly refactor another agent workspace. Never mix MARK 32/Class Hub source into MARK 33.
@@ -74,3 +74,11 @@ Cross-device gates: protocol compatibility, pairing/revoke, permissions, screen 
 ## 8. Universal change-control and consolidated PR batching
 
 Follow `MARK-UNIVERSAL-CHANGE-CONTROL.md` while preserving the mandatory first-read of `AI_TEAM_HUB.md`. `docs/AI_CHANGELOG.md` remains the sole active append-only audit history for all MARK 33 planning, ownership handoffs, Windows/Android/shared-contract work, tests, CI, build, configuration, releases and deployment. Every batch records the requester/owner approval, actor, IST time, task/message ID, exact paths, reason, before/after behavior, ownership/security impacts, PASS/FAIL/NOT RUN evidence, branch/commit/PR, release/deploy state, rollback and remaining risk. Related files, plan, tests and log belong in one coherent PR; reuse a matching open PR and never open one per file or tiny change. A GitHub PR cannot span independent repositories. These rules do not override the absolute Android freeze, Windows task ownership, single-writer restrictions or release gates.
+
+## 0A. Current owner-authorized completion sequence — 2026-12-26
+
+- ChatGPT is authorized to edit the existing Android root workspace, Windows Companion and build/CI workflows on dedicated branches/PRs to complete the app.
+- Owner-operated phone/laptop testing is deferred until implementation is substantially complete, but automated CI, unit tests, static analysis, clean builds and packaging checks are required throughout development.
+- Do not change shared protocol v1 message names/fields unilaterally. A versioned multi-target contract must be proposed and coordinated before both endpoints adopt it.
+- Release remains blocked until owner-controlled signing, clean automated gates, dependency/license/provenance review and later physical-device acceptance are satisfied.
+- No private keys, keystores, passwords, tokens or cloud credentials may be committed.

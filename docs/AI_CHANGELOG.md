@@ -2202,3 +2202,19 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Checks — [CI run 297](https://github.com/thevloger2024/mark33/actions/runs/50831424847) compiled both installers with Inno Setup 6.7.1. Fresh install, upgrade, launch and uninstall PASS. Reinstall FAILED on a missing uninstaller stub. PowerShell parsing and `git diff --check` PASS for this correction. Windows CI rerun pending.
 - Scope and risk — Windows test harness only. Android freeze respected: YES. Shared contracts unchanged. No release or deployment. Real hardware tests remain NOT RUN.
 - Rollback — Revert the follow-up test-harness change. Existing user data and settings are unaffected.
+
+## MARK33-20261226-02 — REL-001 Android release environment and CI foundation — 2026-12-26
+
+- **Requester / approval:** Project owner explicitly asked ChatGPT to complete Coconut, review/fix code and environments/workflows; this 2026-12-26 instruction unfreezes Android and supersedes the 2026-12-14 freeze.
+- **Actor:** ChatGPT (GPT-6), GitHub repository tools.
+- **Branch:** `agent/chatgpt/release-readiness-2026-12-26`, based on main `322a0e0e45789a2f88549fd82e89a6d41565e5eb`.
+- **Status:** IMPLEMENTED ON BRANCH; Android CI PENDING. Do not report workflow as passing until an actual Actions run succeeds.
+- **Audit findings:** Main had 95 Android production source/resource files, 13 JVM test files and no instrumentation-test directory. No Android CI workflow existed. Release reused the debug signing config, and the root debug keystore is not tracked. Android QR identity and Target Host standby exist, but Android NSD/mDNS discovery and authenticated peer-session transport were not present. Windows PR #116 CI run #51913226106 succeeded in both jobs; that is not Android or cross-device evidence.
+- **Behavior changes:** Release no longer uses the debug signer. It stays unsigned unless four owner-controlled `COCONUT_RELEASE_*` environment values are all set and the referenced keystore exists. Existing local `debug.keystore` continues signing Debug when present; clean checkout uses standard AGP debug signing. Wrapper 9.3.1 SHA-256 pinned. Android CI runs JVM tests, Debug/Release lint and builds and rejects a signed Release artifact without approved signing inputs.
+- **Files:** modified `app/build.gradle.kts`, `gradle/wrapper/gradle-wrapper.properties`, `AI_TEAM_HUB.md`, `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, `docs/PROJECT_PLAN.md`, `docs/AI_CHANGELOG.md`; added `.github/workflows/android-ci.yml`.
+- **Dependencies/permissions:** No app dependencies or runtime permissions added. No secrets or private keys committed.
+- **Checks:** Source/document review PASS. Gradle Kotlin DSL, clean build, JVM tests, lint, Debug/Release assembly and Android workflow execution NOT RUN in this tool environment; GitHub Actions pending.
+- **Device checks:** POCO, ASUS, Android-to-Android and Android-to-Windows physical acceptance NOT RUN by the requested implementation-first sequence.
+- **Deployment:** NONE. No APK/EXE release, Firebase Hosting or Class Hub distribution.
+- **Rollback:** Revert this branch/PR. Preserve any ignored local Debug keystore and user app data.
+- **Remaining blockers:** Owner release keystore and four build environment values; real peer transport and end-to-end pairing; missing instrumentation/UI tests; physical QA; complete license/provenance and signed-release review.
