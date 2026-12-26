@@ -1064,11 +1064,11 @@ public sealed class PairingService : IPairingService
                     "PairingService"));
             }
 
-            if (ttl <= TimeSpan.Zero || ttl > TimeSpan.FromMinutes(5))
+            if (ttl <= TimeSpan.Zero || ttl > TimeSpan.FromSeconds(PairingConstants.DefaultOfferTtlSeconds))
             {
                 return PairingServiceResult<PairingOfferEnvelope>.Failure(CreateError(
                     "INVALID_OFFER_TTL",
-                    "Pairing offer lifetime must be greater than zero and no more than five minutes",
+                    "Pairing offer lifetime must be greater than zero and no more than 120 seconds",
                     "PairingService"));
             }
 
