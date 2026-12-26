@@ -148,6 +148,16 @@ public static class PairingPolicy
         if (!string.IsNullOrWhiteSpace(record.RevokedAtUtc) && !DateTime.TryParse(record.RevokedAtUtc, out _))
             return PairingPolicyResult.Fail("INVALID_REVOKED_AT", "Revoked timestamp is not valid ISO-8601");
 
+        if (!string.IsNullOrWhiteSpace(record.PublicKeySpkiB64))
+        {
+            var binding = ValidateDeviceIdPublicKeyBinding(
+                record.DeviceId,
+                record.PublicKeySpkiB64,
+                record.FingerprintSha256);
+            if (!binding.IsValid)
+                return binding;
+        }
+
         return PairingPolicyResult.Success();
     }
 
@@ -201,8 +211,9 @@ public static class PairingPolicy
             var spkiBytes = Convert.FromBase64String(publicKeySpkiB64);
             var digest = SHA256.HashData(spkiBytes);
             var suffix = Convert.ToHexString(digest)[..12].ToLowerInvariant();
-            var separator = deviceId.IndexOf('-', StringComparison.Ordinal);
-            var prefix = deviceId[..separator];
+            var prefix = deviceId.StartsWith("windows-", StringComparison.Ordinal)
+                ? "windows"
+                : "coconut";
             var expectedDeviceId = prefix + "-" + suffix;
             if (!string.Equals(deviceId, expectedDeviceId, StringComparison.Ordinal))
                 return PairingPolicyResult.Fail(
