@@ -545,7 +545,8 @@ public sealed class PairingService : IPairingService
                     retryable: true));
             }
 
-            var publicKeyPolicy = PairingPolicy.ValidatePublicKeyFingerprint(
+            var publicKeyPolicy = PairingPolicy.ValidateDeviceIdPublicKeyBinding(
+                envelope.DeviceId,
                 envelope.PublicKeySpkiB64 ?? string.Empty,
                 envelope.FingerprintSha256);
             if (!publicKeyPolicy.IsValid)
