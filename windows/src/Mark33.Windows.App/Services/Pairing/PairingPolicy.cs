@@ -2,6 +2,7 @@ namespace Mark33.Windows.App.Services.Pairing;
 
 using System;
 using System.Text.RegularExpressions;
+using System.Globalization;
 using System.Security.Cryptography;
 
 /// <summary>
@@ -13,6 +14,7 @@ public static class PairingPolicy
     private static readonly Regex FingerprintRegex = new(@"^([0-9A-F]{2}:){31}[0-9A-F]{2}$", RegexOptions.Compiled);
     private static readonly Regex VerificationCodeRegex = new(@"^\d{6}$", RegexOptions.Compiled);
     private static readonly Regex DeviceIdRegex = new(@"^(coconut|windows)-[0-9a-f]{12}$", RegexOptions.Compiled);
+    private static readonly Regex RequestIdRegex = new(@"^[A-Za-z0-9_-]{12,64}$", RegexOptions.Compiled);
     private static readonly Regex NonceRegex = new(@"^[A-Za-z0-9_-]{22}$", RegexOptions.Compiled);
     private static readonly Regex Base64Regex = new(@"^[A-Za-z0-9+/]*={0,2}$", RegexOptions.Compiled);
 
@@ -43,13 +45,21 @@ public static class PairingPolicy
             return PairingPolicyResult.Fail("INVALID_VERIFICATION_CODE", "Verification code must be exactly 6 digits");
 
         if (!IsCanonicalNonce(envelope.Nonce))
-            return PairingPolicyResult.Fail("INVALID_NONCE", "Nonce must be at least 16 URL-safe Base64 characters");
+            return PairingPolicyResult.Fail("INVALID_NONCE", "Nonce must be canonical unpadded Base64URL encoding of exactly 16 bytes");
 
-        if (!DateTime.TryParse(envelope.IssuedAtUtc, out var issuedAt))
-            return PairingPolicyResult.Fail("INVALID_ISSUED_AT", "Issued timestamp is not valid ISO-8601");
+        if (!DateTimeOffset.TryParse(
+                envelope.IssuedAtUtc,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out var issuedAt))
+            return PairingPolicyResult.Fail("INVALID_ISSUED_AT", "Issued timestamp is not valid ISO-8601 UTC");
 
-        if (!DateTime.TryParse(envelope.ExpiresAtUtc, out var expiresAt))
-            return PairingPolicyResult.Fail("INVALID_EXPIRES_AT", "Expiration timestamp is not valid ISO-8601");
+        if (!DateTimeOffset.TryParse(
+                envelope.ExpiresAtUtc,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out var expiresAt))
+            return PairingPolicyResult.Fail("INVALID_EXPIRES_AT", "Expiration timestamp is not valid ISO-8601 UTC");
 
         if (expiresAt <= issuedAt)
             return PairingPolicyResult.Fail("INVALID_TTL", "Expiration must be after issuance");
@@ -57,7 +67,7 @@ public static class PairingPolicy
         if (expiresAt - issuedAt > TimeSpan.FromSeconds(PairingConstants.DefaultOfferTtlSeconds))
             return PairingPolicyResult.Fail("INVALID_TTL", "Pairing offer lifetime cannot exceed 120 seconds");
 
-        if (expiresAt < DateTime.UtcNow)
+        if (expiresAt <= DateTimeOffset.UtcNow)
             return PairingPolicyResult.Fail("OFFER_EXPIRED", "Pairing offer has expired", retryable: true);
 
         return PairingPolicyResult.Success();
@@ -90,8 +100,8 @@ public static class PairingPolicy
         if (challenge == null)
             return PairingPolicyResult.Fail("CHALLENGE_NULL", "Pairing challenge is null");
 
-        if (string.IsNullOrWhiteSpace(challenge.RequestId))
-            return PairingPolicyResult.Fail("INVALID_REQUEST_ID", "Request ID is required");
+        if (string.IsNullOrWhiteSpace(challenge.RequestId) || !RequestIdRegex.IsMatch(challenge.RequestId))
+            return PairingPolicyResult.Fail("INVALID_REQUEST_ID", "Request ID must contain 12–64 URL-safe characters");
 
         if (string.IsNullOrWhiteSpace(challenge.DeviceId) || !DeviceIdRegex.IsMatch(challenge.DeviceId))
             return PairingPolicyResult.Fail("INVALID_DEVICE_ID", "Device ID format invalid");
@@ -99,10 +109,14 @@ public static class PairingPolicy
         if (!IsCanonicalNonce(challenge.Nonce))
             return PairingPolicyResult.Fail("INVALID_NONCE", "Nonce must be at least 16 URL-safe Base64 characters");
 
-        if (!DateTime.TryParse(challenge.IssuedAtUtc, out var issuedAt))
-            return PairingPolicyResult.Fail("INVALID_ISSUED_AT", "Issued timestamp is not valid ISO-8601");
+        if (!DateTimeOffset.TryParse(
+                challenge.IssuedAtUtc,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out var issuedAt))
+            return PairingPolicyResult.Fail("INVALID_ISSUED_AT", "Issued timestamp is not valid ISO-8601 UTC");
 
-        if (issuedAt > DateTime.UtcNow.AddSeconds(5))
+        if (issuedAt > DateTimeOffset.UtcNow.AddSeconds(5))
             return PairingPolicyResult.Fail("CHALLENGE_FUTURE", "Challenge timestamp is in the future");
 
         return PairingPolicyResult.Success();
@@ -149,8 +163,8 @@ public static class PairingPolicy
         if (string.IsNullOrWhiteSpace(record.DeviceId) || !DeviceIdRegex.IsMatch(record.DeviceId))
             return PairingPolicyResult.Fail("INVALID_DEVICE_ID", "Device ID format invalid");
 
-        if (string.IsNullOrWhiteSpace(record.DeviceModel))
-            return PairingPolicyResult.Fail("INVALID_DEVICE_MODEL", "Device model is required");
+        if (string.IsNullOrWhiteSpace(record.DeviceModel) || record.DeviceModel.Length > 128)
+            return PairingPolicyResult.Fail("INVALID_DEVICE_MODEL", "Device model is required and cannot exceed 128 characters");
 
         if (string.IsNullOrWhiteSpace(record.FingerprintSha256) || !FingerprintRegex.IsMatch(record.FingerprintSha256))
             return PairingPolicyResult.Fail("INVALID_FINGERPRINT", "Fingerprint must be colon-separated SHA-256 hex");
