@@ -290,6 +290,26 @@ public class PairingPolicyTests
     }
 
     [Fact]
+    public void ValidateTrustedDeviceRecord_MismatchedEmbeddedPublicKey_ReturnsFail()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var spki = ecdsa.ExportSubjectPublicKeyInfo();
+        var digest = SHA256.HashData(spki);
+        var hex = Convert.ToHexString(digest);
+        var fingerprint = string.Join(":", Enumerable.Range(0, 32).Select(i => hex.Substring(i * 2, 2)));
+        var record = CreateValidTrustedDeviceRecord() with
+        {
+            PublicKeySpkiB64 = Convert.ToBase64String(spki),
+            FingerprintSha256 = fingerprint
+        };
+
+        var result = PairingPolicy.ValidateTrustedDeviceRecord(record);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("DEVICE_ID_KEY_MISMATCH", result.ErrorCode);
+    }
+
+    [Fact]
     public void ValidateDeviceIdentitySummary_ValidIdentity_ReturnsSuccess()
     {
         var identity = CreateValidDeviceIdentity();
