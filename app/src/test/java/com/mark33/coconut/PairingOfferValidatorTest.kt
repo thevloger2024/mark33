@@ -48,6 +48,16 @@ class PairingOfferValidatorTest {
     }
 
     @Test
+    fun rejectsNonCanonicalBase64UrlNonceEvenWithValidEncodedLength() {
+        val payload = mutateOfferJson("nonce", "AAAAAAAAAAAAAAAAAAAAAB")
+        val result = PairingOfferValidator(nowProvider = { now }).validate(payload)
+        assertEquals(
+            PairingOfferValidationResult.Code.INVALID_NONCE,
+            (result as PairingOfferValidationResult.Invalid).code
+        )
+    }
+
+    @Test
     fun rejectsDeviceIdThatDoesNotMatchItsPublicKeyFingerprint() {
         val payload = mutateOfferJson("deviceId", "coconut-000000000000")
         val result = PairingOfferValidator(nowProvider = { now }).validate(payload)
