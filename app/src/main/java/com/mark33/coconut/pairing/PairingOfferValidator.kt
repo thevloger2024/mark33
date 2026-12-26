@@ -7,8 +7,10 @@ import kotlinx.serialization.json.Json
 import java.security.KeyFactory
 import java.security.MessageDigest
 import java.security.PublicKey
+import java.math.BigInteger
 import java.security.interfaces.ECPublicKey
 import java.security.spec.X509EncodedKeySpec
+import java.security.spec.ECFieldFp
 import java.time.Duration
 import java.time.Instant
 import java.util.Base64
@@ -68,7 +70,7 @@ class PairingOfferValidator(
         if (payloadJson.isBlank()) {
             return invalid(PairingOfferValidationResult.Code.EMPTY_PAYLOAD, "The pairing offer is empty.")
         }
-        if (payloadJson.length > maxPayloadChars) {
+        if (payloadJson.length > maxPayloadChars || payloadJson.toByteArray(Charsets.UTF_8).size > MAX_PAYLOAD_BYTES) {
             return invalid(PairingOfferValidationResult.Code.PAYLOAD_TOO_LARGE, "The pairing offer exceeds the supported size.")
         }
 
@@ -130,8 +132,7 @@ class PairingOfferValidator(
         }
         val ecPublicKey = publicKey as? ECPublicKey
             ?: return invalid(PairingOfferValidationResult.Code.UNSUPPORTED_KEY_ALGORITHM, "Only EC P-256 device identities are supported.")
-        if (ecPublicKey.params.curve.field.fieldSize != P256_FIELD_BITS ||
-            ecPublicKey.params.order.bitLength() != P256_FIELD_BITS) {
+        if (!isNistP256(ecPublicKey)) {
             return invalid(PairingOfferValidationResult.Code.UNSUPPORTED_KEY_ALGORITHM, "The device identity is not an EC P-256 key.")
         }
 
@@ -141,7 +142,7 @@ class PairingOfferValidator(
         if (!fingerprint.equals(envelope.fingerprintSha256, ignoreCase = true)) {
             return invalid(PairingOfferValidationResult.Code.FINGERPRINT_MISMATCH, "The public-key fingerprint does not match the QR offer.")
         }
-        val expectedDeviceId = "coconut-${fingerprintHex.take(12).lowercase()}"
+        val expectedDeviceId = "${envelope.deviceId.substringBefore('-')}-${fingerprintHex.take(12).lowercase()}"
         if (envelope.deviceId != expectedDeviceId) {
             return invalid(PairingOfferValidationResult.Code.INVALID_DEVICE_ID, "The device ID does not match its public-key identity.")
         }
@@ -181,6 +182,18 @@ class PairingOfferValidator(
         )
     }
 
+    private fun isNistP256(key: ECPublicKey): Boolean {
+        val params = key.params
+        val field = params.curve.field as? ECFieldFp ?: return false
+        return field.p == P256_P &&
+            params.curve.a == P256_A &&
+            params.curve.b == P256_B &&
+            params.generator.affineX == P256_GX &&
+            params.generator.affineY == P256_GY &&
+            params.order == P256_N &&
+            params.cofactor == 1
+    }
+
     private fun invalid(
         code: PairingOfferValidationResult.Code,
         message: String
@@ -188,6 +201,7 @@ class PairingOfferValidator(
 
     companion object {
         const val MAX_PAYLOAD_CHARS = 16_384
+        const val MAX_PAYLOAD_BYTES = 16_384
         const val MAX_DEVICE_MODEL_CHARS = 128
         const val MAX_PUBLIC_KEY_BASE64_CHARS = 4_096
         const val MAX_PUBLIC_KEY_BYTES = 2_048
@@ -196,7 +210,14 @@ class PairingOfferValidator(
         const val DEFAULT_OFFER_TTL_SECONDS = 120
         const val KEY_ALGORITHM = "EC"
 
-        private val DEVICE_ID = Regex("^coconut-[a-f0-9]{12}$")
+        private val DEVICE_ID = Regex("^(coconut|windows)-[a-f0-9]{12}$")
         private val VERIFICATION_CODE = Regex("^\\d{6}$")
+
+        private val P256_P = BigInteger("FFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF", 16)
+        private val P256_A = BigInteger("FFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFC", 16)
+        private val P256_B = BigInteger("5AC635D8AA3A93E7B3EBBD55769886BC651D06B0CC53B0F63BCE3C3E27D2604B", 16)
+        private val P256_GX = BigInteger("6B17D1F2E12C4247F8BCE6E563A440F277037D812DEB33A0F4A13945D898C296", 16)
+        private val P256_GY = BigInteger("4FE342E2FE1A7F9B8EE7EB4A7C0F9E162BCE33576B315ECECBB6406837BF51F5", 16)
+        private val P256_N = BigInteger("FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551", 16)
     }
 }
