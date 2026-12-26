@@ -143,8 +143,9 @@ fun PairingScreen(
                         Text("Device: ${result.envelope.deviceModel}")
                         Text("Device ID: ${result.envelope.deviceId}")
                         Text("Fingerprint: ${result.envelope.fingerprintSha256}")
+                        Text("Verification code: ${result.envelope.verificationCode}")
                         Text(
-                            "The QR public key and fingerprint match. Trust, authenticated transport and pairing are still incomplete; this device has not been saved or connected.",
+                            "Compare the six-digit code with the target screen. The QR key and fingerprint match only; trust, authenticated transport and pairing are still incomplete, and this device has not been saved or connected.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
