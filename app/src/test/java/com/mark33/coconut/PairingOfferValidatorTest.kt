@@ -31,6 +31,13 @@ class PairingOfferValidatorTest {
     }
 
     @Test
+    fun acceptsWindowsPeerOfferWithMatchingP256Fingerprint() {
+        val payload = validOfferJson(identityPrefix = "windows")
+        val result = PairingOfferValidator(nowProvider = { now }).validate(payload)
+        assertTrue(result is PairingOfferValidationResult.Valid)
+    }
+
+    @Test
     fun rejectsPublicKeyFingerprintMismatch() {
         val payload = mutateOfferJson("fingerprintSha256", "00:00")
         val result = PairingOfferValidator(nowProvider = { now }).validate(payload)
@@ -82,6 +89,15 @@ class PairingOfferValidatorTest {
         )
     }
 
+    @Test
+    fun rejectsPayloadWhoseUtf8BytesExceedBoundEvenWhenCharacterCountDoesNot() {
+        val result = PairingOfferValidator(nowProvider = { now }).validate("😀".repeat(5_000))
+        assertEquals(
+            PairingOfferValidationResult.Code.PAYLOAD_TOO_LARGE,
+            (result as PairingOfferValidationResult.Invalid).code
+        )
+    }
+
     private fun mutateOfferJson(fieldToChange: String, replacement: String?): String {
         val original = Json.parseToJsonElement(validOfferJson()).jsonObject
         val updated = buildJsonObject {
@@ -98,7 +114,8 @@ class PairingOfferValidatorTest {
 
     private fun validOfferJson(
         issuedAtUtc: String = "2026-12-26T12:00:00Z",
-        expiresAtUtc: String = "2026-12-26T12:02:00Z"
+        expiresAtUtc: String = "2026-12-26T12:02:00Z",
+        identityPrefix: String = "coconut"
     ): String {
         val keyPairGenerator = KeyPairGenerator.getInstance("EC")
         keyPairGenerator.initialize(ECGenParameterSpec("secp256r1"))
@@ -107,7 +124,7 @@ class PairingOfferValidatorTest {
         val hex = digest.joinToString("") { "%02X".format(it) }
         val fingerprint = hex.chunked(2).joinToString(":")
         val publicKeyB64 = Base64.getEncoder().encodeToString(publicKeyBytes)
-        val deviceId = "coconut-${hex.take(12).lowercase()}"
+        val deviceId = "${identityPrefix}-${hex.take(12).lowercase()}"
 
         return json.encodeToString(
             PairingOfferEnvelope(
