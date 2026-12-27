@@ -2411,3 +2411,48 @@ The PairingChallenge/PairingConfirm v1 signed payload is not bound to an Android
 - **NOT RUN:** Local Gradle commands, physical POCO M6 5G testing, Windows peer heartbeat, LAN discovery, authenticated transport and owner-device acceptance.
 - **Release:** The CI Release candidate is unsigned by design and is not distributable.
 - **PR:** #120 remains OPEN pending owner review; no merge or deployment performed.
+## MARK33-20261227-09 — WN-045 current-main replacement and audit timestamp correction — 2026-12-27
+
+- **Date/time (Asia/Kolkata):** 2026-12-27 10:50:58 IST.
+- **Actor / task:** ChatGPT (GPT-6), owner-authorized WN-045 Windows work.
+- **Replacement branch / base:** `agent/chatgpt/wn-045-rebased-diagnostics-2026-12-27`, current main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`; new PR supersedes dirty PR #116 without merging it.
+- **Historical commit-time correction (append-only; prior entries retained):** Initial implementation commit `d917a25a19f749969981d71650fd1af6fdf913b2` was authored at 2026-12-26T07:06:12Z = **2026-12-26 12:36:12 IST**. PowerShell timestamp correction commit `8a558d9175f7765b051cf7380cf97bb47868e8ef` was authored at 2026-12-27T04:55:40Z = **2026-12-27 10:25:40 IST**. The older audit entries are not edited.
+- **Changes carried forward:** Optional owner-certificate signing for project-owned WPF/Rust binaries and installer; SHA-256 publisher verification; DigiCert HTTP RFC 3161 timestamp and trusted timestamp certificate verification; read-only Code Integrity/AppLocker diagnostics, 2,000-event bounded search with truncation warning and exact path/hash vs possible filename-only matches; Windows W0 PowerShell AST parse gate.
+- **Files:** `windows/scripts/build-installer.ps1`, `windows/scripts/diagnose-app-block.ps1`, `windows/scripts/verify.ps1`, `windows/README.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`, `AI_TEAM_HUB.md`, this changelog.
+- **Verification:** Current-main replacement branch and PR are being created. Windows W0 CI is PENDING. Prior stale-branch CI did not validate the latest PowerShell timestamp/diagnostic edits. No local PowerShell parser execution performed.
+- **NOT RUN / blockers:** Certificate-backed signing awaits a publicly trusted owner-controlled Code Signing certificate in CurrentUser\\My; administrator App Control validation and ASUS/POCO physical testing remain NOT RUN.
+- **Boundaries:** No private key/certificate/password/secret committed; no SmartScreen/Defender/App Control/firewall policy changed; no Android/shared protocol/CI YAML/Firebase/Auth/production release/deployment changed.
+- **Rollback:** Revert the current-main WN-045 replacement branch/PR only. Existing unsigned candidate path and user data remain intact.
+
+## MARK33-20261227-12 — WN-045 current-main replacement Windows CI PASS — 2026-12-27
+
+- **Date/time (Asia/Kolkata):** 2026-12-27 11:05:12 IST.
+- **PR / branch:** PR #122, `agent/chatgpt/wn-045-rebased-diagnostics-2026-12-27`.
+- **Tested commit:** `ea933f16331362bb263ddb2374f08d098d90b3b8`.
+- **GitHub Actions:** Windows W0 run `52062665835` completed SUCCESS on this exact head.
+- **Evidence:** Rust 14/14; .NET 10 Windows-targeted Release cross-compile PASS; PowerShell App Control diagnostic AST parse PASS (`PASS: App Control diagnostic PowerShell syntax`); Windows executable runner 194/194 PASS; portable Windows x64 candidate build/upload PASS; installer candidate build/upload PASS; disposable previous-version install, same-identity upgrade, installed lifecycle smoke, uninstall, reinstall and uninstall checks PASS.
+- **NOT RUN / blockers:** Certificate-backed signing and timestamp generation await an owner-controlled trusted Code Signing certificate in CurrentUser\\My. Real App Control administrator policy validation, local PowerShell manual run and ASUS ExpertBook P1 / POCO M6 5G tests remain NOT RUN.
+- **Release boundary:** Uploaded candidates are unsigned CI/test artifacts, not distributable releases. No release or deployment performed.
+- **Review status:** Greptile Security was neutral; Codex code review failed to start because review usage limits were reached. Manual source read-back and CI logs inspected; no automated code-review approval is claimed.
+- **PR:** #122 remains OPEN and clean/mergeable. Old PR #116 remains OPEN but dirty/superseded. No merge or `main` update performed.
+## MARK33-20261227-10 — WN-030 proposal-first gate — 2026-12-27
+
+- **Date/time (Asia/Kolkata):** 2026-12-27 10:58:50 IST.
+- **Actor / task:** ChatGPT (GPT-6), owner-authorized cross-platform coordinator work.
+- **Branch / base:** `agent/chatgpt/wn-030-session-v2-proposal-2026-12-27`, based on main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`.
+- **Finding:** `docs/SHARED_PROTOCOL.md` marks V1 as a design contract with implementation not started and V2 as NOT ACTIVE. WN-030 therefore cannot safely start live transport code until the owner approves a coordinated versioned wire contract.
+- **Plan:** Draft a standalone owner-review proposal for TLS 1.3 mutual authentication with pinned device identities, mDNS used only as local discovery hints, versioned V2 bounded session messages, capability scopes/consent, replay/deadline controls and cross-platform test gates.
+- **Files changed in this plan-first commit:** `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, this changelog. Full proposal document follows in a separate documentation commit.
+- **Verification:** Documentation/source-state inspection only. No code, tests, transport listener or protocol schema changed. Physical device testing NOT RUN.
+- **Approval gate:** Owner approval required before any V2 schema/source changes, transport/listener, firewall or endpoint behavior is implemented.
+
+## MARK33-20261227-11 — WN-030 authenticated session V2 proposal recorded — 2026-12-27
+
+- **Date/time (Asia/Kolkata):** 2026-12-27 11:00:23 IST.
+- **Actor / task:** ChatGPT (GPT-6), WN-030 protocol/transport proposal for owner review.
+- **Branch / base:** `agent/chatgpt/wn-030-session-v2-proposal-2026-12-27`, based on current main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`.
+- **Proposal:** `docs/proposals/WN-030-authenticated-session-v2-proposal.md` recommends TLS 1.3 mutual certificate authentication with SPKI pinning to non-revoked trust records, local-only mDNS discovery hints, a versioned bounded V2 session envelope, fresh nonce/sequence/deadline checks, target-side capability consent and cross-platform compatibility tests.
+- **Plan/coordination:** Updated `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md` and `docs/MULTI_DEVICE_ARCHITECTURE_PLAN.md` with a proposal-first approval gate. `docs/SHARED_PROTOCOL.md` remains untouched.
+- **Verification:** Documentation-only. No listener, socket, transport adapter, V2 schema, Android/Windows connection code, test or firewall change. Physical POCO/ASUS validation NOT RUN.
+- **Approval gate:** Project owner must approve the protocol major, mutual TLS/certificate pinning model, local discovery/transport, liveness timeouts and consent policy before implementation. V1 remains unchanged; V2 remains NOT ACTIVE.
+- **Rollback:** Revert this proposal/documentation branch if not approved. No user data or production state is changed.
