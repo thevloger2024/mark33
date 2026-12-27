@@ -2449,3 +2449,16 @@ The certificate thumbprint is an identifier, not a private key. Never put a PFX,
 - Physical ASUS and phone verification remains `NOT RUN` by the owner's requested sequence.
 - No certificate, private key, password, signing secret, CI secret, workflow setting, SmartScreen setting, App Control policy or system security configuration is changed.
 - Rollback: revert the WN-045 branch/PR. The previous unsigned build path remains available when the certificate parameters are omitted.
+
+### Review follow-up — App Control event search confidence and audit timestamps — 2026-12-27
+
+**Findings:** Greptile identified two valid limitations in diagnose-app-block.ps1: the 150-event cap was not surfaced to the user, and a filename-only substring was reported as a confirmed match for the inspected path. It also noted that the two earlier WN-045 changelog records omitted the required Asia/Kolkata time-of-day.
+
+**Implemented correction:** Query up to 2,000 events per configured log and clearly warn whenever the cap is reached; report exact full-path/hash matches separately from possible filename-only hits; when no result is found at the cap, state that the search is incomplete rather than asserting there were no events. Keep the report local/read-only and continue redacting profile paths.
+
+**Audit timestamps:** WN-045 initial implementation commit d917a25 was recorded at 2026-12-26 12:36:12 IST (GitHub author time 2026-12-26T07:06:12Z). The timestamp-compatibility correction commit 8a558d9 was recorded at 2026-12-27 10:25:40 IST (GitHub author time 2026-12-27T04:55:40Z). An append-only changelog correction records both without rewriting earlier audit history.
+
+**Acceptance:** Updated Windows W0 must pass the unsigned candidate path; PowerShell parse/static checks and CI should validate the event-search cap and match classification. Certificate-backed signing remains NOT RUN pending an owner-controlled trusted certificate. Physical App Control validation remains NOT RUN.
+
+**Rollback:** Revert only the WN-045 event-diagnostic correction; preserve the previous read-only behavior and existing signing safeguards.
+

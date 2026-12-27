@@ -2229,3 +2229,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Verification:** Updated unsigned CI candidate path is expected to run under Windows W0; new workflow result must be inspected after push. Certificate-backed signing and timestamp verification remain NOT RUN because no owner-controlled trusted signing certificate is provisioned in this environment.
 - **Boundaries:** No private key/certificate/password, CI secret, workflow configuration, App Control/SmartScreen settings, Android/shared protocol or production release was changed. Unsigned test candidate behavior is preserved.
 - **Rollback:** Revert this WN-045 timestamp follow-up commit only; the pre-existing unsigned candidate path remains available.
+
+## MARK33-20261227-08 — WN-045 changelog timestamp correction and diagnostic review — 2026-12-27
+
+- **Date/time (Asia/Kolkata):** 2026-12-27 10:47:15 IST.
+- **Audit-time correction (append-only; prior entries retained):**
+  - `MARK33-20261226-01` WN-045 initial implementation: recorded commit `d917a25a19f749969981d71650fd1af6fdf913b2` at **2026-12-26 12:36:12 IST** (GitHub author timestamp 2026-12-26T07:06:12Z).
+  - `MARK33-20261227-02` WN-045 PowerShell timestamp compatibility: recorded commit `8a558d9175f7765b051cf7380cf97bb47868e8ef` at **2026-12-27 10:25:40 IST** (GitHub author timestamp 2026-12-27T04:55:40Z).
+- **Review findings:** Greptile identified that the diagnostic script's 150-event cap could hide older events without warning, and filename-only substring matches could be misattributed to a different copy of the file.
+- **Implemented correction:** Raise the bounded query to 2,000 events, report an explicit incomplete-search warning at the cap, distinguish exact full-path/hash matches from possible filename-only matches, and retain local-only/read-only behavior.
+- **Exact paths:** `windows/scripts/diagnose-app-block.ps1`, `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, this changelog.
+- **Verification:** Updated Windows W0 CI pending after this branch commit. Certificate-backed signing remains NOT RUN without the owner's trusted code-signing certificate.
+- **Boundaries:** No event logs or inspected files uploaded; no App Control/Defender/SmartScreen settings modified; no secrets or certificate material added; no release/deployment change.

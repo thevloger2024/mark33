@@ -42,27 +42,69 @@ foreach ($target in $logTargets) {
     $report.Add('')
     $report.Add(('--- {0} ---' -f $target.Label))
     try {
+        $eventLimit = 2000
         $events = @(Get-WinEvent -FilterHashtable @{
             LogName = $target.Name
             Id = $target.Ids
             StartTime = $since
-        } -MaxEvents 150 -ErrorAction Stop)
-        $matches = @($events | Where-Object {
+        } -MaxEvents $eventLimit -ErrorAction Stop)
+
+        # Exact matches are tied to this file's hash or resolved full path.
+        $identityMatches = @($events | Where-Object {
             $_.Message -and (
-                $_.Message.IndexOf($file.Name, [StringComparison]::OrdinalIgnoreCase) -ge 0 -or
-                $_.Message.IndexOf($hash, [StringComparison]::OrdinalIgnoreCase) -ge 0
+                $_.Message.IndexOf($hash, [StringComparison]::OrdinalIgnoreCase) -ge 0 -or
+                $_.Message.IndexOf($resolvedPath, [StringComparison]::OrdinalIgnoreCase) -ge 0
             )
         })
-        if ($matches.Count -eq 0) {
-            $report.Add(('No matching events for this filename/hash in the last {0} hour(s).' -f $Hours))
+
+        # Same-name events are useful clues, but cannot identify this specific file.
+        $filenameOnlyMatches = @($events | Where-Object {
+            $_.Message -and
+            $_.Message.IndexOf($file.Name, [StringComparison]::OrdinalIgnoreCase) -ge 0 -and
+            $_.Message.IndexOf($hash, [StringComparison]::OrdinalIgnoreCase) -lt 0 -and
+            $_.Message.IndexOf($resolvedPath, [StringComparison]::OrdinalIgnoreCase) -lt 0
+        })
+
+        $searchTruncated = $events.Count -ge $eventLimit
+        if ($identityMatches.Count -eq 0 -and $filenameOnlyMatches.Count -eq 0) {
+            if ($searchTruncated) {
+                $report.Add(('No filename/path/hash match among the newest {0} events in the last {1} hour(s). Search was capped and is incomplete; older events may still contain a match.' -f $eventLimit, $Hours))
+            } else {
+                $report.Add(('No filename/path/hash matches in the last {0} hour(s).' -f $Hours))
+            }
             continue
         }
-        foreach ($event in ($matches | Select-Object -First 12)) {
-            $message = ($event.Message -replace '[\r\n]+', ' ').Trim()
-            if ($profilePath) { $message = $message.Replace($profilePath, '%USERPROFILE%') }
-            if ($message.Length -gt 1800) { $message = $message.Substring(0, 1800) + '...' }
-            $report.Add(('Time: {0:yyyy-MM-dd HH:mm:ss zzz} | EventId: {1} | Provider: {2}' -f $event.TimeCreated, $event.Id, $event.ProviderName))
-            $report.Add(('Message: {0}' -f $message))
+
+        if ($identityMatches.Count -gt 0) {
+            $report.Add(('Confirmed path/hash matches: {0}' -f $identityMatches.Count))
+            foreach ($event in ($identityMatches | Select-Object -First 12)) {
+                $message = ($event.Message -replace '[\r\n]+', ' ').Trim()
+                if ($profilePath) { $message = $message.Replace($profilePath, '%USERPROFILE%') }
+                if ($message.Length -gt 1800) { $message = $message.Substring(0, 1800) + '...' }
+                $report.Add(('Time: {0:yyyy-MM-dd HH:mm:ss zzz} | EventId: {1} | Provider: {2}' -f $event.TimeCreated, $event.Id, $event.ProviderName))
+                $report.Add(('Message: {0}' -f $message))
+            }
+            if ($identityMatches.Count -gt 12) {
+                $report.Add(('Only the newest 12 of {0} confirmed matches are shown.' -f $identityMatches.Count))
+            }
+        }
+
+        if ($filenameOnlyMatches.Count -gt 0) {
+            $report.Add(('POSSIBLE filename-only matches (not confirmed for this path/hash): {0}' -f $filenameOnlyMatches.Count))
+            foreach ($event in ($filenameOnlyMatches | Select-Object -First 12)) {
+                $message = ($event.Message -replace '[\r\n]+', ' ').Trim()
+                if ($profilePath) { $message = $message.Replace($profilePath, '%USERPROFILE%') }
+                if ($message.Length -gt 1800) { $message = $message.Substring(0, 1800) + '...' }
+                $report.Add(('Possible match only | Time: {0:yyyy-MM-dd HH:mm:ss zzz} | EventId: {1} | Provider: {2}' -f $event.TimeCreated, $event.Id, $event.ProviderName))
+                $report.Add(('Message: {0}' -f $message))
+            }
+            if ($filenameOnlyMatches.Count -gt 12) {
+                $report.Add(('Only the newest 12 of {0} possible filename matches are shown.' -f $filenameOnlyMatches.Count))
+            }
+        }
+
+        if ($searchTruncated) {
+            $report.Add(('WARNING: Event search reached the {0}-event cap; older events in the requested time range may be omitted.' -f $eventLimit))
         }
     } catch {
         $report.Add(('Log unavailable or access denied: {0}' -f $_.Exception.Message))
