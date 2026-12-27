@@ -2326,3 +2326,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **NOT RUN / blockers:** Certificate-backed signing awaits a publicly trusted owner-controlled Code Signing certificate in CurrentUser\\My; administrator App Control validation and ASUS/POCO physical testing remain NOT RUN.
 - **Boundaries:** No private key/certificate/password/secret committed; no SmartScreen/Defender/App Control/firewall policy changed; no Android/shared protocol/CI YAML/Firebase/Auth/production release/deployment changed.
 - **Rollback:** Revert the current-main WN-045 replacement branch/PR only. Existing unsigned candidate path and user data remain intact.
+
+## MARK33-20261227-12 — WN-045 current-main replacement Windows CI PASS — 2026-12-27
+
+- **Date/time (Asia/Kolkata):** 2026-12-27 11:05:12 IST.
+- **PR / branch:** PR #122, `agent/chatgpt/wn-045-rebased-diagnostics-2026-12-27`.
+- **Tested commit:** `ea933f16331362bb263ddb2374f08d098d90b3b8`.
+- **GitHub Actions:** Windows W0 run `52062665835` completed SUCCESS on this exact head.
+- **Evidence:** Rust 14/14; .NET 10 Windows-targeted Release cross-compile PASS; PowerShell App Control diagnostic AST parse PASS (`PASS: App Control diagnostic PowerShell syntax`); Windows executable runner 194/194 PASS; portable Windows x64 candidate build/upload PASS; installer candidate build/upload PASS; disposable previous-version install, same-identity upgrade, installed lifecycle smoke, uninstall, reinstall and uninstall checks PASS.
+- **NOT RUN / blockers:** Certificate-backed signing and timestamp generation await an owner-controlled trusted Code Signing certificate in CurrentUser\\My. Real App Control administrator policy validation, local PowerShell manual run and ASUS ExpertBook P1 / POCO M6 5G tests remain NOT RUN.
+- **Release boundary:** Uploaded candidates are unsigned CI/test artifacts, not distributable releases. No release or deployment performed.
+- **Review status:** Greptile Security was neutral; Codex code review failed to start because review usage limits were reached. Manual source read-back and CI logs inspected; no automated code-review approval is claimed.
+- **PR:** #122 remains OPEN and clean/mergeable. Old PR #116 remains OPEN but dirty/superseded. No merge or `main` update performed.
