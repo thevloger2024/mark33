@@ -188,6 +188,9 @@ class CoconutPhase3PersistentSessionTest {
         val persistentCap = capabilities.first { it.domain == CapabilityDomain.PERSISTENT_SESSION }
         assertEquals(ReadinessState.READY, persistentCap.state)
         assertTrue(persistentCap.summary.contains("Wi-Fi Active"))
+        assertTrue(persistentCap.detailNote.contains("local probes", ignoreCase = true))
+        assertTrue(persistentCap.detailNote.contains("No authenticated peer heartbeat", ignoreCase = true))
+        assertFalse(persistentCap.detailNote.contains("15s", ignoreCase = true))
 
         val checksUnrestricted = ReadinessAuditBuilder.buildChecks(
             keystoreAvailable = true,

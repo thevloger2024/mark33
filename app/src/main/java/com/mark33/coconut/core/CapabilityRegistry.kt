@@ -81,7 +81,7 @@ object CapabilityRegistry {
                 else -> ReadinessState.ACTION_REQUIRED
             },
             phaseLabel = "Phase 3 · Foreground Service",
-            detailNote = "Runs decoupled dataSync foreground service with Android 15 onTimeout() protection, live Wi-Fi observer, 15s heartbeat, and direct notification Disconnect."
+            detailNote = "Runs a visible dataSync foreground service with Android 15 onTimeout() handling, observes local Wi-Fi state and bounded local probes/backoff, and exposes notification Disconnect. No authenticated peer heartbeat or Windows connection is active."
         )
 
         val liveSensorCount = telemetry.allReadings().count { it is MetricReading.Available }

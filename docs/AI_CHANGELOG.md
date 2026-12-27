@@ -2333,3 +2333,13 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Changed start, local-check, retry and exhaustion copy so it no longer implies a Windows peer connection attempt or response.
 - Updated the capability readiness reference and Phase 3 test fixture. `isCompanionConnected` remains false and no network code was added.
 - Static scan for the stale phase/retry text passed. New Android/Windows PR checks are pending.
+
+### SESSION-001 review follow-up — stale capability heartbeat detail and Hub history — 2026-12-27
+
+- **Actor / task:** ChatGPT (GPT-6), owner-authorized AND-001 review remediation on PR #120.
+- **Finding:** Greptile identified a stale “15s heartbeat” claim in CapabilityRegistry.detailNote and six prior dated Hub status records replaced by duplicate copies.
+- **Changes:** Rewrote the persistent-session capability detail to accurately describe local Wi-Fi observation, bounded local probes/backoff and the visible notification Disconnect action; explicitly states no authenticated peer heartbeat or Windows connection is active. Added Phase 3 assertions for local-probe wording, the no-peer-heartbeat statement and absence of the fixed “15s” claim. Restored the six original dated Hub status entries from main and retained one new current update.
+- **Exact paths:** app/src/main/java/com/mark33/coconut/core/CapabilityRegistry.kt; app/src/test/java/com/mark33/coconut/CoconutPhase3PersistentSessionTest.kt; AI_TEAM_HUB.md; docs/PROJECT_PLAN.md; docs/AI_CHANGELOG.md.
+- **Verification:** Source read-back PASS; static source scan still required. Android JVM/Debug/Release lint and assembly CI on this updated PR head PENDING. Local Gradle NOT RUN. Device testing NOT RUN.
+- **Boundaries:** No transport, LAN discovery, shared protocol, permission, dependency, signing, Firebase/Auth, Windows, release or deployment change. No peer heartbeat is claimed.
+- **Rollback:** Revert only this SESSION-001 review follow-up commit; retain the original local-probe naming and preserved Hub history.

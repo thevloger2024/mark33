@@ -358,11 +358,11 @@ Android unit tests, Debug/Release lint and Debug/Release assembly must pass on t
 
 **Finding:** Greptile review of PR #120 correctly noted that the expanded CapabilityRegistry detailNote still advertised a fixed “15s heartbeat”, despite removing that unused interval and describing the summary as local probes only. Review also found that six prior dated Hub status lines had been replaced with duplicate copies of one current update.
 
-**Planned correction:** Change only the detailNote to describe the visible foreground service, local Wi-Fi observation and local probe/backoff state; explicitly state that no authenticated peer heartbeat or Windows connection is active. Add assertions to the existing Phase 3 capability/readiness test so the detail cannot regress to a fixed heartbeat claim. Restore all dated status records from main in AI_TEAM_HUB.md and add one new current update instead of duplicate lines.
+**Implemented correction:** CapabilityRegistry detailNote now describes the visible foreground service, local Wi-Fi observation and bounded local probe/backoff state, explicitly stating that no authenticated peer heartbeat or Windows connection is active. The existing Phase 3 capability test now asserts local-probe wording, the absence of a fixed “15s” claim and the no-peer-heartbeat statement. AI_TEAM_HUB.md contains one new current update while preserving all six earlier dated records from main.
 
 **Exact paths:** app/src/main/java/com/mark33/coconut/core/CapabilityRegistry.kt; app/src/test/java/com/mark33/coconut/CoconutPhase3PersistentSessionTest.kt; docs/PROJECT_PLAN.md; AI_TEAM_HUB.md; docs/AI_CHANGELOG.md.
 
-**Acceptance:** The updated Android CI gate must run the Phase 3 JVM test plus the existing Android JVM, Debug/Release lint and Debug/Release assembly checks. Static scan must find no stale “15s heartbeat” claim in the capability presentation. No peer heartbeat, authenticated transport or physical-device test is claimed.
+**Acceptance / verification:** Source and test changes committed on this branch; static scan and updated Phase 3 assertions are authored. Latest Android PR CI must pass JVM tests, Debug/Release lint and Debug/Release assembly on this exact head. CI is PENDING. No peer heartbeat, authenticated transport or physical-device test is claimed.
 
 **Rollback:** Revert only the review follow-up changes; retain the previously correct local-probe state model and restored historical Hub records.
 
