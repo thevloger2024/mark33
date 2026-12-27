@@ -2334,6 +2334,63 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Updated the capability readiness reference and Phase 3 test fixture. `isCompanionConnected` remains false and no network code was added.
 - Static scan for the stale phase/retry text passed. New Android/Windows PR checks are pending.
 
+
+## MARK33-20261227-02 — PAIR-004 Windows challenge-signing guard — 2026-12-27
+
+- **Actor / authorization:** ChatGPT (GPT-6), owner-authorized AND-001 cross-platform completion.
+- **Branch / base:** `agent/chatgpt/pair-004-windows-challenge-signing-guard-2026-12-27`, based on SESSION-001 head `14360eaeb0ab03946372f1c9d8683c4382e2a1e8`.
+- **Finding:** Windows `SignChallengePayloadAsync` signed arbitrary challenge objects without a local target-ID check, 30-second age enforcement or one-time request-ID protection.
+- **Changes:** Reuse the strict pairing challenge validator; reject challenges not addressed to the local Windows CNG identity; reject challenges older than the 30-second TTL; add a bounded process-local one-time request-ID ledger with expiry; propagate cancellation; add tests for target mismatch, stale challenge, successful signature verification using the public SPKI, and replay rejection.
+- **Files:** `windows/src/Mark33.Windows.App/Services/Pairing/PairingPolicy.cs`, `PairingService.cs`, `windows/tests/Mark33.Windows.Tests/PairingTests.cs`, Windows plan, Hub, prompt README and this log.
+- **Compatibility/security:** Existing protocol-v1 canonical payload remains unchanged. Private-key handling remains Windows CNG/OS protected. No transport, UI, trust import, permission, dependency, signing certificate, deployment or release change.
+- **Verification:** Regression tests added; local .NET execution NOT RUN. Windows PR CI PENDING. Device/E2E test NOT RUN.
+
+
+### PAIR-004 concurrency follow-up — 2026-12-27
+
+- Added an async semaphore to serialize replay-cache maintenance and ECDSA signing. The 32-entry cap now remains strict under concurrent callers, and the shared signer is not called in parallel.
+- Added a four-way concurrent replay test; the expected result is exactly one successful signature and three `CHALLENGE_ALREADY_SIGNED` failures.
+- Windows W0 CI must pass on the updated PR head; local .NET tests NOT RUN.
+
+
+## MARK33-20261227-03 — PAIR-005 reciprocal Windows proof and Android local trust — 2026-12-27
+
+- Actor / authorization: ChatGPT (GPT-6), owner-authorized AND-001 single-writer implementation.
+- Branch / base: agent/chatgpt/pair-005-reciprocal-windows-proof-2026-12-27, stacked on PAIR-004 head d7373a6ec69643c817b067b1c746d3e1c0f33435.
+- Changes: Added bounded Windows peer public-identity model and exact NIST P-256 SPKI/fingerprint/device-ID validation; Android proof verifier binds the signed response to the exact validated offer and active one-time challenge, checks offer/challenge expiry, request ID, nonce, timestamps and ECDSA signature; adds DataStore save/forget/clear for max 32 public Windows identities; ViewModel rechecks active offer/challenge and 30-second freshness at the approval tap and consumes proof request IDs once; PairingScreen adds challenge QR/copy, Windows response scan, explicit Trust/Forget actions and clear not-connected messaging; WPF adds challenge JSON input and Windows signed-response QR/copy panel after Android proof.
+- Tests: Added WindowsPairingProofValidatorTest.kt for valid signature, bad key, request/nonce/target mismatch, expired offer/challenge and trusted-record key binding. Extended CoconutViewModelPairingTest.kt for challenge shape, expiration-before-approval, explicit save, replay rejection, no connection and local forget.
+- Compatibility/security: Protocol-v1 schema/canonical payload unchanged. Private keys remain AndroidKeyStore/Windows protected. Android stores only the Windows public SPKI and identity metadata, with empty capabilities. Windows side continues to store Android public identity after first proof. Forget on Android is local only; it is not a remote revocation. This is reciprocal identity proof plus local trust only, not authenticated transport, mTLS, LAN discovery, heartbeat or remote control.
+- UI/Windows: WPF challenge UI requires a prior verified Android identity, validates target against local Windows ID, calls PAIR-004 signer and offers a 30-second signed response QR/copy; old pairing panels are hidden when reciprocal proof is shown.
+- Verification: Android and Windows Actions CI PENDING on final PR head. Local Gradle/.NET execution NOT RUN; physical camera/clipboard/two-device testing NOT RUN.
+
+
+### PAIR-005 security limitation recorded — 2026-12-27
+
+The PairingChallenge/PairingConfirm v1 signed payload is not bound to an Android requester ID; the PAIR-005 QR/copy handoff is manual. This is key-possession evidence plus explicit local trust only, not transcript-bound mutual authentication or relay-resistant transport. Do not use the new local trust record alone to authorize sessions or remote commands. A versioned requester-bound handshake and authenticated TLS/mTLS plus target consent are required before later transport work.
+
+
+### PAIR-005 proof-object trust-save hardening — 2026-12-27
+
+- Changed the ViewModel trust-save API to accept only `WindowsPairingProofValidationResult.Valid`, not a free-standing peer identity object.
+- The ViewModel re-serializes and cryptographically revalidates the signed confirm with `WindowsPairingProofValidator` against the active challenge and same validated offer immediately before DataStore write. It compares the revalidated peer, confirm and verified timestamp to the supplied result.
+- Extended the ViewModel test to produce a real SHA256withECDSA signature using a generated P-256 test key, then exercise expired-proof rejection, successful fresh local trust, replay rejection and local Forget.
+- Android and Windows CI must pass on the final PR head; local toolchain and physical devices remain NOT RUN.
+
+
+### PAIR-005 — enforce cryptographic evidence at the Android trust-save boundary — 2026-12-27
+
+- Changed the ViewModel public trust API to accept only `WindowsPairingProofValidationResult.Valid`, not a standalone peer identity DTO.
+- Before DataStore persistence, it serializes the embedded signed confirm and independently re-runs `WindowsPairingProofValidator` against the currently active challenge and same pending validated Windows offer; the peer, confirm and verified timestamp must all match the revalidated result.
+- The ViewModel regression test now creates a real P-256 SHA256withECDSA signature, tests approval-after-expiry rejection, valid fresh proof persistence, request replay rejection, no remote capabilities/connection, and local Forget.
+- Removed the now-unused `WindowsPeerIdentity` import from the ViewModel.
+- Fresh Android #60 / Windows W0 #372 are pending/running on this commit; prior head `50d345904903a6a307d253962cdca3d7cf53c5ef` passed Android #59 and Windows W0 #369. Local Gradle/.NET and physical-device execution remain NOT RUN.
+
+
+### PAIR-005 ViewModel forged-signature regression — 2026-12-27
+
+- Added a ViewModel test that deliberately constructs the `Valid` proof wrapper using a signature containing 64 zero bytes but otherwise matching the active challenge/offer. The trust-save boundary must re-run ECDSA verification and reject the object without writing DataStore.
+- The test then retries the same challenge with an expired proof, confirms rejection, obtains a fresh challenge, accepts a genuine P-256 signature, rejects replay, confirms zero capabilities/no connection, and forgets the local identity.
+- CI must pass on the resulting final PR head; no local Gradle test is claimed.
 ### SESSION-001 review follow-up — stale capability heartbeat detail and Hub history — 2026-12-27
 
 - **Actor / task:** ChatGPT (GPT-6), owner-authorized AND-001 review remediation on PR #120.

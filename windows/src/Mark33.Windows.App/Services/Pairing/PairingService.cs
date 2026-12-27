@@ -73,6 +73,7 @@ public sealed class PairingService : IPairingService
 {
     private const int MaximumPendingOffers = 16;
     private const int MaximumPendingChallenges = 32;
+    private const int MaximumSignedChallenges = 32;
 
     private readonly PairingTraceLogger _logger = new();
     private readonly string _trustStorePath;
@@ -80,6 +81,7 @@ public sealed class PairingService : IPairingService
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly SemaphoreSlim _trustStoreLock = new(1, 1);
     private readonly SemaphoreSlim _identityLock = new(1, 1);
+    private readonly SemaphoreSlim _signedChallengeLock = new(1, 1);
     private DeviceIdentitySummary? _windowsIdentity;
     private ECDsa? _windowsEcdsaKey;
 
@@ -97,6 +99,12 @@ public sealed class PairingService : IPairingService
         new(StringComparer.Ordinal);
 
     private readonly ConcurrentDictionary<string, PendingPairingChallenge> _pendingChallenges =
+        new(StringComparer.Ordinal);
+
+    // Reverse-proof challenges are not part of an offer ceremony on this service.
+    // Keep a bounded, process-local one-time ledger so an Android-issued challenge
+    // cannot be signed repeatedly by the Windows identity helper.
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _signedChallengeRequests =
         new(StringComparer.Ordinal);
 
     public PairingService()
@@ -156,6 +164,17 @@ public sealed class PairingService : IPairingService
             if (pendingOffer.Value.ExpiresAtUtc <= now)
             {
                 _pendingOffers.TryRemove(pendingOffer.Key, out _);
+            }
+        }
+    }
+
+    private void PruneExpiredSignedChallenges(DateTimeOffset now)
+    {
+        foreach (var signedChallenge in _signedChallengeRequests)
+        {
+            if (signedChallenge.Value <= now)
+            {
+                _signedChallengeRequests.TryRemove(signedChallenge.Key, out _);
             }
         }
     }
@@ -458,18 +477,88 @@ public sealed class PairingService : IPairingService
     {
         try
         {
-            var identityResult = await GenerateOrLoadWindowsIdentityAsync(ct);
-            if (!identityResult.IsSuccess || _windowsEcdsaKey == null)
+            ct.ThrowIfCancellationRequested();
+            if (challenge == null)
             {
-                return PairingServiceResult<string>.Failure(identityResult.Error ?? CreateError("NO_IDENTITY_KEY", "Windows identity key not available", "PairingService"));
+                return PairingServiceResult<string>.Failure(CreateError(
+                    "CHALLENGE_NULL",
+                    "A challenge is required before the Windows identity can sign a proof",
+                    "PairingChallenge"));
             }
 
-            var canonicalPayload = CreateCanonicalChallengePayload(challenge);
-            var signatureBytes = _windowsEcdsaKey.SignData(canonicalPayload, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
-            var signatureB64 = Convert.ToBase64String(signatureBytes);
+            var challengePolicy = PairingPolicy.ValidatePairingChallenge(challenge);
+            if (!challengePolicy.IsValid)
+            {
+                return PairingServiceResult<string>.Failure(CreateError(
+                    challengePolicy.ErrorCode ?? "INVALID_CHALLENGE",
+                    challengePolicy.ErrorMessage ?? "The challenge failed validation",
+                    "PairingChallenge",
+                    retryable: challengePolicy.Retryable));
+            }
 
-            _logger.LogInformation("Signed challenge payload for request {RequestId}", challenge.RequestId);
-            return PairingServiceResult<string>.Success(signatureB64);
+            var identityResult = await GenerateOrLoadWindowsIdentityAsync(ct);
+            if (!identityResult.IsSuccess || identityResult.Value == null || _windowsEcdsaKey == null)
+            {
+                return PairingServiceResult<string>.Failure(
+                    identityResult.Error ?? CreateError("NO_IDENTITY_KEY", "Windows identity key not available", "PairingService"));
+            }
+
+            if (!string.Equals(challenge.DeviceId, identityResult.Value.DeviceId, StringComparison.Ordinal))
+            {
+                return PairingServiceResult<string>.Failure(CreateError(
+                    "CHALLENGE_TARGET_MISMATCH",
+                    "The challenge is not addressed to this Windows Companion identity",
+                    "PairingChallenge",
+                    requiredAction: "Generate a new challenge for the Windows device ID shown in the Companion"));
+            }
+
+            await _signedChallengeLock.WaitAsync(ct).ConfigureAwait(false);
+            try
+            {
+                // Serialize both replay-ledger capacity checks and ECDSA operations:
+                // ConcurrentDictionary protects entries, but not the compound
+                // capacity invariant or thread safety of the shared ECDsa signer.
+                var now = DateTimeOffset.UtcNow;
+                PruneExpiredSignedChallenges(now);
+                if (_signedChallengeRequests.Count >= MaximumSignedChallenges
+                    && !_signedChallengeRequests.ContainsKey(challenge.RequestId))
+                {
+                    return PairingServiceResult<string>.Failure(CreateError(
+                        "SIGNED_CHALLENGE_LIMIT",
+                        "Too many one-time proof challenges are already recorded. Wait for one to expire and try again.",
+                        "PairingChallenge",
+                        retryable: true));
+                }
+
+                if (!_signedChallengeRequests.TryAdd(
+                        challenge.RequestId,
+                        now.AddSeconds(PairingConstants.ChallengeTtlSeconds)))
+                {
+                    return PairingServiceResult<string>.Failure(CreateError(
+                        "CHALLENGE_ALREADY_SIGNED",
+                        "This one-time challenge has already been signed by this Windows identity",
+                        "PairingChallenge",
+                        requiredAction: "Create a fresh challenge with a new request ID and nonce"));
+                }
+
+                var canonicalPayload = CreateCanonicalChallengePayload(challenge);
+                var signatureBytes = _windowsEcdsaKey.SignData(
+                    canonicalPayload,
+                    HashAlgorithmName.SHA256,
+                    DSASignatureFormat.Rfc3279DerSequence);
+                var signatureB64 = Convert.ToBase64String(signatureBytes);
+
+                _logger.LogInformation("Signed one-time challenge payload for request {RequestId}", challenge.RequestId);
+                return PairingServiceResult<string>.Success(signatureB64);
+            }
+            finally
+            {
+                _signedChallengeLock.Release();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
