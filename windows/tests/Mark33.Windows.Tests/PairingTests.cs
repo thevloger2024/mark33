@@ -1539,4 +1539,90 @@ public class PairingServiceSecurityTests
         }
     }
 
+
+    [Fact]
+    public async Task VerifyConfirm_ConcurrentPairingsPreserveAllTrustedRecords()
+    {
+        const int concurrentPairingCount = 16;
+        var directory = CreateIsolatedDirectory();
+        var fixtures = new List<AndroidOfferFixture>();
+
+        try
+        {
+            var service = new PairingService(directory);
+            var pendingPairings = new List<(AndroidOfferFixture Fixture, PairingChallenge Challenge)>();
+
+            // Fill the bounded pending-offer queue with distinct, cryptographically valid peers.
+            for (var index = 0; index < concurrentPairingCount; index++)
+            {
+                var fixture = CreateValidAndroidOffer();
+                fixtures.Add(fixture);
+
+                var offerResult = await service.VerifyPairingOfferAsync(fixture.PayloadJson);
+                Assert.True(offerResult.IsSuccess, offerResult.Error?.UserMessage);
+
+                var challengeResult = await service.CreatePairingChallengeAsync(fixture.Envelope.DeviceId);
+                Assert.True(challengeResult.IsSuccess, challengeResult.Error?.UserMessage);
+                pendingPairings.Add((fixture, challengeResult.Value!));
+            }
+
+            // Submit valid signatures concurrently to exercise the full read/modify/save boundary.
+            var confirmationTasks = pendingPairings.Select(async pairing =>
+            {
+                var challenge = pairing.Challenge;
+                var canonicalPayload = Encoding.UTF8.GetBytes(
+                    $"{challenge.RequestId}|{challenge.DeviceId}|{challenge.Nonce}|{challenge.IssuedAtUtc}");
+                var signature = pairing.Fixture.PrivateKey.SignData(
+                    canonicalPayload,
+                    HashAlgorithmName.SHA256,
+                    DSASignatureFormat.Rfc3279DerSequence);
+                var confirm = new PairingConfirm(
+                    RequestId: challenge.RequestId,
+                    DeviceId: challenge.DeviceId,
+                    ChallengeNonce: challenge.Nonce,
+                    Signature: Convert.ToBase64String(signature),
+                    VerifiedAtUtc: DateTimeOffset.UtcNow.ToString("O"));
+
+                return await service.VerifyPairingConfirmAsync(confirm, challenge);
+            }).ToArray();
+
+            var confirmationResults = await Task.WhenAll(confirmationTasks);
+            Assert.All(
+                confirmationResults,
+                result => Assert.True(result.IsSuccess, result.Error?.UserMessage));
+
+            var trustedResult = await service.ListTrustedDevicesAsync();
+            Assert.True(trustedResult.IsSuccess, trustedResult.Error?.UserMessage);
+
+            var trustedDevices = trustedResult.Value!;
+            Assert.Equal(concurrentPairingCount, trustedDevices.Count);
+            Assert.Equal(
+                concurrentPairingCount,
+                trustedDevices.Select(device => device.DeviceId).Distinct(StringComparer.Ordinal).Count());
+            Assert.All(trustedDevices, device => Assert.Empty(device.Capabilities));
+
+            var expectedDeviceIds = pendingPairings
+                .Select(pairing => pairing.Fixture.Envelope.DeviceId)
+                .OrderBy(deviceId => deviceId, StringComparer.Ordinal)
+                .ToArray();
+            var actualDeviceIds = trustedDevices
+                .Select(device => device.DeviceId)
+                .OrderBy(deviceId => deviceId, StringComparer.Ordinal)
+                .ToArray();
+            Assert.Equal(expectedDeviceIds, actualDeviceIds);
+        }
+        finally
+        {
+            foreach (var fixture in fixtures)
+            {
+                fixture.Dispose();
+            }
+
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
 }

@@ -141,6 +141,7 @@ internal static class Program
         await Run("valid signed pairing persists trusted identity with zero capabilities and reloads CNG key", pairingServiceSecurityTests.VerifyConfirm_StoresTrustedIdentityOnlyAfterValidSignatureAndKeepsCapabilitiesEmpty, failures);
         await Run("pairing rejects offers beyond the bounded pending-state limit", pairingServiceSecurityTests.VerifyOffer_RejectsOffersBeyondPendingStateLimit, failures);
         await Run("pairing invalidates older challenge for same peer", pairingServiceSecurityTests.CreateChallenge_InvalidatesPreviousChallengeForSamePeer, failures);
+        await Run("concurrent signed pairings preserve every trusted-device record", pairingServiceSecurityTests.VerifyConfirm_ConcurrentPairingsPreserveAllTrustedRecords, failures);
         await Run("Windows telemetry calculates network transfer rates", windowsTelemetryTests.NetworkRate_CalculatesReceiveAndSendBytesPerSecond, failures);
         await Run("Windows telemetry rejects missing and decreasing network counters", windowsTelemetryTests.NetworkRate_RejectsMissingNegativeAndDecreasingCounters, failures);
         await Run("Windows telemetry validates battery percent availability", windowsTelemetryTests.BatteryPercent_MapsValidFractionAndRejectsUnavailableSentinels, failures);

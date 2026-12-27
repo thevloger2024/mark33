@@ -2313,3 +2313,16 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Correction:** Added the missing `()` to the function declaration; no production code or protocol fields changed.
 - **Verification:** The correction commit is `32a28ceed70b3292b588c3626bbb4820be869dfe`. Its Android and Windows Actions runs must complete before this repair is marked green.
 - **Scope boundary:** No device testing, production signing, release or deployment.
+
+
+## MARK33-20261227-01 — WN-029 trusted-device transaction serialization — 2026-12-27
+
+- **Actor / task:** ChatGPT (GPT-6), owner-authorized WN-029 follow-up.
+- **Branch / base:** `agent/chatgpt/wn-029-trust-store-transaction-2026-12-27`, based on main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`.
+- **Verified defect:** Pairing confirmation and trust revocation previously protected the individual trust-store read and atomic write operations, but not the complete read → modify → save transaction. Concurrent mutations could overwrite a newer snapshot and lose a peer or revocation update.
+- **Implementation:** Added a dedicated mutation semaphore around the complete Windows pairing-confirmation and trust-revocation transactions. Retained the existing per-file semaphore and atomic temporary-file replacement. Cancellation while waiting does not release a lock it never acquired.
+- **Regression coverage:** Added a 16-peer concurrent P-256 signed-confirmation test. It checks all confirmations succeed, all 16 unique peer records remain persisted, and identity pairing grants no remote capabilities. Registered the test in the repository's explicit Windows executable harness.
+- **Exact files:** `windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs`; `windows/tests/Mark33.Windows.Tests/PairingTests.cs`; `windows/tests/Mark33.Windows.Tests/Program.cs`; `AI_TEAM_HUB.md`; `docs/WINDOWS_IMPLEMENTATION_PLAN.md`; this changelog.
+- **Verification at commit:** New Windows CI run required; local Windows/.NET execution was not available in this GitHub editing session. Do not mark the batch passed until the latest branch run completes and logs are checked. Physical POCO/ASUS/two-device acceptance remains NOT RUN.
+- **Boundary:** No Android UI, shared protocol schema, Gradle, permissions, Firebase/Auth, cloud, signing material, workflow YAML, release or deployment changed. No trusted-device data migration or deletion.
+- **Rollback:** Revert this WN-029 source/test batch only. The plan and changelog remain as audit history; do not reset user trust data.
