@@ -2360,3 +2360,14 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Files:** windows/tests/Mark33.Windows.Tests/PairingTests.cs; AI_TEAM_HUB.md; docs/WINDOWS_IMPLEMENTATION_PLAN.md; this changelog.
 - **Production code:** unchanged; no production defect inferred from this failed test run.
 - **Verification:** Updated Windows W0 CI pending. Local Windows/.NET NOT RUN.
+
+## MARK33-20261227-07 — WN-029 final review regressions Windows CI PASS — 2026-12-27
+
+- **Task / PR:** WN-029 trusted-device transaction serialization and review follow-up; PR #119.
+- **Tested source commit:** `8f334a74668a592fcafcc3ae9a259a291009a9bb`.
+- **GitHub Actions:** Windows W0 run `52061028868` completed SUCCESS on this exact source head.
+- **Evidence:** Rust tests `14 passed; 0 failed`; Windows runner `197/197 passed`; named regressions passed: `concurrent signed pairings preserve every trusted-device record`, `concurrent confirmation and revocation preserve both trust mutations`, and `cancelled trust revocation while waiting leaves store unchanged and usable`. .NET 10 Windows-targeted Release cross-compile passed. Portable Windows x64 candidate publish/upload passed. Installer candidate build/upload and disposable fresh install, same-identity upgrade, launch, uninstall, reinstall and uninstall checks passed.
+- **Test correction:** Run `52060579084` previously failed at 195/197 because the new tests incorrectly expected the active-only ListTrustedDevicesAsync API to include revoked audit records. Tests now inspect the persisted trust store for revoked records and separately verify that active listing filters them. No production API semantics were changed.
+- **Physical tests NOT RUN:** POCO M6 5G + ASUS ExpertBook P1, Android-to-Windows live session, and two-device owner acceptance.
+- **Release state:** Installer artifacts are unsigned CI/test candidates; no trusted production code-signing certificate was supplied. No release or deployment performed.
+- **PR:** #119 remains OPEN and clean/mergeable; no merge or main update performed.

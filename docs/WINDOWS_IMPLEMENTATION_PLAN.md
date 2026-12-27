@@ -2268,28 +2268,20 @@ The read-only Windows core currently supports only `health`, `capabilities`, `di
 
 **Finding:** Greptile review of PR #119 correctly noted that the first concurrency regression exercised simultaneous VerifyPairingConfirmAsync calls only. It did not protect the RevokeTrustAsync mutation path or demonstrate that a caller cancelled while waiting for the trust-store mutation semaphore changes no trust data and does not poison later mutations.
 
-**Planned tests:**
-- Race a valid signed pairing confirmation for a second peer against revocation of an already trusted first peer. Assert both operations succeed, both records remain, the first is revoked with a timestamp, and the second remains trusted with zero capabilities.
-- Hold the private mutation semaphore in the test, start a revocation with a cancellable token, cancel while it is waiting, and assert the call throws OperationCanceledException without changing trust data. Release the test-held lock, then perform a successful revocation to prove later mutation still works.
-- Register both tests in the explicit executable Windows runner and update its exact summary denominator from 195 to 197.
+**Implemented tests:**
+- A valid signed pairing confirmation for a second peer races revocation of an already trusted first peer. The test inspects the persisted trust-store JSON to assert both records remain, the first is revoked with a timestamp, and the second remains active with zero capabilities.
+- A test-held mutation semaphore forces a revoke call to wait. Cancellation must throw OperationCanceledException without changing the persisted active record; after releasing the lock, a successful revoke must persist a revoked audit record.
+- Both cases are registered in the explicit executable Windows runner. The runner contains 197 registrations and reports an exact 197 denominator.
 
-### CI correction — assert persisted revocations separately from active-device listing — 2026-12-27
+**CI correction:** Windows W0 run 52060579084 initially reported 195/197 because the tests expected ListTrustedDevicesAsync to return revoked records. That API deliberately returns only active devices. The tests were corrected to inspect the persisted trust store for revoked audit records while separately asserting the active-only API behavior. Production code was unchanged by this test correction.
 
-**CI evidence:** Windows W0 run 52060579084 on commit f47e037 failed the two newly added tests after the Windows executable runner reported 195/197. The first test expected two records from ListTrustedDevicesAsync even though the public API deliberately filters revoked devices. The second test expected one record from that active-only API after a successful revocation; the expected active list is correctly empty.
+**Exact paths:** windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs, windows/tests/Mark33.Windows.Tests/PairingTests.cs, windows/tests/Mark33.Windows.Tests/Program.cs, AI_TEAM_HUB.md, docs/WINDOWS_IMPLEMENTATION_PLAN.md, docs/AI_CHANGELOG.md.
 
-**Correction:** Read the persisted trust-store JSON in tests using the existing isolated test directory and private test-only path reflection. Assert that both the revoked record and newly trusted record are persisted in the confirm-vs-revoke race; assert that ListTrustedDevicesAsync returns only the still-active new peer. In the cancellation test, assert no changes while cancelled, then assert that successful revocation empties the active list while the persisted trust store still contains one revoked audit record.
+**Acceptance / verification:** PASS on tested source commit 8f334a74668a592fcafcc3ae9a259a291009a9bb, GitHub Actions Windows W0 run 52061028868 SUCCESS: Rust 14/14; .NET Windows-targeted Release cross-compile PASS; Windows x64 gate PASS; executable runner 197/197, including both review regressions and 16-peer concurrent pairing; portable Windows x64 candidate publish/upload PASS; installer candidate build/upload PASS; disposable install/upgrade/launch/uninstall/reinstall checks PASS. Local Windows commands NOT RUN. Physical POCO M6 5G, ASUS ExpertBook P1, and two-device owner acceptance remain NOT RUN.
 
-**Production changes:** None planned. The failure did not demonstrate a production defect; it showed the tests were asserting the wrong public list semantics.
+**Code review:** Manual source read-back and Actions logs inspected. Greptile review service previously reported usage credits exhausted; no automated review approval is claimed. PR #119 remains open for owner review.
 
-**Acceptance:** Re-run the Windows W0 gate and require 197/197, including both review regressions, plus the existing Rust/.NET, package and installer gates.
-
-
-**Exact paths:** windows/tests/Mark33.Windows.Tests/PairingTests.cs, windows/tests/Mark33.Windows.Tests/Program.cs, this plan, AI_TEAM_HUB.md, and docs/AI_CHANGELOG.md. Production mutation code should remain unchanged unless the new regressions expose a defect.
-
-**Acceptance:** New Windows W0 run on the updated PR head must show all 197 registered scenarios passing, Rust/.NET Release gates green, and package/lifecycle checks successful. Physical POCO/ASUS/two-device acceptance remains NOT RUN.
-
-**Rollback:** Revert only these additional WN-029 tests/runner documentation changes if the Windows gate fails; retain the previously verified transaction serialization commit.
-
+**Rollback:** Revert only the WN-029 review tests/runner and transaction serialization commits as required; do not delete or reset existing trust-store user data.
 
 
 ## 51. WN-034 — Windows-host power, storage and network telemetry (Windows-only batch) — 2026-12-17
