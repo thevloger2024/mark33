@@ -2340,3 +2340,14 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Still NOT RUN:** Local build commands in this assistant execution environment; POCO M6 5G + ASUS ExpertBook P1 two-device owner acceptance; authenticated live LAN session.
 - **PR:** #119 remains OPEN and clean/mergeable; no merge or main-branch update was performed.
 
+## MARK33-20261227-04 — WN-029 revoke and cancellation regression follow-up — 2026-12-27
+
+- **Actor / task:** ChatGPT (GPT-6), owner-authorized WN-029 review remediation.
+- **Branch / PR:** `agent/chatgpt/wn-029-trust-store-transaction-2026-12-27`, PR #119; plan-first review correction committed before source/test changes.
+- **Review finding:** Greptile correctly identified that the original 16-peer test covered simultaneous confirmations only, leaving the revoke mutation and cancellation while waiting for the mutation semaphore without direct regression coverage.
+- **Changes:** Added a deterministic confirmation-vs-revocation race test that asserts both trust mutations survive. Added a lock-wait cancellation test which acquires the private semaphore from the test, starts revoke with a cancellation token, cancels the waiting operation, asserts the trust record remains unchanged, then performs a successful revoke to prove subsequent mutations still work. Added a shared valid-confirm fixture helper.
+- **Files:** `windows/tests/Mark33.Windows.Tests/PairingTests.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, this changelog, `AI_TEAM_HUB.md`, and `docs/WINDOWS_IMPLEMENTATION_PLAN.md`.
+- **Runner:** 197 explicit Windows test registrations; denominator updated from 195 to 197.
+- **Verification:** New Windows W0 run required on the updated PR head. Local .NET execution NOT RUN in this GitHub-only environment. Do not report PASS until CI log shows both new scenarios and 197/197.
+- **Boundary:** No production mutation code changed; no Android, shared protocol, permissions, network listener, secrets, signing or deployment change. Physical device acceptance remains NOT RUN.
+- **Rollback:** Revert only the two new regression tests, their runner registrations and associated documentation; retain the already-verified transaction fix.

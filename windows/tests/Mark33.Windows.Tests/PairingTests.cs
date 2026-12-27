@@ -1273,6 +1273,25 @@ public class PairingServiceSecurityTests
         return path;
     }
 
+    private static PairingConfirm CreateSignedConfirm(
+        AndroidOfferFixture fixture,
+        PairingChallenge challenge)
+    {
+        var canonicalPayload = Encoding.UTF8.GetBytes(
+            $"{challenge.RequestId}|{challenge.DeviceId}|{challenge.Nonce}|{challenge.IssuedAtUtc}");
+        var signature = fixture.PrivateKey.SignData(
+            canonicalPayload,
+            HashAlgorithmName.SHA256,
+            DSASignatureFormat.Rfc3279DerSequence);
+
+        return new PairingConfirm(
+            RequestId: challenge.RequestId,
+            DeviceId: challenge.DeviceId,
+            ChallengeNonce: challenge.Nonce,
+            Signature: Convert.ToBase64String(signature),
+            VerifiedAtUtc: DateTimeOffset.UtcNow.ToString("O"));
+    }
+
     [Fact]
     public async Task VerifyOffer_DoesNotPersistDeviceBeforeSignedProof()
     {
@@ -1624,5 +1643,142 @@ public class PairingServiceSecurityTests
             }
         }
     }
+
+
+    [Fact]
+    public async Task TrustStore_ConcurrentConfirmationAndRevocationPreserveBothMutations()
+    {
+        var directory = CreateIsolatedDirectory();
+        using var firstFixture = CreateValidAndroidOffer();
+        using var secondFixture = CreateValidAndroidOffer();
+
+        try
+        {
+            var service = new PairingService(directory);
+            var windowsIdentity = await service.GenerateOrLoadWindowsIdentityAsync();
+            Assert.True(windowsIdentity.IsSuccess, windowsIdentity.Error?.UserMessage);
+
+            var firstOffer = await service.VerifyPairingOfferAsync(firstFixture.PayloadJson);
+            Assert.True(firstOffer.IsSuccess, firstOffer.Error?.UserMessage);
+            var firstChallenge = await service.CreatePairingChallengeAsync(firstFixture.Envelope.DeviceId);
+            Assert.True(firstChallenge.IsSuccess, firstChallenge.Error?.UserMessage);
+
+            var firstConfirm = CreateSignedConfirm(firstFixture, firstChallenge.Value!);
+            var firstCompleted = await service.VerifyPairingConfirmAsync(firstConfirm, firstChallenge.Value!);
+            Assert.True(firstCompleted.IsSuccess, firstCompleted.Error?.UserMessage);
+
+            var secondOffer = await service.VerifyPairingOfferAsync(secondFixture.PayloadJson);
+            Assert.True(secondOffer.IsSuccess, secondOffer.Error?.UserMessage);
+            var secondChallenge = await service.CreatePairingChallengeAsync(secondFixture.Envelope.DeviceId);
+            Assert.True(secondChallenge.IsSuccess, secondChallenge.Error?.UserMessage);
+            var secondConfirm = CreateSignedConfirm(secondFixture, secondChallenge.Value!);
+
+            var confirmationTask = service.VerifyPairingConfirmAsync(secondConfirm, secondChallenge.Value!);
+            var revocationTask = service.RevokeTrustAsync(
+                windowsIdentity.Value!.DeviceId,
+                firstFixture.Envelope.DeviceId);
+
+            await Task.WhenAll(confirmationTask, revocationTask);
+
+            Assert.True(confirmationTask.Result.IsSuccess, confirmationTask.Result.Error?.UserMessage);
+            Assert.True(revocationTask.Result.IsSuccess, revocationTask.Result.Error?.UserMessage);
+
+            var trustedResult = await service.ListTrustedDevicesAsync();
+            Assert.True(trustedResult.IsSuccess, trustedResult.Error?.UserMessage);
+            var trustedDevices = trustedResult.Value!;
+            Assert.Equal(2, trustedDevices.Count);
+
+            var revokedPeer = Assert.Single(trustedDevices.Where(
+                device => device.DeviceId == firstFixture.Envelope.DeviceId));
+            Assert.True(revokedPeer.IsRevoked);
+            Assert.False(string.IsNullOrWhiteSpace(revokedPeer.RevokedAtUtc));
+
+            var newlyPairedPeer = Assert.Single(trustedDevices.Where(
+                device => device.DeviceId == secondFixture.Envelope.DeviceId));
+            Assert.False(newlyPairedPeer.IsRevoked);
+            Assert.Null(newlyPairedPeer.RevokedAtUtc);
+            Assert.Empty(newlyPairedPeer.Capabilities);
+            Assert.Empty(revokedPeer.Capabilities);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task RevokeTrust_CancelledWhileWaitingDoesNotMutateOrPoisonLaterCalls()
+    {
+        var directory = CreateIsolatedDirectory();
+        using var offerFixture = CreateValidAndroidOffer();
+
+        try
+        {
+            var service = new PairingService(directory);
+            var windowsIdentity = await service.GenerateOrLoadWindowsIdentityAsync();
+            Assert.True(windowsIdentity.IsSuccess, windowsIdentity.Error?.UserMessage);
+
+            var offer = await service.VerifyPairingOfferAsync(offerFixture.PayloadJson);
+            Assert.True(offer.IsSuccess, offer.Error?.UserMessage);
+            var challenge = await service.CreatePairingChallengeAsync(offerFixture.Envelope.DeviceId);
+            Assert.True(challenge.IsSuccess, challenge.Error?.UserMessage);
+
+            var confirm = CreateSignedConfirm(offerFixture, challenge.Value!);
+            var completed = await service.VerifyPairingConfirmAsync(confirm, challenge.Value!);
+            Assert.True(completed.IsSuccess, completed.Error?.UserMessage);
+
+            var lockField = typeof(PairingService).GetField(
+                "_trustStoreMutationLock",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var mutationLock = Assert.IsType<SemaphoreSlim>(lockField?.GetValue(service));
+
+            await mutationLock.WaitAsync();
+            using var cancellation = new CancellationTokenSource();
+            try
+            {
+                var waitingRevoke = service.RevokeTrustAsync(
+                    windowsIdentity.Value!.DeviceId,
+                    offerFixture.Envelope.DeviceId,
+                    cancellation.Token);
+
+                Assert.False(waitingRevoke.IsCompleted);
+                cancellation.Cancel();
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                    async () => await waitingRevoke);
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+
+            var unchangedResult = await service.ListTrustedDevicesAsync();
+            Assert.True(unchangedResult.IsSuccess, unchangedResult.Error?.UserMessage);
+            var unchangedPeer = Assert.Single(unchangedResult.Value!);
+            Assert.False(unchangedPeer.IsRevoked);
+            Assert.Null(unchangedPeer.RevokedAtUtc);
+
+            var retryRevoke = await service.RevokeTrustAsync(
+                windowsIdentity.Value.DeviceId,
+                offerFixture.Envelope.DeviceId);
+            Assert.True(retryRevoke.IsSuccess, retryRevoke.Error?.UserMessage);
+
+            var finalResult = await service.ListTrustedDevicesAsync();
+            Assert.True(finalResult.IsSuccess, finalResult.Error?.UserMessage);
+            var finalPeer = Assert.Single(finalResult.Value!);
+            Assert.True(finalPeer.IsRevoked);
+            Assert.False(string.IsNullOrWhiteSpace(finalPeer.RevokedAtUtc));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
 
 }
