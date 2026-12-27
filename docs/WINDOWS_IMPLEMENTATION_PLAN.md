@@ -2405,3 +2405,41 @@ Exact paths are `windows/installer/Coconut.iss`, `windows/scripts/build-installe
 CI run 297 compiled both installers and passed fresh install, upgrade, installed launch and uninstall. Reinstall then failed when the test attempted to start a missing `unins000.exe`. Extend the disposable-runner test to wait for uninstall cleanup and locate the generated uninstaller in the test directory.
 
 Additional path `windows/scripts/verify-installer.ps1`. The follow-up retains every existing lifecycle assertion. Roll back the test-harness change if it fails to complete on the Windows runner.
+
+## WN-045 — Windows owner-controlled signing readiness and App Control diagnosis — current-main replacement — 2026-12-27
+
+### Request and ownership
+This is a Windows-only continuation of the owner-authorized Coconut completion work. It is based on current main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42` after PR #117 merged, because the earlier PR #116 used an older main and became dirty. No Android source, shared protocol, Firebase/Auth, Class Hub, permissions, CI YAML or production workflow is changed.
+
+### Deliverables
+- Optional owner-controlled code signing in `windows/scripts/build-installer.ps1`; certificate is read from the current user's `Cert:\CurrentUser\My` store by thumbprint. The script validates current validity, accessible private key, Code Signing EKU and trusted signature status.
+- Sign only project-owned WPF and Rust executables, then the Inno Setup installer. Vendor ADB/scrcpy signatures are not replaced. The default candidate path remains unsigned and clearly labelled for CI/test use.
+- Use DigiCert RFC 3161 timestamp endpoint `http://timestamp.digicert.com`, because PowerShell's Authenticode timestamp interface does not support HTTPS timestamping. Fail closed unless a trusted `TimeStamperCertificate` is returned for each signature and the expected publisher thumbprint is retained.
+- Add `windows/scripts/diagnose-app-block.ps1` to inspect local file SHA-256/Authenticode status and Code Integrity/AppLocker events read-only. Search up to 2,000 matching event records per log; emit an explicit incomplete-search warning when capped; distinguish exact full-path/hash matches from possible filename-only matches.
+- Add a PowerShell AST parse gate for the diagnostic script to the existing `windows/scripts/verify.ps1` so the W0 Windows CI verifies its syntax.
+
+### Review corrections carried into this replacement PR
+- Timestamp compatibility: prior PR #116 review found the HTTPS timestamp URL could leave a file signed without a timestamp. The replacement defaults to DigiCert HTTP RFC 3161 and verifies the timestamp certificate as well as publisher identity.
+- Event truncation: the earlier diagnostic queried 150 events without stating that older events could be missed. This branch raises the bounded query to 2,000 and makes the cap visible in the report.
+- File identity: exact path/hash matches are confirmed; filename-only hits are explicitly possible, not asserted as a match for the inspected file.
+- Changelog audit timestamps: earlier WN-045 commits are recorded at their actual Asia/Kolkata times in this branch's append-only changelog entry; prior entries are not rewritten.
+
+### Security and privacy boundaries
+- No private key, PFX, password, certificate, CI secret or credential enters Git.
+- No SmartScreen, Defender, App Control, WDAC, AppLocker, firewall or other Windows security policy is changed.
+- The diagnostic reads only selected-file metadata and local Windows event logs. No inspected file, event log or report is uploaded.
+- An unsigned CI candidate is not a release. Certificate-backed signing remains NOT RUN until an owner-controlled, publicly trusted code-signing certificate is provisioned on the Windows build machine. A signed file does not override administrator-enforced policy or guarantee SmartScreen reputation.
+
+### Exact paths
+- `windows/scripts/build-installer.ps1`
+- `windows/scripts/diagnose-app-block.ps1`
+- `windows/scripts/verify.ps1`
+- `windows/README.md`
+- `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+- `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`
+- `AI_TEAM_HUB.md`
+- `docs/AI_CHANGELOG.md`
+
+### Acceptance, verification and rollback
+The Windows W0 workflow must parse the diagnostic PowerShell script, complete the existing Rust 1.100.0 tests/format/Clippy/release build, .NET 10 x64 Release build, all registered Windows scenarios, portable package and disposable installer install/upgrade/uninstall checks. Current-main replacement CI is PENDING until its exact PR-head run completes. Certificate-backed signing and real App Control policy validation remain NOT RUN. ASUS ExpertBook P1 and POCO M6 5G checks remain NOT RUN.
+Rollback by reverting the replacement PR commits. The pre-existing unsigned candidate path and existing user settings/data remain intact.

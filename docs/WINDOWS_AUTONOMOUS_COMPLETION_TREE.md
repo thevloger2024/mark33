@@ -209,3 +209,17 @@ Main `c2e777e540572be8e9bfe07206c9790a7ba63327` contains the merge of PR #113. E
 | WN-044 | BLOCKED | Security-focused implementation and review are outside the permitted scope. No Android or shared-contract changes were made. |
 
 The candidate remains unsigned. A synthetic prior version checks the installer mechanism and does not validate upgrades from every historical build. Roll back by reverting the consolidated PR. Keep existing preferences and user files.
+
+### WN-045 — Windows signing readiness and App Control diagnosis — current-main replacement — 2026-12-27
+
+| Item | Status | Evidence / boundary |
+|---|---|---|
+| Product-owned WPF/Rust signing | IMPLEMENTED IN SCRIPT; CERTIFICATE PENDING | Optional CurrentUser certificate-store signing; validates Code Signing EKU, private key, validity and final Authenticode trust. No certificate was supplied, so signing itself is NOT RUN. |
+| Installer signature | IMPLEMENTED IN SCRIPT; CERTIFICATE PENDING | Installer is compiled only after product executables are signed, then itself is signed and verified. No self-signed or embedded key is created. |
+| CI test candidates | UNSIGNED BY DESIGN | Existing CI continues to produce test candidates without a certificate; these are not production releases. |
+| PowerShell timestamp | CORRECTED | DigiCert HTTP RFC 3161 endpoint; each signed file must have a trusted timestamp certificate. |
+| App Control diagnosis | IMPLEMENTED; CI PARSE GATE PENDING | Read-only script reports signature/hash and local Code Integrity/AppLocker events; 2,000-event cap is surfaced and exact path/hash hits are separated from possible filename-only matches. |
+| Owner certificate / real policy validation | NOT RUN | No trusted owner-controlled signing certificate or administrator App Control approval provided. |
+| ASUS/POCO physical checks | NOT RUN | Requires owner-operated hardware acceptance. |
+
+No Android, shared protocol, workflow YAML, release secret, Class Hub, Firebase/Auth or deployment was changed. Current-main replacement PR/CI is pending. Old PR #116 is superseded by this replacement branch and remains unmerged.

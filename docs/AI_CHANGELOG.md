@@ -2313,3 +2313,16 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Correction:** Added the missing `()` to the function declaration; no production code or protocol fields changed.
 - **Verification:** The correction commit is `32a28ceed70b3292b588c3626bbb4820be869dfe`. Its Android and Windows Actions runs must complete before this repair is marked green.
 - **Scope boundary:** No device testing, production signing, release or deployment.
+
+## MARK33-20261227-09 — WN-045 current-main replacement and audit timestamp correction — 2026-12-27
+
+- **Date/time (Asia/Kolkata):** 2026-12-27 10:50:58 IST.
+- **Actor / task:** ChatGPT (GPT-6), owner-authorized WN-045 Windows work.
+- **Replacement branch / base:** `agent/chatgpt/wn-045-rebased-diagnostics-2026-12-27`, current main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`; new PR supersedes dirty PR #116 without merging it.
+- **Historical commit-time correction (append-only; prior entries retained):** Initial implementation commit `d917a25a19f749969981d71650fd1af6fdf913b2` was authored at 2026-12-26T07:06:12Z = **2026-12-26 12:36:12 IST**. PowerShell timestamp correction commit `8a558d9175f7765b051cf7380cf97bb47868e8ef` was authored at 2026-12-27T04:55:40Z = **2026-12-27 10:25:40 IST**. The older audit entries are not edited.
+- **Changes carried forward:** Optional owner-certificate signing for project-owned WPF/Rust binaries and installer; SHA-256 publisher verification; DigiCert HTTP RFC 3161 timestamp and trusted timestamp certificate verification; read-only Code Integrity/AppLocker diagnostics, 2,000-event bounded search with truncation warning and exact path/hash vs possible filename-only matches; Windows W0 PowerShell AST parse gate.
+- **Files:** `windows/scripts/build-installer.ps1`, `windows/scripts/diagnose-app-block.ps1`, `windows/scripts/verify.ps1`, `windows/README.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`, `AI_TEAM_HUB.md`, this changelog.
+- **Verification:** Current-main replacement branch and PR are being created. Windows W0 CI is PENDING. Prior stale-branch CI did not validate the latest PowerShell timestamp/diagnostic edits. No local PowerShell parser execution performed.
+- **NOT RUN / blockers:** Certificate-backed signing awaits a publicly trusted owner-controlled Code Signing certificate in CurrentUser\\My; administrator App Control validation and ASUS/POCO physical testing remain NOT RUN.
+- **Boundaries:** No private key/certificate/password/secret committed; no SmartScreen/Defender/App Control/firewall policy changed; no Android/shared protocol/CI YAML/Firebase/Auth/production release/deployment changed.
+- **Rollback:** Revert the current-main WN-045 replacement branch/PR only. Existing unsigned candidate path and user data remain intact.
