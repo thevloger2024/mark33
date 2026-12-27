@@ -29,6 +29,7 @@ import com.mark33.coconut.pairing.PairingChallenge
 import java.io.File
 import java.security.KeyPairGenerator
 import java.security.MessageDigest
+import java.security.Signature
 import java.security.spec.ECGenParameterSpec
 import java.util.Base64
 import com.mark33.coconut.pairing.DeviceIdentitySummary
@@ -37,6 +38,8 @@ import com.mark33.coconut.pairing.PairingOfferEnvelope
 import com.mark33.coconut.pairing.PairingOfferValidationResult
 import com.mark33.coconut.pairing.SetupStatus
 import com.mark33.coconut.pairing.WindowsPeerIdentity
+import com.mark33.coconut.pairing.WindowsPairingProofValidationResult
+import com.mark33.coconut.pairing.PairingConfirm
 import com.mark33.coconut.remotecontrol.AllowlistedAppEntry
 import com.mark33.coconut.remotecontrol.WakeBroadcastResult
 import com.mark33.coconut.remotecontrol.WakeOnLanDispatcher
@@ -172,7 +175,7 @@ class CoconutViewModelPairingTest {
     }
 
     @Test
-    fun `Windows proof challenge is one time shaped and explicit peer trust is persisted then forgotten locally`() = runTest(testDispatcher) {
+    fun `Windows trust save requires a cryptographically valid result for active challenge and offer`() = runTest(testDispatcher) {
         val fakePrefs = FakePreferencesRepository()
         val fixedNow = "2026-12-27T04:00:00Z"
         val nowInstant = java.time.Instant.parse(fixedNow)
@@ -230,44 +233,66 @@ class CoconutViewModelPairingTest {
         assertTrue(challenge.requestId.matches(Regex("^[A-Za-z0-9_-]{12,64}$")))
         assertTrue(challenge.nonce.matches(Regex("^[A-Za-z0-9_-]{22}$")))
         assertNotNull(vm.uiState.value.windowsProofChallengeQr)
-        assertEquals(windowsDeviceId, vm.uiState.value.pendingWindowsProofOffer?.envelope?.deviceId)
 
-        val peer = WindowsPeerIdentity(
-            deviceId = windowsDeviceId,
-            deviceModel = "Windows Companion",
-            fingerprintSha256 = fingerprint,
-            publicKeySpkiB64 = Base64.getEncoder().encodeToString(spki),
-            proofRequestId = challenge.requestId,
-            proofIssuedAtUtc = challenge.issuedAtUtc
-        )
+        fun validProof(activeChallenge: PairingChallenge): WindowsPairingProofValidationResult.Valid {
+            val canonical = listOf(
+                activeChallenge.requestId,
+                activeChallenge.deviceId,
+                activeChallenge.nonce,
+                activeChallenge.issuedAtUtc
+            ).joinToString("|").toByteArray(Charsets.UTF_8)
+            val signature = Signature.getInstance("SHA256withECDSA").run {
+                initSign(keyPair.private)
+                update(canonical)
+                sign()
+            }
+            val confirm = PairingConfirm(
+                requestId = activeChallenge.requestId,
+                deviceId = windowsDeviceId,
+                challengeNonce = activeChallenge.nonce,
+                signature = Base64.getEncoder().encodeToString(signature),
+                verifiedAtUtc = currentNow
+            )
+            val peer = WindowsPeerIdentity(
+                deviceId = windowsDeviceId,
+                deviceModel = "Windows Companion",
+                fingerprintSha256 = fingerprint,
+                publicKeySpkiB64 = Base64.getEncoder().encodeToString(spki),
+                proofRequestId = activeChallenge.requestId,
+                proofIssuedAtUtc = activeChallenge.issuedAtUtc
+            )
+            return WindowsPairingProofValidationResult.Valid(
+                peer = peer,
+                confirm = confirm,
+                verifiedAt = java.time.Instant.parse(currentNow)
+            )
+        }
 
         currentNow = nowInstant.plusSeconds(31).toString()
-        vm.trustWindowsPeer(peer)
+        vm.trustWindowsPeer(validProof(challenge))
         advanceUntilIdle()
         assertTrue(fakePrefs.state.value.trustedWindowsPeers.isEmpty())
         assertNotNull(vm.uiState.value.windowsTrustError)
 
+        currentNow = nowInstant.toString()
         vm.createWindowsProofChallenge(validatedOffer)
         advanceUntilIdle()
         val freshChallenge = vm.uiState.value.windowsProofChallenge
         assertNotNull(freshChallenge)
-        val freshPeer = peer.copy(
-            proofRequestId = freshChallenge!!.requestId,
-            proofIssuedAtUtc = freshChallenge.issuedAtUtc
-        )
-        vm.trustWindowsPeer(freshPeer)
+        val freshProof = validProof(freshChallenge!!)
+        vm.trustWindowsPeer(freshProof)
         advanceUntilIdle()
         assertEquals(windowsDeviceId, fakePrefs.state.value.trustedWindowsPeers.single().deviceId)
         assertTrue(fakePrefs.state.value.trustedWindowsPeers.single().capabilities.isEmpty())
         assertEquals(TransportKind.NONE, vm.uiState.value.connectionState.transport)
         assertFalse(vm.uiState.value.persistentSession.isCompanionConnected)
 
-        vm.trustWindowsPeer(freshPeer)
+        vm.trustWindowsPeer(freshProof)
         advanceUntilIdle()
         assertEquals(1, fakePrefs.state.value.trustedWindowsPeers.size)
         assertTrue(vm.uiState.value.windowsTrustError?.contains("already been consumed") == true)
 
-        vm.forgetWindowsPeer(freshPeer.deviceId)
+        vm.forgetWindowsPeer(windowsDeviceId)
         advanceUntilIdle()
         assertTrue(fakePrefs.state.value.trustedWindowsPeers.isEmpty())
     }

@@ -382,3 +382,8 @@ Android unit tests cover valid/invalid signature, request/nonce/target mismatch,
 
 ### Reciprocal-proof limitation for later transport work
 The current protocol-v1 PairingChallenge/PairingConfirm canonical signature does not include an Android requester identity, and this UI exchange is manually relayed by QR/copy. PAIR-005 therefore proves possession of the Windows key against the Windows offer and challenge and requires local user approval, but it does not create a transcript-bound authenticated channel or cryptographically prevent QR relay between Android requesters. Do not use this proof alone to authorize network sessions or remote commands. A versioned requester-bound handshake plus authenticated TLS/mTLS and target consent must be designed and verified before transport/remote-control implementation.
+
+### PAIR-005 trust-save boundary follow-up
+- `CoconutViewModel.trustWindowsPeer` accepts only `WindowsPairingProofValidationResult.Valid`, not a free-standing peer identity candidate.
+- Before DataStore write it serializes the signed confirm again and re-runs `WindowsPairingProofValidator` against the currently pending challenge and validated offer, requiring exact result/peer/confirm/time equality.
+- This ensures a forged `WindowsPeerIdentity` object from another caller cannot by itself authorize a trust record.

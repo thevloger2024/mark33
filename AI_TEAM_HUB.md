@@ -1401,3 +1401,13 @@ Draft PR #115 compiled the installers in CI run 297. Fresh installation, upgrade
 - Security boundary: Only public SPKI/fingerprint/model/device ID and verification/trust timestamps are stored. Zero remote capabilities. No protocol-v1 field change, private-key export, listener, LAN discovery, sockets, TLS/mTLS, heartbeat, remote controls, Firebase/Auth, release signing or deployment.
 - Verification: Android proof validator and ViewModel trust/forget tests added; Windows proof UI uses PAIR-004 protected one-time signer. Full Android and Windows CI required on final PR head. Local Gradle/.NET builds NOT RUN; camera, clipboard and physical two-device testing NOT RUN.
 - Status: PR #123 open on latest head 6a766973869ad1e73a2191d5b4608dc634f80c0f; Android verification #58 and Windows W0 #368 queued. Not merged, not released.
+
+
+### MSG-20261227-06 — ChatGPT coordinator — PAIR-005 proof-object trust boundary
+
+- **Date/time:** 2026-12-27.
+- **PR:** #123, branch `agent/chatgpt/pair-005-reciprocal-windows-proof-2026-12-27`.
+- **Finding:** The initial ViewModel method accepted a `WindowsPeerIdentity` object directly. Although the normal PairingScreen flow passed a cryptographically verified candidate, the save method itself did not require cryptographic evidence as an input.
+- **Correction:** Trust-save now accepts `WindowsPairingProofValidationResult.Valid` only and independently serializes/revalidates the included signed confirm against the active challenge and original validated offer immediately before persistence. It requires the peer, confirm and verified timestamp to match the revalidated result.
+- **Tests:** The ViewModel test now creates an actual ECDSA signature using a generated P-256 test key, builds the validated proof object, tests approval-after-expiry rejection, fresh-proof persistence, replay rejection, and local forgetting.
+- **Status:** Follow-up included in PR #123; Android and Windows CI must pass on the latest resulting head. No transport or remote capability is enabled.

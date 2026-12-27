@@ -83,7 +83,7 @@ fun PairingScreen(
     onClearSignedPairingResponse: () -> Unit,
     onCreateWindowsProofChallenge: (PairingOfferValidationResult.Valid) -> Unit,
     onClearWindowsProofChallenge: () -> Unit,
-    onTrustWindowsPeer: (WindowsPeerIdentity) -> Unit,
+    onTrustWindowsPeer: (WindowsPairingProofValidationResult.Valid) -> Unit,
     onForgetWindowsPeer: (String) -> Unit,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -96,7 +96,7 @@ fun PairingScreen(
     var scannedOffer by remember { mutableStateOf<PairingOfferValidationResult?>(null) }
     var challengeToApprove by remember { mutableStateOf<PairingChallenge?>(null) }
     var scanErrorMessage by remember { mutableStateOf<String?>(null) }
-    var verifiedWindowsPeer by remember { mutableStateOf<WindowsPeerIdentity?>(null) }
+    var verifiedWindowsProof by remember { mutableStateOf<WindowsPairingProofValidationResult.Valid?>(null) }
 
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -129,7 +129,7 @@ fun PairingScreen(
                 if (proofChallenge != null && peerOffer != null) {
                     when (val proof = WindowsPairingProofValidator().validate(payload, proofChallenge, peerOffer)) {
                         is WindowsPairingProofValidationResult.Valid -> {
-                            verifiedWindowsPeer = proof.peer
+                            verifiedWindowsProof = proof
                             scanErrorMessage = null
                         }
                         is WindowsPairingProofValidationResult.Invalid -> {
@@ -216,7 +216,7 @@ fun PairingScreen(
         )
     }
 
-    if (uiState.windowsTrustError != null && verifiedWindowsPeer == null) {
+    if (uiState.windowsTrustError != null && verifiedWindowsProof == null) {
         AlertDialog(
             onDismissRequest = { onClearWindowsProofChallenge() },
             title = { Text("Windows proof needs attention") },
@@ -227,9 +227,10 @@ fun PairingScreen(
         )
     }
 
-    verifiedWindowsPeer?.let { peer ->
+    verifiedWindowsProof?.let { verifiedProof ->
+        val peer = verifiedProof.peer
         AlertDialog(
-            onDismissRequest = { verifiedWindowsPeer = null },
+            onDismissRequest = { verifiedWindowsProof = null },
             icon = {
                 Icon(Icons.Filled.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             },
@@ -263,7 +264,7 @@ fun PairingScreen(
                 if (uiState.trustedWindowsPeers.any { it.deviceId == peer.deviceId }) {
                     TextButton(
                         onClick = {
-                            verifiedWindowsPeer = null
+                            verifiedWindowsProof = null
                             onClearWindowsProofChallenge()
                             onShowMessage("Windows public identity is trusted locally. No live connection or remote actions are active.")
                         }
@@ -271,7 +272,7 @@ fun PairingScreen(
                 } else {
                     Button(
                         enabled = !uiState.isBusy,
-                        onClick = { onTrustWindowsPeer(peer) }
+                        onClick = { onTrustWindowsPeer(verifiedProof) }
                     ) { Text("Trust Windows on this device") }
                 }
             },
@@ -279,7 +280,7 @@ fun PairingScreen(
                 TextButton(
                     enabled = !uiState.isBusy,
                     onClick = {
-                        verifiedWindowsPeer = null
+                        verifiedWindowsProof = null
                         onClearWindowsProofChallenge()
                     }
                 ) { Text("Not now · discard proof") }

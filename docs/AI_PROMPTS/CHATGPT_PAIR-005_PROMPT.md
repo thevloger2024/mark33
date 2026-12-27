@@ -37,6 +37,7 @@ Complete the reverse proof-of-key-possession direction after Windows has verifie
 4. Android validates request ID, Windows device ID, nonce, issue/verify timestamps, challenge freshness, still-valid original offer, canonical bounded Base64 signature and SHA-256 ECDSA signature against the exact SPKI from that offer.
 5. Bind local trust approval to the active challenge and the same offer; recheck challenge freshness at the approval tap; consume each proof request ID once.
 6. Persist only public Windows SPKI/fingerprint/device ID/model/timestamps, with zero capabilities and a bounded store (maximum 32 peers). Do not write a trust record before explicit user approval.
+7. Make the ViewModel trust-save method accept only the cryptographically verified `WindowsPairingProofValidationResult.Valid` object and independently revalidate the signed confirm against the active challenge and same offer immediately before persistence. Do not trust a free-standing peer-identity DTO passed by a UI caller.
 7. Provide a local Forget action. Clearly state that it does not send a remote revoke.
 8. Keep connected state false and do not grant remote permissions/capabilities.
 

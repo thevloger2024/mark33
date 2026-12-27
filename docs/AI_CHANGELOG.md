@@ -2367,3 +2367,11 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 ### PAIR-005 security limitation recorded — 2026-12-27
 
 The PairingChallenge/PairingConfirm v1 signed payload is not bound to an Android requester ID; the PAIR-005 QR/copy handoff is manual. This is key-possession evidence plus explicit local trust only, not transcript-bound mutual authentication or relay-resistant transport. Do not use the new local trust record alone to authorize sessions or remote commands. A versioned requester-bound handshake and authenticated TLS/mTLS plus target consent are required before later transport work.
+
+
+### PAIR-005 proof-object trust-save hardening — 2026-12-27
+
+- Changed the ViewModel trust-save API to accept only `WindowsPairingProofValidationResult.Valid`, not a free-standing peer identity object.
+- The ViewModel re-serializes and cryptographically revalidates the signed confirm with `WindowsPairingProofValidator` against the active challenge and same validated offer immediately before DataStore write. It compares the revalidated peer, confirm and verified timestamp to the supplied result.
+- Extended the ViewModel test to produce a real SHA256withECDSA signature using a generated P-256 test key, then exercise expired-proof rejection, successful fresh local trust, replay rejection and local Forget.
+- Android and Windows CI must pass on the final PR head; local toolchain and physical devices remain NOT RUN.

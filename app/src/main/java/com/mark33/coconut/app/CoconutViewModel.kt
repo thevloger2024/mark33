@@ -66,6 +66,8 @@ import com.mark33.coconut.pairing.SignedPairingResponse
 import com.mark33.coconut.pairing.TrustedWindowsPeerRecord
 import com.mark33.coconut.pairing.TrustedWindowsPeerRecordValidator
 import com.mark33.coconut.pairing.WindowsPeerIdentity
+import com.mark33.coconut.pairing.WindowsPairingProofValidationResult
+import com.mark33.coconut.pairing.WindowsPairingProofValidator
 import java.io.File
 import java.nio.charset.StandardCharsets
 import java.time.Duration
@@ -711,11 +713,12 @@ class CoconutViewModel(
         }
     }
 
-    fun trustWindowsPeer(peer: WindowsPeerIdentity) {
+    fun trustWindowsPeer(proof: WindowsPairingProofValidationResult.Valid) {
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, windowsTrustError = null) }
             var consumedRequestId: String? = null
             try {
+                val peer = proof.peer
                 require(REQUEST_ID.matches(peer.proofRequestId)) {
                     "The reciprocal Windows proof request ID is invalid."
                 }
@@ -740,6 +743,19 @@ class CoconutViewModel(
                     pendingOffer.envelope.publicKeySpkiB64 == peer.publicKeySpkiB64
                 ) {
                     "The verified proof does not match the active, unexpired Windows QR identity."
+                }
+                val proofPayload = Json.encodeToString(proof.confirm)
+                val revalidated = WindowsPairingProofValidator(nowProvider = { now }).validate(
+                    proofPayload,
+                    pendingChallenge,
+                    pendingOffer
+                )
+                require(revalidated is WindowsPairingProofValidationResult.Valid &&
+                    revalidated.peer == peer &&
+                    revalidated.confirm == proof.confirm &&
+                    revalidated.verifiedAt == proof.verifiedAt
+                ) {
+                    "The Windows signature is not valid for the active challenge and validated offer."
                 }
                 val proofIssuedAt = Instant.parse(peer.proofIssuedAtUtc)
                 val proofAge = Duration.between(proofIssuedAt, now)
