@@ -1292,6 +1292,19 @@ public class PairingServiceSecurityTests
             VerifiedAtUtc: DateTimeOffset.UtcNow.ToString("O"));
     }
 
+    private static async Task<List<TrustedDeviceRecord>> ReadPersistedTrustStoreAsync(PairingService service)
+    {
+        var pathField = typeof(PairingService).GetField(
+            "_trustStorePath",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        var path = Assert.IsType<string>(pathField?.GetValue(service));
+        var json = await File.ReadAllTextAsync(path);
+        return JsonSerializer.Deserialize<List<TrustedDeviceRecord>>(
+            json,
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+            ?? throw new InvalidDataException("Persisted trust store did not contain a JSON array.");
+    }
+
     [Fact]
     public async Task VerifyOffer_DoesNotPersistDeviceBeforeSignedProof()
     {
@@ -1683,22 +1696,27 @@ public class PairingServiceSecurityTests
             Assert.True(confirmationTask.Result.IsSuccess, confirmationTask.Result.Error?.UserMessage);
             Assert.True(revocationTask.Result.IsSuccess, revocationTask.Result.Error?.UserMessage);
 
-            var trustedResult = await service.ListTrustedDevicesAsync();
-            Assert.True(trustedResult.IsSuccess, trustedResult.Error?.UserMessage);
-            var trustedDevices = trustedResult.Value!;
-            Assert.Equal(2, trustedDevices.Count);
+            // The public list intentionally returns only active peers. Inspect the persisted
+            // trust store to verify that the revoked record was retained rather than deleted.
+            var persistedDevices = await ReadPersistedTrustStoreAsync(service);
+            Assert.Equal(2, persistedDevices.Count);
 
-            var revokedPeer = Assert.Single(trustedDevices.Where(
+            var revokedPeer = Assert.Single(persistedDevices.Where(
                 device => device.DeviceId == firstFixture.Envelope.DeviceId));
             Assert.True(revokedPeer.IsRevoked);
             Assert.False(string.IsNullOrWhiteSpace(revokedPeer.RevokedAtUtc));
 
-            var newlyPairedPeer = Assert.Single(trustedDevices.Where(
+            var newlyPairedPeer = Assert.Single(persistedDevices.Where(
                 device => device.DeviceId == secondFixture.Envelope.DeviceId));
             Assert.False(newlyPairedPeer.IsRevoked);
             Assert.Null(newlyPairedPeer.RevokedAtUtc);
             Assert.Empty(newlyPairedPeer.Capabilities);
             Assert.Empty(revokedPeer.Capabilities);
+
+            var activeResult = await service.ListTrustedDevicesAsync();
+            Assert.True(activeResult.IsSuccess, activeResult.Error?.UserMessage);
+            var activePeer = Assert.Single(activeResult.Value!);
+            Assert.Equal(secondFixture.Envelope.DeviceId, activePeer.DeviceId);
         }
         finally
         {
@@ -1757,19 +1775,28 @@ public class PairingServiceSecurityTests
             var unchangedResult = await service.ListTrustedDevicesAsync();
             Assert.True(unchangedResult.IsSuccess, unchangedResult.Error?.UserMessage);
             var unchangedPeer = Assert.Single(unchangedResult.Value!);
+            Assert.Equal(offerFixture.Envelope.DeviceId, unchangedPeer.DeviceId);
             Assert.False(unchangedPeer.IsRevoked);
             Assert.Null(unchangedPeer.RevokedAtUtc);
+
+            var unchangedPersisted = await ReadPersistedTrustStoreAsync(service);
+            var unchangedRecord = Assert.Single(unchangedPersisted);
+            Assert.False(unchangedRecord.IsRevoked);
+            Assert.Null(unchangedRecord.RevokedAtUtc);
 
             var retryRevoke = await service.RevokeTrustAsync(
                 windowsIdentity.Value.DeviceId,
                 offerFixture.Envelope.DeviceId);
             Assert.True(retryRevoke.IsSuccess, retryRevoke.Error?.UserMessage);
 
-            var finalResult = await service.ListTrustedDevicesAsync();
-            Assert.True(finalResult.IsSuccess, finalResult.Error?.UserMessage);
-            var finalPeer = Assert.Single(finalResult.Value!);
-            Assert.True(finalPeer.IsRevoked);
-            Assert.False(string.IsNullOrWhiteSpace(finalPeer.RevokedAtUtc));
+            var finalActiveResult = await service.ListTrustedDevicesAsync();
+            Assert.True(finalActiveResult.IsSuccess, finalActiveResult.Error?.UserMessage);
+            Assert.Empty(finalActiveResult.Value!);
+
+            var finalPersisted = await ReadPersistedTrustStoreAsync(service);
+            var finalRecord = Assert.Single(finalPersisted);
+            Assert.True(finalRecord.IsRevoked);
+            Assert.False(string.IsNullOrWhiteSpace(finalRecord.RevokedAtUtc));
         }
         finally
         {

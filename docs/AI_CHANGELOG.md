@@ -2351,3 +2351,12 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Verification:** New Windows W0 run required on the updated PR head. Local .NET execution NOT RUN in this GitHub-only environment. Do not report PASS until CI log shows both new scenarios and 197/197.
 - **Boundary:** No production mutation code changed; no Android, shared protocol, permissions, network listener, secrets, signing or deployment change. Physical device acceptance remains NOT RUN.
 - **Rollback:** Revert only the two new regression tests, their runner registrations and associated documentation; retain the already-verified transaction fix.
+
+### WN-029 review-test correction — active list filters revoked records — 2026-12-27
+
+- **CI trigger:** Windows W0 run 52060579084 failed two new review tests while existing Rust/.NET and compilation gates passed; Windows runner reported 195/197.
+- **Root cause:** The tests incorrectly treated ListTrustedDevicesAsync as an all-record store query. The public API deliberately returns active (non-revoked) devices only. This is the expected trust lifecycle behavior.
+- **Correction:** Added a test-only helper to read the persisted JSON trust store. The confirm-vs-revoke test now asserts both persisted records (one revoked, one active) and separately verifies that the active list returns only the new peer. The cancellation test verifies no changes while cancelled, then verifies that successful revocation empties the active list while leaving one revoked audit record persisted.
+- **Files:** windows/tests/Mark33.Windows.Tests/PairingTests.cs; AI_TEAM_HUB.md; docs/WINDOWS_IMPLEMENTATION_PLAN.md; this changelog.
+- **Production code:** unchanged; no production defect inferred from this failed test run.
+- **Verification:** Updated Windows W0 CI pending. Local Windows/.NET NOT RUN.

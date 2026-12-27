@@ -2273,6 +2273,17 @@ The read-only Windows core currently supports only `health`, `capabilities`, `di
 - Hold the private mutation semaphore in the test, start a revocation with a cancellable token, cancel while it is waiting, and assert the call throws OperationCanceledException without changing trust data. Release the test-held lock, then perform a successful revocation to prove later mutation still works.
 - Register both tests in the explicit executable Windows runner and update its exact summary denominator from 195 to 197.
 
+### CI correction — assert persisted revocations separately from active-device listing — 2026-12-27
+
+**CI evidence:** Windows W0 run 52060579084 on commit f47e037 failed the two newly added tests after the Windows executable runner reported 195/197. The first test expected two records from ListTrustedDevicesAsync even though the public API deliberately filters revoked devices. The second test expected one record from that active-only API after a successful revocation; the expected active list is correctly empty.
+
+**Correction:** Read the persisted trust-store JSON in tests using the existing isolated test directory and private test-only path reflection. Assert that both the revoked record and newly trusted record are persisted in the confirm-vs-revoke race; assert that ListTrustedDevicesAsync returns only the still-active new peer. In the cancellation test, assert no changes while cancelled, then assert that successful revocation empties the active list while the persisted trust store still contains one revoked audit record.
+
+**Production changes:** None planned. The failure did not demonstrate a production defect; it showed the tests were asserting the wrong public list semantics.
+
+**Acceptance:** Re-run the Windows W0 gate and require 197/197, including both review regressions, plus the existing Rust/.NET, package and installer gates.
+
+
 **Exact paths:** windows/tests/Mark33.Windows.Tests/PairingTests.cs, windows/tests/Mark33.Windows.Tests/Program.cs, this plan, AI_TEAM_HUB.md, and docs/AI_CHANGELOG.md. Production mutation code should remain unchanged unless the new regressions expose a defect.
 
 **Acceptance:** New Windows W0 run on the updated PR head must show all 197 registered scenarios passing, Rust/.NET Release gates green, and package/lifecycle checks successful. Physical POCO/ASUS/two-device acceptance remains NOT RUN.
