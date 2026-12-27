@@ -2264,6 +2264,23 @@ The read-only Windows core currently supports only `health`, `capabilities`, `di
 **Rollback:** Revert only the WN-029 transaction-serialization source/test batch; do not delete or reset user trust data. No Android UI, shared protocol schema, Gradle, permission, identity, signing, Firebase/Auth, CI workflow or deployment change is planned.
 
 
+### Review follow-up — revoke race and lock-wait cancellation coverage — 2026-12-27
+
+**Finding:** Greptile review of PR #119 correctly noted that the first concurrency regression exercised simultaneous VerifyPairingConfirmAsync calls only. It did not protect the RevokeTrustAsync mutation path or demonstrate that a caller cancelled while waiting for the trust-store mutation semaphore changes no trust data and does not poison later mutations.
+
+**Planned tests:**
+- Race a valid signed pairing confirmation for a second peer against revocation of an already trusted first peer. Assert both operations succeed, both records remain, the first is revoked with a timestamp, and the second remains trusted with zero capabilities.
+- Hold the private mutation semaphore in the test, start a revocation with a cancellable token, cancel while it is waiting, and assert the call throws OperationCanceledException without changing trust data. Release the test-held lock, then perform a successful revocation to prove later mutation still works.
+- Register both tests in the explicit executable Windows runner and update its exact summary denominator from 195 to 197.
+
+**Exact paths:** windows/tests/Mark33.Windows.Tests/PairingTests.cs, windows/tests/Mark33.Windows.Tests/Program.cs, this plan, AI_TEAM_HUB.md, and docs/AI_CHANGELOG.md. Production mutation code should remain unchanged unless the new regressions expose a defect.
+
+**Acceptance:** New Windows W0 run on the updated PR head must show all 197 registered scenarios passing, Rust/.NET Release gates green, and package/lifecycle checks successful. Physical POCO/ASUS/two-device acceptance remains NOT RUN.
+
+**Rollback:** Revert only these additional WN-029 tests/runner documentation changes if the Windows gate fails; retain the previously verified transaction serialization commit.
+
+
+
 ## 51. WN-034 — Windows-host power, storage and network telemetry (Windows-only batch) — 2026-12-17
 
 ### Delivered implementation scope
