@@ -805,6 +805,12 @@ class CoconutViewModel(
         viewModelScope.launch {
             try {
                 preferencesRepository.forgetTrustedWindowsPeer(deviceId)
+                updateDerivedState {
+                    it.copy(
+                        trustedWindowsPeers = it.trustedWindowsPeers.filterNot { peer -> peer.deviceId == deviceId },
+                        windowsTrustError = null
+                    )
+                }
                 diagnostics.record(
                     severity = DiagnosticSeverity.WARNING,
                     component = "pairing.windows_trust",
@@ -817,6 +823,9 @@ class CoconutViewModel(
                     component = "pairing.windows_trust",
                     message = "Could not forget local Windows peer identity: ${e.javaClass.simpleName}."
                 )
+                updateDerivedState {
+                    it.copy(windowsTrustError = e.message ?: "Could not forget the local Windows identity.")
+                }
             }
         }
     }

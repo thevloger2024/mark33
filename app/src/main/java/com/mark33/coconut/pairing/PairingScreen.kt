@@ -955,7 +955,7 @@ fun PairingScreen(
                         TextButton(
                             onClick = {
                                 onForgetWindowsPeer(peer.deviceId)
-                                onShowMessage("Windows identity forgotten locally. No remote revocation was sent.")
+                                onShowMessage("Removing this Windows identity from local trust. No remote revocation will be sent.")
                             },
                             modifier = Modifier.align(Alignment.End).testTag("pairing_forget_windows_${peer.deviceId}")
                         ) { Text("Forget from this device") }
