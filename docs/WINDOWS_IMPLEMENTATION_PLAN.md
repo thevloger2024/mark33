@@ -2247,6 +2247,43 @@ The existing Windows test project is a hand-written executable runner, not a sta
 The read-only Windows core currently supports only `health`, `capabilities`, `diagnostics`, and `shutdown` over bounded JSONL child-process IPC. The shared phone↔Windows v1 document explicitly says its session/pairing contract is a design document and implementation has not started. Android offers a QR code but no verified Windows transport or signed-response exchange is implemented in the approved write paths. Therefore a real authenticated Windows↔Android session cannot be completed in this WN-039 Windows-only branch without editing protected `app/**` / `shared/**` or adding an unapproved network contract. Record WN-030 end-to-end as BLOCKED / NOT RUN; continue independent Windows-only work instead of fabricating connectivity.
 
 
+### Completed follow-up — trusted-device transaction serialization — 2026-12-27
+
+**Task:** WN-029 follow-up on `agent/chatgpt/wn-029-trust-store-transaction-2026-12-27`, based on main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`.
+
+**Defect to address:** `LoadTrustStoreAsync` and `SaveTrustStoreAsync` each protect their individual file operation, but pairing confirmation and trust revocation perform a separate read → modify → save sequence. Concurrent successful confirmations for different peers, or a confirmation racing a revocation, can therefore overwrite a newer trust-store snapshot and lose a device/revocation update even though each file replacement is atomic.
+
+**Planned change:** Add a dedicated in-process mutation semaphore around the complete trust-store mutation in `VerifyPairingConfirmAsync` and `RevokeTrustAsync`. Keep the existing file-operation semaphore and atomic temporary-file replacement. Ensure cancellation releases only an acquired mutation lock. Add a 16-peer concurrent signed-confirm regression that checks every trusted identity remains persisted and that identity pairing grants zero capabilities. Register the case in the existing executable test runner; this project does not auto-discover its `[Fact]` methods.
+
+**Exact source/test paths:** `windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs`, `windows/tests/Mark33.Windows.Tests/PairingTests.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`.
+
+**Acceptance / verification:** PASS on commit `7a9173acd7e1b874d7ff20ce01c50cfc63d3d7a4`, GitHub Actions run `52059219583`: Rust 14/14; Windows x64 Release/test gate PASS; executable harness 195/195 including the concurrent signed-pairing regression; Windows-targeted .NET Release cross-compile PASS; portable x64 publish/upload PASS; disposable installer build, fresh install, upgrade, launch and uninstall verification PASS. Physical POCO/ASUS interoperability and two-device owner testing remain NOT RUN.
+
+**Code review:** Source read-back and CI logs inspected. Automated Codex review could not complete because the connected review service reported a usage limit; no automated review approval is claimed. PR #119 remains open for owner review.
+
+**Rollback:** Revert only the WN-029 transaction-serialization source/test batch; do not delete or reset user trust data. No Android UI, shared protocol schema, Gradle, permission, identity, signing, Firebase/Auth, CI workflow or deployment change is planned.
+
+
+### Review follow-up — revoke race and lock-wait cancellation coverage — 2026-12-27
+
+**Finding:** Greptile review of PR #119 correctly noted that the first concurrency regression exercised simultaneous VerifyPairingConfirmAsync calls only. It did not protect the RevokeTrustAsync mutation path or demonstrate that a caller cancelled while waiting for the trust-store mutation semaphore changes no trust data and does not poison later mutations.
+
+**Implemented tests:**
+- A valid signed pairing confirmation for a second peer races revocation of an already trusted first peer. The test inspects the persisted trust-store JSON to assert both records remain, the first is revoked with a timestamp, and the second remains active with zero capabilities.
+- A test-held mutation semaphore forces a revoke call to wait. Cancellation must throw OperationCanceledException without changing the persisted active record; after releasing the lock, a successful revoke must persist a revoked audit record.
+- Both cases are registered in the explicit executable Windows runner. The runner contains 197 registrations and reports an exact 197 denominator.
+
+**CI correction:** Windows W0 run 52060579084 initially reported 195/197 because the tests expected ListTrustedDevicesAsync to return revoked records. That API deliberately returns only active devices. The tests were corrected to inspect the persisted trust store for revoked audit records while separately asserting the active-only API behavior. Production code was unchanged by this test correction.
+
+**Exact paths:** windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs, windows/tests/Mark33.Windows.Tests/PairingTests.cs, windows/tests/Mark33.Windows.Tests/Program.cs, AI_TEAM_HUB.md, docs/WINDOWS_IMPLEMENTATION_PLAN.md, docs/AI_CHANGELOG.md.
+
+**Acceptance / verification:** PASS on tested source commit 8f334a74668a592fcafcc3ae9a259a291009a9bb, GitHub Actions Windows W0 run 52061028868 SUCCESS: Rust 14/14; .NET Windows-targeted Release cross-compile PASS; Windows x64 gate PASS; executable runner 197/197, including both review regressions and 16-peer concurrent pairing; portable Windows x64 candidate publish/upload PASS; installer candidate build/upload PASS; disposable install/upgrade/launch/uninstall/reinstall checks PASS. Local Windows commands NOT RUN. Physical POCO M6 5G, ASUS ExpertBook P1, and two-device owner acceptance remain NOT RUN.
+
+**Code review:** Manual source read-back and Actions logs inspected. Greptile review service previously reported usage credits exhausted; no automated review approval is claimed. PR #119 remains open for owner review.
+
+**Rollback:** Revert only the WN-029 review tests/runner and transaction serialization commits as required; do not delete or reset existing trust-store user data.
+
+
 ## 51. WN-034 — Windows-host power, storage and network telemetry (Windows-only batch) — 2026-12-17
 
 ### Delivered implementation scope

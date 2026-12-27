@@ -80,6 +80,8 @@ public sealed class PairingService : IPairingService
     private readonly string _identityPath;
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly SemaphoreSlim _trustStoreLock = new(1, 1);
+    // Serializes each complete trust-store read/modify/write transaction across confirms and revocations.
+    private readonly SemaphoreSlim _trustStoreMutationLock = new(1, 1);
     private readonly SemaphoreSlim _identityLock = new(1, 1);
     private readonly SemaphoreSlim _signedChallengeLock = new(1, 1);
     private DeviceIdentitySummary? _windowsIdentity;
@@ -974,62 +976,70 @@ public sealed class PairingService : IPairingService
                     ?? CreateError("NO_WINDOWS_IDENTITY", "Windows identity is not available", "PairingService"));
             }
 
-            var trustStore = await LoadTrustStoreAsync();
-            var existingIndex = trustStore.FindIndex(device =>
-                string.Equals(device.DeviceId, peer.DeviceId, StringComparison.Ordinal));
-            if (existingIndex >= 0 && !trustStore[existingIndex].IsRevoked)
+            await _trustStoreMutationLock.WaitAsync(ct);
+            try
             {
-                return PairingServiceResult<PairingComplete>.Failure(CreateError(
-                    "DEVICE_ALREADY_TRUSTED",
-                    "The peer became trusted during this pairing attempt. Review the existing device record.",
-                    "TrustStore"));
-            }
-
-            var establishedAt = DateTimeOffset.UtcNow.ToString("O");
-            var trustedRecord = peer with
-            {
-                PairedAtUtc = establishedAt,
-                LastSeenAtUtc = establishedAt,
-                IsRevoked = false,
-                RevokedAtUtc = null,
-                // No remote capabilities are granted by identity pairing alone.
-                Capabilities = new List<string>()
-            };
-
-            if (existingIndex >= 0)
-            {
-                trustStore[existingIndex] = trustedRecord;
-            }
-            else
-            {
-                trustStore.Add(trustedRecord);
-            }
-            await SaveTrustStoreAsync(trustStore);
-
-            _pendingOffers.TryRemove(peer.DeviceId, out _);
-            foreach (var staleChallenge in _pendingChallenges)
-            {
-                if (string.Equals(
-                    staleChallenge.Value.Offer.Device.DeviceId,
-                    peer.DeviceId,
-                    StringComparison.Ordinal))
+                var trustStore = await LoadTrustStoreAsync();
+                var existingIndex = trustStore.FindIndex(device =>
+                    string.Equals(device.DeviceId, peer.DeviceId, StringComparison.Ordinal));
+                if (existingIndex >= 0 && !trustStore[existingIndex].IsRevoked)
                 {
-                    _pendingChallenges.TryRemove(staleChallenge.Key, out _);
+                    return PairingServiceResult<PairingComplete>.Failure(CreateError(
+                        "DEVICE_ALREADY_TRUSTED",
+                        "The peer became trusted during this pairing attempt. Review the existing device record.",
+                        "TrustStore"));
                 }
+
+                var establishedAt = DateTimeOffset.UtcNow.ToString("O");
+                var trustedRecord = peer with
+                {
+                    PairedAtUtc = establishedAt,
+                    LastSeenAtUtc = establishedAt,
+                    IsRevoked = false,
+                    RevokedAtUtc = null,
+                    // No remote capabilities are granted by identity pairing alone.
+                    Capabilities = new List<string>()
+                };
+
+                if (existingIndex >= 0)
+                {
+                    trustStore[existingIndex] = trustedRecord;
+                }
+                else
+                {
+                    trustStore.Add(trustedRecord);
+                }
+                await SaveTrustStoreAsync(trustStore);
+
+                _pendingOffers.TryRemove(peer.DeviceId, out _);
+                foreach (var staleChallenge in _pendingChallenges)
+                {
+                    if (string.Equals(
+                        staleChallenge.Value.Offer.Device.DeviceId,
+                        peer.DeviceId,
+                        StringComparison.Ordinal))
+                    {
+                        _pendingChallenges.TryRemove(staleChallenge.Key, out _);
+                    }
+                }
+
+                var complete = new PairingComplete(
+                    ProtocolVersion: PairingConstants.ProtocolVersion,
+                    SessionId: Guid.NewGuid().ToString("N"),
+                    DeviceId: windowsIdentityResult.Value.DeviceId,
+                    PeerDeviceId: peer.DeviceId,
+                    EstablishedAtUtc: establishedAt,
+                    Capabilities: new List<string>());
+
+                _logger.LogInformation(
+                    "Pairing identity proof completed for device {DeviceId}; capabilities remain ungranted",
+                    peer.DeviceId);
+                return PairingServiceResult<PairingComplete>.Success(complete);
             }
-
-            var complete = new PairingComplete(
-                ProtocolVersion: PairingConstants.ProtocolVersion,
-                SessionId: Guid.NewGuid().ToString("N"),
-                DeviceId: windowsIdentityResult.Value.DeviceId,
-                PeerDeviceId: peer.DeviceId,
-                EstablishedAtUtc: establishedAt,
-                Capabilities: new List<string>());
-
-            _logger.LogInformation(
-                "Pairing identity proof completed for device {DeviceId}; capabilities remain ungranted",
-                peer.DeviceId);
-            return PairingServiceResult<PairingComplete>.Success(complete);
+            finally
+            {
+                _trustStoreMutationLock.Release();
+            }
         }
         catch (OperationCanceledException)
         {
@@ -1086,37 +1096,50 @@ public sealed class PairingService : IPairingService
     {
         try
         {
-            var trustStore = await LoadTrustStoreAsync();
-            var record = trustStore.FirstOrDefault(d => d.DeviceId == revokedDeviceId);
-            if (record == null)
+            ct.ThrowIfCancellationRequested();
+            await _trustStoreMutationLock.WaitAsync(ct);
+            try
             {
-                return PairingServiceResult<bool>.Failure(CreateError("DEVICE_NOT_FOUND", $"Device {revokedDeviceId} not found in trust store", "TrustStore"));
-            }
-
-            var revokedRecord = record with
-            {
-                IsRevoked = true,
-                RevokedAtUtc = DateTime.UtcNow.ToString("O")
-            };
-
-            var index = trustStore.FindIndex(d => d.DeviceId == revokedDeviceId);
-            trustStore[index] = revokedRecord;
-            await SaveTrustStoreAsync(trustStore);
-
-            _pendingOffers.TryRemove(revokedDeviceId, out _);
-            foreach (var pendingChallenge in _pendingChallenges)
-            {
-                if (string.Equals(
-                    pendingChallenge.Value.Offer.Device.DeviceId,
-                    revokedDeviceId,
-                    StringComparison.Ordinal))
+                var trustStore = await LoadTrustStoreAsync();
+                var record = trustStore.FirstOrDefault(d => d.DeviceId == revokedDeviceId);
+                if (record == null)
                 {
-                    _pendingChallenges.TryRemove(pendingChallenge.Key, out _);
+                    return PairingServiceResult<bool>.Failure(CreateError("DEVICE_NOT_FOUND", $"Device {revokedDeviceId} not found in trust store", "TrustStore"));
                 }
-            }
 
-            _logger.LogInformation("Revoked trust for device {RevokedDeviceId} by {DeviceId}", revokedDeviceId, deviceId);
-            return PairingServiceResult<bool>.Success(true);
+                var revokedRecord = record with
+                {
+                    IsRevoked = true,
+                    RevokedAtUtc = DateTime.UtcNow.ToString("O")
+                };
+
+                var index = trustStore.FindIndex(d => d.DeviceId == revokedDeviceId);
+                trustStore[index] = revokedRecord;
+                await SaveTrustStoreAsync(trustStore);
+
+                _pendingOffers.TryRemove(revokedDeviceId, out _);
+                foreach (var pendingChallenge in _pendingChallenges)
+                {
+                    if (string.Equals(
+                        pendingChallenge.Value.Offer.Device.DeviceId,
+                        revokedDeviceId,
+                        StringComparison.Ordinal))
+                    {
+                        _pendingChallenges.TryRemove(pendingChallenge.Key, out _);
+                    }
+                }
+
+                _logger.LogInformation("Revoked trust for device {RevokedDeviceId} by {DeviceId}", revokedDeviceId, deviceId);
+                return PairingServiceResult<bool>.Success(true);
+            }
+            finally
+            {
+                _trustStoreMutationLock.Release();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

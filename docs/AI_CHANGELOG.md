@@ -2315,6 +2315,62 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Scope boundary:** No device testing, production signing, release or deployment.
 
 
+## MARK33-20261227-01 — WN-029 trusted-device transaction serialization — 2026-12-27
+
+- **Actor / task:** ChatGPT (GPT-6), owner-authorized WN-029 follow-up.
+- **Branch / base:** `agent/chatgpt/wn-029-trust-store-transaction-2026-12-27`, based on main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`.
+- **Verified defect:** Pairing confirmation and trust revocation previously protected the individual trust-store read and atomic write operations, but not the complete read → modify → save transaction. Concurrent mutations could overwrite a newer snapshot and lose a peer or revocation update.
+- **Implementation:** Added a dedicated mutation semaphore around the complete Windows pairing-confirmation and trust-revocation transactions. Retained the existing per-file semaphore and atomic temporary-file replacement. Cancellation while waiting does not release a lock it never acquired.
+- **Regression coverage:** Added a 16-peer concurrent P-256 signed-confirmation test. It checks all confirmations succeed, all 16 unique peer records remain persisted, and identity pairing grants no remote capabilities. Registered the test in the repository's explicit Windows executable harness.
+- **Runner accounting:** The explicit Windows test runner contains 195 registrations after this addition; updated its summary denominator from 194 to 195.
+
+- **Review status:** Source read-back and Actions logs were inspected. The automated Codex review service could not complete because its usage limit was reached; no automated review approval is claimed. PR #119 is OPEN for owner review.
+- **Exact files:** `windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs`; `windows/tests/Mark33.Windows.Tests/PairingTests.cs`; `windows/tests/Mark33.Windows.Tests/Program.cs`; `AI_TEAM_HUB.md`; `docs/WINDOWS_IMPLEMENTATION_PLAN.md`; this changelog.
+- **Verification:** PASS on tested source commit `7a9173acd7e1b874d7ff20ce01c50cfc63d3d7a4`, GitHub Actions run `52059219583`: Windows x64 W0 all steps SUCCESS; 195/195 registered Windows scenarios PASS including this concurrent pairing test; Rust 14/14 PASS; .NET 10 Windows-targeted Release cross-compile PASS; portable Windows x64 candidate and installer candidates built/uploaded; disposable install/upgrade/launch/uninstall lifecycle PASS. Local Windows/.NET commands were NOT RUN. Physical POCO/ASUS and two-device owner acceptance remain NOT RUN.
+- **Boundary:** No Android UI, shared protocol schema, Gradle, permissions, Firebase/Auth, cloud, signing material, workflow YAML, release or deployment changed. No trusted-device data migration or deletion.
+- **Rollback:** Revert this WN-029 source/test batch only. The plan and changelog remain as audit history; do not reset user trust data.
+
+## MARK33-20261227-03 — WN-029 CI verification result — 2026-12-27
+
+- **Task / branch:** WN-029 trusted-device transaction serialization; `agent/chatgpt/wn-029-trust-store-transaction-2026-12-27`.
+- **Tested source commit:** `7a9173acd7e1b874d7ff20ce01c50cfc63d3d7a4`.
+- **GitHub Actions:** Run `52059219583` completed with overall conclusion `success`.
+- **Observed evidence:** Rust unit tests `14 passed; 0 failed`; Windows executable runner `195/195 passed`; specifically `concurrent signed pairings preserve every trusted-device record` passed. Windows-targeted .NET Release cross-compile passed. Windows x64 verification, portable candidate publish/upload, installer candidate build/upload, and disposable install/upgrade/launch/uninstall checks all completed successfully.
+- **Scope:** This verifies the WN-029 Windows trust-store transaction batch. It does not certify Android live transport, physical device interoperability, or production signing.
+- **Still NOT RUN:** Local build commands in this assistant execution environment; POCO M6 5G + ASUS ExpertBook P1 two-device owner acceptance; authenticated live LAN session.
+- **PR:** #119 remains OPEN and clean/mergeable; no merge or main-branch update was performed.
+
+## MARK33-20261227-04 — WN-029 revoke and cancellation regression follow-up — 2026-12-27
+
+- **Actor / task:** ChatGPT (GPT-6), owner-authorized WN-029 review remediation.
+- **Branch / PR:** `agent/chatgpt/wn-029-trust-store-transaction-2026-12-27`, PR #119; plan-first review correction committed before source/test changes.
+- **Review finding:** Greptile correctly identified that the original 16-peer test covered simultaneous confirmations only, leaving the revoke mutation and cancellation while waiting for the mutation semaphore without direct regression coverage.
+- **Changes:** Added a deterministic confirmation-vs-revocation race test that asserts both trust mutations survive. Added a lock-wait cancellation test which acquires the private semaphore from the test, starts revoke with a cancellation token, cancels the waiting operation, asserts the trust record remains unchanged, then performs a successful revoke to prove subsequent mutations still work. Added a shared valid-confirm fixture helper.
+- **Files:** `windows/tests/Mark33.Windows.Tests/PairingTests.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`, this changelog, `AI_TEAM_HUB.md`, and `docs/WINDOWS_IMPLEMENTATION_PLAN.md`.
+- **Runner:** 197 explicit Windows test registrations; denominator updated from 195 to 197.
+- **Verification:** New Windows W0 run required on the updated PR head. Local .NET execution NOT RUN in this GitHub-only environment. Do not report PASS until CI log shows both new scenarios and 197/197.
+- **Boundary:** No production mutation code changed; no Android, shared protocol, permissions, network listener, secrets, signing or deployment change. Physical device acceptance remains NOT RUN.
+- **Rollback:** Revert only the two new regression tests, their runner registrations and associated documentation; retain the already-verified transaction fix.
+
+### WN-029 review-test correction — active list filters revoked records — 2026-12-27
+
+- **CI trigger:** Windows W0 run 52060579084 failed two new review tests while existing Rust/.NET and compilation gates passed; Windows runner reported 195/197.
+- **Root cause:** The tests incorrectly treated ListTrustedDevicesAsync as an all-record store query. The public API deliberately returns active (non-revoked) devices only. This is the expected trust lifecycle behavior.
+- **Correction:** Added a test-only helper to read the persisted JSON trust store. The confirm-vs-revoke test now asserts both persisted records (one revoked, one active) and separately verifies that the active list returns only the new peer. The cancellation test verifies no changes while cancelled, then verifies that successful revocation empties the active list while leaving one revoked audit record persisted.
+- **Files:** windows/tests/Mark33.Windows.Tests/PairingTests.cs; AI_TEAM_HUB.md; docs/WINDOWS_IMPLEMENTATION_PLAN.md; this changelog.
+- **Production code:** unchanged; no production defect inferred from this failed test run.
+- **Verification:** Updated Windows W0 CI pending. Local Windows/.NET NOT RUN.
+
+## MARK33-20261227-07 — WN-029 final review regressions Windows CI PASS — 2026-12-27
+
+- **Task / PR:** WN-029 trusted-device transaction serialization and review follow-up; PR #119.
+- **Tested source commit:** `8f334a74668a592fcafcc3ae9a259a291009a9bb`.
+- **GitHub Actions:** Windows W0 run `52061028868` completed SUCCESS on this exact source head.
+- **Evidence:** Rust tests `14 passed; 0 failed`; Windows runner `197/197 passed`; named regressions passed: `concurrent signed pairings preserve every trusted-device record`, `concurrent confirmation and revocation preserve both trust mutations`, and `cancelled trust revocation while waiting leaves store unchanged and usable`. .NET 10 Windows-targeted Release cross-compile passed. Portable Windows x64 candidate publish/upload passed. Installer candidate build/upload and disposable fresh install, same-identity upgrade, launch, uninstall, reinstall and uninstall checks passed.
+- **Test correction:** Run `52060579084` previously failed at 195/197 because the new tests incorrectly expected the active-only ListTrustedDevicesAsync API to include revoked audit records. Tests now inspect the persisted trust store for revoked records and separately verify that active listing filters them. No production API semantics were changed.
+- **Physical tests NOT RUN:** POCO M6 5G + ASUS ExpertBook P1, Android-to-Windows live session, and two-device owner acceptance.
+- **Release state:** Installer artifacts are unsigned CI/test candidates; no trusted production code-signing certificate was supplied. No release or deployment performed.
+- **PR:** #119 remains OPEN and clean/mergeable; no merge or main update performed.
 ## MARK33-20261227-01 — SESSION-001 truthful persistent-session probe state — 2026-12-27
 
 - **Actor / task:** ChatGPT (GPT-6), owner-authorized AND-001 follow-up SESSION-001.
