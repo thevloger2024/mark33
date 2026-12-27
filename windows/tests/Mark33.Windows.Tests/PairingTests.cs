@@ -1381,6 +1381,43 @@ public class PairingServiceSecurityTests
     }
 
     [Fact]
+    public async Task SignChallengePayload_ConcurrentReplayRequestsProduceOnlyOneSignature()
+    {
+        var directory = CreateIsolatedDirectory();
+        try
+        {
+            var service = new PairingService(directory);
+            var identity = await service.GenerateOrLoadWindowsIdentityAsync();
+            Assert.True(identity.IsSuccess, identity.Error?.UserMessage);
+
+            var challenge = new PairingChallenge(
+                RequestId: Guid.NewGuid().ToString("N"),
+                DeviceId: identity.Value!.DeviceId,
+                Nonce: Convert.ToBase64String(RandomNumberGenerator.GetBytes(16))
+                    .TrimEnd('=').Replace('+', '-').Replace('/', '_'),
+                IssuedAtUtc: DateTimeOffset.UtcNow.ToString("O"));
+
+            var results = await Task.WhenAll(
+                service.SignChallengePayloadAsync(challenge),
+                service.SignChallengePayloadAsync(challenge),
+                service.SignChallengePayloadAsync(challenge),
+                service.SignChallengePayloadAsync(challenge));
+
+            Assert.Single(results.Where(result => result.IsSuccess));
+            Assert.Equal(
+                3,
+                results.Count(result => result.Error?.Code == "CHALLENGE_ALREADY_SIGNED"));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public async Task SignChallengePayload_SignsOnlyOneFreshChallengeForLocalWindowsIdentity()
     {
         var directory = CreateIsolatedDirectory();

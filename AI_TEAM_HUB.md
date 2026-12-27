@@ -1384,3 +1384,12 @@ Draft PR #115 compiled the installers in CI run 297. Fresh installation, upgrade
 - **Exact source/test paths:** `windows/src/Mark33.Windows.App/Services/Pairing/PairingPolicy.cs`, `PairingService.cs`, `windows/tests/Mark33.Windows.Tests/PairingTests.cs`. Documentation and task prompt records are also included.
 - **Verification:** Regression tests authored. Local .NET execution unavailable in this session; Windows W0 CI on the exact PR head is required. No mTLS, remote listener, mutual trust store or physical device behavior is claimed.
 - **Status:** IN PROGRESS — PR pending creation/CI; not merged or released.
+
+
+### MSG-20261227-04 — ChatGPT coordinator — PAIR-004 concurrency guard
+
+- **Date/time (Asia/Kolkata):** 2026-12-27.
+- **PR / branch:** [PR #121](https://github.com/thevloger2024/mark33/pull/121), `agent/chatgpt/pair-004-windows-challenge-signing-guard-2026-12-27`.
+- **Finding:** The bounded replay-ledger count check and shared ECDSA sign operation required serialization to preserve the capacity invariant and avoid concurrent signing on one ECDSA instance.
+- **Correction:** Added a process-local async semaphore around expiry pruning, capacity check, one-time request insertion and signature generation. Added a concurrent replay test with four callers; only one should receive a signature.
+- **Status:** Included in PR #121; fresh Windows W0 CI is required on the updated head. No protocol, transport or trust import was introduced.

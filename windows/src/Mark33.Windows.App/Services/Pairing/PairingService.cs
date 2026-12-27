@@ -81,6 +81,7 @@ public sealed class PairingService : IPairingService
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly SemaphoreSlim _trustStoreLock = new(1, 1);
     private readonly SemaphoreSlim _identityLock = new(1, 1);
+    private readonly SemaphoreSlim _signedChallengeLock = new(1, 1);
     private DeviceIdentitySummary? _windowsIdentity;
     private ECDsa? _windowsEcdsaKey;
 
@@ -511,38 +512,49 @@ public sealed class PairingService : IPairingService
                     requiredAction: "Generate a new challenge for the Windows device ID shown in the Companion"));
             }
 
-            var now = DateTimeOffset.UtcNow;
-            PruneExpiredSignedChallenges(now);
-            if (_signedChallengeRequests.Count >= MaximumSignedChallenges
-                && !_signedChallengeRequests.ContainsKey(challenge.RequestId))
+            await _signedChallengeLock.WaitAsync(ct).ConfigureAwait(false);
+            try
             {
-                return PairingServiceResult<string>.Failure(CreateError(
-                    "SIGNED_CHALLENGE_LIMIT",
-                    "Too many one-time proof challenges are already recorded. Wait for one to expire and try again.",
-                    "PairingChallenge",
-                    retryable: true));
-            }
+                // Serialize both replay-ledger capacity checks and ECDSA operations:
+                // ConcurrentDictionary protects entries, but not the compound
+                // capacity invariant or thread safety of the shared ECDsa signer.
+                var now = DateTimeOffset.UtcNow;
+                PruneExpiredSignedChallenges(now);
+                if (_signedChallengeRequests.Count >= MaximumSignedChallenges
+                    && !_signedChallengeRequests.ContainsKey(challenge.RequestId))
+                {
+                    return PairingServiceResult<string>.Failure(CreateError(
+                        "SIGNED_CHALLENGE_LIMIT",
+                        "Too many one-time proof challenges are already recorded. Wait for one to expire and try again.",
+                        "PairingChallenge",
+                        retryable: true));
+                }
 
-            if (!_signedChallengeRequests.TryAdd(
-                    challenge.RequestId,
-                    now.AddSeconds(PairingConstants.ChallengeTtlSeconds)))
+                if (!_signedChallengeRequests.TryAdd(
+                        challenge.RequestId,
+                        now.AddSeconds(PairingConstants.ChallengeTtlSeconds)))
+                {
+                    return PairingServiceResult<string>.Failure(CreateError(
+                        "CHALLENGE_ALREADY_SIGNED",
+                        "This one-time challenge has already been signed by this Windows identity",
+                        "PairingChallenge",
+                        requiredAction: "Create a fresh challenge with a new request ID and nonce"));
+                }
+
+                var canonicalPayload = CreateCanonicalChallengePayload(challenge);
+                var signatureBytes = _windowsEcdsaKey.SignData(
+                    canonicalPayload,
+                    HashAlgorithmName.SHA256,
+                    DSASignatureFormat.Rfc3279DerSequence);
+                var signatureB64 = Convert.ToBase64String(signatureBytes);
+
+                _logger.LogInformation("Signed one-time challenge payload for request {RequestId}", challenge.RequestId);
+                return PairingServiceResult<string>.Success(signatureB64);
+            }
+            finally
             {
-                return PairingServiceResult<string>.Failure(CreateError(
-                    "CHALLENGE_ALREADY_SIGNED",
-                    "This one-time challenge has already been signed by this Windows identity",
-                    "PairingChallenge",
-                    requiredAction: "Create a fresh challenge with a new request ID and nonce"));
+                _signedChallengeLock.Release();
             }
-
-            var canonicalPayload = CreateCanonicalChallengePayload(challenge);
-            var signatureBytes = _windowsEcdsaKey.SignData(
-                canonicalPayload,
-                HashAlgorithmName.SHA256,
-                DSASignatureFormat.Rfc3279DerSequence);
-            var signatureB64 = Convert.ToBase64String(signatureBytes);
-
-            _logger.LogInformation("Signed one-time challenge payload for request {RequestId}", challenge.RequestId);
-            return PairingServiceResult<string>.Success(signatureB64);
         }
         catch (OperationCanceledException)
         {

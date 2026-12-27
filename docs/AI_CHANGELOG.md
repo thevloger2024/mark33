@@ -2344,3 +2344,10 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Files:** `windows/src/Mark33.Windows.App/Services/Pairing/PairingPolicy.cs`, `PairingService.cs`, `windows/tests/Mark33.Windows.Tests/PairingTests.cs`, Windows plan, Hub, prompt README and this log.
 - **Compatibility/security:** Existing protocol-v1 canonical payload remains unchanged. Private-key handling remains Windows CNG/OS protected. No transport, UI, trust import, permission, dependency, signing certificate, deployment or release change.
 - **Verification:** Regression tests added; local .NET execution NOT RUN. Windows PR CI PENDING. Device/E2E test NOT RUN.
+
+
+### PAIR-004 concurrency follow-up — 2026-12-27
+
+- Added an async semaphore to serialize replay-cache maintenance and ECDSA signing. The 32-entry cap now remains strict under concurrent callers, and the shared signer is not called in parallel.
+- Added a four-way concurrent replay test; the expected result is exactly one successful signature and three `CHALLENGE_ALREADY_SIGNED` failures.
+- Windows W0 CI must pass on the updated PR head; local .NET tests NOT RUN.

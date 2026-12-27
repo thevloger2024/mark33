@@ -2423,3 +2423,7 @@ Added policy expiry coverage, target-ID mismatch rejection, stale-challenge reje
 
 ### Boundaries
 This hardens a signing helper for a future reciprocal proof handoff. It does not add a UI workflow, trust import, LAN listener, mTLS session, remote capability or release/deployment behavior. Current user-facing pairing flow remains identity validation on QR plus Android proof stored on Windows only.
+
+### Concurrency follow-up
+- Serialize replay-ledger capacity checks and ECDSA signing with an async semaphore. This keeps the 32-entry cap strict under concurrent callers and avoids concurrent use of the shared ECDSA signer.
+- Add a concurrent replay regression test proving that only one of four identical requests receives a signature.
