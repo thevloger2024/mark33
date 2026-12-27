@@ -2391,3 +2391,23 @@ The PairingChallenge/PairingConfirm v1 signed payload is not bound to an Android
 - Added a ViewModel test that deliberately constructs the `Valid` proof wrapper using a signature containing 64 zero bytes but otherwise matching the active challenge/offer. The trust-save boundary must re-run ECDSA verification and reject the object without writing DataStore.
 - The test then retries the same challenge with an expired proof, confirms rejection, obtains a fresh challenge, accepts a genuine P-256 signature, rejects replay, confirms zero capabilities/no connection, and forgets the local identity.
 - CI must pass on the resulting final PR head; no local Gradle test is claimed.
+### SESSION-001 review follow-up — stale capability heartbeat detail and Hub history — 2026-12-27
+
+- **Actor / task:** ChatGPT (GPT-6), owner-authorized AND-001 review remediation on PR #120.
+- **Finding:** Greptile identified a stale “15s heartbeat” claim in CapabilityRegistry.detailNote and six prior dated Hub status records replaced by duplicate copies.
+- **Changes:** Rewrote the persistent-session capability detail to accurately describe local Wi-Fi observation, bounded local probes/backoff and the visible notification Disconnect action; explicitly states no authenticated peer heartbeat or Windows connection is active. Added Phase 3 assertions for local-probe wording, the no-peer-heartbeat statement and absence of the fixed “15s” claim. Restored the six original dated Hub status entries from main and retained one new current update.
+- **Exact paths:** app/src/main/java/com/mark33/coconut/core/CapabilityRegistry.kt; app/src/test/java/com/mark33/coconut/CoconutPhase3PersistentSessionTest.kt; AI_TEAM_HUB.md; docs/PROJECT_PLAN.md; docs/AI_CHANGELOG.md.
+- **Verification:** Source read-back PASS; static source scan still required. Android JVM/Debug/Release lint and assembly CI on this updated PR head PENDING. Local Gradle NOT RUN. Device testing NOT RUN.
+- **Boundaries:** No transport, LAN discovery, shared protocol, permission, dependency, signing, Firebase/Auth, Windows, release or deployment change. No peer heartbeat is claimed.
+- **Rollback:** Revert only this SESSION-001 review follow-up commit; retain the original local-probe naming and preserved Hub history.
+
+### SESSION-001 Android CI verification — 2026-12-27
+
+- **PR / branch:** #120, `agent/chatgpt/session-001-honest-probe-state-2026-12-27`.
+- **Tested commit:** `f338f92544460c79afe9f8ec9b26cad9eb316249`.
+- **GitHub Actions:** Android CI run `52060743995` completed SUCCESS on the exact PR head.
+- **Verified tasks:** `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:lintRelease`, `:app:assembleDebug`, `:app:assembleRelease`; unsigned Release verification passed.
+- **Regression:** Phase 3 capability test verifies local-probe copy, explicit absence of authenticated peer heartbeat and no fixed “15s” interval claim.
+- **NOT RUN:** Local Gradle commands, physical POCO M6 5G testing, Windows peer heartbeat, LAN discovery, authenticated transport and owner-device acceptance.
+- **Release:** The CI Release candidate is unsigned by design and is not distributable.
+- **PR:** #120 remains OPEN pending owner review; no merge or deployment performed.

@@ -398,3 +398,15 @@ The current protocol-v1 PairingChallenge/PairingConfirm canonical signature does
 ### PAIR-005 proof forgery regression
 - Extended the ViewModel trust-save regression test to pass a `Valid` result with a forged ECDSA signature and matching peer metadata; the ViewModel must reject it and leave the local trust store unchanged.
 - The same test then checks approval after the 30-second TTL is rejected, before a fresh valid signature can be stored.
+### Review follow-up — capability detail and Hub history — 2026-12-27
+
+**Finding:** Greptile review of PR #120 correctly noted that the expanded CapabilityRegistry detailNote still advertised a fixed “15s heartbeat”, despite removing that unused interval and describing the summary as local probes only. Review also found that six prior dated Hub status lines had been replaced with duplicate copies of one current update.
+
+**Implemented correction:** CapabilityRegistry detailNote now describes the visible foreground service, local Wi-Fi observation and bounded local probe/backoff state, explicitly stating that no authenticated peer heartbeat or Windows connection is active. The existing Phase 3 capability test now asserts local-probe wording, the absence of a fixed “15s” claim and the no-peer-heartbeat statement. AI_TEAM_HUB.md contains one new current update while preserving all six earlier dated records from main.
+
+**Exact paths:** app/src/main/java/com/mark33/coconut/core/CapabilityRegistry.kt; app/src/test/java/com/mark33/coconut/CoconutPhase3PersistentSessionTest.kt; docs/PROJECT_PLAN.md; AI_TEAM_HUB.md; docs/AI_CHANGELOG.md.
+
+**Acceptance / verification:** PASS on PR head `f338f92544460c79afe9f8ec9b26cad9eb316249`, Android CI run `52060743995` SUCCESS: `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:lintRelease`, `:app:assembleDebug` and `:app:assembleRelease` completed successfully; CI Release candidate was verified intentionally unsigned. The Phase 3 regression assertions are included in the passing unit-test task. No peer heartbeat, authenticated transport or physical-device test is claimed.
+
+**Rollback:** Revert only the review follow-up changes; retain the previously correct local-probe state model and restored historical Hub records.
+
