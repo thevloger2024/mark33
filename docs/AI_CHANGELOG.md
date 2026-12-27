@@ -2351,3 +2351,19 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - Added an async semaphore to serialize replay-cache maintenance and ECDSA signing. The 32-entry cap now remains strict under concurrent callers, and the shared signer is not called in parallel.
 - Added a four-way concurrent replay test; the expected result is exactly one successful signature and three `CHALLENGE_ALREADY_SIGNED` failures.
 - Windows W0 CI must pass on the updated PR head; local .NET tests NOT RUN.
+
+
+## MARK33-20261227-03 — PAIR-005 reciprocal Windows proof and Android local trust — 2026-12-27
+
+- Actor / authorization: ChatGPT (GPT-6), owner-authorized AND-001 single-writer implementation.
+- Branch / base: agent/chatgpt/pair-005-reciprocal-windows-proof-2026-12-27, stacked on PAIR-004 head d7373a6ec69643c817b067b1c746d3e1c0f33435.
+- Changes: Added bounded Windows peer public-identity model and exact NIST P-256 SPKI/fingerprint/device-ID validation; Android proof verifier binds the signed response to the exact validated offer and active one-time challenge, checks offer/challenge expiry, request ID, nonce, timestamps and ECDSA signature; adds DataStore save/forget/clear for max 32 public Windows identities; ViewModel rechecks active offer/challenge and 30-second freshness at the approval tap and consumes proof request IDs once; PairingScreen adds challenge QR/copy, Windows response scan, explicit Trust/Forget actions and clear not-connected messaging; WPF adds challenge JSON input and Windows signed-response QR/copy panel after Android proof.
+- Tests: Added WindowsPairingProofValidatorTest.kt for valid signature, bad key, request/nonce/target mismatch, expired offer/challenge and trusted-record key binding. Extended CoconutViewModelPairingTest.kt for challenge shape, expiration-before-approval, explicit save, replay rejection, no connection and local forget.
+- Compatibility/security: Protocol-v1 schema/canonical payload unchanged. Private keys remain AndroidKeyStore/Windows protected. Android stores only the Windows public SPKI and identity metadata, with empty capabilities. Windows side continues to store Android public identity after first proof. Forget on Android is local only; it is not a remote revocation. This is reciprocal identity proof plus local trust only, not authenticated transport, mTLS, LAN discovery, heartbeat or remote control.
+- UI/Windows: WPF challenge UI requires a prior verified Android identity, validates target against local Windows ID, calls PAIR-004 signer and offers a 30-second signed response QR/copy; old pairing panels are hidden when reciprocal proof is shown.
+- Verification: Android and Windows Actions CI PENDING on final PR head. Local Gradle/.NET execution NOT RUN; physical camera/clipboard/two-device testing NOT RUN.
+
+
+### PAIR-005 security limitation recorded — 2026-12-27
+
+The PairingChallenge/PairingConfirm v1 signed payload is not bound to an Android requester ID; the PAIR-005 QR/copy handoff is manual. This is key-possession evidence plus explicit local trust only, not transcript-bound mutual authentication or relay-resistant transport. Do not use the new local trust record alone to authorize sessions or remote commands. A versioned requester-bound handshake and authenticated TLS/mTLS plus target consent are required before later transport work.

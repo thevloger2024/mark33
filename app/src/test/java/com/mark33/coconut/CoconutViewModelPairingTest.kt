@@ -7,7 +7,9 @@ import com.mark33.coconut.connection.DebuggingAuditProvider
 import com.mark33.coconut.connection.DebuggingReadinessSnapshot
 import com.mark33.coconut.connection.PersistentSessionState
 import com.mark33.coconut.connection.SessionServiceController
+import com.mark33.coconut.connection.TransportKind
 import com.mark33.coconut.core.CoconutPreferences
+import com.mark33.coconut.core.ProtocolContractInfo
 import com.mark33.coconut.core.CoconutThemeMode
 import com.mark33.coconut.core.PreferencesRepository
 import com.mark33.coconut.core.TelemetryRefreshInterval
@@ -25,9 +27,16 @@ import com.mark33.coconut.media.FinalizedCaptureFile
 import com.mark33.coconut.pairing.DeviceIdentityStore
 import com.mark33.coconut.pairing.PairingChallenge
 import java.io.File
+import java.security.KeyPairGenerator
+import java.security.MessageDigest
+import java.security.spec.ECGenParameterSpec
+import java.util.Base64
 import com.mark33.coconut.pairing.DeviceIdentitySummary
 import com.mark33.coconut.pairing.PairingOffer
+import com.mark33.coconut.pairing.PairingOfferEnvelope
+import com.mark33.coconut.pairing.PairingOfferValidationResult
 import com.mark33.coconut.pairing.SetupStatus
+import com.mark33.coconut.pairing.WindowsPeerIdentity
 import com.mark33.coconut.remotecontrol.AllowlistedAppEntry
 import com.mark33.coconut.remotecontrol.WakeBroadcastResult
 import com.mark33.coconut.remotecontrol.WakeOnLanDispatcher
@@ -46,6 +55,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -159,6 +169,107 @@ class CoconutViewModelPairingTest {
         vm.signPairingChallenge(challenge)
         advanceUntilIdle()
         assertNull(vm.uiState.value.signedPairingResponse)
+    }
+
+    @Test
+    fun `Windows proof challenge is one time shaped and explicit peer trust is persisted then forgotten locally`() = runTest(testDispatcher) {
+        val fakePrefs = FakePreferencesRepository()
+        val fixedNow = "2026-12-27T04:00:00Z"
+        val nowInstant = java.time.Instant.parse(fixedNow)
+        var currentNow = fixedNow
+        val keyPair = KeyPairGenerator.getInstance("EC").run {
+            initialize(ECGenParameterSpec("secp256r1"))
+            generateKeyPair()
+        }
+        val spki = keyPair.public.encoded
+        val fingerprintHex = MessageDigest.getInstance("SHA-256")
+            .digest(spki)
+            .joinToString("") { "%02X".format(it) }
+        val fingerprint = fingerprintHex.chunked(2).joinToString(":")
+        val windowsDeviceId = "windows-${fingerprintHex.take(12).lowercase()}"
+        val offerEnvelope = PairingOfferEnvelope(
+            protocolVersion = ProtocolContractInfo.PROTOCOL_VERSION,
+            project = ProtocolContractInfo.PROJECT_IDENTITY,
+            app = ProtocolContractInfo.APP_DISPLAY_NAME,
+            deviceId = windowsDeviceId,
+            deviceModel = "Windows Companion",
+            fingerprintSha256 = fingerprint,
+            verificationCode = "123456",
+            nonce = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(16) { it.toByte() }),
+            issuedAtUtc = fixedNow,
+            expiresAtUtc = nowInstant.plusSeconds(120).toString(),
+            publicKeySpkiB64 = Base64.getEncoder().encodeToString(spki)
+        )
+        val validatedOffer = PairingOfferValidationResult.Valid(
+            envelope = offerEnvelope,
+            publicKey = keyPair.public,
+            issuedAt = nowInstant,
+            expiresAt = nowInstant.plusSeconds(120)
+        )
+        val vm = CoconutViewModel(
+            identityStore = FakeDeviceIdentityStore(),
+            telemetryProvider = FakeTelemetryProvider(),
+            debuggingAuditProvider = FakeDebuggingAuditProvider(),
+            preferencesRepository = fakePrefs,
+            diagnostics = DiagnosticsRecorder(),
+            sessionController = FakeSessionServiceController(),
+            batteryOptimizationProvider = FakeBatteryOptimizationAuditProvider(),
+            wakeOnLanDispatcher = FakeWakeOnLanDispatcher(),
+            scopedFileRepository = FakeScopedFileRepository(),
+            captureMediaRepository = FakeCaptureMediaRepository(),
+            defaultDispatcher = testDispatcher,
+            nowUtcProvider = { currentNow }
+        )
+        advanceUntilIdle()
+
+        vm.createWindowsProofChallenge(validatedOffer)
+        advanceUntilIdle()
+        val challenge = vm.uiState.value.windowsProofChallenge
+        assertNotNull(challenge)
+        assertEquals(windowsDeviceId, challenge!!.deviceId)
+        assertTrue(challenge.requestId.matches(Regex("^[A-Za-z0-9_-]{12,64}$")))
+        assertTrue(challenge.nonce.matches(Regex("^[A-Za-z0-9_-]{22}$")))
+        assertNotNull(vm.uiState.value.windowsProofChallengeQr)
+        assertEquals(windowsDeviceId, vm.uiState.value.pendingWindowsProofOffer?.envelope?.deviceId)
+
+        val peer = WindowsPeerIdentity(
+            deviceId = windowsDeviceId,
+            deviceModel = "Windows Companion",
+            fingerprintSha256 = fingerprint,
+            publicKeySpkiB64 = Base64.getEncoder().encodeToString(spki),
+            proofRequestId = challenge.requestId,
+            proofIssuedAtUtc = challenge.issuedAtUtc
+        )
+
+        currentNow = nowInstant.plusSeconds(31).toString()
+        vm.trustWindowsPeer(peer)
+        advanceUntilIdle()
+        assertTrue(fakePrefs.state.value.trustedWindowsPeers.isEmpty())
+        assertNotNull(vm.uiState.value.windowsTrustError)
+
+        vm.createWindowsProofChallenge(validatedOffer)
+        advanceUntilIdle()
+        val freshChallenge = vm.uiState.value.windowsProofChallenge
+        assertNotNull(freshChallenge)
+        val freshPeer = peer.copy(
+            proofRequestId = freshChallenge!!.requestId,
+            proofIssuedAtUtc = freshChallenge.issuedAtUtc
+        )
+        vm.trustWindowsPeer(freshPeer)
+        advanceUntilIdle()
+        assertEquals(windowsDeviceId, fakePrefs.state.value.trustedWindowsPeers.single().deviceId)
+        assertTrue(fakePrefs.state.value.trustedWindowsPeers.single().capabilities.isEmpty())
+        assertEquals(TransportKind.NONE, vm.uiState.value.connectionState.transport)
+        assertFalse(vm.uiState.value.persistentSession.isCompanionConnected)
+
+        vm.trustWindowsPeer(freshPeer)
+        advanceUntilIdle()
+        assertEquals(1, fakePrefs.state.value.trustedWindowsPeers.size)
+        assertTrue(vm.uiState.value.windowsTrustError?.contains("already been consumed") == true)
+
+        vm.forgetWindowsPeer(freshPeer.deviceId)
+        advanceUntilIdle()
+        assertTrue(fakePrefs.state.value.trustedWindowsPeers.isEmpty())
     }
 
     @Test
@@ -316,6 +427,22 @@ class CoconutViewModelPairingTest {
 
         override suspend fun saveGrantedFolder(folder: GrantedFolderInfo?) {
             state.value = state.value.copy(grantedFolder = folder)
+        }
+
+        override suspend fun saveTrustedWindowsPeer(peer: com.mark33.coconut.pairing.TrustedWindowsPeerRecord) {
+            state.value = state.value.copy(
+                trustedWindowsPeers = (state.value.trustedWindowsPeers.filterNot { it.deviceId == peer.deviceId } + peer)
+            )
+        }
+
+        override suspend fun forgetTrustedWindowsPeer(deviceId: String) {
+            state.value = state.value.copy(
+                trustedWindowsPeers = state.value.trustedWindowsPeers.filterNot { it.deviceId == deviceId }
+            )
+        }
+
+        override suspend fun clearTrustedWindowsPeers() {
+            state.value = state.value.copy(trustedWindowsPeers = emptyList())
         }
 
         override suspend fun resetToDefaults() {
