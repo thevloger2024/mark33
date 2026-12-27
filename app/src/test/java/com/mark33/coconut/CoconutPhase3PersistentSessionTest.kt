@@ -42,7 +42,6 @@ class CoconutPhase3PersistentSessionTest {
                 maxAttempts = 6,
                 jitterRatio = 0.0
             ),
-            heartbeatIntervalMs = 15_000L,
             scope = backgroundScope,
             tickStepMs = 1_000L,
             jitterProvider = { 0.5 },
@@ -58,7 +57,7 @@ class CoconutPhase3PersistentSessionTest {
         assertTrue(finalState.isServiceRunning)
         assertFalse(finalState.isCompanionConnected)
         assertEquals(6, finalState.retryAttempt)
-        assertEquals(7, finalState.heartbeatCount) // initial probe + 6 retries
+        assertEquals(7, finalState.probeCount) // initial probe + 6 retries
         assertNull(finalState.nextRetryDelayMs)
         assertTrue(diagnostics.events.value.any { it.component == "session.backoff" })
         assertEquals(dispatcher.scheduler, testScheduler)
@@ -91,18 +90,18 @@ class CoconutPhase3PersistentSessionTest {
         coordinator.onNetworkStateChanged(SessionNetworkState.OFFLINE)
         advanceTimeBy(5_000L)
         assertEquals(PersistentSessionPhase.PAUSED_OFFLINE, coordinator.state.value.phase)
-        val probeCountWhileOffline = coordinator.state.value.heartbeatCount
+        val probeCountWhileOffline = coordinator.state.value.probeCount
 
         // Stay offline -> no retry storm
         advanceTimeBy(10_000L)
-        assertEquals(probeCountWhileOffline, coordinator.state.value.heartbeatCount)
+        assertEquals(probeCountWhileOffline, coordinator.state.value.probeCount)
 
         // Restore Wi-Fi -> resets retry counter and resumes probing
         coordinator.onNetworkStateChanged(SessionNetworkState.WIFI_CONNECTED)
         advanceTimeBy(500L)
         assertEquals(PersistentSessionPhase.BACKOFF_WAITING, coordinator.state.value.phase)
         assertEquals(1, coordinator.state.value.retryAttempt)
-        assertTrue(coordinator.state.value.heartbeatCount > probeCountWhileOffline)
+        assertTrue(coordinator.state.value.probeCount > probeCountWhileOffline)
     }
 
     @Test
@@ -167,10 +166,10 @@ class CoconutPhase3PersistentSessionTest {
             phase = PersistentSessionPhase.BACKOFF_WAITING,
             isServiceRunning = true,
             networkState = SessionNetworkState.WIFI_CONNECTED,
-            heartbeatCount = 3,
+            probeCount = 3,
             retryAttempt = 2,
             maxRetries = 6,
-            statusMessage = "Awaiting Windows Companion · Retry 2/6 in 4s"
+            statusMessage = "Next local availability check 2/6 in 4s"
         )
         val unrestrictedBattery = BatteryOptimizationSnapshot(
             ignoringBatteryOptimizations = MetricReading.Available(true, "2026-12-13T14:15:00Z"),
@@ -189,6 +188,9 @@ class CoconutPhase3PersistentSessionTest {
         val persistentCap = capabilities.first { it.domain == CapabilityDomain.PERSISTENT_SESSION }
         assertEquals(ReadinessState.READY, persistentCap.state)
         assertTrue(persistentCap.summary.contains("Wi-Fi Active"))
+        assertTrue(persistentCap.detailNote.contains("local probes", ignoreCase = true))
+        assertTrue(persistentCap.detailNote.contains("No authenticated peer heartbeat", ignoreCase = true))
+        assertFalse(persistentCap.detailNote.contains("15s", ignoreCase = true))
 
         val checksUnrestricted = ReadinessAuditBuilder.buildChecks(
             keystoreAvailable = true,

@@ -10,6 +10,8 @@ import com.mark33.coconut.files.GrantedFolderInfo
 import com.mark33.coconut.multidevice.DeviceRole
 import com.mark33.coconut.multidevice.TargetPlatform
 import com.mark33.coconut.multidevice.TargetScopeRegistry
+import com.mark33.coconut.pairing.TrustedWindowsPeerRecord
+import com.mark33.coconut.pairing.TrustedWindowsPeerRecordValidator
 import com.mark33.coconut.remotecontrol.AllowlistedAppEntry
 import com.mark33.coconut.remotecontrol.WakeTargetProfile
 import kotlinx.coroutines.flow.Flow
@@ -34,7 +36,8 @@ data class CoconutPreferences(
     val completedReleaseGateIds: Set<String> = emptySet(),
     val deviceRole: DeviceRole = DeviceRole.CONTROLLER,
     val preferredTargetPlatform: TargetPlatform = TargetPlatform.WINDOWS,
-    val targetAllowedScopes: Set<String> = TargetScopeRegistry.defaultAllowedScopes
+    val targetAllowedScopes: Set<String> = TargetScopeRegistry.defaultAllowedScopes,
+    val trustedWindowsPeers: List<TrustedWindowsPeerRecord> = emptyList()
 )
 
 interface PreferencesRepository {
@@ -50,12 +53,19 @@ interface PreferencesRepository {
     suspend fun setDeviceRole(role: DeviceRole) = Unit
     suspend fun setPreferredTargetPlatform(platform: TargetPlatform) = Unit
     suspend fun saveTargetAllowedScopes(scopes: Set<String>) = Unit
+    suspend fun saveTrustedWindowsPeer(peer: TrustedWindowsPeerRecord) = Unit
+    suspend fun forgetTrustedWindowsPeer(deviceId: String) = Unit
+    suspend fun clearTrustedWindowsPeers() = Unit
     suspend fun resetToDefaults()
 }
 
 class CoconutPreferencesRepository(
     private val context: Context
 ) : PreferencesRepository {
+
+    private companion object {
+        const val MAX_TRUSTED_WINDOWS_PEERS = 32
+    }
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -74,6 +84,7 @@ class CoconutPreferencesRepository(
         val DEVICE_ROLE = stringPreferencesKey("device_role")
         val PREFERRED_TARGET_PLATFORM = stringPreferencesKey("preferred_target_platform")
         val TARGET_ALLOWED_SCOPES_JSON = stringPreferencesKey("target_allowed_scopes_json")
+        val TRUSTED_WINDOWS_PEERS_JSON = stringPreferencesKey("trusted_windows_peers_json")
     }
 
     override val preferencesFlow: Flow<CoconutPreferences> = context.coconutDataStore.data
@@ -153,6 +164,17 @@ class CoconutPreferencesRepository(
                 }
             } ?: TargetScopeRegistry.defaultAllowedScopes
 
+            val trustedWindowsPeers = prefs[Keys.TRUSTED_WINDOWS_PEERS_JSON]?.let { raw ->
+                try {
+                    json.decodeFromString<List<TrustedWindowsPeerRecord>>(raw)
+                        .filter { TrustedWindowsPeerRecordValidator.isValid(it) }
+                        .distinctBy { it.deviceId }
+                        .takeLast(MAX_TRUSTED_WINDOWS_PEERS)
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            } ?: emptyList()
+
             CoconutPreferences(
                 themeMode = themeMode,
                 refreshInterval = interval,
@@ -164,7 +186,8 @@ class CoconutPreferencesRepository(
                 completedReleaseGateIds = confirmedReleaseGateIds,
                 deviceRole = deviceRole,
                 preferredTargetPlatform = preferredTargetPlatform,
-                targetAllowedScopes = targetAllowedScopes
+                targetAllowedScopes = targetAllowedScopes,
+                trustedWindowsPeers = trustedWindowsPeers
             )
         }
 
@@ -245,6 +268,53 @@ class CoconutPreferencesRepository(
         val sanitized = scopes.filter { it in TargetScopeRegistry.validIds }.sorted()
         context.coconutDataStore.edit { prefs ->
             prefs[Keys.TARGET_ALLOWED_SCOPES_JSON] = json.encodeToString(sanitized)
+        }
+    }
+
+    override suspend fun saveTrustedWindowsPeer(peer: TrustedWindowsPeerRecord) {
+        require(TrustedWindowsPeerRecordValidator.isValid(peer)) {
+            "The Windows peer record does not match its advertised public-key identity."
+        }
+        context.coconutDataStore.edit { prefs ->
+            val current = prefs[Keys.TRUSTED_WINDOWS_PEERS_JSON]?.let { raw ->
+                try {
+                    json.decodeFromString<List<TrustedWindowsPeerRecord>>(raw)
+                        .filter { TrustedWindowsPeerRecordValidator.isValid(it) }
+                        .distinctBy { it.deviceId }
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            } ?: emptyList()
+            val updated = (current.filterNot { it.deviceId == peer.deviceId } + peer)
+                .takeLast(MAX_TRUSTED_WINDOWS_PEERS)
+            prefs[Keys.TRUSTED_WINDOWS_PEERS_JSON] = json.encodeToString(updated)
+        }
+    }
+
+    override suspend fun forgetTrustedWindowsPeer(deviceId: String) {
+        val sanitizedDeviceId = deviceId.trim()
+        context.coconutDataStore.edit { prefs ->
+            val current = prefs[Keys.TRUSTED_WINDOWS_PEERS_JSON]?.let { raw ->
+                try {
+                    json.decodeFromString<List<TrustedWindowsPeerRecord>>(raw)
+                        .filter { TrustedWindowsPeerRecordValidator.isValid(it) }
+                        .distinctBy { it.deviceId }
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            } ?: emptyList()
+            val updated = current.filterNot { it.deviceId == sanitizedDeviceId }
+            if (updated.isEmpty()) {
+                prefs.remove(Keys.TRUSTED_WINDOWS_PEERS_JSON)
+            } else {
+                prefs[Keys.TRUSTED_WINDOWS_PEERS_JSON] = json.encodeToString(updated)
+            }
+        }
+    }
+
+    override suspend fun clearTrustedWindowsPeers() {
+        context.coconutDataStore.edit { prefs ->
+            prefs.remove(Keys.TRUSTED_WINDOWS_PEERS_JSON)
         }
     }
 

@@ -2371,3 +2371,144 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Physical tests NOT RUN:** POCO M6 5G + ASUS ExpertBook P1, Android-to-Windows live session, and two-device owner acceptance.
 - **Release state:** Installer artifacts are unsigned CI/test candidates; no trusted production code-signing certificate was supplied. No release or deployment performed.
 - **PR:** #119 remains OPEN and clean/mergeable; no merge or main update performed.
+## MARK33-20261227-01 — SESSION-001 truthful persistent-session probe state — 2026-12-27
+
+- **Actor / task:** ChatGPT (GPT-6), owner-authorized AND-001 follow-up SESSION-001.
+- **Branch / base:** `agent/chatgpt/session-001-honest-probe-state-2026-12-27`, based on main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`.
+- **Finding:** Android PersistentSessionCoordinator increments a local retry/probe counter but does not send a network heartbeat or discover a peer. The state model also exposed an unused fixed 15-second heartbeat interval, which was not applied to the exponential retry loop.
+- **Changes:** Renamed `heartbeatCount` to `probeCount` and `lastHeartbeatUtc` to `lastProbeUtc`; removed the unused interval property/constructor argument; changed dashboard/readiness/capability copy to identify local probes only and explicitly state that no peer heartbeat or connection is active. Preserved bounded backoff and `isCompanionConnected = false`.
+- **Files:** `app/src/main/java/com/mark33/coconut/connection/PersistentSessionCoordinator.kt`, `PersistentSessionCard.kt`, `DiagnosticsRecorder.kt`, `CapabilityRegistry.kt`, `CoconutPhase3PersistentSessionTest.kt`, `CoconutPhase8ReleaseHardeningTest.kt`; `docs/PROJECT_PLAN.md`, `AI_TEAM_HUB.md`, and `docs/AI_PROMPTS/*.md` task/governance records.
+- **Tests:** Updated Phase 3/Phase 8 tests for the removed unused constructor parameter and renamed probe counter. Source-level reference scan performed. Android JVM tests, Debug/Release lint and Debug/Release assembly: PENDING PR CI. Local Gradle build: NOT RUN (no local repository/toolchain in this session). Device tests: NOT RUN.
+- **Boundary:** This is a truthful observability correction, not LAN discovery, mTLS, peer heartbeat, mutual pairing, remote capability execution, signed release or deployment.
+- **Rollback:** Revert SESSION-001 branch changes.
+
+
+### SESSION-001 follow-up — status-language consistency — 2026-12-27
+
+- Renamed `PersistentSessionPhase.PROBING` to `LOCAL_PROBING` and the display label to “Checking Local Availability”.
+- Changed start, local-check, retry and exhaustion copy so it no longer implies a Windows peer connection attempt or response.
+- Updated the capability readiness reference and Phase 3 test fixture. `isCompanionConnected` remains false and no network code was added.
+- Static scan for the stale phase/retry text passed. New Android/Windows PR checks are pending.
+
+
+## MARK33-20261227-02 — PAIR-004 Windows challenge-signing guard — 2026-12-27
+
+- **Actor / authorization:** ChatGPT (GPT-6), owner-authorized AND-001 cross-platform completion.
+- **Branch / base:** `agent/chatgpt/pair-004-windows-challenge-signing-guard-2026-12-27`, based on SESSION-001 head `14360eaeb0ab03946372f1c9d8683c4382e2a1e8`.
+- **Finding:** Windows `SignChallengePayloadAsync` signed arbitrary challenge objects without a local target-ID check, 30-second age enforcement or one-time request-ID protection.
+- **Changes:** Reuse the strict pairing challenge validator; reject challenges not addressed to the local Windows CNG identity; reject challenges older than the 30-second TTL; add a bounded process-local one-time request-ID ledger with expiry; propagate cancellation; add tests for target mismatch, stale challenge, successful signature verification using the public SPKI, and replay rejection.
+- **Files:** `windows/src/Mark33.Windows.App/Services/Pairing/PairingPolicy.cs`, `PairingService.cs`, `windows/tests/Mark33.Windows.Tests/PairingTests.cs`, Windows plan, Hub, prompt README and this log.
+- **Compatibility/security:** Existing protocol-v1 canonical payload remains unchanged. Private-key handling remains Windows CNG/OS protected. No transport, UI, trust import, permission, dependency, signing certificate, deployment or release change.
+- **Verification:** Regression tests added; local .NET execution NOT RUN. Windows PR CI PENDING. Device/E2E test NOT RUN.
+
+
+### PAIR-004 concurrency follow-up — 2026-12-27
+
+- Added an async semaphore to serialize replay-cache maintenance and ECDSA signing. The 32-entry cap now remains strict under concurrent callers, and the shared signer is not called in parallel.
+- Added a four-way concurrent replay test; the expected result is exactly one successful signature and three `CHALLENGE_ALREADY_SIGNED` failures.
+- Windows W0 CI must pass on the updated PR head; local .NET tests NOT RUN.
+
+
+## MARK33-20261227-03 — PAIR-005 reciprocal Windows proof and Android local trust — 2026-12-27
+
+- Actor / authorization: ChatGPT (GPT-6), owner-authorized AND-001 single-writer implementation.
+- Branch / base: agent/chatgpt/pair-005-reciprocal-windows-proof-2026-12-27, stacked on PAIR-004 head d7373a6ec69643c817b067b1c746d3e1c0f33435.
+- Changes: Added bounded Windows peer public-identity model and exact NIST P-256 SPKI/fingerprint/device-ID validation; Android proof verifier binds the signed response to the exact validated offer and active one-time challenge, checks offer/challenge expiry, request ID, nonce, timestamps and ECDSA signature; adds DataStore save/forget/clear for max 32 public Windows identities; ViewModel rechecks active offer/challenge and 30-second freshness at the approval tap and consumes proof request IDs once; PairingScreen adds challenge QR/copy, Windows response scan, explicit Trust/Forget actions and clear not-connected messaging; WPF adds challenge JSON input and Windows signed-response QR/copy panel after Android proof.
+- Tests: Added WindowsPairingProofValidatorTest.kt for valid signature, bad key, request/nonce/target mismatch, expired offer/challenge and trusted-record key binding. Extended CoconutViewModelPairingTest.kt for challenge shape, expiration-before-approval, explicit save, replay rejection, no connection and local forget.
+- Compatibility/security: Protocol-v1 schema/canonical payload unchanged. Private keys remain AndroidKeyStore/Windows protected. Android stores only the Windows public SPKI and identity metadata, with empty capabilities. Windows side continues to store Android public identity after first proof. Forget on Android is local only; it is not a remote revocation. This is reciprocal identity proof plus local trust only, not authenticated transport, mTLS, LAN discovery, heartbeat or remote control.
+- UI/Windows: WPF challenge UI requires a prior verified Android identity, validates target against local Windows ID, calls PAIR-004 signer and offers a 30-second signed response QR/copy; old pairing panels are hidden when reciprocal proof is shown.
+- Verification: Android and Windows Actions CI PENDING on final PR head. Local Gradle/.NET execution NOT RUN; physical camera/clipboard/two-device testing NOT RUN.
+
+
+### PAIR-005 security limitation recorded — 2026-12-27
+
+The PairingChallenge/PairingConfirm v1 signed payload is not bound to an Android requester ID; the PAIR-005 QR/copy handoff is manual. This is key-possession evidence plus explicit local trust only, not transcript-bound mutual authentication or relay-resistant transport. Do not use the new local trust record alone to authorize sessions or remote commands. A versioned requester-bound handshake and authenticated TLS/mTLS plus target consent are required before later transport work.
+
+
+### PAIR-005 proof-object trust-save hardening — 2026-12-27
+
+- Changed the ViewModel trust-save API to accept only `WindowsPairingProofValidationResult.Valid`, not a free-standing peer identity object.
+- The ViewModel re-serializes and cryptographically revalidates the signed confirm with `WindowsPairingProofValidator` against the active challenge and same validated offer immediately before DataStore write. It compares the revalidated peer, confirm and verified timestamp to the supplied result.
+- Extended the ViewModel test to produce a real SHA256withECDSA signature using a generated P-256 test key, then exercise expired-proof rejection, successful fresh local trust, replay rejection and local Forget.
+- Android and Windows CI must pass on the final PR head; local toolchain and physical devices remain NOT RUN.
+
+
+### PAIR-005 — enforce cryptographic evidence at the Android trust-save boundary — 2026-12-27
+
+- Changed the ViewModel public trust API to accept only `WindowsPairingProofValidationResult.Valid`, not a standalone peer identity DTO.
+- Before DataStore persistence, it serializes the embedded signed confirm and independently re-runs `WindowsPairingProofValidator` against the currently active challenge and same pending validated Windows offer; the peer, confirm and verified timestamp must all match the revalidated result.
+- The ViewModel regression test now creates a real P-256 SHA256withECDSA signature, tests approval-after-expiry rejection, valid fresh proof persistence, request replay rejection, no remote capabilities/connection, and local Forget.
+- Removed the now-unused `WindowsPeerIdentity` import from the ViewModel.
+- Fresh Android #60 / Windows W0 #372 are pending/running on this commit; prior head `50d345904903a6a307d253962cdca3d7cf53c5ef` passed Android #59 and Windows W0 #369. Local Gradle/.NET and physical-device execution remain NOT RUN.
+
+
+### PAIR-005 ViewModel forged-signature regression — 2026-12-27
+
+- Added a ViewModel test that deliberately constructs the `Valid` proof wrapper using a signature containing 64 zero bytes but otherwise matching the active challenge/offer. The trust-save boundary must re-run ECDSA verification and reject the object without writing DataStore.
+- The test then retries the same challenge with an expired proof, confirms rejection, obtains a fresh challenge, accepts a genuine P-256 signature, rejects replay, confirms zero capabilities/no connection, and forgets the local identity.
+- CI must pass on the resulting final PR head; no local Gradle test is claimed.
+### SESSION-001 review follow-up — stale capability heartbeat detail and Hub history — 2026-12-27
+
+- **Actor / task:** ChatGPT (GPT-6), owner-authorized AND-001 review remediation on PR #120.
+- **Finding:** Greptile identified a stale “15s heartbeat” claim in CapabilityRegistry.detailNote and six prior dated Hub status records replaced by duplicate copies.
+- **Changes:** Rewrote the persistent-session capability detail to accurately describe local Wi-Fi observation, bounded local probes/backoff and the visible notification Disconnect action; explicitly states no authenticated peer heartbeat or Windows connection is active. Added Phase 3 assertions for local-probe wording, the no-peer-heartbeat statement and absence of the fixed “15s” claim. Restored the six original dated Hub status entries from main and retained one new current update.
+- **Exact paths:** app/src/main/java/com/mark33/coconut/core/CapabilityRegistry.kt; app/src/test/java/com/mark33/coconut/CoconutPhase3PersistentSessionTest.kt; AI_TEAM_HUB.md; docs/PROJECT_PLAN.md; docs/AI_CHANGELOG.md.
+- **Verification:** Source read-back PASS; static source scan still required. Android JVM/Debug/Release lint and assembly CI on this updated PR head PENDING. Local Gradle NOT RUN. Device testing NOT RUN.
+- **Boundaries:** No transport, LAN discovery, shared protocol, permission, dependency, signing, Firebase/Auth, Windows, release or deployment change. No peer heartbeat is claimed.
+- **Rollback:** Revert only this SESSION-001 review follow-up commit; retain the original local-probe naming and preserved Hub history.
+
+### SESSION-001 Android CI verification — 2026-12-27
+
+- **PR / branch:** #120, `agent/chatgpt/session-001-honest-probe-state-2026-12-27`.
+- **Tested commit:** `f338f92544460c79afe9f8ec9b26cad9eb316249`.
+- **GitHub Actions:** Android CI run `52060743995` completed SUCCESS on the exact PR head.
+- **Verified tasks:** `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:lintRelease`, `:app:assembleDebug`, `:app:assembleRelease`; unsigned Release verification passed.
+- **Regression:** Phase 3 capability test verifies local-probe copy, explicit absence of authenticated peer heartbeat and no fixed “15s” interval claim.
+- **NOT RUN:** Local Gradle commands, physical POCO M6 5G testing, Windows peer heartbeat, LAN discovery, authenticated transport and owner-device acceptance.
+- **Release:** The CI Release candidate is unsigned by design and is not distributable.
+- **PR:** #120 remains OPEN pending owner review; no merge or deployment performed.
+## MARK33-20261227-09 — WN-045 current-main replacement and audit timestamp correction — 2026-12-27
+
+- **Date/time (Asia/Kolkata):** 2026-12-27 10:50:58 IST.
+- **Actor / task:** ChatGPT (GPT-6), owner-authorized WN-045 Windows work.
+- **Replacement branch / base:** `agent/chatgpt/wn-045-rebased-diagnostics-2026-12-27`, current main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`; new PR supersedes dirty PR #116 without merging it.
+- **Historical commit-time correction (append-only; prior entries retained):** Initial implementation commit `d917a25a19f749969981d71650fd1af6fdf913b2` was authored at 2026-12-26T07:06:12Z = **2026-12-26 12:36:12 IST**. PowerShell timestamp correction commit `8a558d9175f7765b051cf7380cf97bb47868e8ef` was authored at 2026-12-27T04:55:40Z = **2026-12-27 10:25:40 IST**. The older audit entries are not edited.
+- **Changes carried forward:** Optional owner-certificate signing for project-owned WPF/Rust binaries and installer; SHA-256 publisher verification; DigiCert HTTP RFC 3161 timestamp and trusted timestamp certificate verification; read-only Code Integrity/AppLocker diagnostics, 2,000-event bounded search with truncation warning and exact path/hash vs possible filename-only matches; Windows W0 PowerShell AST parse gate.
+- **Files:** `windows/scripts/build-installer.ps1`, `windows/scripts/diagnose-app-block.ps1`, `windows/scripts/verify.ps1`, `windows/README.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`, `AI_TEAM_HUB.md`, this changelog.
+- **Verification:** Current-main replacement branch and PR are being created. Windows W0 CI is PENDING. Prior stale-branch CI did not validate the latest PowerShell timestamp/diagnostic edits. No local PowerShell parser execution performed.
+- **NOT RUN / blockers:** Certificate-backed signing awaits a publicly trusted owner-controlled Code Signing certificate in CurrentUser\\My; administrator App Control validation and ASUS/POCO physical testing remain NOT RUN.
+- **Boundaries:** No private key/certificate/password/secret committed; no SmartScreen/Defender/App Control/firewall policy changed; no Android/shared protocol/CI YAML/Firebase/Auth/production release/deployment changed.
+- **Rollback:** Revert the current-main WN-045 replacement branch/PR only. Existing unsigned candidate path and user data remain intact.
+
+## MARK33-20261227-12 — WN-045 current-main replacement Windows CI PASS — 2026-12-27
+
+- **Date/time (Asia/Kolkata):** 2026-12-27 11:05:12 IST.
+- **PR / branch:** PR #122, `agent/chatgpt/wn-045-rebased-diagnostics-2026-12-27`.
+- **Tested commit:** `ea933f16331362bb263ddb2374f08d098d90b3b8`.
+- **GitHub Actions:** Windows W0 run `52062665835` completed SUCCESS on this exact head.
+- **Evidence:** Rust 14/14; .NET 10 Windows-targeted Release cross-compile PASS; PowerShell App Control diagnostic AST parse PASS (`PASS: App Control diagnostic PowerShell syntax`); Windows executable runner 194/194 PASS; portable Windows x64 candidate build/upload PASS; installer candidate build/upload PASS; disposable previous-version install, same-identity upgrade, installed lifecycle smoke, uninstall, reinstall and uninstall checks PASS.
+- **NOT RUN / blockers:** Certificate-backed signing and timestamp generation await an owner-controlled trusted Code Signing certificate in CurrentUser\\My. Real App Control administrator policy validation, local PowerShell manual run and ASUS ExpertBook P1 / POCO M6 5G tests remain NOT RUN.
+- **Release boundary:** Uploaded candidates are unsigned CI/test artifacts, not distributable releases. No release or deployment performed.
+- **Review status:** Greptile Security was neutral; Codex code review failed to start because review usage limits were reached. Manual source read-back and CI logs inspected; no automated code-review approval is claimed.
+- **PR:** #122 remains OPEN and clean/mergeable. Old PR #116 remains OPEN but dirty/superseded. No merge or `main` update performed.
+## MARK33-20261227-10 — WN-030 proposal-first gate — 2026-12-27
+
+- **Date/time (Asia/Kolkata):** 2026-12-27 10:58:50 IST.
+- **Actor / task:** ChatGPT (GPT-6), owner-authorized cross-platform coordinator work.
+- **Branch / base:** `agent/chatgpt/wn-030-session-v2-proposal-2026-12-27`, based on main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`.
+- **Finding:** `docs/SHARED_PROTOCOL.md` marks V1 as a design contract with implementation not started and V2 as NOT ACTIVE. WN-030 therefore cannot safely start live transport code until the owner approves a coordinated versioned wire contract.
+- **Plan:** Draft a standalone owner-review proposal for TLS 1.3 mutual authentication with pinned device identities, mDNS used only as local discovery hints, versioned V2 bounded session messages, capability scopes/consent, replay/deadline controls and cross-platform test gates.
+- **Files changed in this plan-first commit:** `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, this changelog. Full proposal document follows in a separate documentation commit.
+- **Verification:** Documentation/source-state inspection only. No code, tests, transport listener or protocol schema changed. Physical device testing NOT RUN.
+- **Approval gate:** Owner approval required before any V2 schema/source changes, transport/listener, firewall or endpoint behavior is implemented.
+
+## MARK33-20261227-11 — WN-030 authenticated session V2 proposal recorded — 2026-12-27
+
+- **Date/time (Asia/Kolkata):** 2026-12-27 11:00:23 IST.
+- **Actor / task:** ChatGPT (GPT-6), WN-030 protocol/transport proposal for owner review.
+- **Branch / base:** `agent/chatgpt/wn-030-session-v2-proposal-2026-12-27`, based on current main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`.
+- **Proposal:** `docs/proposals/WN-030-authenticated-session-v2-proposal.md` recommends TLS 1.3 mutual certificate authentication with SPKI pinning to non-revoked trust records, local-only mDNS discovery hints, a versioned bounded V2 session envelope, fresh nonce/sequence/deadline checks, target-side capability consent and cross-platform compatibility tests.
+- **Plan/coordination:** Updated `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md` and `docs/MULTI_DEVICE_ARCHITECTURE_PLAN.md` with a proposal-first approval gate. `docs/SHARED_PROTOCOL.md` remains untouched.
+- **Verification:** Documentation-only. No listener, socket, transport adapter, V2 schema, Android/Windows connection code, test or firewall change. Physical POCO/ASUS validation NOT RUN.
+- **Approval gate:** Project owner must approve the protocol major, mutual TLS/certificate pinning model, local discovery/transport, liveness timeouts and consent policy before implementation. V1 remains unchanged; V2 remains NOT ACTIVE.
+- **Rollback:** Revert this proposal/documentation branch if not approved. No user data or production state is changed.

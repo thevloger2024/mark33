@@ -184,7 +184,7 @@ fun PersistentSessionControlCard(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh
             ) {
                 Text(
-                    text = "Probe #${session.heartbeatCount} · ${session.heartbeatIntervalSeconds}s",
+                    text = "Local probe #${session.probeCount}",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -200,11 +200,11 @@ fun PersistentSessionControlCard(
             color = MaterialTheme.colorScheme.onSurface
         )
 
-        val lastProbeUtc = session.lastHeartbeatUtc
+        val lastProbeUtc = session.lastProbeUtc
         if (lastProbeUtc != null) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Last heartbeat probe ${TimeFormatting.formatLocalClock(lastProbeUtc)} · Windows Companion disconnected",
+                text = "Last local probe ${TimeFormatting.formatLocalClock(lastProbeUtc)} · no peer heartbeat or connection",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
