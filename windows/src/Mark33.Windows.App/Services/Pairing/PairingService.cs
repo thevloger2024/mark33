@@ -900,7 +900,7 @@ public sealed class PairingService : IPairingService
                         "The peer became trusted during this pairing attempt. Review the existing device record.",
                         "TrustStore"));
                 }
-    
+
                 var establishedAt = DateTimeOffset.UtcNow.ToString("O");
                 var trustedRecord = peer with
                 {
@@ -911,7 +911,7 @@ public sealed class PairingService : IPairingService
                     // No remote capabilities are granted by identity pairing alone.
                     Capabilities = new List<string>()
                 };
-    
+
                 if (existingIndex >= 0)
                 {
                     trustStore[existingIndex] = trustedRecord;
@@ -921,7 +921,7 @@ public sealed class PairingService : IPairingService
                     trustStore.Add(trustedRecord);
                 }
                 await SaveTrustStoreAsync(trustStore);
-    
+
                 _pendingOffers.TryRemove(peer.DeviceId, out _);
                 foreach (var staleChallenge in _pendingChallenges)
                 {
@@ -933,7 +933,7 @@ public sealed class PairingService : IPairingService
                         _pendingChallenges.TryRemove(staleChallenge.Key, out _);
                     }
                 }
-    
+
                 var complete = new PairingComplete(
                     ProtocolVersion: PairingConstants.ProtocolVersion,
                     SessionId: Guid.NewGuid().ToString("N"),
@@ -941,7 +941,7 @@ public sealed class PairingService : IPairingService
                     PeerDeviceId: peer.DeviceId,
                     EstablishedAtUtc: establishedAt,
                     Capabilities: new List<string>());
-    
+
                 _logger.LogInformation(
                     "Pairing identity proof completed for device {DeviceId}; capabilities remain ungranted",
                     peer.DeviceId);
