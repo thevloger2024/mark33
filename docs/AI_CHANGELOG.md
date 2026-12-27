@@ -2313,3 +2313,14 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Correction:** Added the missing `()` to the function declaration; no production code or protocol fields changed.
 - **Verification:** The correction commit is `32a28ceed70b3292b588c3626bbb4820be869dfe`. Its Android and Windows Actions runs must complete before this repair is marked green.
 - **Scope boundary:** No device testing, production signing, release or deployment.
+
+## MARK33-20261227-10 — WN-030 proposal-first gate — 2026-12-27
+
+- **Date/time (Asia/Kolkata):** 2026-12-27 10:58:50 IST.
+- **Actor / task:** ChatGPT (GPT-6), owner-authorized cross-platform coordinator work.
+- **Branch / base:** `agent/chatgpt/wn-030-session-v2-proposal-2026-12-27`, based on main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`.
+- **Finding:** `docs/SHARED_PROTOCOL.md` marks V1 as a design contract with implementation not started and V2 as NOT ACTIVE. WN-030 therefore cannot safely start live transport code until the owner approves a coordinated versioned wire contract.
+- **Plan:** Draft a standalone owner-review proposal for TLS 1.3 mutual authentication with pinned device identities, mDNS used only as local discovery hints, versioned V2 bounded session messages, capability scopes/consent, replay/deadline controls and cross-platform test gates.
+- **Files changed in this plan-first commit:** `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, this changelog. Full proposal document follows in a separate documentation commit.
+- **Verification:** Documentation/source-state inspection only. No code, tests, transport listener or protocol schema changed. Physical device testing NOT RUN.
+- **Approval gate:** Owner approval required before any V2 schema/source changes, transport/listener, firewall or endpoint behavior is implemented.
