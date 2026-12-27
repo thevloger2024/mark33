@@ -333,3 +333,18 @@ Added Android and Windows unit tests for each new policy boundary. Android and W
 ## REL-004 — Android test compile repair — 2026-12-26
 
 The latest Android CI run identified a Kotlin syntax error in the backtick-named challenge-signing test in `CoconutViewModelPairingTest.kt`: the declaration omitted `()` before the expression body. The empty parameter list is restored. Acceptance is a successful new-head Android run covering unit tests, lint, Debug/Release assemble and unsigned Release verification, with Windows regression CI also green.
+
+
+## SESSION-001 — Truthful persistent-session probe state — 2026-12-27
+
+### Finding
+The Android persistent-session coordinator does not yet perform LAN discovery or send an authenticated peer heartbeat. It runs a local availability/retry loop and intentionally keeps `isCompanionConnected = false`, but its state model and capability summary still exposed a heartbeat counter and a fixed 15-second heartbeat interval. That interval was not used by the retry loop. This wording could make local monitoring appear to be a live peer heartbeat.
+
+### Change
+- Rename the state counter and timestamp to `probeCount` and `lastProbeUtc`.
+- Remove the unused `heartbeatIntervalMs` / `heartbeatIntervalSeconds` setting rather than implying a cadence that is not implemented.
+- Label the dashboard, capability summary and readiness audit as local probes only; explicitly state that peer heartbeat/connection is not active.
+- Preserve the existing bounded exponential-backoff policy and the fail-closed disconnected state.
+
+### Acceptance
+Android unit tests, Debug/Release lint and Debug/Release assembly must pass on the PR head. This is a correctness/observability repair only; it does not implement discovery, transport, mTLS, trust import, remote actions or device acceptance.

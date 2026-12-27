@@ -40,13 +40,12 @@ data class PersistentSessionState(
     val isServiceRunning: Boolean = false,
     val isCompanionConnected: Boolean = false,
     val networkState: SessionNetworkState = SessionNetworkState.UNKNOWN,
-    val heartbeatIntervalSeconds: Int = 15,
-    val heartbeatCount: Int = 0,
+    val probeCount: Int = 0,
     val retryAttempt: Int = 0,
     val maxRetries: Int = 6,
     val nextRetryDelayMs: Long? = null,
     val secondsUntilNextRetry: Int = 0,
-    val lastHeartbeatUtc: String? = null,
+    val lastProbeUtc: String? = null,
     val statusMessage: String = "Persistent session stopped. Tap Start Session to enable foreground monitoring.",
     val lastStopReason: String? = null
 )
@@ -61,8 +60,8 @@ interface SessionServiceController {
 
 /**
  * Process-scoped persistent session state machine decoupled from UI lifecycle.
- * Implements a 15-second heartbeat cadence and bounded 6-attempt jittered exponential backoff.
- * Never fabricates a connected Windows peer.
+ * Records local availability probes with bounded 6-attempt jittered exponential backoff.
+ * It does not send a network heartbeat or report a connected Windows peer.
  */
 class PersistentSessionCoordinator(
     private val diagnostics: DiagnosticsRecorder,
@@ -73,7 +72,6 @@ class PersistentSessionCoordinator(
         maxAttempts = 6,
         jitterRatio = 0.2
     ),
-    val heartbeatIntervalMs: Long = 15_000L,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     private val tickStepMs: Long = 1_000L,
     private val jitterProvider: () -> Double = { Random.nextDouble() },
@@ -81,7 +79,6 @@ class PersistentSessionCoordinator(
 ) {
     private val _state = MutableStateFlow(
         PersistentSessionState(
-            heartbeatIntervalSeconds = (heartbeatIntervalMs / 1_000L).toInt().coerceAtLeast(1),
             maxRetries = reconnectPolicy.maxAttempts
         )
     )
@@ -94,7 +91,7 @@ class PersistentSessionCoordinator(
         diagnostics.record(
             severity = DiagnosticSeverity.INFO,
             component = "session.service",
-            message = "Started persistent foreground session monitor (heartbeat=${heartbeatIntervalMs / 1000}s, maxRetries=${reconnectPolicy.maxAttempts})."
+            message = "Started persistent foreground availability monitor (maxRetries=${reconnectPolicy.maxAttempts})."
         )
         _state.update {
             it.copy(
@@ -158,7 +155,7 @@ class PersistentSessionCoordinator(
                     severity = DiagnosticSeverity.WARNING,
                     component = "session.network",
                     message = "Active network switched to cellular; local LAN Windows companion unreachable over cellular.",
-                    repairHint = "Connect to local Wi-Fi for direct LAN pairing and heartbeats."
+                    repairHint = "Connect to local Wi-Fi for future direct LAN pairing. Authenticated peer transport is not implemented yet."
                 )
             }
             SessionNetworkState.UNKNOWN -> Unit
@@ -322,13 +319,13 @@ class PersistentSessionCoordinator(
                 _state.update {
                     it.copy(
                         phase = PersistentSessionPhase.PROBING,
-                        heartbeatCount = it.heartbeatCount + 1,
-                        lastHeartbeatUtc = sampledAt,
+                        probeCount = it.probeCount + 1,
+                        lastProbeUtc = sampledAt,
                         isCompanionConnected = false,
                         statusMessage = when {
-                            !hasIdentity -> "Probe #${it.heartbeatCount + 1}: No Keystore identity generated yet."
-                            net == SessionNetworkState.CELLULAR_ONLY -> "Probe #${it.heartbeatCount + 1}: Cellular active; local LAN companion requires Wi-Fi."
-                            else -> "Probe #${it.heartbeatCount + 1}: Checking for Windows MARK 33 Companion…"
+                            !hasIdentity -> "Local probe #${it.probeCount + 1}: No Keystore identity generated yet."
+                            net == SessionNetworkState.CELLULAR_ONLY -> "Local probe #${it.probeCount + 1}: Cellular active; local LAN companion requires Wi-Fi."
+                            else -> "Local probe #${it.probeCount + 1}: Checking for Windows MARK 33 Companion…"
                         }
                     )
                 }

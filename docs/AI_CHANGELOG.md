@@ -2313,3 +2313,15 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Correction:** Added the missing `()` to the function declaration; no production code or protocol fields changed.
 - **Verification:** The correction commit is `32a28ceed70b3292b588c3626bbb4820be869dfe`. Its Android and Windows Actions runs must complete before this repair is marked green.
 - **Scope boundary:** No device testing, production signing, release or deployment.
+
+
+## MARK33-20261227-01 — SESSION-001 truthful persistent-session probe state — 2026-12-27
+
+- **Actor / task:** ChatGPT (GPT-6), owner-authorized AND-001 follow-up SESSION-001.
+- **Branch / base:** `agent/chatgpt/session-001-honest-probe-state-2026-12-27`, based on main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`.
+- **Finding:** Android PersistentSessionCoordinator increments a local retry/probe counter but does not send a network heartbeat or discover a peer. The state model also exposed an unused fixed 15-second heartbeat interval, which was not applied to the exponential retry loop.
+- **Changes:** Renamed `heartbeatCount` to `probeCount` and `lastHeartbeatUtc` to `lastProbeUtc`; removed the unused interval property/constructor argument; changed dashboard/readiness/capability copy to identify local probes only and explicitly state that no peer heartbeat or connection is active. Preserved bounded backoff and `isCompanionConnected = false`.
+- **Files:** `app/src/main/java/com/mark33/coconut/connection/PersistentSessionCoordinator.kt`, `PersistentSessionCard.kt`, `DiagnosticsRecorder.kt`, `CapabilityRegistry.kt`, `CoconutPhase3PersistentSessionTest.kt`, `CoconutPhase8ReleaseHardeningTest.kt`; `docs/PROJECT_PLAN.md`, `AI_TEAM_HUB.md`, and `docs/AI_PROMPTS/*.md` task/governance records.
+- **Tests:** Updated Phase 3/Phase 8 tests for the removed unused constructor parameter and renamed probe counter. Source-level reference scan performed. Android JVM tests, Debug/Release lint and Debug/Release assembly: PENDING PR CI. Local Gradle build: NOT RUN (no local repository/toolchain in this session). Device tests: NOT RUN.
+- **Boundary:** This is a truthful observability correction, not LAN discovery, mTLS, peer heartbeat, mutual pairing, remote capability execution, signed release or deployment.
+- **Rollback:** Revert SESSION-001 branch changes.

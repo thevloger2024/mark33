@@ -68,7 +68,7 @@ object CapabilityRegistry {
             domain = CapabilityDomain.PERSISTENT_SESSION,
             title = "Persistent Companion Session",
             summary = if (sessionState.isServiceRunning) {
-                "${sessionState.phase.label} · ${sessionState.networkState.label} (heartbeat ${sessionState.heartbeatIntervalSeconds}s, ${sessionState.retryAttempt}/${sessionState.maxRetries} retries)."
+                "${sessionState.phase.label} · ${sessionState.networkState.label} · local probes only (no peer heartbeat) · ${sessionState.retryAttempt}/${sessionState.maxRetries} retries."
             } else {
                 "Foreground service stopped. Start manually on Home to enable background monitoring with notification."
             },

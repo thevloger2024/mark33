@@ -3,7 +3,7 @@
 **Repository:** thevloger2024/mark33  
 **Coordinator:** ChatGPT (GPT-6).  
 **Owner:** final authority.  
-**Android/Coconut:** FROZEN.
+**Android/Coconut:** Unfrozen only for ChatGPT under owner message `MSG-20261226-02` / `AND-001`; ChatGPT is the single active source writer. Other agents remain read-only unless separately authorized.
 
 ## One-shot autonomous Windows completion (owner-authorized 2026-12-17)
 
@@ -112,7 +112,7 @@ Use the matching task ID. START NEXT PHASE advances exactly one phase for the na
 
 WN-004, WN-005, WN-007 and WN-006A/B1/B2/C are read-only reviews. WN-008 through WN-027 are Windows-only implementation tasks covered by the owner's explicit direction; WN-013 is stacked on WN-012 for safe USB file transfer, WN-014 on WN-013 for battery/storage, WN-015 on WN-014 for public device identity, and WN-016 on WN-015 for one-shot screenshot capture, and WN-017 on WN-016 for deterministic screenshot process-policy coverage, with WN-018 on the mainline-promotion branch to harden the pinned binary inventory, and WN-019 on WN-018 for end-to-end file-transfer SHA-256 checks, with WN-020 on WN-019 for exact command-vector allowlisting at the final internal ADB boundary, and WN-021 on WN-020 for the fixed scrcpy launch policy, and WN-022 on WN-021 for duplicate-safe USB ADB device-list parsing, and WN-023 on WN-022 for scrcpy process-exit notification and WPF state refresh, and WN-024 on WN-023 for PNG chunk-structure validation, and WN-025 on WN-024 for duplicate battery-field and storage-mount parser hardening, and WN-026 on WN-025 for user-cancellable USB file transfers, and WN-027 on WN-026 for phone/PC storage preflight before transfers. Do not wait for earlier PR merges; use branch-targeted PRs when necessary to avoid duplicating diffs. ChatGPT coordinates WN-006B1/B2; Gemini owns WN-004, WN-006A completion and WN-007. Grok's WN-006C is complete in merged PR #68. WN-017 adds no new ADB command or permission. WN-020 centralizes and restricts already-approved internal command vectors; it does not add a new device capability. No review task authorizes source/test, CI, dependency, Firebase/Auth/login, signing, permission, deployment, release or billing changes.
 
-**Android/Coconut is frozen for every AI until the owner explicitly unfreezes it.**
+**Android/Coconut is currently authorized for ChatGPT only under owner message `MSG-20261226-02` / `AND-001`. This is a single-writer authorization, not a general write permission for other agents.**
 
 ## Current verification status
 
@@ -133,3 +133,11 @@ Consult the latest AI_TEAM_HUB.md and docs/WINDOWS_IMPLEMENTATION_PLAN.md for th
 - Exact comparison: WN-027 base `74abc28a135718e3ce083ea935c3342de4f315e4` to head `ecafcb0771deaea5a651ba14be42f9285c483153`; review only the four allowlisted changed paths and listed supporting context.
 - Current main at assignment: `44b05b6563fcd8aa5dd5c96868dd5c5002d01c51`; WN-027 PR #100 and promotion PR #101 are merged. PR #100 CI #221 passed 103/103; physical device smoke remains NOT RUN.
 - Delivery: CHAT_HANDOFF; no branch or push. Start at Phase 0 and wait for owner command before Phase 1.
+
+
+## SESSION-001 — Truthful persistent-session probe state
+
+- Task prompt: [CHATGPT_SESSION-001_PROMPT.md](CHATGPT_SESSION-001_PROMPT.md)
+- Owner authorization: AND-001, MSG-20261226-02; ChatGPT is the sole active source writer.
+- Branch: `agent/chatgpt/session-001-honest-probe-state-2026-12-27`; base main: `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`.
+- Scope: rename local retry probes accurately, remove the unused heartbeat interval field, update dashboard/readiness copy and regression tests. No network transport or protocol changes.
