@@ -2247,6 +2247,21 @@ The existing Windows test project is a hand-written executable runner, not a sta
 The read-only Windows core currently supports only `health`, `capabilities`, `diagnostics`, and `shutdown` over bounded JSONL child-process IPC. The shared phone↔Windows v1 document explicitly says its session/pairing contract is a design document and implementation has not started. Android offers a QR code but no verified Windows transport or signed-response exchange is implemented in the approved write paths. Therefore a real authenticated Windows↔Android session cannot be completed in this WN-039 Windows-only branch without editing protected `app/**` / `shared/**` or adding an unapproved network contract. Record WN-030 end-to-end as BLOCKED / NOT RUN; continue independent Windows-only work instead of fabricating connectivity.
 
 
+### Planned follow-up — trusted-device transaction serialization — 2026-12-27
+
+**Task:** WN-029 follow-up on `agent/chatgpt/wn-029-trust-store-transaction-2026-12-27`, based on main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`.
+
+**Defect to address:** `LoadTrustStoreAsync` and `SaveTrustStoreAsync` each protect their individual file operation, but pairing confirmation and trust revocation perform a separate read → modify → save sequence. Concurrent successful confirmations for different peers, or a confirmation racing a revocation, can therefore overwrite a newer trust-store snapshot and lose a device/revocation update even though each file replacement is atomic.
+
+**Planned change:** Add a dedicated in-process mutation semaphore around the complete trust-store mutation in `VerifyPairingConfirmAsync` and `RevokeTrustAsync`. Keep the existing file-operation semaphore and atomic temporary-file replacement. Ensure cancellation releases only an acquired mutation lock. Add a 16-peer concurrent signed-confirm regression that checks every trusted identity remains persisted and that identity pairing grants zero capabilities. Register the case in the existing executable test runner; this project does not auto-discover its `[Fact]` methods.
+
+**Exact source/test paths:** `windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs`, `windows/tests/Mark33.Windows.Tests/PairingTests.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`.
+
+**Acceptance:** The Windows x64 CI gate must compile the Release solution and execute the new scenario with all existing registered scenarios passing. Review pairing confirmation, revoke, atomic persistence, cancellation and capability-zero behavior for regressions. Physical POCO/ASUS interoperability remains a separate NOT RUN gate until owner testing.
+
+**Rollback:** Revert only the WN-029 transaction-serialization source/test batch; do not delete or reset user trust data. No Android UI, shared protocol schema, Gradle, permission, identity, signing, Firebase/Auth, CI workflow or deployment change is planned.
+
+
 ## 51. WN-034 — Windows-host power, storage and network telemetry (Windows-only batch) — 2026-12-17
 
 ### Delivered implementation scope
