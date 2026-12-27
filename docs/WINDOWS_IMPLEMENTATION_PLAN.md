@@ -2247,7 +2247,7 @@ The existing Windows test project is a hand-written executable runner, not a sta
 The read-only Windows core currently supports only `health`, `capabilities`, `diagnostics`, and `shutdown` over bounded JSONL child-process IPC. The shared phone↔Windows v1 document explicitly says its session/pairing contract is a design document and implementation has not started. Android offers a QR code but no verified Windows transport or signed-response exchange is implemented in the approved write paths. Therefore a real authenticated Windows↔Android session cannot be completed in this WN-039 Windows-only branch without editing protected `app/**` / `shared/**` or adding an unapproved network contract. Record WN-030 end-to-end as BLOCKED / NOT RUN; continue independent Windows-only work instead of fabricating connectivity.
 
 
-### Planned follow-up — trusted-device transaction serialization — 2026-12-27
+### Completed follow-up — trusted-device transaction serialization — 2026-12-27
 
 **Task:** WN-029 follow-up on `agent/chatgpt/wn-029-trust-store-transaction-2026-12-27`, based on main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`.
 
@@ -2257,7 +2257,9 @@ The read-only Windows core currently supports only `health`, `capabilities`, `di
 
 **Exact source/test paths:** `windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs`, `windows/tests/Mark33.Windows.Tests/PairingTests.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`.
 
-**Acceptance:** The Windows x64 CI gate must compile the Release solution and execute the new scenario with all existing registered scenarios passing. Review pairing confirmation, revoke, atomic persistence, cancellation and capability-zero behavior for regressions. Physical POCO/ASUS interoperability remains a separate NOT RUN gate until owner testing.
+**Acceptance / verification:** PASS on commit `7a9173acd7e1b874d7ff20ce01c50cfc63d3d7a4`, GitHub Actions run `52059219583`: Rust 14/14; Windows x64 Release/test gate PASS; executable harness 195/195 including the concurrent signed-pairing regression; Windows-targeted .NET Release cross-compile PASS; portable x64 publish/upload PASS; disposable installer build, fresh install, upgrade, launch and uninstall verification PASS. Physical POCO/ASUS interoperability and two-device owner testing remain NOT RUN.
+
+**Code review:** Source read-back and CI logs inspected. Automated Codex review could not complete because the connected review service reported a usage limit; no automated review approval is claimed. PR #119 remains open for owner review.
 
 **Rollback:** Revert only the WN-029 transaction-serialization source/test batch; do not delete or reset user trust data. No Android UI, shared protocol schema, Gradle, permission, identity, signing, Firebase/Auth, CI workflow or deployment change is planned.
 

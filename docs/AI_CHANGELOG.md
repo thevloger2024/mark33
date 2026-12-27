@@ -2324,7 +2324,19 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Regression coverage:** Added a 16-peer concurrent P-256 signed-confirmation test. It checks all confirmations succeed, all 16 unique peer records remain persisted, and identity pairing grants no remote capabilities. Registered the test in the repository's explicit Windows executable harness.
 - **Runner accounting:** The explicit Windows test runner contains 195 registrations after this addition; updated its summary denominator from 194 to 195.
 
+- **Review status:** Source read-back and Actions logs were inspected. The automated Codex review service could not complete because its usage limit was reached; no automated review approval is claimed. PR #119 is OPEN for owner review.
 - **Exact files:** `windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs`; `windows/tests/Mark33.Windows.Tests/PairingTests.cs`; `windows/tests/Mark33.Windows.Tests/Program.cs`; `AI_TEAM_HUB.md`; `docs/WINDOWS_IMPLEMENTATION_PLAN.md`; this changelog.
-- **Verification at commit:** New Windows CI run required; local Windows/.NET execution was not available in this GitHub editing session. Do not mark the batch passed until the latest branch run completes and logs are checked. Physical POCO/ASUS/two-device acceptance remains NOT RUN.
+- **Verification:** PASS on tested source commit `7a9173acd7e1b874d7ff20ce01c50cfc63d3d7a4`, GitHub Actions run `52059219583`: Windows x64 W0 all steps SUCCESS; 195/195 registered Windows scenarios PASS including this concurrent pairing test; Rust 14/14 PASS; .NET 10 Windows-targeted Release cross-compile PASS; portable Windows x64 candidate and installer candidates built/uploaded; disposable install/upgrade/launch/uninstall lifecycle PASS. Local Windows/.NET commands were NOT RUN. Physical POCO/ASUS and two-device owner acceptance remain NOT RUN.
 - **Boundary:** No Android UI, shared protocol schema, Gradle, permissions, Firebase/Auth, cloud, signing material, workflow YAML, release or deployment changed. No trusted-device data migration or deletion.
 - **Rollback:** Revert this WN-029 source/test batch only. The plan and changelog remain as audit history; do not reset user trust data.
+
+## MARK33-20261227-03 — WN-029 CI verification result — 2026-12-27
+
+- **Task / branch:** WN-029 trusted-device transaction serialization; `agent/chatgpt/wn-029-trust-store-transaction-2026-12-27`.
+- **Tested source commit:** `7a9173acd7e1b874d7ff20ce01c50cfc63d3d7a4`.
+- **GitHub Actions:** Run `52059219583` completed with overall conclusion `success`.
+- **Observed evidence:** Rust unit tests `14 passed; 0 failed`; Windows executable runner `195/195 passed`; specifically `concurrent signed pairings preserve every trusted-device record` passed. Windows-targeted .NET Release cross-compile passed. Windows x64 verification, portable candidate publish/upload, installer candidate build/upload, and disposable install/upgrade/launch/uninstall checks all completed successfully.
+- **Scope:** This verifies the WN-029 Windows trust-store transaction batch. It does not certify Android live transport, physical device interoperability, or production signing.
+- **Still NOT RUN:** Local build commands in this assistant execution environment; POCO M6 5G + ASUS ExpertBook P1 two-device owner acceptance; authenticated live LAN session.
+- **PR:** #119 remains OPEN and clean/mergeable; no merge or main-branch update was performed.
+
