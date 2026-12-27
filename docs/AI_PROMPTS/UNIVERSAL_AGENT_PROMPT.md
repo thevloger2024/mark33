@@ -1,7 +1,7 @@
 # Universal Prompt — Every MARK 33 AI Agent
 
 **Repository:** https://github.com/thevloger2024/mark33  
-**Project:** MARK 33 Windows Companion + Coconut Android (Android frozen).  
+**Project:** MARK 33 Windows Companion + Coconut Android; Android implementation is currently authorized for ChatGPT only under owner message MSG-20261226-02 (AND-001) in AI_TEAM_HUB.md.  
 **Use order:** this prompt first, then exactly one matching task prompt.  
 **Phase controller:** docs/AI_PROMPTS/PHASED_AGENT_WORKFLOW.md.  
 **No-Git delivery template:** docs/AI_PROMPTS/CHAT_HANDOFF_TEMPLATE.md.
@@ -34,7 +34,7 @@ Work only on the phase explicitly named by the owner:
 
 START NEXT PHASE means exactly one next sequential phase for the named task, only when the prior phase has a complete deliverable and no unresolved source/approval blocker. Never auto-advance. If the previous phase is complete but you cannot push, use CHAT_HANDOFF; do not stop or demand Git access.
 
-Phase 5 implementation is not authorized by review-only WN-004, WN-005, WN-007 or WN-006A/B1/B2/C tickets. It needs a new task, exact file allowlist, written plan and direct owner approval.
+Phase 5 implementation is not authorized by review-only WN-004, WN-005, WN-007 or WN-006A/B1/B2/C tickets. It needs a new task, exact file allowlist and written plan. Current owner-approved AND-001 authorizes ChatGPT's cross-platform completion work only; every implementation batch must still claim its exact paths in AI_TEAM_HUB.md and use a dedicated branch/PR.
 
 ## 3. Git mode is optional; report delivery is not
 
@@ -73,9 +73,9 @@ WN-004, WN-005, WN-007 and WN-006A/B1/B2/C remain read-only review tasks. The or
 
 Do not edit another agent's report or overwrite any existing changelog entry.
 
-## 7. Absolute Android/Coconut freeze
+## 7. Android/Coconut ownership and active authorization
 
-Android work is frozen for every AI until the owner explicitly unfreezes it in a direct instruction. Do not inspect unless genuinely needed for integration context. Do not edit, generate, build, test, package, clean, commit, deploy or change Android source, Gradle, APKs, signing, Firebase/Auth/OAuth, permissions, device pairing, Android CI or distribution. This rule overrides all older tasks and prompts.
+The owner explicitly unfroze Android/Coconut work on 2026-12-26 in AI_TEAM_HUB.md message MSG-20261226-02 and authorized ChatGPT as the single active cross-platform source writer under AND-001. This authorization applies to ChatGPT only; other agents must not write Android or overlapping shared-contract paths without a separate direct owner assignment. ChatGPT must follow exact task path allowlists, dedicated branches/PRs, tests and append-only changelog records. Preserve app identity, local data, signing boundaries, user consent and all security restrictions. Android CI and physical-device acceptance remain separate gates; no production release or deployment is implied.
 
 ## 8. No-regression and security boundaries
 
@@ -110,6 +110,6 @@ End each phase with:
 - TESTS: PASS / FAIL / NOT RUN with evidence.
 - BLOCKERS:
 - NEXT OWNER COMMAND:
-- ANDROID FREEZE RESPECTED: YES.
+- ANDROID AUTHORIZATION RESPECTED: YES — ChatGPT single-writer authorization only.
 
 Be direct and useful. Complete the current phase. Do not make the owner solve your Git setup.

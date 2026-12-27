@@ -216,3 +216,197 @@ Detailed workflow, role/state model, target adapter matrix, OS restrictions and 
 - W0 still requires Rust format/tests/Clippy/Release, .NET Release build, all 23 WPF/fake-core scenarios and ASUS laptop smoke. W1 ADB/device control, installer and release remain gated.
 - PR #44 run #79 (`49151062413`) was retried on 2026-12-14 (attempt 2). Both jobs `151436821595` and `151436821867` again failed with `runner_id=0`, empty steps and no logs; the retry still did not start a build or test command. The runner/dispatch cause remains unconfirmed.
 - No Android/Coconut APK or source, auth/Firebase, signing, shared protocol, workflow settings, paid budgets or deployments changed in this checkpoint.
+
+## Current cross-platform release-readiness checkpoint — 2026-12-26
+
+The project owner explicitly unfreezes Android and assigns ChatGPT to complete and re-check the existing Coconut application, including source, environment, build and CI workflows. This supersedes the Android freeze recorded on 2026-12-14. The active single-writer branch for this foundational batch is `agent/chatgpt/release-readiness-2026-12-26`.
+
+### Repository evidence at the start of this batch
+- Main SHA: `322a0e0e45789a2f88549fd82e89a6d41565e5eb` (2026-12-21).
+- Android workspace: 95 committed Kotlin/resource production files, 13 JVM unit-test source files, and no `app/src/androidTest/**` instrumentation test tree.
+- Android CI: no Android-specific GitHub Actions workflow existed; only `.github/workflows/windows-w0.yml` was present.
+- Android release signing: `app/build.gradle.kts` explicitly assigned the custom debug signing configuration to both Debug and Release. The root `debug.keystore` is not tracked in this repository.
+- Android source: Android Keystore identity and QR offer are present; local Target Host foreground-service standby and local adapters are present. The repository did not contain an Android NSD/mDNS listener or authenticated peer-session transport.
+- Windows PR #116 WN-045 Actions run #51913226106 completed SUCCESS for both Rust/.NET and Windows x64 verification/installer-candidate jobs. This proves only that Windows PR CI run, not Android or peer readiness.
+
+### REL-001 — environment, signing and CI fixes
+- Separate Debug and Release signing. Preserve the prior local `debug.keystore` signer only when that ignored local file exists; clean checkouts use Gradle's standard debug signing. Release stays unsigned unless all four `COCONUT_RELEASE_*` environment values are supplied together and the referenced keystore exists.
+- Pin Gradle 9.3.1 wrapper SHA-256.
+- Add `.github/workflows/android-ci.yml` to run JVM tests, Debug/Release lint, Debug/Release APK builds and assert that CI Release output is unsigned.
+- Update ownership and safety rules to match the 2026-12-26 direct authorization. Keep one active writer and security/release safeguards.
+
+### Exact files
+Modified: `app/build.gradle.kts`, `gradle/wrapper/gradle-wrapper.properties`, `AI_TEAM_HUB.md`, `AGENTS.md`, `PROJECT_SAFETY_RULES.md`, `docs/AI_OWNERSHIP.md`, `docs/PROJECT_PLAN.md`, `docs/AI_CHANGELOG.md`.
+Added: `.github/workflows/android-ci.yml`.
+
+### Acceptance and boundaries
+Preserve application ID `com.aistudio.coconut.m33kvt`, version `0.8.0-rc1`/versionCode 2, local Debug identity when present, user data, existing Android/Windows workflows and Class Hub auth/data. No protocol-v1 changes, Firebase activation, permission additions, secrets, APK deployment or production release. Automated CI is required; owner-operated POCO/ASUS/two-Android testing is deferred until implementation is substantially complete. Rollback by reverting this PR, preserving any ignored local debug keystore and user data.
+
+## REL-002 — Android QR pairing envelope compile failure — 2026-12-26
+
+### Failure evidence
+Android CI run `51916327365` reached the Gradle compile/test task and failed with the Kotlin compiler error:
+
+`No parameter with name 'publicKeySpkiB64' found.`
+
+The source mismatch is precise: `KeystoreIdentityManager.createPairingOffer()` already obtains the Android Keystore certificate's public-key SubjectPublicKeyInfo and passes it to the constructor, but the app-owned `PairingOfferEnvelope` serializer model had no matching property. The coordinated `shared/protocol/pairing/PairingModels.kt` model already declares this optional property.
+
+### Fix
+- Add `publicKeySpkiB64: String? = null` to the Android app's QR offer envelope, matching the existing shared field name, type and default.
+- Add JVM contract tests for public-key serialization/round-trip and decoding of a legacy QR offer without the optional key.
+- Do not change shared protocol-v1 message names, the QR expiry, cryptographic algorithms, pairing trust state, or private-key handling.
+
+### Acceptance
+Rerun Android CI: JVM tests, Debug/Release lint, Debug/Release assemble and unsigned Release verification. This source fix is not complete until the new CI run passes.
+
+### REL-001 local signing/environment protection follow-up
+
+The current root repository snapshot has no `.gitignore`. Add minimal ignore rules for machine-local Android/Gradle configuration, generated local build state and signing containers only. The existing tracked `app/coconut.apk` and source assets must remain tracked and unchanged. The Debug build may use a local root `debug.keystore` only if it already exists; that file must never be committed. Release signing values remain owner-managed environment inputs.
+
+## REL-003 — Inbound QR pairing offer validation — 2026-12-26
+
+### Objective
+Add a strict pure-Kotlin policy boundary for untrusted QR payloads before any UI can present a target as ready to pair. A valid offer is not a trusted device and is not a connected session.
+
+### Checks
+- Bound QR input to 16 KiB and reject malformed/unsupported JSON.
+- Require protocol v1, exact MARK 33/Coconut identity, bounded device model, valid device ID and a six-digit verification code.
+- Require a 16-byte URL-safe Base64 nonce.
+- Require a decodable EC P-256 SubjectPublicKeyInfo; bind its SHA-256 fingerprint and derived Coconut device ID to the envelope.
+- Require valid issue/expiry timestamps, reject future-issued offers outside the clock-skew tolerance, expired offers and lifetimes beyond the configured 120 seconds.
+- Treat legacy offers without a public key as decodable for compatibility but not eligible for trusted import.
+
+### Files
+- Added `app/src/main/java/com/mark33/coconut/pairing/PairingOfferValidator.kt`.
+- Added `app/src/test/java/com/mark33/coconut/PairingOfferValidatorTest.kt`.
+- Updated this plan, `AI_TEAM_HUB.md` and append-only `docs/AI_CHANGELOG.md`.
+
+### Acceptance and limits
+Run Android JVM tests, lint and Debug/Release assembly in the PR CI. No network listener, peer trust record or connection state is created in REL-003. Existing QR generation and old model decode behavior remain unchanged. Physical Android/Windows pairing remains NOT RUN.
+
+
+## REL-003 source-review correction — 2026-12-26
+
+The first validator draft referenced a shared `PairingConstants` object that is not part of the app-local package. Replace those references with the already existing `ProtocolContractInfo` identity constants and local validator constants, avoiding a shared-contract dependency. Correct the oversized-payload test fixture to use non-blank data so the size guard, rather than the empty-input guard, is exercised. These are static review corrections before the CI gate.
+
+
+## PAIR-001 — Inbound QR scanning and v1 peer identity validation — 2026-12-26
+
+### Delivered source foundation
+- Add a user-invoked CameraX scanner using the existing ZXing core dependency.
+- Request CAMERA permission only when scanning is selected; stop/unbind the camera when the dialog closes.
+- Bound the frame analyzer and QR payload; validate strict JSON, version/project/app, identity ID, SPKI, exact P-256 curve, fingerprint binding, nonce and expiry.
+- Accept both `coconut-` and `windows-` peer identity prefixes while verifying the identity ID against the key fingerprint.
+- Show decoded identity as **validated / not paired** only. Invalid payloads are rejected; no trust record is stored.
+- Align Android and Windows v1 QR offer lifetime to 120 seconds; Windows creation and policy guard must reject longer lifetime.
+
+### Acceptance boundary
+- Android JVM + Windows pairing unit tests and both platform CI gates must pass on the latest PR head.
+- Scanner UI/device camera, on-device decoding, true peer challenge/response, TLS/authenticated session, trust persistence, LAN discovery and all remote capability operations remain NOT RUN / NOT IMPLEMENTED until separately delivered.
+- This batch does not authorize or imply a connected state, app release, Firebase/Class Hub publication or physical device acceptance.
+
+
+## PAIR-002 — Cross-platform identity and nonce hardening — 2026-12-26
+
+### Security rules implemented
+- Device IDs are platform-prefixed (`coconut-` or `windows-`) plus the first 12 lowercase hex characters of SHA-256(SPKI). Windows inbound QR validation and persisted key-bearing trust records verify this binding.
+- Both platforms require the exact NIST P-256 curve parameters, not merely any EC key with a 256-bit field.
+- Pairing nonces are exactly 16 bytes represented as canonical unpadded Base64URL (22 characters); padded/noncanonical encodings are rejected.
+- Both sides enforce an offer lifetime of no more than 120 seconds.
+- Both sides enforce QR payload length and UTF-8 bytes <=16 KiB and device model length <=128 characters.
+- Android UI shows the six-digit code from a scanned Windows offer so that the user can compare both screens. It still labels the result as identity-validated, not paired.
+
+### Verification
+Added Android and Windows unit tests for each new policy boundary. Android and Windows CI on the latest head must pass before this batch is considered verified. No scanner/transport hardware tests or end-to-end connectivity are claimed.
+
+
+## PAIR-003 — Windows pairing policy and expiry display parity — 2026-12-26
+
+- Removed the final stale five-minute service-level offer check; all Windows creation, policy and service-level validation now use the same 120-second constant.
+- Windows UI says QR expiry is two minutes and both pairing countdown placeholders show 02:00.
+- Windows offer/challenge timestamps are parsed using invariant ISO-8601 UTC DateTimeOffset handling.
+- Challenge request IDs are bounded to 12–64 URL-safe characters; trusted-device model names are bounded to 128 characters; nonce validation messages explain exact canonical 16-byte encoding.
+- Added regression coverage for oversized challenge IDs and trusted-device models.
+- Latest CI must verify this revision; no test/device completion is inferred from source edits.
+
+ 
+## REL-004 — Android test compile repair — 2026-12-26
+
+The latest Android CI run identified a Kotlin syntax error in the backtick-named challenge-signing test in `CoconutViewModelPairingTest.kt`: the declaration omitted `()` before the expression body. The empty parameter list is restored. Acceptance is a successful new-head Android run covering unit tests, lint, Debug/Release assemble and unsigned Release verification, with Windows regression CI also green.
+
+
+## SESSION-001 — Truthful persistent-session probe state — 2026-12-27
+
+### Finding
+The Android persistent-session coordinator does not yet perform LAN discovery or send an authenticated peer heartbeat. It runs a local availability/retry loop and intentionally keeps `isCompanionConnected = false`, but its state model and capability summary still exposed a heartbeat counter and a fixed 15-second heartbeat interval. That interval was not used by the retry loop. This wording could make local monitoring appear to be a live peer heartbeat.
+
+### Change
+- Rename the state counter and timestamp to `probeCount` and `lastProbeUtc`.
+- Remove the unused `heartbeatIntervalMs` / `heartbeatIntervalSeconds` setting rather than implying a cadence that is not implemented.
+- Label the dashboard, capability summary and readiness audit as local probes only; explicitly state that peer heartbeat/connection is not active.
+- Preserve the existing bounded exponential-backoff policy and the fail-closed disconnected state.
+
+### Additional wording correction
+- Rename the UI phase from `PROBING` / “Probing Companion” to `LOCAL_PROBING` / “Checking Local Availability”.
+- Replace “Awaiting Windows Companion” and “no Windows companion response” copy with local availability-check/retry wording; the coordinator never attempts a peer connection in this task.
+- Keep all network/peer status disconnected until a reviewed authenticated transport is implemented.
+
+### Acceptance
+Android unit tests, Debug/Release lint and Debug/Release assembly must pass on the PR head. This is a correctness/observability repair only; it does not implement discovery, transport, mTLS, trust import, remote actions or device acceptance.
+
+
+## PAIR-005 — Reciprocal Windows identity proof and explicit Android local trust — 2026-12-27
+
+### Objective
+Complete the missing proof direction after Windows has verified an Android Keystore signature. Android creates a fresh one-time challenge addressed to the Windows identity from a previously validated QR offer. Windows signs the canonical protocol-v1 challenge payload with its existing OS-protected identity key and returns a bounded JSON/QR response. Android verifies that response against the SPKI carried by the same validated QR offer.
+
+### Android verification rules
+- Bind the pending challenge to the same unexpired, previously validated Windows offer (device ID, model, fingerprint and SPKI).
+- Check request ID, challenge nonce, issue/verify timestamps, 30-second challenge TTL and canonical bounded ECDSA signature; verify SHA-256withECDSA against the offer's public key.
+- Recheck challenge freshness at the later user approval tap; reject stale challenges and reused proof request IDs.
+- Persist only the Windows public SPKI, fingerprint, model, device ID and timestamps in bounded DataStore preferences, and only after the user presses “Trust Windows on this device”. Capabilities remain empty.
+- Provide a local Forget control. Forgetting removes only this Android trust record; it does not notify or revoke the Windows-side record.
+
+### Windows UI
+After Windows verifies and stores the Android identity proof, show a reciprocal proof panel. The operator pastes the fresh Android-created challenge JSON; Windows verifies its target is the local Windows identity, signs it once using the PAIR-004 hardened helper, and displays a signed response QR/copy action. The response display/copy expires with the 30-second challenge. The panel explicitly states it grants no live connection or remote capabilities.
+
+### Security and compatibility boundaries
+- No protocol-v1 wire field/schema change; existing canonical payload remains requestId|deviceId|nonce|issuedAtUtc.
+- Private keys remain in AndroidKeyStore / Windows OS-protected key storage. Only the Windows SPKI is stored on Android.
+- No LAN discovery, listener, sockets, TLS/mTLS session, connection heartbeat, remote command, permission, Firebase/Auth, release signing, deployment or production release is implemented by this task.
+- This is reciprocal proof-of-key-possession plus a user-approved local public identity record. It is not an authenticated peer session and must not be represented as connected or fully paired for remote control.
+
+### Verification
+Android unit tests cover valid/invalid signature, request/nonce/target mismatch, expired offer/challenge, fingerprint/device-ID binding, and explicit local trust/forget/replay/expiry behavior. Windows W0 CI must verify XAML/WPF compilation and the reciprocal challenge UI against PAIR-004 signing guard. Physical camera, clipboard, two-device and real LAN acceptance remain NOT RUN until owner hardware testing.
+
+
+### Reciprocal-proof limitation for later transport work
+The current protocol-v1 PairingChallenge/PairingConfirm canonical signature does not include an Android requester identity, and this UI exchange is manually relayed by QR/copy. PAIR-005 therefore proves possession of the Windows key against the Windows offer and challenge and requires local user approval, but it does not create a transcript-bound authenticated channel or cryptographically prevent QR relay between Android requesters. Do not use this proof alone to authorize network sessions or remote commands. A versioned requester-bound handshake plus authenticated TLS/mTLS and target consent must be designed and verified before transport/remote-control implementation.
+
+### PAIR-005 trust-save boundary follow-up
+- `CoconutViewModel.trustWindowsPeer` accepts only `WindowsPairingProofValidationResult.Valid`, not a free-standing peer identity candidate.
+- Before DataStore write it serializes the signed confirm again and re-runs `WindowsPairingProofValidator` against the currently pending challenge and validated offer, requiring exact result/peer/confirm/time equality.
+- This ensures a forged `WindowsPeerIdentity` object from another caller cannot by itself authorize a trust record.
+
+
+### PAIR-005 trust API hardening follow-up
+- The ViewModel public trust-save entry point now accepts only `WindowsPairingProofValidationResult.Valid`; it does not accept a standalone `WindowsPeerIdentity` candidate.
+- Immediately before saving, the ViewModel serializes the signed confirm and independently revalidates its ECDSA signature against the active challenge and original validated offer. It requires exact peer, confirm and verified-time equality with the revalidated result.
+- The ViewModel test now creates a real P-256 ECDSA signature and exercises expiry-before-approval, fresh proof success, replay rejection, zero capabilities and local forget.
+
+
+### PAIR-005 proof forgery regression
+- Extended the ViewModel trust-save regression test to pass a `Valid` result with a forged ECDSA signature and matching peer metadata; the ViewModel must reject it and leave the local trust store unchanged.
+- The same test then checks approval after the 30-second TTL is rejected, before a fresh valid signature can be stored.
+### Review follow-up — capability detail and Hub history — 2026-12-27
+
+**Finding:** Greptile review of PR #120 correctly noted that the expanded CapabilityRegistry detailNote still advertised a fixed “15s heartbeat”, despite removing that unused interval and describing the summary as local probes only. Review also found that six prior dated Hub status lines had been replaced with duplicate copies of one current update.
+
+**Implemented correction:** CapabilityRegistry detailNote now describes the visible foreground service, local Wi-Fi observation and bounded local probe/backoff state, explicitly stating that no authenticated peer heartbeat or Windows connection is active. The existing Phase 3 capability test now asserts local-probe wording, the absence of a fixed “15s” claim and the no-peer-heartbeat statement. AI_TEAM_HUB.md contains one new current update while preserving all six earlier dated records from main.
+
+**Exact paths:** app/src/main/java/com/mark33/coconut/core/CapabilityRegistry.kt; app/src/test/java/com/mark33/coconut/CoconutPhase3PersistentSessionTest.kt; docs/PROJECT_PLAN.md; AI_TEAM_HUB.md; docs/AI_CHANGELOG.md.
+
+**Acceptance / verification:** PASS on PR head `f338f92544460c79afe9f8ec9b26cad9eb316249`, Android CI run `52060743995` SUCCESS: `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:lintRelease`, `:app:assembleDebug` and `:app:assembleRelease` completed successfully; CI Release candidate was verified intentionally unsigned. The Phase 3 regression assertions are included in the passing unit-test task. No peer heartbeat, authenticated transport or physical-device test is claimed.
+
+**Rollback:** Revert only the review follow-up changes; retain the previously correct local-probe state model and restored historical Hub records.
+

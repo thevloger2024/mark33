@@ -23,7 +23,8 @@ data class PairingOfferEnvelope(
     val verificationCode: String,
     val nonce: String,
     val issuedAtUtc: String,
-    val expiresAtUtc: String
+    val expiresAtUtc: String,
+    val publicKeySpkiB64: String? = null
 )
 
 data class PairingOffer(

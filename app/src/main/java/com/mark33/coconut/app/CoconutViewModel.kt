@@ -57,7 +57,24 @@ import com.mark33.coconut.media.CaptureSessionStateMachine
 import com.mark33.coconut.media.CapturedMediaAsset
 import com.mark33.coconut.media.FinalizedCaptureFile
 import com.mark33.coconut.pairing.DeviceIdentityStore
+import com.mark33.coconut.pairing.PairingChallenge
+import com.mark33.coconut.pairing.PairingChallengeValidator
+import com.mark33.coconut.pairing.PairingChallengeValidationResult
+import com.mark33.coconut.pairing.PairingConfirm
+import com.mark33.coconut.pairing.PairingOfferValidationResult
+import com.mark33.coconut.pairing.SignedPairingResponse
+import com.mark33.coconut.pairing.TrustedWindowsPeerRecord
+import com.mark33.coconut.pairing.TrustedWindowsPeerRecordValidator
+import com.mark33.coconut.pairing.WindowsPairingProofValidationResult
+import com.mark33.coconut.pairing.WindowsPairingProofValidator
 import java.io.File
+import java.nio.charset.StandardCharsets
+import java.time.Duration
+import java.time.Instant
+import java.util.Base64
+import java.util.concurrent.ConcurrentHashMap
+import java.security.SecureRandom
+import java.util.UUID
 import com.mark33.coconut.pairing.QrMatrix
 import com.mark33.coconut.pairing.QrMatrixGenerator
 import com.mark33.coconut.pairing.SetupStatus
@@ -110,6 +127,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 data class CoconutUiState(
     val setupStatus: SetupStatus = SetupStatus.NotPaired,
@@ -134,6 +153,12 @@ data class CoconutUiState(
     val readinessChecks: List<ReadinessCheckItem> = emptyList(),
     val permissionAudit: List<PermissionAuditItem> = PermissionAuditRegistry.currentAudit(),
     val activeQrMatrix: QrMatrix? = null,
+    val signedPairingResponse: SignedPairingResponse? = null,
+    val windowsProofChallenge: PairingChallenge? = null,
+    val windowsProofChallengeQr: QrMatrix? = null,
+    val pendingWindowsProofOffer: PairingOfferValidationResult.Valid? = null,
+    val windowsTrustError: String? = null,
+    val trustedWindowsPeers: List<TrustedWindowsPeerRecord> = emptyList(),
     val isBusy: Boolean = false,
     val isRefreshingTelemetry: Boolean = false,
     val keystoreAvailable: Boolean = true,
@@ -148,6 +173,11 @@ data class CoconutUiState(
     val targetHostState: TargetHostRuntimeState = TargetHostRuntimeState(),
     val localTargetAudit: LocalTargetAuditSnapshot = LocalTargetAuditSnapshot()
 )
+
+private val WINDOWS_DEVICE_ID = Regex("^windows-[a-f0-9]{12}$")
+private val REQUEST_ID = Regex("^[A-Za-z0-9_-]{12,64}$")
+private const val WINDOWS_PROOF_TTL_SECONDS = 30L
+private const val MAX_CLOCK_SKEW_SECONDS = 5L
 
 class CoconutViewModel(
     private val identityStore: DeviceIdentityStore,
@@ -200,6 +230,8 @@ class CoconutViewModel(
     val diagnosticEvents: StateFlow<List<DiagnosticEvent>> = diagnostics.events
 
     private var offerCountdownJob: Job? = null
+    private val signedPairingChallengeIds = mutableSetOf<String>()
+    private val consumedWindowsProofRequestIds = ConcurrentHashMap.newKeySet<String>()
     private var lastObservedTargetRevocationSignal: Int = targetHostController.hostState.value.revocationSignalCount
 
     init {
@@ -226,7 +258,9 @@ class CoconutViewModel(
         viewModelScope.launch {
             preferencesRepository.preferencesFlow.collect { prefs ->
                 latestPreferences = prefs
-                updateDerivedState { it }
+                updateDerivedState { state ->
+                    state.copy(trustedWindowsPeers = prefs.trustedWindowsPeers)
+                }
             }
         }
     }
@@ -528,6 +562,289 @@ class CoconutViewModel(
         }
     }
 
+
+    fun signPairingChallenge(challenge: PairingChallenge) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, signedPairingResponse = null) }
+            try {
+                val identity = identityStore.loadExistingIdentity()
+                    ?: identityStore.generateOrLoadIdentity()
+                val challengeJson = Json.encodeToString(challenge)
+                val validation = PairingChallengeValidator(
+                    nowProvider = { Instant.parse(nowUtcProvider()) }
+                ).validate(challengeJson, identity.deviceId)
+                if (validation !is PairingChallengeValidationResult.Valid) {
+                    val reason = (validation as? PairingChallengeValidationResult.Invalid)?.message
+                        ?: "Pairing challenge validation failed."
+                    throw IllegalArgumentException(reason)
+                }
+                if (!signedPairingChallengeIds.add(challenge.requestId)) {
+                    throw IllegalStateException("This one-time pairing challenge has already been signed in this app session.")
+                }
+
+                val canonicalPayload = listOf(
+                    challenge.requestId,
+                    challenge.deviceId,
+                    challenge.nonce,
+                    challenge.issuedAtUtc
+                ).joinToString("|").toByteArray(StandardCharsets.UTF_8)
+                val signatureBytes = identityStore.signPayload(canonicalPayload)
+                require(signatureBytes.isNotEmpty() && signatureBytes.size <= 512) {
+                    "The Android Keystore returned an invalid ECDSA signature."
+                }
+
+                val confirm = PairingConfirm(
+                    requestId = challenge.requestId,
+                    deviceId = identity.deviceId,
+                    challengeNonce = challenge.nonce,
+                    signature = Base64.getEncoder().encodeToString(signatureBytes),
+                    verifiedAtUtc = nowUtcProvider()
+                )
+                val responseJson = Json.encodeToString(confirm)
+                val qrMatrix = withContext(defaultDispatcher) {
+                    QrMatrixGenerator.encode(responseJson)
+                }
+                diagnostics.record(
+                    severity = DiagnosticSeverity.INFO,
+                    component = "pairing.challenge",
+                    message = "Signed one-time Windows pairing challenge with Android Keystore for ${identity.deviceId}.",
+                    repairHint = "Copy or show the signed response only to the Windows Companion that issued this challenge."
+                )
+                updateDerivedState {
+                    it.copy(
+                        signedPairingResponse = SignedPairingResponse(
+                            confirm = confirm,
+                            payloadJson = responseJson,
+                            qrMatrix = qrMatrix
+                        ),
+                        isBusy = false
+                    )
+                }
+            } catch (e: Exception) {
+                diagnostics.record(
+                    severity = DiagnosticSeverity.ERROR,
+                    component = "pairing.challenge",
+                    message = "Android challenge signing failed: ${e.javaClass.simpleName}.",
+                    repairHint = "Only sign a fresh challenge addressed to this device; regenerate the offer if the challenge expired."
+                )
+                updateDerivedState { it.copy(signedPairingResponse = null, isBusy = false) }
+            }
+        }
+    }
+
+    fun clearSignedPairingResponse() {
+        updateDerivedState { it.copy(signedPairingResponse = null) }
+    }
+
+    fun createWindowsProofChallenge(offer: PairingOfferValidationResult.Valid) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isBusy = true,
+                    windowsProofChallenge = null,
+                    windowsProofChallengeQr = null,
+                    pendingWindowsProofOffer = offer,
+                    windowsTrustError = null
+                )
+            }
+            try {
+                val windowsDeviceId = offer.envelope.deviceId
+                require(WINDOWS_DEVICE_ID.matches(windowsDeviceId)) {
+                    "A validated Windows identity is required before creating a reciprocal proof challenge."
+                }
+                require(offer.expiresAt.isAfter(Instant.parse(nowUtcProvider()))) {
+                    "The Windows pairing offer has expired. Scan a fresh offer before creating the proof challenge."
+                }
+                val nonceBytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
+                val challenge = PairingChallenge(
+                    requestId = UUID.randomUUID().toString().replace("-", ""),
+                    deviceId = windowsDeviceId,
+                    nonce = Base64.getUrlEncoder().withoutPadding().encodeToString(nonceBytes),
+                    issuedAtUtc = nowUtcProvider()
+                )
+                val challengeJson = Json.encodeToString(challenge)
+                val qrMatrix = withContext(defaultDispatcher) {
+                    QrMatrixGenerator.encode(challengeJson)
+                }
+                diagnostics.record(
+                    severity = DiagnosticSeverity.INFO,
+                    component = "pairing.windows_proof",
+                    message = "Created a one-time 30-second proof challenge for validated Windows identity $windowsDeviceId.",
+                    repairHint = "Transfer the QR/JSON only to the intended Windows Companion. Verify its signed response before approving local trust."
+                )
+                updateDerivedState {
+                    it.copy(
+                        windowsProofChallenge = challenge,
+                        windowsProofChallengeQr = qrMatrix,
+                        pendingWindowsProofOffer = offer,
+                        windowsTrustError = null,
+                        isBusy = false
+                    )
+                }
+            } catch (e: Exception) {
+                diagnostics.record(
+                    severity = DiagnosticSeverity.ERROR,
+                    component = "pairing.windows_proof",
+                    message = "Could not create reciprocal Windows proof challenge: ${e.javaClass.simpleName}.",
+                    repairHint = "Scan a valid Windows identity QR first, compare the six-digit code, and create a fresh challenge."
+                )
+                updateDerivedState {
+                    it.copy(
+                        windowsProofChallenge = null,
+                        windowsProofChallengeQr = null,
+                        pendingWindowsProofOffer = null,
+                        windowsTrustError = e.message ?: "The reciprocal Windows proof challenge could not be created.",
+                        isBusy = false
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearWindowsProofChallenge() {
+        updateDerivedState {
+            it.copy(
+                windowsProofChallenge = null,
+                windowsProofChallengeQr = null,
+                pendingWindowsProofOffer = null,
+                windowsTrustError = null
+            )
+        }
+    }
+
+    fun trustWindowsPeer(proof: WindowsPairingProofValidationResult.Valid) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, windowsTrustError = null) }
+            var consumedRequestId: String? = null
+            try {
+                val peer = proof.peer
+                require(REQUEST_ID.matches(peer.proofRequestId)) {
+                    "The reciprocal Windows proof request ID is invalid."
+                }
+                require(!consumedWindowsProofRequestIds.contains(peer.proofRequestId)) {
+                    "This one-time Windows proof has already been consumed. Generate a fresh challenge."
+                }
+                val now = Instant.parse(nowUtcProvider())
+                val pendingChallenge = _uiState.value.windowsProofChallenge
+                    ?: throw IllegalStateException("The one-time Windows proof challenge is no longer active.")
+                val pendingOffer = _uiState.value.pendingWindowsProofOffer
+                    ?: throw IllegalStateException("The validated Windows pairing offer is no longer active.")
+                require(pendingChallenge.requestId == peer.proofRequestId &&
+                    pendingChallenge.issuedAtUtc == peer.proofIssuedAtUtc &&
+                    pendingChallenge.deviceId == peer.deviceId
+                ) {
+                    "The verified proof does not match the active one-time challenge."
+                }
+                require(pendingOffer.expiresAt.isAfter(now) &&
+                    pendingOffer.envelope.deviceId == peer.deviceId &&
+                    pendingOffer.envelope.deviceModel == peer.deviceModel &&
+                    pendingOffer.envelope.fingerprintSha256.equals(peer.fingerprintSha256, ignoreCase = true) &&
+                    pendingOffer.envelope.publicKeySpkiB64 == peer.publicKeySpkiB64
+                ) {
+                    "The verified proof does not match the active, unexpired Windows QR identity."
+                }
+                val proofPayload = Json.encodeToString(proof.confirm)
+                val revalidated = WindowsPairingProofValidator(nowProvider = { now }).validate(
+                    proofPayload,
+                    pendingChallenge,
+                    pendingOffer
+                )
+                require(revalidated is WindowsPairingProofValidationResult.Valid &&
+                    revalidated.peer == peer &&
+                    revalidated.confirm == proof.confirm &&
+                    revalidated.verifiedAt == proof.verifiedAt
+                ) {
+                    "The Windows signature is not valid for the active challenge and validated offer."
+                }
+                val proofIssuedAt = Instant.parse(peer.proofIssuedAtUtc)
+                val proofAge = Duration.between(proofIssuedAt, now)
+                require(!proofIssuedAt.isAfter(now.plusSeconds(MAX_CLOCK_SKEW_SECONDS)) &&
+                    proofAge <= Duration.ofSeconds(WINDOWS_PROOF_TTL_SECONDS) &&
+                    proofAge >= Duration.ofSeconds(-MAX_CLOCK_SKEW_SECONDS)
+                ) {
+                    "The Windows identity proof expired before local trust approval. Generate a fresh challenge and proof."
+                }
+                require(consumedWindowsProofRequestIds.add(peer.proofRequestId)) {
+                    "This one-time Windows proof has already been consumed. Generate a fresh challenge."
+                }
+                consumedRequestId = peer.proofRequestId
+                val establishedAt = now.toString()
+                val record = TrustedWindowsPeerRecord(
+                    deviceId = peer.deviceId,
+                    deviceModel = peer.deviceModel,
+                    fingerprintSha256 = peer.fingerprintSha256,
+                    publicKeySpkiB64 = peer.publicKeySpkiB64,
+                    trustedAtUtc = establishedAt,
+                    lastVerifiedAtUtc = establishedAt,
+                    capabilities = emptyList()
+                )
+                require(TrustedWindowsPeerRecordValidator.isValid(record)) {
+                    "The verified Windows identity record is invalid."
+                }
+                preferencesRepository.saveTrustedWindowsPeer(record)
+                diagnostics.record(
+                    severity = DiagnosticSeverity.INFO,
+                    component = "pairing.windows_trust",
+                    message = "Owner explicitly approved and saved Windows public identity ${peer.deviceId} with zero capabilities.",
+                    repairHint = "This local trust record does not create a network connection or grant remote actions. Forget it from Pairing to remove local trust."
+                )
+                updateDerivedState {
+                    it.copy(
+                        windowsProofChallenge = null,
+                        windowsProofChallengeQr = null,
+                        pendingWindowsProofOffer = null,
+                        windowsTrustError = null,
+                        trustedWindowsPeers = it.trustedWindowsPeers.filterNot { trusted -> trusted.deviceId == peer.deviceId } + record,
+                        isBusy = false
+                    )
+                }
+            } catch (e: Exception) {
+                consumedRequestId?.let(consumedWindowsProofRequestIds::remove)
+                diagnostics.record(
+                    severity = DiagnosticSeverity.ERROR,
+                    component = "pairing.windows_trust",
+                    message = "Could not save Windows public identity: ${e.javaClass.simpleName}.",
+                    repairHint = "Review the peer fingerprint and retry while the one-time proof is still fresh."
+                )
+                updateDerivedState {
+                    it.copy(
+                        windowsTrustError = e.message ?: "The Windows public identity could not be saved.",
+                        isBusy = false
+                    )
+                }
+            }
+        }
+    }
+
+    fun forgetWindowsPeer(deviceId: String) {
+        viewModelScope.launch {
+            try {
+                preferencesRepository.forgetTrustedWindowsPeer(deviceId)
+                updateDerivedState {
+                    it.copy(
+                        trustedWindowsPeers = it.trustedWindowsPeers.filterNot { peer -> peer.deviceId == deviceId },
+                        windowsTrustError = null
+                    )
+                }
+                diagnostics.record(
+                    severity = DiagnosticSeverity.WARNING,
+                    component = "pairing.windows_trust",
+                    message = "Forgot local Windows peer identity $deviceId. This action does not send a remote revocation notice.",
+                    repairHint = "A new reciprocal proof is required before this device can be trusted locally again."
+                )
+            } catch (e: Exception) {
+                diagnostics.record(
+                    severity = DiagnosticSeverity.ERROR,
+                    component = "pairing.windows_trust",
+                    message = "Could not forget local Windows peer identity: ${e.javaClass.simpleName}."
+                )
+                updateDerivedState {
+                    it.copy(windowsTrustError = e.message ?: "Could not forget the local Windows identity.")
+                }
+            }
+        }
+    }
+
     fun revokeIdentity() {
         offerCountdownJob?.cancel()
         offerCountdownJob = null
@@ -538,7 +855,10 @@ class CoconutViewModel(
                 mediaProjectionController.stopProjection("Stopped: local device identity revoked")
                 targetHostController.stopOnRevocation("Stopped: local Android Keystore identity revoked")
                 preferencesRepository.saveTargetAllowedScopes(emptySet())
+                preferencesRepository.clearTrustedWindowsPeers()
                 identityStore.revokeIdentity()
+                signedPairingChallengeIds.clear()
+                consumedWindowsProofRequestIds.clear()
                 val revokedAt = nowUtcProvider()
                 diagnostics.record(
                     severity = DiagnosticSeverity.WARNING,
@@ -554,6 +874,12 @@ class CoconutViewModel(
                             checkedAtUtc = revokedAt
                         ),
                         activeQrMatrix = null,
+                        signedPairingResponse = null,
+                        windowsProofChallenge = null,
+                        windowsProofChallengeQr = null,
+                        pendingWindowsProofOffer = null,
+                        windowsTrustError = null,
+                        trustedWindowsPeers = emptyList(),
                         lastSignedScreenRequest = null,
                         lastSignedFallbackEnvelope = null,
                         lastSignedPcControlRequest = null,

@@ -141,6 +141,9 @@ internal static class Program
         await Run("valid signed pairing persists trusted identity with zero capabilities and reloads CNG key", pairingServiceSecurityTests.VerifyConfirm_StoresTrustedIdentityOnlyAfterValidSignatureAndKeepsCapabilitiesEmpty, failures);
         await Run("pairing rejects offers beyond the bounded pending-state limit", pairingServiceSecurityTests.VerifyOffer_RejectsOffersBeyondPendingStateLimit, failures);
         await Run("pairing invalidates older challenge for same peer", pairingServiceSecurityTests.CreateChallenge_InvalidatesPreviousChallengeForSamePeer, failures);
+        await Run("concurrent signed pairings preserve every trusted-device record", pairingServiceSecurityTests.VerifyConfirm_ConcurrentPairingsPreserveAllTrustedRecords, failures);
+        await Run("concurrent confirmation and revocation preserve both trust mutations", pairingServiceSecurityTests.TrustStore_ConcurrentConfirmationAndRevocationPreserveBothMutations, failures);
+        await Run("cancelled trust revocation while waiting leaves store unchanged and usable", pairingServiceSecurityTests.RevokeTrust_CancelledWhileWaitingDoesNotMutateOrPoisonLaterCalls, failures);
         await Run("Windows telemetry calculates network transfer rates", windowsTelemetryTests.NetworkRate_CalculatesReceiveAndSendBytesPerSecond, failures);
         await Run("Windows telemetry rejects missing and decreasing network counters", windowsTelemetryTests.NetworkRate_RejectsMissingNegativeAndDecreasingCounters, failures);
         await Run("Windows telemetry validates battery percent availability", windowsTelemetryTests.BatteryPercent_MapsValidFractionAndRejectsUnavailableSentinels, failures);
@@ -225,7 +228,7 @@ internal static class Program
         await Run("concurrent IPC timeout backlog terminates unresponsive helper", ConcurrentRequestBacklogAsync, failures);
 
         Console.WriteLine();
-        Console.WriteLine($"MARK 33 Windows tests: {194 - failures.Count}/194 passed.");
+        Console.WriteLine($"MARK 33 Windows tests: {197 - failures.Count}/197 passed.");
         foreach (var failure in failures)
         {
             Console.Error.WriteLine($"FAIL: {failure}");

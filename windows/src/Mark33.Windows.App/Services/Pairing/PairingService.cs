@@ -73,13 +73,17 @@ public sealed class PairingService : IPairingService
 {
     private const int MaximumPendingOffers = 16;
     private const int MaximumPendingChallenges = 32;
+    private const int MaximumSignedChallenges = 32;
 
     private readonly PairingTraceLogger _logger = new();
     private readonly string _trustStorePath;
     private readonly string _identityPath;
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly SemaphoreSlim _trustStoreLock = new(1, 1);
+    // Serializes each complete trust-store read/modify/write transaction across confirms and revocations.
+    private readonly SemaphoreSlim _trustStoreMutationLock = new(1, 1);
     private readonly SemaphoreSlim _identityLock = new(1, 1);
+    private readonly SemaphoreSlim _signedChallengeLock = new(1, 1);
     private DeviceIdentitySummary? _windowsIdentity;
     private ECDsa? _windowsEcdsaKey;
 
@@ -97,6 +101,12 @@ public sealed class PairingService : IPairingService
         new(StringComparer.Ordinal);
 
     private readonly ConcurrentDictionary<string, PendingPairingChallenge> _pendingChallenges =
+        new(StringComparer.Ordinal);
+
+    // Reverse-proof challenges are not part of an offer ceremony on this service.
+    // Keep a bounded, process-local one-time ledger so an Android-issued challenge
+    // cannot be signed repeatedly by the Windows identity helper.
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _signedChallengeRequests =
         new(StringComparer.Ordinal);
 
     public PairingService()
@@ -156,6 +166,17 @@ public sealed class PairingService : IPairingService
             if (pendingOffer.Value.ExpiresAtUtc <= now)
             {
                 _pendingOffers.TryRemove(pendingOffer.Key, out _);
+            }
+        }
+    }
+
+    private void PruneExpiredSignedChallenges(DateTimeOffset now)
+    {
+        foreach (var signedChallenge in _signedChallengeRequests)
+        {
+            if (signedChallenge.Value <= now)
+            {
+                _signedChallengeRequests.TryRemove(signedChallenge.Key, out _);
             }
         }
     }
@@ -458,18 +479,88 @@ public sealed class PairingService : IPairingService
     {
         try
         {
-            var identityResult = await GenerateOrLoadWindowsIdentityAsync(ct);
-            if (!identityResult.IsSuccess || _windowsEcdsaKey == null)
+            ct.ThrowIfCancellationRequested();
+            if (challenge == null)
             {
-                return PairingServiceResult<string>.Failure(identityResult.Error ?? CreateError("NO_IDENTITY_KEY", "Windows identity key not available", "PairingService"));
+                return PairingServiceResult<string>.Failure(CreateError(
+                    "CHALLENGE_NULL",
+                    "A challenge is required before the Windows identity can sign a proof",
+                    "PairingChallenge"));
             }
 
-            var canonicalPayload = CreateCanonicalChallengePayload(challenge);
-            var signatureBytes = _windowsEcdsaKey.SignData(canonicalPayload, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
-            var signatureB64 = Convert.ToBase64String(signatureBytes);
+            var challengePolicy = PairingPolicy.ValidatePairingChallenge(challenge);
+            if (!challengePolicy.IsValid)
+            {
+                return PairingServiceResult<string>.Failure(CreateError(
+                    challengePolicy.ErrorCode ?? "INVALID_CHALLENGE",
+                    challengePolicy.ErrorMessage ?? "The challenge failed validation",
+                    "PairingChallenge",
+                    retryable: challengePolicy.Retryable));
+            }
 
-            _logger.LogInformation("Signed challenge payload for request {RequestId}", challenge.RequestId);
-            return PairingServiceResult<string>.Success(signatureB64);
+            var identityResult = await GenerateOrLoadWindowsIdentityAsync(ct);
+            if (!identityResult.IsSuccess || identityResult.Value == null || _windowsEcdsaKey == null)
+            {
+                return PairingServiceResult<string>.Failure(
+                    identityResult.Error ?? CreateError("NO_IDENTITY_KEY", "Windows identity key not available", "PairingService"));
+            }
+
+            if (!string.Equals(challenge.DeviceId, identityResult.Value.DeviceId, StringComparison.Ordinal))
+            {
+                return PairingServiceResult<string>.Failure(CreateError(
+                    "CHALLENGE_TARGET_MISMATCH",
+                    "The challenge is not addressed to this Windows Companion identity",
+                    "PairingChallenge",
+                    requiredAction: "Generate a new challenge for the Windows device ID shown in the Companion"));
+            }
+
+            await _signedChallengeLock.WaitAsync(ct).ConfigureAwait(false);
+            try
+            {
+                // Serialize both replay-ledger capacity checks and ECDSA operations:
+                // ConcurrentDictionary protects entries, but not the compound
+                // capacity invariant or thread safety of the shared ECDsa signer.
+                var now = DateTimeOffset.UtcNow;
+                PruneExpiredSignedChallenges(now);
+                if (_signedChallengeRequests.Count >= MaximumSignedChallenges
+                    && !_signedChallengeRequests.ContainsKey(challenge.RequestId))
+                {
+                    return PairingServiceResult<string>.Failure(CreateError(
+                        "SIGNED_CHALLENGE_LIMIT",
+                        "Too many one-time proof challenges are already recorded. Wait for one to expire and try again.",
+                        "PairingChallenge",
+                        retryable: true));
+                }
+
+                if (!_signedChallengeRequests.TryAdd(
+                        challenge.RequestId,
+                        now.AddSeconds(PairingConstants.ChallengeTtlSeconds)))
+                {
+                    return PairingServiceResult<string>.Failure(CreateError(
+                        "CHALLENGE_ALREADY_SIGNED",
+                        "This one-time challenge has already been signed by this Windows identity",
+                        "PairingChallenge",
+                        requiredAction: "Create a fresh challenge with a new request ID and nonce"));
+                }
+
+                var canonicalPayload = CreateCanonicalChallengePayload(challenge);
+                var signatureBytes = _windowsEcdsaKey.SignData(
+                    canonicalPayload,
+                    HashAlgorithmName.SHA256,
+                    DSASignatureFormat.Rfc3279DerSequence);
+                var signatureB64 = Convert.ToBase64String(signatureBytes);
+
+                _logger.LogInformation("Signed one-time challenge payload for request {RequestId}", challenge.RequestId);
+                return PairingServiceResult<string>.Success(signatureB64);
+            }
+            finally
+            {
+                _signedChallengeLock.Release();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -495,7 +586,9 @@ public sealed class PairingService : IPairingService
         try
         {
             ct.ThrowIfCancellationRequested();
-            if (string.IsNullOrWhiteSpace(qrPayloadJson) || qrPayloadJson.Length > 16_384)
+            if (string.IsNullOrWhiteSpace(qrPayloadJson)
+                || qrPayloadJson.Length > 16_384
+                || Encoding.UTF8.GetByteCount(qrPayloadJson) > 16_384)
             {
                 return PairingServiceResult<PairingOffer>.Failure(CreateError(
                     "INVALID_OFFER_SIZE",
@@ -536,16 +629,17 @@ public sealed class PairingService : IPairingService
                 || issuedAt > now.AddSeconds(5)
                 || expiresAt <= now
                 || expiresAt <= issuedAt
-                || expiresAt - issuedAt > TimeSpan.FromMinutes(5))
+                || expiresAt - issuedAt > TimeSpan.FromSeconds(PairingConstants.DefaultOfferTtlSeconds))
             {
                 return PairingServiceResult<PairingOffer>.Failure(CreateError(
                     "INVALID_OFFER_TIME",
-                    "Pairing offer timestamps are invalid, expired or exceed the five-minute limit",
+                    "Pairing offer timestamps are invalid, expired or exceed the 120-second limit",
                     "PairingOfferEnvelope",
                     retryable: true));
             }
 
-            var publicKeyPolicy = PairingPolicy.ValidatePublicKeyFingerprint(
+            var publicKeyPolicy = PairingPolicy.ValidateDeviceIdPublicKeyBinding(
+                envelope.DeviceId,
                 envelope.PublicKeySpkiB64 ?? string.Empty,
                 envelope.FingerprintSha256);
             if (!publicKeyPolicy.IsValid)
@@ -882,62 +976,70 @@ public sealed class PairingService : IPairingService
                     ?? CreateError("NO_WINDOWS_IDENTITY", "Windows identity is not available", "PairingService"));
             }
 
-            var trustStore = await LoadTrustStoreAsync();
-            var existingIndex = trustStore.FindIndex(device =>
-                string.Equals(device.DeviceId, peer.DeviceId, StringComparison.Ordinal));
-            if (existingIndex >= 0 && !trustStore[existingIndex].IsRevoked)
+            await _trustStoreMutationLock.WaitAsync(ct);
+            try
             {
-                return PairingServiceResult<PairingComplete>.Failure(CreateError(
-                    "DEVICE_ALREADY_TRUSTED",
-                    "The peer became trusted during this pairing attempt. Review the existing device record.",
-                    "TrustStore"));
-            }
-
-            var establishedAt = DateTimeOffset.UtcNow.ToString("O");
-            var trustedRecord = peer with
-            {
-                PairedAtUtc = establishedAt,
-                LastSeenAtUtc = establishedAt,
-                IsRevoked = false,
-                RevokedAtUtc = null,
-                // No remote capabilities are granted by identity pairing alone.
-                Capabilities = new List<string>()
-            };
-
-            if (existingIndex >= 0)
-            {
-                trustStore[existingIndex] = trustedRecord;
-            }
-            else
-            {
-                trustStore.Add(trustedRecord);
-            }
-            await SaveTrustStoreAsync(trustStore);
-
-            _pendingOffers.TryRemove(peer.DeviceId, out _);
-            foreach (var staleChallenge in _pendingChallenges)
-            {
-                if (string.Equals(
-                    staleChallenge.Value.Offer.Device.DeviceId,
-                    peer.DeviceId,
-                    StringComparison.Ordinal))
+                var trustStore = await LoadTrustStoreAsync();
+                var existingIndex = trustStore.FindIndex(device =>
+                    string.Equals(device.DeviceId, peer.DeviceId, StringComparison.Ordinal));
+                if (existingIndex >= 0 && !trustStore[existingIndex].IsRevoked)
                 {
-                    _pendingChallenges.TryRemove(staleChallenge.Key, out _);
+                    return PairingServiceResult<PairingComplete>.Failure(CreateError(
+                        "DEVICE_ALREADY_TRUSTED",
+                        "The peer became trusted during this pairing attempt. Review the existing device record.",
+                        "TrustStore"));
                 }
+
+                var establishedAt = DateTimeOffset.UtcNow.ToString("O");
+                var trustedRecord = peer with
+                {
+                    PairedAtUtc = establishedAt,
+                    LastSeenAtUtc = establishedAt,
+                    IsRevoked = false,
+                    RevokedAtUtc = null,
+                    // No remote capabilities are granted by identity pairing alone.
+                    Capabilities = new List<string>()
+                };
+
+                if (existingIndex >= 0)
+                {
+                    trustStore[existingIndex] = trustedRecord;
+                }
+                else
+                {
+                    trustStore.Add(trustedRecord);
+                }
+                await SaveTrustStoreAsync(trustStore);
+
+                _pendingOffers.TryRemove(peer.DeviceId, out _);
+                foreach (var staleChallenge in _pendingChallenges)
+                {
+                    if (string.Equals(
+                        staleChallenge.Value.Offer.Device.DeviceId,
+                        peer.DeviceId,
+                        StringComparison.Ordinal))
+                    {
+                        _pendingChallenges.TryRemove(staleChallenge.Key, out _);
+                    }
+                }
+
+                var complete = new PairingComplete(
+                    ProtocolVersion: PairingConstants.ProtocolVersion,
+                    SessionId: Guid.NewGuid().ToString("N"),
+                    DeviceId: windowsIdentityResult.Value.DeviceId,
+                    PeerDeviceId: peer.DeviceId,
+                    EstablishedAtUtc: establishedAt,
+                    Capabilities: new List<string>());
+
+                _logger.LogInformation(
+                    "Pairing identity proof completed for device {DeviceId}; capabilities remain ungranted",
+                    peer.DeviceId);
+                return PairingServiceResult<PairingComplete>.Success(complete);
             }
-
-            var complete = new PairingComplete(
-                ProtocolVersion: PairingConstants.ProtocolVersion,
-                SessionId: Guid.NewGuid().ToString("N"),
-                DeviceId: windowsIdentityResult.Value.DeviceId,
-                PeerDeviceId: peer.DeviceId,
-                EstablishedAtUtc: establishedAt,
-                Capabilities: new List<string>());
-
-            _logger.LogInformation(
-                "Pairing identity proof completed for device {DeviceId}; capabilities remain ungranted",
-                peer.DeviceId);
-            return PairingServiceResult<PairingComplete>.Success(complete);
+            finally
+            {
+                _trustStoreMutationLock.Release();
+            }
         }
         catch (OperationCanceledException)
         {
@@ -994,37 +1096,50 @@ public sealed class PairingService : IPairingService
     {
         try
         {
-            var trustStore = await LoadTrustStoreAsync();
-            var record = trustStore.FirstOrDefault(d => d.DeviceId == revokedDeviceId);
-            if (record == null)
+            ct.ThrowIfCancellationRequested();
+            await _trustStoreMutationLock.WaitAsync(ct);
+            try
             {
-                return PairingServiceResult<bool>.Failure(CreateError("DEVICE_NOT_FOUND", $"Device {revokedDeviceId} not found in trust store", "TrustStore"));
-            }
-
-            var revokedRecord = record with
-            {
-                IsRevoked = true,
-                RevokedAtUtc = DateTime.UtcNow.ToString("O")
-            };
-
-            var index = trustStore.FindIndex(d => d.DeviceId == revokedDeviceId);
-            trustStore[index] = revokedRecord;
-            await SaveTrustStoreAsync(trustStore);
-
-            _pendingOffers.TryRemove(revokedDeviceId, out _);
-            foreach (var pendingChallenge in _pendingChallenges)
-            {
-                if (string.Equals(
-                    pendingChallenge.Value.Offer.Device.DeviceId,
-                    revokedDeviceId,
-                    StringComparison.Ordinal))
+                var trustStore = await LoadTrustStoreAsync();
+                var record = trustStore.FirstOrDefault(d => d.DeviceId == revokedDeviceId);
+                if (record == null)
                 {
-                    _pendingChallenges.TryRemove(pendingChallenge.Key, out _);
+                    return PairingServiceResult<bool>.Failure(CreateError("DEVICE_NOT_FOUND", $"Device {revokedDeviceId} not found in trust store", "TrustStore"));
                 }
-            }
 
-            _logger.LogInformation("Revoked trust for device {RevokedDeviceId} by {DeviceId}", revokedDeviceId, deviceId);
-            return PairingServiceResult<bool>.Success(true);
+                var revokedRecord = record with
+                {
+                    IsRevoked = true,
+                    RevokedAtUtc = DateTime.UtcNow.ToString("O")
+                };
+
+                var index = trustStore.FindIndex(d => d.DeviceId == revokedDeviceId);
+                trustStore[index] = revokedRecord;
+                await SaveTrustStoreAsync(trustStore);
+
+                _pendingOffers.TryRemove(revokedDeviceId, out _);
+                foreach (var pendingChallenge in _pendingChallenges)
+                {
+                    if (string.Equals(
+                        pendingChallenge.Value.Offer.Device.DeviceId,
+                        revokedDeviceId,
+                        StringComparison.Ordinal))
+                    {
+                        _pendingChallenges.TryRemove(pendingChallenge.Key, out _);
+                    }
+                }
+
+                _logger.LogInformation("Revoked trust for device {RevokedDeviceId} by {DeviceId}", revokedDeviceId, deviceId);
+                return PairingServiceResult<bool>.Success(true);
+            }
+            finally
+            {
+                _trustStoreMutationLock.Release();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -1064,11 +1179,11 @@ public sealed class PairingService : IPairingService
                     "PairingService"));
             }
 
-            if (ttl <= TimeSpan.Zero || ttl > TimeSpan.FromMinutes(5))
+            if (ttl <= TimeSpan.Zero || ttl > TimeSpan.FromSeconds(PairingConstants.DefaultOfferTtlSeconds))
             {
                 return PairingServiceResult<PairingOfferEnvelope>.Failure(CreateError(
                     "INVALID_OFFER_TTL",
-                    "Pairing offer lifetime must be greater than zero and no more than five minutes",
+                    "Pairing offer lifetime must be greater than zero and no more than 120 seconds",
                     "PairingService"));
             }
 

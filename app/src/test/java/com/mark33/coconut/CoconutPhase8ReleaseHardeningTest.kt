@@ -64,7 +64,6 @@ class CoconutPhase8ReleaseHardeningTest {
                 maxAttempts = 3,
                 jitterRatio = 0.0
             ),
-            heartbeatIntervalMs = 2_000L,
             scope = scope,
             nowUtcProvider = { "2026-12-13T15:00:00Z" }
         )

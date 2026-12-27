@@ -68,12 +68,12 @@ object CapabilityRegistry {
             domain = CapabilityDomain.PERSISTENT_SESSION,
             title = "Persistent Companion Session",
             summary = if (sessionState.isServiceRunning) {
-                "${sessionState.phase.label} · ${sessionState.networkState.label} (heartbeat ${sessionState.heartbeatIntervalSeconds}s, ${sessionState.retryAttempt}/${sessionState.maxRetries} retries)."
+                "${sessionState.phase.label} · ${sessionState.networkState.label} · local probes only (no peer heartbeat) · ${sessionState.retryAttempt}/${sessionState.maxRetries} retries."
             } else {
                 "Foreground service stopped. Start manually on Home to enable background monitoring with notification."
             },
             state = when (sessionState.phase) {
-                PersistentSessionPhase.PROBING,
+                PersistentSessionPhase.LOCAL_PROBING,
                 PersistentSessionPhase.BACKOFF_WAITING,
                 PersistentSessionPhase.STARTING -> ReadinessState.READY
                 PersistentSessionPhase.BACKOFF_EXHAUSTED,
@@ -81,7 +81,7 @@ object CapabilityRegistry {
                 else -> ReadinessState.ACTION_REQUIRED
             },
             phaseLabel = "Phase 3 · Foreground Service",
-            detailNote = "Runs decoupled dataSync foreground service with Android 15 onTimeout() protection, live Wi-Fi observer, 15s heartbeat, and direct notification Disconnect."
+            detailNote = "Runs a visible dataSync foreground service with Android 15 onTimeout() handling, observes local Wi-Fi state and bounded local probes/backoff, and exposes notification Disconnect. No authenticated peer heartbeat or Windows connection is active."
         )
 
         val liveSensorCount = telemetry.allReadings().count { it is MetricReading.Available }

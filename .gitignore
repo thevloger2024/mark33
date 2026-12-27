@@ -1,0 +1,19 @@
+# Machine-local Android/Gradle environment
+/local.properties
+/.gradle/
+
+# Generated build outputs (tracked release artifacts outside build/ remain unaffected)
+**/build/
+
+# Local signing containers — do not commit private keys
+/debug.keystore
+*.keystore
+*.jks
+*.p12
+*.pfx
+key.properties
+keystore.properties
+
+# IDE-local configuration
+.idea/
+*.iml

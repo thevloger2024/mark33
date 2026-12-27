@@ -46,6 +46,11 @@ public partial class MainWindow : Window
     private readonly TaskCompletionSource<bool> _coreExitObserved = new(
         TaskCreationOptions.RunContinuationsAsynchronously);
     private PairingOfferEnvelope? _pendingPairingOffer;
+    private PairingOffer? _pendingAndroidOffer;
+    private PairingChallenge? _pendingAndroidChallenge;
+    private string? _verifiedAndroidDeviceId;
+    private PairingChallenge? _pendingWindowsProofChallenge;
+    private string? _windowsSignedProofJson;
     private DispatcherTimer? _pairingCountdownTimer;
     private DateTimeOffset _pairingExpiresAt;
 
@@ -1490,6 +1495,12 @@ public partial class MainWindow : Window
             return;
         }
 
+        _verifiedAndroidDeviceId = null;
+        _pendingWindowsProofChallenge = null;
+        _windowsSignedProofJson = null;
+        PairingWindowsProofSection.Visibility = Visibility.Collapsed;
+        WindowsIdentityProofQrCodeImage.Source = null;
+        CopyWindowsProofResponseButton.IsEnabled = false;
         ScanAndroidDevicesButton.IsEnabled = false;
         OpenPhoneScreenButton.IsEnabled = false;
         StopPhoneScreenButton.IsEnabled = false;
@@ -1508,7 +1519,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            var offerResult = await _pairingService.CreatePairingOfferAsync(identityResult.Value, TimeSpan.FromMinutes(5));
+            var offerResult = await _pairingService.CreatePairingOfferAsync(identityResult.Value, TimeSpan.FromSeconds(PairingConstants.DefaultOfferTtlSeconds));
             if (!offerResult.IsSuccess || offerResult.Value == null)
             {
                 AndroidToolsStatusText.Text = offerResult.Error?.UserMessage ?? "Failed to create pairing offer.";
@@ -1591,11 +1602,87 @@ public partial class MainWindow : Window
         _pairingCountdownTimer.Start();
     }
 
+    private async void OnImportAndroidOfferClick(object sender, RoutedEventArgs e)
+    {
+        if (_pendingPairingOffer == null || _pairingExpiresAt <= DateTimeOffset.UtcNow)
+        {
+            AndroidToolsStatusText.Text = "Start a fresh Windows pairing offer before importing an Android offer.";
+            return;
+        }
+
+        var payload = AndroidPairingOfferJsonTextBox.Text?.Trim();
+        if (string.IsNullOrWhiteSpace(payload) || payload.Length > 16_384 || Encoding.UTF8.GetByteCount(payload) > 16_384)
+        {
+            AndroidToolsStatusText.Text = "Paste a valid Android QR payload (maximum 16 KiB).";
+            return;
+        }
+
+        ImportAndroidPairingOfferButton.IsEnabled = false;
+        try
+        {
+            var result = await _pairingService.VerifyPairingOfferAsync(payload);
+            if (!result.IsSuccess || result.Value == null)
+            {
+                AndroidToolsStatusText.Text = result.Error?.UserMessage ?? "Android pairing offer validation failed.";
+                PairingQrCodeStatusText.Text = "Android offer rejected. No device was trusted.";
+                _pendingAndroidOffer = null;
+                PairingConfirmSection.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            _pendingAndroidOffer = result.Value;
+            _pendingAndroidChallenge = null;
+            _verifiedAndroidDeviceId = null;
+            _pendingWindowsProofChallenge = null;
+            _windowsSignedProofJson = null;
+            PairingWindowsProofSection.Visibility = Visibility.Collapsed;
+            WindowsIdentityProofQrCodeImage.Source = null;
+            CopyWindowsProofResponseButton.IsEnabled = false;
+            PairingConfirmCodeText.Text = $"{result.Value.VerificationCode[..3]} {result.Value.VerificationCode[3..]}";
+            PairingConfirmTitleText.Text = $"Confirm the code on {result.Value.DeviceId}";
+            PairingConfirmDetailText.Text =
+                $"Device: {result.Value.DeviceId}. Compare this six-digit code with the active Coconut offer on Android. Trust is not stored until a signed challenge response is verified.";
+            _pairingExpiresAt = DateTimeOffset.Parse(
+                result.Value.ExpiresAtUtc,
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal);
+            StartPairingCountdown();
+            PairingConfirmSection.Visibility = Visibility.Visible;
+            PairingChallengeSection.Visibility = Visibility.Collapsed;
+            PairingQrCodeStatusText.Text = "Android offer validated. Compare the code on both devices before continuing.";
+            AndroidToolsStatusText.Text = "Android public-key identity validated. Not trusted yet.";
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "PairingAndroidOfferImport");
+            AndroidToolsStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+            _pendingAndroidOffer = null;
+            PairingConfirmSection.Visibility = Visibility.Collapsed;
+        }
+        finally
+        {
+            ImportAndroidPairingOfferButton.IsEnabled = true;
+        }
+    }
+
     private void OnCancelPairingClick(object sender, RoutedEventArgs e)
     {
         _pairingCountdownTimer?.Stop();
         _pairingCountdownTimer = null;
         _pendingPairingOffer = null;
+        _pendingAndroidOffer = null;
+        _pendingAndroidChallenge = null;
+        _verifiedAndroidDeviceId = null;
+        _pendingWindowsProofChallenge = null;
+        _windowsSignedProofJson = null;
+        PairingWindowsProofSection.Visibility = Visibility.Collapsed;
+        WindowsIdentityProofQrCodeImage.Source = null;
+        WindowsIdentityProofStatusText.Text = "No reciprocal Windows proof is pending.";
+        CopyWindowsProofResponseButton.IsEnabled = false;
+        AndroidCreatedWindowsChallengeJsonTextBox.Clear();
+        AndroidPairingOfferJsonTextBox.Clear();
+        AndroidPairingConfirmJsonTextBox.Clear();
+        PairingChallengeQrCodeImage.Source = null;
         PairingSection.Visibility = Visibility.Collapsed;
         PairingConfirmSection.Visibility = Visibility.Collapsed;
         PairingCompleteSection.Visibility = Visibility.Collapsed;
@@ -1606,25 +1693,136 @@ public partial class MainWindow : Window
         UpdatePhoneToolActions();
     }
 
-    private void OnPairingConfirmMatchClick(object sender, RoutedEventArgs e)
+    private async void OnPairingConfirmMatchClick(object sender, RoutedEventArgs e)
     {
-        if (_pendingPairingOffer == null)
+        if (_pendingAndroidOffer == null || _pairingExpiresAt <= DateTimeOffset.UtcNow)
         {
-            AndroidToolsStatusText.Text = "No pending pairing offer.";
+            AndroidToolsStatusText.Text = "The Android offer is missing or expired. Generate and import a fresh offer.";
             return;
         }
 
-        _pairingCountdownTimer?.Stop();
-        PairingConfirmSection.Visibility = Visibility.Collapsed;
-        PairingChallengeSection.Visibility = Visibility.Collapsed;
-        SimulateAndroidResponseButton.Visibility = Visibility.Collapsed;
-        SimulateAndroidResponseButton.IsEnabled = false;
+        try
+        {
+            var result = await _pairingService.CreatePairingChallengeAsync(_pendingAndroidOffer.DeviceId);
+            if (!result.IsSuccess || result.Value == null)
+            {
+                AndroidToolsStatusText.Text = result.Error?.UserMessage ?? "Unable to create an Android challenge.";
+                return;
+            }
 
-        AndroidToolsStatusText.Text =
-            "Verification code was confirmed locally. Authenticated Android transport is not connected, so no signed peer response was received and this device is NOT trusted. Pairing remains incomplete.";
-        PairingQrCodeStatusText.Text =
-            "QR offer generated. Device trust will remain disabled until authenticated peer transport and cryptographic proof are available.";
-        UpdatePhoneToolActions();
+            _pendingAndroidChallenge = result.Value;
+            var challengeJson = JsonSerializer.Serialize(result.Value, new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                WriteIndented = false
+            });
+            var qrGenerator = new QRCodeGenerator();
+            var qrData = qrGenerator.CreateQrCode(challengeJson, QRCodeGenerator.ECCLevel.M);
+            var qrBytes = new PngByteQRCode(qrData).GetGraphic(18);
+            var bitmap = new BitmapImage();
+            using (var stream = new MemoryStream(qrBytes))
+            {
+                bitmap.BeginInit();
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.StreamSource = stream;
+                bitmap.EndInit();
+                bitmap.Freeze();
+            }
+
+            PairingChallengeQrCodeImage.Source = bitmap;
+            PairingChallengeRequestIdText.Text = result.Value.RequestId;
+            PairingChallengeNonceText.Text = result.Value.Nonce;
+            PairingConfirmSection.Visibility = Visibility.Collapsed;
+            PairingChallengeSection.Visibility = Visibility.Visible;
+            SimulateAndroidResponseButton.Visibility = Visibility.Collapsed;
+            SimulateAndroidResponseButton.IsEnabled = false;
+            AndroidPairingConfirmJsonTextBox.Clear();
+            AndroidToolsStatusText.Text =
+                "One-time challenge generated. Scan it with Coconut, approve signing on Android, then paste the signed response here. No device is trusted yet.";
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "PairingChallengeCreate");
+            AndroidToolsStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+        }
+    }
+
+    private async void OnVerifyAndroidResponseClick(object sender, RoutedEventArgs e)
+    {
+        if (_pendingAndroidChallenge == null)
+        {
+            AndroidToolsStatusText.Text = "No active Android challenge. Import an offer and confirm the matching code first.";
+            return;
+        }
+
+        var payload = AndroidPairingConfirmJsonTextBox.Text?.Trim();
+        if (string.IsNullOrWhiteSpace(payload) || payload.Length > 4_096 || Encoding.UTF8.GetByteCount(payload) > 4_096)
+        {
+            AndroidToolsStatusText.Text = "Paste the signed Android response JSON (maximum 4 KiB).";
+            return;
+        }
+
+        VerifyAndroidPairingResponseButton.IsEnabled = false;
+        try
+        {
+            var confirm = JsonSerializer.Deserialize<PairingConfirm>(payload, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true,
+                MaxDepth = 8
+            });
+            if (confirm == null)
+            {
+                AndroidToolsStatusText.Text = "Signed Android response JSON is invalid.";
+                return;
+            }
+
+            var result = await _pairingService.VerifyPairingConfirmAsync(confirm, _pendingAndroidChallenge);
+            if (!result.IsSuccess || result.Value == null)
+            {
+                AndroidToolsStatusText.Text = result.Error?.UserMessage ?? "Android signature verification failed. This device was not trusted.";
+                PairingQrCodeStatusText.Text = "Signed proof rejected. Start a fresh pairing offer and challenge.";
+                _pendingAndroidChallenge = null;
+                PairingChallengeSection.Visibility = Visibility.Collapsed;
+                PairingChallengeQrCodeImage.Source = null;
+                return;
+            }
+
+            _pendingAndroidChallenge = null;
+            _verifiedAndroidDeviceId = confirm.DeviceId;
+            _pendingWindowsProofChallenge = null;
+            _windowsSignedProofJson = null;
+            WindowsIdentityProofQrCodeImage.Source = null;
+            WindowsIdentityProofStatusText.Text =
+                $"Android identity {confirm.DeviceId} verified and saved on Windows. Ask Coconut to create a fresh Windows challenge for this Companion, paste it below, then scan the signed response on Android.";
+            CopyWindowsProofResponseButton.IsEnabled = false;
+            PairingWindowsProofSection.Visibility = Visibility.Visible;
+            _pendingAndroidOffer = null;
+            _pendingPairingOffer = null;
+            _pairingCountdownTimer?.Stop();
+            _pairingCountdownTimer = null;
+            PairingChallengeSection.Visibility = Visibility.Collapsed;
+            PairingConfirmSection.Visibility = Visibility.Collapsed;
+            PairingSection.Visibility = Visibility.Collapsed;
+            PairingVerificationPanel.Visibility = Visibility.Collapsed;
+            PairingCountdownPanel.Visibility = Visibility.Collapsed;
+            PairingQrCodeImage.Source = null;
+            PairingCompleteTitleText.Text = "Android identity verified";
+            PairingCompleteDetailText.Text =
+                "The Android Keystore signature was verified and its public identity is saved in the Windows trust store with zero remote capabilities. Windows identity proof is a separate step below; no live network connection or remote actions are active.";
+            PairingCompleteSection.Visibility = Visibility.Visible;
+            PairingQrCodeStatusText.Text = "Android signature verified. Trusted identity stored with zero remote capabilities.";
+            AndroidToolsStatusText.Text = "Android device identity verified and stored. No live connection or remote control session was started.";
+            UpdatePhoneToolActions();
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "PairingAndroidResponseVerify");
+            AndroidToolsStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+        }
+        finally
+        {
+            VerifyAndroidPairingResponseButton.IsEnabled = true;
+        }
     }
 
     private void OnSimulateAndroidResponseClick(object sender, RoutedEventArgs e)
@@ -1642,6 +1840,19 @@ public partial class MainWindow : Window
         _pairingCountdownTimer?.Stop();
         _pairingCountdownTimer = null;
         _pendingPairingOffer = null;
+        _pendingAndroidOffer = null;
+        _pendingAndroidChallenge = null;
+        _verifiedAndroidDeviceId = null;
+        _pendingWindowsProofChallenge = null;
+        _windowsSignedProofJson = null;
+        PairingWindowsProofSection.Visibility = Visibility.Collapsed;
+        WindowsIdentityProofQrCodeImage.Source = null;
+        WindowsIdentityProofStatusText.Text = "Pairing cancelled because verification codes did not match.";
+        CopyWindowsProofResponseButton.IsEnabled = false;
+        AndroidCreatedWindowsChallengeJsonTextBox.Clear();
+        AndroidPairingOfferJsonTextBox.Clear();
+        AndroidPairingConfirmJsonTextBox.Clear();
+        PairingChallengeQrCodeImage.Source = null;
         PairingConfirmSection.Visibility = Visibility.Collapsed;
         PairingSection.Visibility = Visibility.Collapsed;
         PairingCompleteSection.Visibility = Visibility.Collapsed;
@@ -1655,8 +1866,154 @@ public partial class MainWindow : Window
     private void OnPairingCompleteDoneClick(object sender, RoutedEventArgs e)
     {
         PairingCompleteSection.Visibility = Visibility.Collapsed;
-        AndroidToolsStatusText.Text = "Pairing complete. Device is now trusted.";
+        AndroidToolsStatusText.Text = "Android identity verified and trusted on Windows. Windows reciprocal identity proof is a separate step; no live peer session or remote capabilities are active.";
         UpdatePhoneToolActions();
+    }
+
+    private async void OnSignAndroidCreatedWindowsChallengeClick(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_verifiedAndroidDeviceId))
+        {
+            WindowsIdentityProofStatusText.Text = "Verify the Android identity on Windows first.";
+            return;
+        }
+
+        var payload = AndroidCreatedWindowsChallengeJsonTextBox.Text?.Trim();
+        if (string.IsNullOrWhiteSpace(payload)
+            || payload.Length > 4_096
+            || Encoding.UTF8.GetByteCount(payload) > 4_096)
+        {
+            WindowsIdentityProofStatusText.Text = "Paste a valid Android-created one-time challenge JSON (maximum 4 KiB).";
+            return;
+        }
+
+        SignAndroidCreatedWindowsChallengeButton.IsEnabled = false;
+        CopyWindowsProofResponseButton.IsEnabled = false;
+        _pendingWindowsProofChallenge = null;
+        _windowsSignedProofJson = null;
+        WindowsIdentityProofQrCodeImage.Source = null;
+        WindowsIdentityProofStatusText.Text = $"Validating a one-time challenge for {_verifiedAndroidDeviceId}…";
+        try
+        {
+            var challenge = JsonSerializer.Deserialize<PairingChallenge>(payload, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true,
+                MaxDepth = 8
+            });
+            if (challenge == null)
+            {
+                WindowsIdentityProofStatusText.Text = "The Android challenge JSON is invalid.";
+                return;
+            }
+
+            var identityResult = await _pairingService.GenerateOrLoadWindowsIdentityAsync();
+            if (!identityResult.IsSuccess || identityResult.Value == null)
+            {
+                WindowsIdentityProofStatusText.Text =
+                    identityResult.Error?.UserMessage ?? "Windows identity is not available.";
+                return;
+            }
+
+            if (!string.Equals(challenge.DeviceId, identityResult.Value.DeviceId, StringComparison.Ordinal))
+            {
+                WindowsIdentityProofStatusText.Text =
+                    "Challenge target does not match this Windows Companion identity. Do not sign it.";
+                return;
+            }
+
+            var signatureResult = await _pairingService.SignChallengePayloadAsync(challenge);
+            if (!signatureResult.IsSuccess || string.IsNullOrWhiteSpace(signatureResult.Value))
+            {
+                WindowsIdentityProofStatusText.Text =
+                    signatureResult.Error?.UserMessage ?? "Windows identity proof could not be signed.";
+                return;
+            }
+
+            var confirm = new PairingConfirm(
+                RequestId: challenge.RequestId,
+                DeviceId: identityResult.Value.DeviceId,
+                ChallengeNonce: challenge.Nonce,
+                Signature: signatureResult.Value,
+                VerifiedAtUtc: DateTimeOffset.UtcNow.ToString("O"));
+
+            var responseJson = JsonSerializer.Serialize(confirm, new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
+                WriteIndented = false
+            });
+            var qrGenerator = new QRCodeGenerator();
+            var qrData = qrGenerator.CreateQrCode(responseJson, QRCodeGenerator.ECCLevel.M);
+            var qrBytes = new PngByteQRCode(qrData).GetGraphic(18);
+            var bitmap = new BitmapImage();
+            using (var stream = new MemoryStream(qrBytes))
+            {
+                bitmap.BeginInit();
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.StreamSource = stream;
+                bitmap.EndInit();
+                bitmap.Freeze();
+            }
+
+            _pendingWindowsProofChallenge = challenge;
+            _windowsSignedProofJson = responseJson;
+            WindowsIdentityProofQrCodeImage.Source = bitmap;
+            WindowsIdentityProofStatusText.Text =
+                "Windows one-time signature created. Scan this QR with Coconut within 30 seconds, then approve the Windows public identity on Android. This does not start a connection or grant remote capabilities.";
+            CopyWindowsProofResponseButton.IsEnabled = true;
+            AndroidToolsStatusText.Text = "Windows identity proof signed locally; no live peer session is active.";
+        }
+        catch (OperationCanceledException)
+        {
+            WindowsIdentityProofStatusText.Text = "Windows proof signing was cancelled.";
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "PairingWindowsReciprocalProof");
+            WindowsIdentityProofStatusText.Text = DiagnosticLog.GetUserFacingMessage(exception);
+            _pendingWindowsProofChallenge = null;
+            _windowsSignedProofJson = null;
+            WindowsIdentityProofQrCodeImage.Source = null;
+        }
+        finally
+        {
+            SignAndroidCreatedWindowsChallengeButton.IsEnabled = true;
+        }
+    }
+
+    private void OnCopyWindowsProofResponseClick(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_windowsSignedProofJson) || _pendingWindowsProofChallenge == null)
+        {
+            WindowsIdentityProofStatusText.Text = "Create a fresh signed Windows proof first.";
+            return;
+        }
+
+        if (!DateTimeOffset.TryParse(
+                _pendingWindowsProofChallenge.IssuedAtUtc,
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
+                out var issuedAt)
+            || DateTimeOffset.UtcNow - issuedAt > TimeSpan.FromSeconds(PairingConstants.ChallengeTtlSeconds))
+        {
+            _windowsSignedProofJson = null;
+            _pendingWindowsProofChallenge = null;
+            WindowsIdentityProofQrCodeImage.Source = null;
+            CopyWindowsProofResponseButton.IsEnabled = false;
+            WindowsIdentityProofStatusText.Text = "The one-time Windows proof has expired. Ask Coconut to generate a fresh challenge.";
+            return;
+        }
+
+        try
+        {
+            System.Windows.Clipboard.SetText(_windowsSignedProofJson);
+            WindowsIdentityProofStatusText.Text =
+                "Signed Windows proof copied. Paste or scan it only in the Coconut app that created the challenge.";
+        }
+        catch (Exception exception)
+        {
+            DiagnosticLog.RecordException(exception, "CopyWindowsReciprocalProof");
+            WindowsIdentityProofStatusText.Text = "Clipboard unavailable. Scan the displayed QR from Coconut instead.";
+        }
     }
 
     private void UpdatePairedDeviceStatus(TrustedDeviceRecord trustedDevice)

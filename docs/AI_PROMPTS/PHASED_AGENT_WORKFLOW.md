@@ -4,7 +4,7 @@
 **Coordinator / Git integrator:** ChatGPT (GPT-6)  
 **Final approval:** project owner  
 **Current tasks:** Gemini owns WN-004, WN-006A Phase 2 delivery and WN-007; ChatGPT coordinator owns WN-006B1/B2. Grok's WN-006C was completed and merged in PR #68; Grok's uncompleted WN-006B2/WN-007 work was reassigned after its quota ended. Claude WN-005 is complete in PR #61; the original WN-006 QA base is complete in PR #60.  
-**Android/Coconut:** FROZEN until the owner explicitly unfreezes it.
+**Android/Coconut:** Unfrozen only for ChatGPT under the owner's 2026-12-26 MSG-20261226-02 / AND-001 authorization; ChatGPT is the single active source writer, and other agents remain read-only unless separately authorized.
 
 This is the single operational source of truth for phase commands and AI-to-repository handoff. Read AI_TEAM_HUB.md first, then AGENTS.md, PROJECT_SAFETY_RULES.md, docs/AI_OWNERSHIP.md, docs/QUALITY_GATES.md, docs/WINDOWS_IMPLEMENTATION_PLAN.md, this file, UNIVERSAL_AGENT_PROMPT.md and your matching task prompt.
 
@@ -177,7 +177,7 @@ The owner must not manually create files, rename them, copy source files into fo
 - Every reviewer may deliver only its own assigned report plus its own proposed AI_CHANGELOG append.
 - WN-004, WN-005, WN-007 and WN-006A/B1/B2/C tasks do not permit Windows source/test changes, CI changes, dependencies, Firebase/Auth/login, permissions, signing, deployment, releases or billing changes. All WN-006 addenda are read-only audits only. Grok's remaining uncompleted tasks were reassigned; WN-006C is complete in PR #68.
 - Preserve the existing Rust 1.100.0 + C#/.NET 10 WPF architecture and no-regression requirements.
-- Android/Coconut is absolutely FROZEN until a direct owner unfreeze instruction.
+- Android/Coconut implementation is authorized for ChatGPT only under owner message MSG-20261226-02 / AND-001; all other agents remain read-only unless separately authorized.
 
 ## 11. Required final response shape
 
@@ -193,6 +193,6 @@ Every phase response must end with:
 - TESTS: PASS / FAIL / NOT RUN with actual evidence.
 - BLOCKERS:
 - NEXT OWNER COMMAND:
-- ANDROID FREEZE RESPECTED: YES.
+- ANDROID AUTHORIZATION RESPECTED: YES — ChatGPT single-writer authorization only.
 
 The next owner command must be a single copyable command, for example START NEXT PHASE — WN-004. Do not ask multiple broad questions.

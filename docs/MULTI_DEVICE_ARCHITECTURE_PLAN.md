@@ -197,3 +197,7 @@ Acceptance covers install/upgrade, pairing, transport loss, screen lock, battery
 - Background activity launch restrictions: https://developer.android.com/guide/components/activities/background-starts
 
 These references must be rechecked against the actual target SDK and each target OS release when implementation begins.
+
+## WN-030 proposal pointer — authenticated session V2 — 2026-12-27
+
+The standalone owner-review proposal is `docs/proposals/WN-030-authenticated-session-v2-proposal.md`. It recommends TLS 1.3 mutual authentication with pinned OS-protected device identities, local-only mDNS discovery hints, a bounded V2 control envelope and target-side capability consent. This is a design proposal only: protocol V1 remains unchanged, V2 is NOT ACTIVE, and no session listener or wire message is implemented until the project owner approves the versioned contract.

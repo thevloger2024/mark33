@@ -1,8 +1,12 @@
 package com.mark33.coconut.pairing
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,9 +43,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -60,6 +66,11 @@ import com.mark33.coconut.app.ui.theme.LocalCoconutSemanticColors
 import com.mark33.coconut.core.ProtocolContractInfo
 import com.mark33.coconut.core.ReadinessState
 import com.mark33.coconut.core.TimeFormatting
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import com.mark33.coconut.pairing.PairingChallenge
+import com.mark33.coconut.pairing.PairingChallengeValidator
+import com.mark33.coconut.pairing.PairingChallengeValidationResult
 
 @Composable
 fun PairingScreen(
@@ -68,18 +79,279 @@ fun PairingScreen(
     onStartPairingOffer: () -> Unit,
     onCancelPairingOffer: () -> Unit,
     onRevokeIdentity: () -> Unit,
+    onSignPairingChallenge: (PairingChallenge) -> Unit,
+    onClearSignedPairingResponse: () -> Unit,
+    onCreateWindowsProofChallenge: (PairingOfferValidationResult.Valid) -> Unit,
+    onClearWindowsProofChallenge: () -> Unit,
+    onTrustWindowsPeer: (WindowsPairingProofValidationResult.Valid) -> Unit,
+    onForgetWindowsPeer: (String) -> Unit,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val semantics = LocalCoconutSemanticColors.current
     var showRevokeDialog by rememberSaveable { mutableStateOf(false) }
+    var showQrScanner by rememberSaveable { mutableStateOf(false) }
+    var showCameraPermissionHelp by rememberSaveable { mutableStateOf(false) }
+    var scannedOffer by remember { mutableStateOf<PairingOfferValidationResult?>(null) }
+    var challengeToApprove by remember { mutableStateOf<PairingChallenge?>(null) }
+    var scanErrorMessage by remember { mutableStateOf<String?>(null) }
+    var verifiedWindowsProof by remember { mutableStateOf<WindowsPairingProofValidationResult.Valid?>(null) }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        showQrScanner = granted
+        showCameraPermissionHelp = !granted
+    }
+    val scanPeerQr = {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            showQrScanner = true
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
 
     val activeIdentity = when (val status = uiState.setupStatus) {
         is SetupStatus.IdentityReadyAwaitingPeer -> status.identity
         is SetupStatus.PairingOfferActive -> status.identity
         is SetupStatus.OfferExpired -> status.identity
         else -> null
+    }
+
+
+    if (showQrScanner) {
+        PairingQrScannerDialog(
+            onQrDecoded = { payload ->
+                showQrScanner = false
+                val proofChallenge = uiState.windowsProofChallenge
+                val peerOffer = uiState.pendingWindowsProofOffer
+                if (proofChallenge != null && peerOffer != null) {
+                    when (val proof = WindowsPairingProofValidator().validate(payload, proofChallenge, peerOffer)) {
+                        is WindowsPairingProofValidationResult.Valid -> {
+                            verifiedWindowsProof = proof
+                            scanErrorMessage = null
+                        }
+                        is WindowsPairingProofValidationResult.Invalid -> {
+                            scanErrorMessage = proof.message
+                        }
+                    }
+                } else {
+                    val offerResult = PairingOfferValidator().validate(payload)
+                    if (offerResult is PairingOfferValidationResult.Valid) {
+                        scannedOffer = offerResult
+                    } else {
+                        val identityId = activeIdentity?.deviceId
+                        if (identityId == null) {
+                            scanErrorMessage = "Generate the Android Keystore identity before scanning a Windows challenge."
+                        } else {
+                            when (val challengeResult = PairingChallengeValidator().validate(payload, identityId)) {
+                                is PairingChallengeValidationResult.Valid -> challengeToApprove = challengeResult.challenge
+                                is PairingChallengeValidationResult.Invalid -> scanErrorMessage = challengeResult.message
+                            }
+                        }
+                    }
+                }
+            },
+            onDismiss = { showQrScanner = false }
+        )
+    }
+
+    scannedOffer?.let { result ->
+        AlertDialog(
+            onDismissRequest = { scannedOffer = null },
+            icon = {
+                Icon(
+                    imageVector = if (result is PairingOfferValidationResult.Valid) Icons.Filled.Shield else Icons.Filled.WarningAmber,
+                    contentDescription = null,
+                    tint = if (result is PairingOfferValidationResult.Valid) MaterialTheme.colorScheme.primary else semantics.danger
+                )
+            },
+            title = {
+                Text(
+                    if (result is PairingOfferValidationResult.Valid) {
+                        "QR identity validated · Not paired"
+                    } else {
+                        "Pairing QR rejected"
+                    }
+                )
+            },
+            text = {
+                when (result) {
+                    is PairingOfferValidationResult.Valid -> Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("Device: ${result.envelope.deviceModel}")
+                        Text("Device ID: ${result.envelope.deviceId}")
+                        Text("Fingerprint: ${result.envelope.fingerprintSha256}")
+                        Text("Verification code: ${result.envelope.verificationCode}")
+                        Text(
+                            "Compare the six-digit code with the target screen. The QR key and fingerprint match only; trust, authenticated transport and pairing are still incomplete, and this device has not been saved or connected.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    is PairingOfferValidationResult.Invalid -> Text(
+                        "${result.message} No device was trusted or saved.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { scannedOffer = null }) { Text("Close") }
+                    if (result is PairingOfferValidationResult.Valid) {
+                        Button(
+                            enabled = !uiState.isBusy,
+                            onClick = {
+                                onCreateWindowsProofChallenge(result)
+                                scannedOffer = null
+                            }
+                        ) {
+                            Text("Compare code & create challenge")
+                        }
+                    }
+                }
+            }
+        )
+    }
+
+    if (uiState.windowsTrustError != null && verifiedWindowsProof == null) {
+        AlertDialog(
+            onDismissRequest = { onClearWindowsProofChallenge() },
+            title = { Text("Windows proof needs attention") },
+            text = { Text(uiState.windowsTrustError ?: "The Windows proof could not be completed.") },
+            confirmButton = {
+                TextButton(onClick = { onClearWindowsProofChallenge() }) { Text("Close") }
+            }
+        )
+    }
+
+    verifiedWindowsProof?.let { verifiedProof ->
+        val peer = verifiedProof.peer
+        AlertDialog(
+            onDismissRequest = { verifiedWindowsProof = null },
+            icon = {
+                Icon(Icons.Filled.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            },
+            title = {
+                Text(
+                    if (uiState.trustedWindowsPeers.any { it.deviceId == peer.deviceId })
+                        "Windows identity locally trusted"
+                    else
+                        "Windows identity proof verified · Not trusted yet"
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Device: ${peer.deviceModel}")
+                    Text("Device ID: ${peer.deviceId}")
+                    Text("Fingerprint: ${peer.fingerprintSha256}")
+                    Text(
+                        if (uiState.trustedWindowsPeers.any { it.deviceId == peer.deviceId })
+                            "This public identity has been saved locally after your approval. It still grants zero remote capabilities and does not establish a network connection."
+                        else
+                            "The Windows signature matches the key shown in the validated QR. This challenge is transferred manually and is not an authenticated network channel; only trust the device you control on both screens. Trust is not saved until you approve below, and no connection or remote capability is granted.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    uiState.windowsTrustError?.let { error ->
+                        Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                if (uiState.trustedWindowsPeers.any { it.deviceId == peer.deviceId }) {
+                    TextButton(
+                        onClick = {
+                            verifiedWindowsProof = null
+                            onClearWindowsProofChallenge()
+                            onShowMessage("Windows public identity is trusted locally. No live connection or remote actions are active.")
+                        }
+                    ) { Text("Done") }
+                } else {
+                    Button(
+                        enabled = !uiState.isBusy,
+                        onClick = { onTrustWindowsPeer(verifiedProof) }
+                    ) { Text("Trust Windows on this device") }
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !uiState.isBusy,
+                    onClick = {
+                        verifiedWindowsProof = null
+                        onClearWindowsProofChallenge()
+                    }
+                ) { Text("Not now · discard proof") }
+            }
+        )
+    }
+
+    challengeToApprove?.let { challenge ->
+        AlertDialog(
+            onDismissRequest = { challengeToApprove = null },
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.Shield,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            title = { Text("Approve one-time pairing signature?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Request ID: ${challenge.requestId}")
+                    Text("Target device: ${challenge.deviceId}")
+                    Text(
+                        "The Windows Companion is asking Coconut to sign this 30-second challenge with the Android Keystore private key. This proves possession of this device identity; it does not enable remote control or start a connection.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "Continue only when you initiated pairing with your own Windows Companion and both screens showed the same six-digit verification code.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !uiState.isBusy,
+                    onClick = {
+                        val approved = challenge
+                        challengeToApprove = null
+                        onSignPairingChallenge(approved)
+                    }
+                ) { Text("Sign with device key") }
+            },
+            dismissButton = {
+                TextButton(onClick = { challengeToApprove = null }) { Text("Cancel") }
+            }
+        )
+    }
+
+    scanErrorMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { scanErrorMessage = null },
+            title = { Text("Pairing challenge rejected") },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = { scanErrorMessage = null }) { Text("Close") }
+            }
+        )
+    }
+
+    if (showCameraPermissionHelp) {
+        AlertDialog(
+            onDismissRequest = { showCameraPermissionHelp = false },
+            title = { Text("Camera permission required") },
+            text = {
+                Text("Allow Coconut to use the camera to scan a peer pairing QR. Camera access is used only while the scanner is open.")
+            },
+            confirmButton = {
+                TextButton(onClick = { showCameraPermissionHelp = false }) { Text("OK") }
+            }
+        )
     }
 
     if (showRevokeDialog) {
@@ -323,6 +595,29 @@ fun PairingScreen(
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = scanPeerQr,
+                    enabled = !uiState.isBusy,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp)
+                        .testTag("pairing_scan_peer_qr_button"),
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.QrCode2,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Scan peer QR · Android / Windows")
+                }
+                Text(
+                    text = "A valid scan checks the peer's public-key fingerprint only. It does not yet establish trust or a network connection.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(10.dp))
 
                 when (val status = uiState.setupStatus) {
                     is SetupStatus.PairingOfferActive -> {
@@ -418,6 +713,29 @@ fun PairingScreen(
                             }
                         }
 
+                        OutlinedButton(
+                            onClick = {
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                clipboard?.setPrimaryClip(
+                                    ClipData.newPlainText("Coconut Pairing Offer JSON", offer.qrPayloadJson)
+                                )
+                                onShowMessage("Short-lived pairing offer data copied. Share it only with the intended MARK 33 Companion.")
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(42.dp)
+                                .testTag("pairing_copy_offer_json_button"),
+                            shape = MaterialTheme.shapes.medium
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.ContentCopy,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Copy QR data for desktop Companion")
+                        }
+
                         Spacer(modifier = Modifier.height(14.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -496,6 +814,152 @@ fun PairingScreen(
                                 }
                             )
                         }
+                    }
+                }
+            }
+        }
+
+        item(key = "step_signed_pairing_response") {
+            uiState.signedPairingResponse?.let { response ->
+                CoconutCard {
+                    Text(
+                        text = "Signed Android identity response",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "This one-time ECDSA signature is ready for Windows verification. It does not grant any remote capabilities and expires with the challenge.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    BoxCentered {
+                        PairingQrCanvas(
+                            qrMatrix = response.qrMatrix,
+                            contentDesc = "One-time signed Android pairing response",
+                            modifier = Modifier
+                                .widthIn(max = 220.dp)
+                                .fillMaxWidth(0.72f)
+                                .testTag("pairing_signed_response_qr")
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            clipboard?.setPrimaryClip(
+                                ClipData.newPlainText("Coconut signed pairing response", response.payloadJson)
+                            )
+                            onShowMessage("Signed response copied. Paste it into the Windows Companion that issued the challenge.")
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp)
+                            .testTag("pairing_copy_signed_response_button")
+                    ) {
+                        Icon(Icons.Filled.ContentCopy, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Copy signed response for Windows")
+                    }
+                    TextButton(
+                        onClick = onClearSignedPairingResponse,
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text("Clear response")
+                    }
+                }
+            }
+        }
+
+        item(key = "windows_reciprocal_proof_challenge") {
+            val challenge = uiState.windowsProofChallenge
+            val qrMatrix = uiState.windowsProofChallengeQr
+            if (challenge != null && qrMatrix != null) {
+                CoconutCard {
+                    Text("Verify Windows identity", style = MaterialTheme.typography.titleMedium)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        "Compare the six-digit code shown by Windows with the code in the scanned offer. Then transfer this one-time challenge to that same Windows Companion. Its response must be scanned back here within 30 seconds.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Target: ${challenge.deviceId}")
+                    Text("Request: ${challenge.requestId}", style = MaterialTheme.typography.labelSmall)
+                    Spacer(modifier = Modifier.height(10.dp))
+                    BoxCentered {
+                        PairingQrCanvas(
+                            qrMatrix = qrMatrix,
+                            contentDesc = "One-time challenge for Windows identity proof",
+                            modifier = Modifier
+                                .widthIn(max = 220.dp)
+                                .fillMaxWidth(0.72f)
+                                .testTag("pairing_windows_proof_challenge_qr")
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            clipboard?.setPrimaryClip(
+                                ClipData.newPlainText("MARK 33 Windows proof challenge", Json.encodeToString(challenge))
+                            )
+                            onShowMessage("One-time Windows challenge copied. Paste it only into the intended Companion.")
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("pairing_copy_windows_proof_challenge_button")
+                    ) {
+                        Icon(Icons.Filled.ContentCopy, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Copy challenge for Windows")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showQrScanner = true
+                        },
+                        enabled = !uiState.isBusy,
+                        modifier = Modifier.fillMaxWidth().testTag("pairing_scan_windows_proof_button")
+                    ) {
+                        Icon(Icons.Filled.QrCode2, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Scan Windows signed response")
+                    }
+                    TextButton(
+                        onClick = {
+                            onClearWindowsProofChallenge()
+                        },
+                        modifier = Modifier.align(Alignment.End)
+                    ) { Text("Cancel reciprocal proof") }
+                }
+            }
+        }
+
+        item(key = "trusted_windows_peers") {
+            CoconutCard {
+                Text("Locally trusted Windows identities", style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    "These public identities were verified and explicitly approved on this Android device. This list does not mean a live connection exists; forgetting a peer only removes local trust.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (uiState.trustedWindowsPeers.isEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("No Windows identities are locally trusted.", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    uiState.trustedWindowsPeers.forEach { peer ->
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(peer.deviceModel, style = MaterialTheme.typography.titleSmall)
+                        Text(peer.deviceId, style = MaterialTheme.typography.labelSmall)
+                        Text(peer.fingerprintSha256, style = MaterialTheme.typography.labelSmall)
+                        Text("Trusted: ${TimeFormatting.formatLocalClock(peer.trustedAtUtc)} · 0 remote capabilities",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(
+                            onClick = {
+                                onForgetWindowsPeer(peer.deviceId)
+                                onShowMessage("Removing this Windows identity from local trust. No remote revocation will be sent.")
+                            },
+                            modifier = Modifier.align(Alignment.End).testTag("pairing_forget_windows_${peer.deviceId}")
+                        ) { Text("Forget from this device") }
                     }
                 }
             }

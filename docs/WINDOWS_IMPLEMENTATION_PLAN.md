@@ -2247,6 +2247,43 @@ The existing Windows test project is a hand-written executable runner, not a sta
 The read-only Windows core currently supports only `health`, `capabilities`, `diagnostics`, and `shutdown` over bounded JSONL child-process IPC. The shared phone↔Windows v1 document explicitly says its session/pairing contract is a design document and implementation has not started. Android offers a QR code but no verified Windows transport or signed-response exchange is implemented in the approved write paths. Therefore a real authenticated Windows↔Android session cannot be completed in this WN-039 Windows-only branch without editing protected `app/**` / `shared/**` or adding an unapproved network contract. Record WN-030 end-to-end as BLOCKED / NOT RUN; continue independent Windows-only work instead of fabricating connectivity.
 
 
+### Completed follow-up — trusted-device transaction serialization — 2026-12-27
+
+**Task:** WN-029 follow-up on `agent/chatgpt/wn-029-trust-store-transaction-2026-12-27`, based on main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`.
+
+**Defect to address:** `LoadTrustStoreAsync` and `SaveTrustStoreAsync` each protect their individual file operation, but pairing confirmation and trust revocation perform a separate read → modify → save sequence. Concurrent successful confirmations for different peers, or a confirmation racing a revocation, can therefore overwrite a newer trust-store snapshot and lose a device/revocation update even though each file replacement is atomic.
+
+**Planned change:** Add a dedicated in-process mutation semaphore around the complete trust-store mutation in `VerifyPairingConfirmAsync` and `RevokeTrustAsync`. Keep the existing file-operation semaphore and atomic temporary-file replacement. Ensure cancellation releases only an acquired mutation lock. Add a 16-peer concurrent signed-confirm regression that checks every trusted identity remains persisted and that identity pairing grants zero capabilities. Register the case in the existing executable test runner; this project does not auto-discover its `[Fact]` methods.
+
+**Exact source/test paths:** `windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs`, `windows/tests/Mark33.Windows.Tests/PairingTests.cs`, `windows/tests/Mark33.Windows.Tests/Program.cs`.
+
+**Acceptance / verification:** PASS on commit `7a9173acd7e1b874d7ff20ce01c50cfc63d3d7a4`, GitHub Actions run `52059219583`: Rust 14/14; Windows x64 Release/test gate PASS; executable harness 195/195 including the concurrent signed-pairing regression; Windows-targeted .NET Release cross-compile PASS; portable x64 publish/upload PASS; disposable installer build, fresh install, upgrade, launch and uninstall verification PASS. Physical POCO/ASUS interoperability and two-device owner testing remain NOT RUN.
+
+**Code review:** Source read-back and CI logs inspected. Automated Codex review could not complete because the connected review service reported a usage limit; no automated review approval is claimed. PR #119 remains open for owner review.
+
+**Rollback:** Revert only the WN-029 transaction-serialization source/test batch; do not delete or reset user trust data. No Android UI, shared protocol schema, Gradle, permission, identity, signing, Firebase/Auth, CI workflow or deployment change is planned.
+
+
+### Review follow-up — revoke race and lock-wait cancellation coverage — 2026-12-27
+
+**Finding:** Greptile review of PR #119 correctly noted that the first concurrency regression exercised simultaneous VerifyPairingConfirmAsync calls only. It did not protect the RevokeTrustAsync mutation path or demonstrate that a caller cancelled while waiting for the trust-store mutation semaphore changes no trust data and does not poison later mutations.
+
+**Implemented tests:**
+- A valid signed pairing confirmation for a second peer races revocation of an already trusted first peer. The test inspects the persisted trust-store JSON to assert both records remain, the first is revoked with a timestamp, and the second remains active with zero capabilities.
+- A test-held mutation semaphore forces a revoke call to wait. Cancellation must throw OperationCanceledException without changing the persisted active record; after releasing the lock, a successful revoke must persist a revoked audit record.
+- Both cases are registered in the explicit executable Windows runner. The runner contains 197 registrations and reports an exact 197 denominator.
+
+**CI correction:** Windows W0 run 52060579084 initially reported 195/197 because the tests expected ListTrustedDevicesAsync to return revoked records. That API deliberately returns only active devices. The tests were corrected to inspect the persisted trust store for revoked audit records while separately asserting the active-only API behavior. Production code was unchanged by this test correction.
+
+**Exact paths:** windows/src/Mark33.Windows.App/Services/Pairing/PairingService.cs, windows/tests/Mark33.Windows.Tests/PairingTests.cs, windows/tests/Mark33.Windows.Tests/Program.cs, AI_TEAM_HUB.md, docs/WINDOWS_IMPLEMENTATION_PLAN.md, docs/AI_CHANGELOG.md.
+
+**Acceptance / verification:** PASS on tested source commit 8f334a74668a592fcafcc3ae9a259a291009a9bb, GitHub Actions Windows W0 run 52061028868 SUCCESS: Rust 14/14; .NET Windows-targeted Release cross-compile PASS; Windows x64 gate PASS; executable runner 197/197, including both review regressions and 16-peer concurrent pairing; portable Windows x64 candidate publish/upload PASS; installer candidate build/upload PASS; disposable install/upgrade/launch/uninstall/reinstall checks PASS. Local Windows commands NOT RUN. Physical POCO M6 5G, ASUS ExpertBook P1, and two-device owner acceptance remain NOT RUN.
+
+**Code review:** Manual source read-back and Actions logs inspected. Greptile review service previously reported usage credits exhausted; no automated review approval is claimed. PR #119 remains open for owner review.
+
+**Rollback:** Revert only the WN-029 review tests/runner and transaction serialization commits as required; do not delete or reset existing trust-store user data.
+
+
 ## 51. WN-034 — Windows-host power, storage and network telemetry (Windows-only batch) — 2026-12-17
 
 ### Delivered implementation scope
@@ -2462,3 +2499,96 @@ The certificate thumbprint is an identifier, not a private key. Never put a PFX,
 
 **Rollback:** Revert only the WN-045 event-diagnostic correction; preserve the previous read-only behavior and existing signing safeguards.
 
+
+## PAIR-004 — Windows challenge-signing guard — 2026-12-27
+
+### Finding
+The existing Windows `SignChallengePayloadAsync` helper signed any structurally supplied challenge without confirming that the challenge targeted this Windows identity, was within the 30-second validity window, or had not already been signed in the same service lifetime.
+
+### Change
+- Apply the shared challenge policy before signing, including canonical request ID/nonce/timestamp and 30-second age validation.
+- Require the challenge `deviceId` to equal the locally loaded Windows Companion identity.
+- Add a bounded, process-local, one-time request-ID ledger with expiry; replays are rejected.
+- Preserve Windows CNG private-key protection and the existing canonical protocol-v1 payload; no schema or wire field changes.
+
+### Tests
+Added policy expiry coverage, target-ID mismatch rejection, stale-challenge rejection, successful signature verification against the advertised Windows SPKI, and same-request replay rejection.
+
+### Boundaries
+This hardens a signing helper for a future reciprocal proof handoff. It does not add a UI workflow, trust import, LAN listener, mTLS session, remote capability or release/deployment behavior. Current user-facing pairing flow remains identity validation on QR plus Android proof stored on Windows only.
+
+### Concurrency follow-up
+- Serialize replay-ledger capacity checks and ECDSA signing with an async semaphore. This keeps the 32-entry cap strict under concurrent callers and avoids concurrent use of the shared ECDSA signer.
+- Add a concurrent replay regression test proving that only one of four identical requests receives a signature.
+
+
+## PAIR-005 — Reciprocal Windows identity proof UI and Android local trust — 2026-12-27
+
+### Workflow
+1. Windows continues to generate its public-key QR and verifies the Android Keystore signature. The Windows-side Android trust entry remains an identity proof with zero capabilities.
+2. Coconut scans that Windows offer, displays the six-digit verification code for manual comparison, and creates a new 30-second challenge addressed to that Windows device ID.
+3. The operator transfers the Android-created challenge JSON/QR to the Windows Companion. Windows requires a prior Android identity verification in the current pairing flow, checks the challenge target matches its local device identity, and signs it with its OS-protected ECDSA key through the PAIR-004 one-time helper.
+4. Windows shows a QR/copy response and expires the copy action with the 30-second challenge window.
+5. Coconut scans the signed Windows response, verifies the challenge fields and ECDSA signature against the SPKI from the same unexpired validated Windows offer, then asks for explicit local trust approval.
+6. Only after approval does Android store the public SPKI/fingerprint/model/device ID with zero capabilities. The user may forget that local record at any time.
+
+### Safety invariants
+- Android approval is bound to the currently pending challenge and the exact validated Windows offer; challenge freshness is rechecked at the approval tap and each proof request ID is consumed once per ViewModel lifetime.
+- No private key crosses devices. DataStore holds only bounded public identity data and no permission/capability grant.
+- Windows trust and Android trust are local records on their respective devices; Forget is local-only and no remote revocation protocol is implied.
+- QR proof is not transport authentication. LAN/mDNS discovery, listener lifecycle, mTLS, peer session, heartbeat and remote command execution remain unimplemented.
+
+### Files
+Android: WindowsPeerIdentity.kt, WindowsPairingProofValidator.kt, PairingScreen.kt, CoconutPreferencesRepository.kt, CoconutViewModel.kt, CoconutApp.kt, WindowsPairingProofValidatorTest.kt, CoconutViewModelPairingTest.kt. Windows: MainWindow.xaml, MainWindow.xaml.cs. Governance: project plan, Windows plan, Hub, changelog and prompt.
+
+### Acceptance
+Full Android verification and Windows W0 CI must pass on the final PAIR-005 PR head. Real camera scan, clipboard handoff and two-device trust/forget smoke remain owner-operated and NOT RUN in CI.
+
+
+### Reciprocal-proof limitation for later transport work
+The current protocol-v1 PairingChallenge/PairingConfirm canonical signature does not include an Android requester identity, and this UI exchange is manually relayed by QR/copy. PAIR-005 therefore proves possession of the Windows key against the Windows offer and challenge and requires local user approval, but it does not create a transcript-bound authenticated channel or cryptographically prevent QR relay between Android requesters. Do not use this proof alone to authorize network sessions or remote commands. A versioned requester-bound handshake plus authenticated TLS/mTLS and target consent must be designed and verified before transport/remote-control implementation.
+## WN-045 — Windows owner-controlled signing readiness and App Control diagnosis — current-main replacement — 2026-12-27
+
+### Request and ownership
+This is a Windows-only continuation of the owner-authorized Coconut completion work. It is based on current main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42` after PR #117 merged, because the earlier PR #116 used an older main and became dirty. No Android source, shared protocol, Firebase/Auth, Class Hub, permissions, CI YAML or production workflow is changed.
+
+### Deliverables
+- Optional owner-controlled code signing in `windows/scripts/build-installer.ps1`; certificate is read from the current user's `Cert:\CurrentUser\My` store by thumbprint. The script validates current validity, accessible private key, Code Signing EKU and trusted signature status.
+- Sign only project-owned WPF and Rust executables, then the Inno Setup installer. Vendor ADB/scrcpy signatures are not replaced. The default candidate path remains unsigned and clearly labelled for CI/test use.
+- Use DigiCert RFC 3161 timestamp endpoint `http://timestamp.digicert.com`, because PowerShell's Authenticode timestamp interface does not support HTTPS timestamping. Fail closed unless a trusted `TimeStamperCertificate` is returned for each signature and the expected publisher thumbprint is retained.
+- Add `windows/scripts/diagnose-app-block.ps1` to inspect local file SHA-256/Authenticode status and Code Integrity/AppLocker events read-only. Search up to 2,000 matching event records per log; emit an explicit incomplete-search warning when capped; distinguish exact full-path/hash matches from possible filename-only matches.
+- Add a PowerShell AST parse gate for the diagnostic script to the existing `windows/scripts/verify.ps1` so the W0 Windows CI verifies its syntax.
+
+### Review corrections carried into this replacement PR
+- Timestamp compatibility: prior PR #116 review found the HTTPS timestamp URL could leave a file signed without a timestamp. The replacement defaults to DigiCert HTTP RFC 3161 and verifies the timestamp certificate as well as publisher identity.
+- Event truncation: the earlier diagnostic queried 150 events without stating that older events could be missed. This branch raises the bounded query to 2,000 and makes the cap visible in the report.
+- File identity: exact path/hash matches are confirmed; filename-only hits are explicitly possible, not asserted as a match for the inspected file.
+- Changelog audit timestamps: earlier WN-045 commits are recorded at their actual Asia/Kolkata times in this branch's append-only changelog entry; prior entries are not rewritten.
+
+### Security and privacy boundaries
+- No private key, PFX, password, certificate, CI secret or credential enters Git.
+- No SmartScreen, Defender, App Control, WDAC, AppLocker, firewall or other Windows security policy is changed.
+- The diagnostic reads only selected-file metadata and local Windows event logs. No inspected file, event log or report is uploaded.
+- An unsigned CI candidate is not a release. Certificate-backed signing remains NOT RUN until an owner-controlled, publicly trusted code-signing certificate is provisioned on the Windows build machine. A signed file does not override administrator-enforced policy or guarantee SmartScreen reputation.
+
+### Exact paths
+- `windows/scripts/build-installer.ps1`
+- `windows/scripts/diagnose-app-block.ps1`
+- `windows/scripts/verify.ps1`
+- `windows/README.md`
+- `docs/WINDOWS_IMPLEMENTATION_PLAN.md`
+- `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`
+- `AI_TEAM_HUB.md`
+- `docs/AI_CHANGELOG.md`
+
+### Acceptance, verification and rollback
+The Windows W0 workflow must parse the diagnostic PowerShell script, complete the existing Rust 1.100.0 tests/format/Clippy/release build, .NET 10 x64 Release build, all registered Windows scenarios, portable package and disposable installer install/upgrade/uninstall checks. Current-main replacement PR #122 head `ea933f16331362bb263ddb2374f08d098d90b3b8` passed Windows W0 run `52062665835`: Rust 14/14; .NET 10 Windows-targeted Release cross-compile; PowerShell diagnostic AST parser gate; Windows runner 194/194; portable x64 candidate publish/upload; installer build/upload; disposable install/upgrade/launch/uninstall/reinstall. CI candidate remains unsigned. Local PowerShell commands NOT RUN. Certificate-backed signing and real App Control policy validation remain NOT RUN. ASUS ExpertBook P1 and POCO M6 5G checks remain NOT RUN.
+Rollback by reverting the replacement PR commits. The pre-existing unsigned candidate path and existing user settings/data remain intact.
+## WN-030 — Authenticated Android ↔ Windows session — proposal-first gate — 2026-12-27
+
+- **Dependency:** WN-029 secure pairing and PAIR-004 reverse-proof hardening. Pairing records and signed challenges are not yet a live transport.
+- **Current contract state:** `docs/SHARED_PROTOCOL.md` marks V1 a design contract with implementation not started and V2 NOT ACTIVE. Do not alter V1 names/fields or emit any V2 wire messages in production.
+- **Proposal:** Create `docs/proposals/WN-030-authenticated-session-v2-proposal.md` for owner review. It will recommend TLS 1.3 mutual authentication with device-public-key pinning to paired trust records, local-only mDNS discovery as a rendezvous hint, a versioned bounded V2 control envelope, replay/deadline controls and target-side capability consent.
+- **Implementation gate:** No listener, socket, transport adapter, firewall rule, shared schema or user-facing Connected state until the project owner approves the protocol version, certificate/pinning model, discovery transport and consent policy; both Android and Windows owners then add fixed compatibility vectors and schema tests before endpoint implementation.
+- **Acceptance planning:** Cross-platform tests must cover unknown/mismatched peer keys, target-ID mismatch, expired/replayed nonces, protocol downgrade, revoked trust, unknown capability, malformed/oversized frames, network loss/reconnect and explicit revoke cleanup. Physical POCO/ASUS validation remains a later owner-operated gate.
+- **Rollback:** Proposal and plan are documentation-only; revert the proposal branch if not approved. V1 source/schema remains untouched.

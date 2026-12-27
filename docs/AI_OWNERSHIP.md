@@ -1,32 +1,34 @@
 # MARK 33 — AI Ownership and No-Overlap Rules
 
 
-> **Current owner override (2026-12-14):** The Android implementation assignment below is **SUSPENDED**. Coconut/Android work is frozen for every AI until the owner explicitly unfreezes it. Ownership identifies the historical workspace boundary; it is not permission to work during the freeze. The mandatory first read is the root `AI_TEAM_HUB.md`.
+> **Current owner override (2026-12-26):** The owner directly unfreezes Coconut/Android and assigns ChatGPT the active cross-platform completion effort. The former 2026-12-14 freeze is superseded. ChatGPT is the single active Android writer on the task/branch recorded in `AI_TEAM_HUB.md`; Google AI Studio remains the historical workspace generator but must not write concurrently.
 
 
 ## Current repository layout decision
-The Coconut Android project was generated in the current Google AI Studio workspace layout at repository root. The owner-approved files remain there for now. This is a recorded workspace exception, not permission for any AI to edit Android while the owner freeze is active. Google AI Studio and other agents may assist on Windows only through an explicitly assigned ticket in `AI_TEAM_HUB.md`.
+The owner-approved files remain there for now. Android work is now authorized only for ChatGPT's current completion task/branch in `AI_TEAM_HUB.md`; the existing root layout must not be migrated. Other agents must not write overlapping Android paths.
 
 ## Assigned responsibilities
 
 | Agent | Exclusive implementation ownership | Must not modify |
 |---|---|---|
-| Google AI Studio | Historical Android workspace assignment (currently FROZEN); may contribute to `windows/**` only on an explicit WN task assigned in `AI_TEAM_HUB.md` | All Android writes while frozen; unassigned Windows files; shared contracts/root governance |
-| ChatGPT | windows/** | All Google AI Studio Android-owned files listed above, shared/**, Android app source |
+| Google AI Studio | Historical Android workspace generation; no active writes during ChatGPT's current completion assignment | Android files in the current ChatGPT task; unassigned Windows files; shared contracts/root governance |
+| ChatGPT | `windows/**` plus owner-authorized Android completion work on the dedicated branch/task in `AI_TEAM_HUB.md` | Uncoordinated `shared/**` schema changes, other MARK repos, Android work outside the active owner-authorized task |
 | Documentation maintainer (ChatGPT) | docs/** and project governance | Platform implementation source owned by the other agent |
 | Both agents | Read shared/** | Write shared/** only after a coordinated, documented proposal |
 
-## Android / Google AI Studio contract — SUSPENDED
-- The historical Google AI Studio Android workspace assignment remains documented, but **no Android work is authorized while the owner freeze is active**.
-- Do not modify `app/**`, Android Kotlin/resources/tests, Gradle files/wrapper, Android CI, APK/build output, package identity, signing, Firebase/Auth, permissions, Android release or deployment.
-- Do not run Android builds or regenerate Android artifacts during this freeze.
-- The assignment may resume only after the owner explicitly unfreezes Android in a direct instruction. Until then, no Android source task may be claimed.
-- Google AI Studio may contribute to a Windows task only when explicitly assigned in `AI_TEAM_HUB.md`; the ticket's exact Windows paths, branch and tests define the permission.
+## Android / Google AI Studio contract — historical workspace; ChatGPT currently assigned
+
+- The owner directly authorized ChatGPT to resume Android implementation and release-readiness work on 2026-12-26.
+- The active writer and exact branch/task are recorded in `AI_TEAM_HUB.md`; no parallel Google AI Studio edits may touch the same Android paths.
+- Android source remains in the current root `app/**` workspace. Do not migrate it to another folder or replace the native Kotlin/Compose architecture.
+- Preserve package identity, existing Debug update identity when the local owner key exists, preferences and user data. Release signing must use an owner-controlled external key only.
+- Do not alter Firebase/Auth, cloud services, Class Hub deployment or existing auth flows unless separately approved.
+- Google AI Studio can provide read-only reviews or separately assigned non-overlapping work only after a task is recorded in `AI_TEAM_HUB.md`.
 
 ## Windows / ChatGPT contract
-- ChatGPT is the Windows integration lead and default implementation owner under `windows/**`.
+- ChatGPT is the Windows integration lead and default implementation owner under `windows/**`, and the active cross-platform completion coordinator for the owner-authorized Android task.
 - Other AIs may contribute code, tests or reviews only for an exact task assigned in `AI_TEAM_HUB.md`, on a dedicated branch, with one active writer per file.
-- Never modify the Android workspace or app source. Do not move, format or clean its files.
+- Modify Android source only within the current owner-authorized completion task/branch; do not move, format or clean unrelated Android files.
 - Do not change shared protocol messages/fields without a coordinated proposal and owner approval.
 - Documentation changes are performed by the documentation maintainer and recorded in the single `AI_CHANGELOG`.
 - Every agent appends an accurate entry to `docs/AI_CHANGELOG.md` after each completed batch.
@@ -54,10 +56,10 @@ The only approved cross-platform code interface is shared/contracts/ plus docs/S
 - The assigned agent may work only on its ticket and may not overlap an active writer. It must use a dedicated branch and open a PR; no direct pushes to `main`.
 - Other agents may provide read-only reviews without a code assignment. They must record their findings as a message in the hub or in the assigned PR.
 - Every completed batch must list every exact file in `docs/AI_CHANGELOG.md`, including documentation, tests and generated artifacts, and report PASS / FAIL / NOT RUN honestly.
-- These permissions apply to Windows-only work. They do not permit Android changes. The Android freeze above always wins.
+These historical review permissions remain narrow. They do not grant overlapping source writes. The current Android unfreeze is only the ChatGPT task recorded in `AI_TEAM_HUB.md`; any separate AI assignment must identify distinct exact files and acceptance tests.
 
 ## No interference
-Google AI Studio and all other non-coordinator agents must not generate, rewrite, format or delete Windows projects, installers, scripts or Windows dependencies without an explicit ticket in `AI_TEAM_HUB.md`. ChatGPT and all other AIs must not rewrite, format, move, build or delete Android app source or the current Android root workspace while the owner freeze is active. No agent may clean up another area.
+ChatGPT may edit the current Android root workspace only under the owner-authorized completion task/branch. All other agents remain read-only unless explicitly assigned non-overlapping files.
 
 
 ## Multi-agent allocation — 2026-12-14 owner request
@@ -82,3 +84,7 @@ These four tasks authorize reading the listed source files only. They do not gra
 - The owner forwards the output to ChatGPT. ChatGPT verifies it, integrates the files on a dedicated coordinator branch, updates the canonical changelog and opens a PR.
 - No AI may claim a commit, push, PR or merge in CHAT_HANDOFF mode. The output remains NOT COMMITTED / NOT PUSHED / NO PR until coordinator integration is verified.
 - The owner must not be asked to run git pull/push, create branches, stage files, resolve conflicts or manually reconstruct an AI report as the normal delivery process.
+
+## Current single-writer record — 2026-12-26
+
+The owner asked ChatGPT to re-check all Coconut source, fix defects and complete all environments/workflows. ChatGPT is the active single writer for `agent/chatgpt/release-readiness-2026-12-26` and follow-up ChatGPT branches listed in the Team Hub. No other agent should push Android source to that branch or overlapping files.

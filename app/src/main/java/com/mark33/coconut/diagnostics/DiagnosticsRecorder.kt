@@ -189,7 +189,7 @@ object ReadinessAuditBuilder {
             id = "persistent_session",
             title = "Persistent Companion Session",
             state = sessionState.phase.readinessState,
-            detail = "${sessionState.phase.label} · ${sessionState.networkState.label} · Probe #${sessionState.heartbeatCount}",
+            detail = "${sessionState.phase.label} · ${sessionState.networkState.label} · Local probe #${sessionState.probeCount}",
             repairGuidance = sessionState.statusMessage
         )
 
