@@ -2443,6 +2443,62 @@ CI run 297 compiled both installers and passed fresh install, upgrade, installed
 
 Additional path `windows/scripts/verify-installer.ps1`. The follow-up retains every existing lifecycle assertion. Roll back the test-harness change if it fails to complete on the Windows runner.
 
+## WN-045 — Windows release signing readiness and App Control diagnosis — 2026-12-26
+
+### Request and scope
+The owner asked to finish the remaining Coconut application work before owner-operated device testing and to keep the repository updated as work proceeds. This batch addresses the Windows installer block without weakening Windows security. It is Windows-only. Android remains frozen under the current owner rule; no Android, shared protocol, Firebase/Auth, Class Hub or workflow configuration is changed.
+
+### Deliverables
+- Extend `windows/scripts/build-installer.ps1` with optional owner-certificate signing.
+- Require a certificate in the current user's `Cert:\CurrentUser\My` store; validate its 40-character thumbprint, validity window, private-key availability and Code Signing EKU.
+- Sign only the project-owned WPF executable and Rust core, then sign the Inno Setup installer. Use SHA-256 and a timestamp server. Verify every signature and expected publisher after signing.
+- Fail closed on invalid signatures, a pre-existing signature from a different publisher, an expired/not-yet-valid certificate, missing private key or an untrusted signature chain. Do not overwrite vendor signatures on bundled ADB/scrcpy binaries.
+- Keep CI/test artifacts unsigned when no certificate is supplied, clearly label them unsigned candidates, and require `-RequireSignature` for an owner-requested signed build.
+- Add `windows/scripts/diagnose-app-block.ps1` to inspect file signature/hash and matching Code Integrity/AppLocker events without changing security configuration.
+
+
+### Review correction plan — PowerShell timestamp compatibility — 2026-12-27
+
+**Finding:** PR #116 review identified that the build script defaults to an HTTPS timestamp URL and passes it to PowerShell `Set-AuthenticodeSignature`. Microsoft documents that the HTTPS input path is accepted by the parameter but its underlying API does not support HTTPS timestamping; the command can return an error and leave the file signed without a timestamp. This violates the WN-045 requirement to verify timestamped signatures.
+
+**Implemented correction:** `build-installer.ps1` now defaults to DigiCert's RFC 3161 endpoint `http://timestamp.digicert.com`, validates the PowerShell-supported `http://` scheme, and fails closed unless `Get-AuthenticodeSignature` returns a `TimeStamperCertificate` for each newly signed or pre-existing same-publisher product file and the final installer. Final installer verification also checks the expected publisher thumbprint. Preserve the existing unsigned CI candidate path. No certificate was added or exported, and signature status validation was not weakened.
+
+**Evidence:** [Microsoft Set-AuthenticodeSignature documentation](https://learn.microsoft.com/powershell/module/microsoft.powershell.security/set-authenticodeSignature) and [DigiCert RFC 3161 timestamp endpoint](https://knowledge.digicert.com/general-information/rfc3161-compliant-time-stamp-authority-server).
+
+**Acceptance:** Existing Windows W0 CI must still build and validate unsigned installer candidates. Certificate-backed signing remains NOT RUN until a publicly trusted owner-controlled signing certificate is installed on the Windows build machine; when available, the script must reject missing timestamps as well as wrong publisher/invalid signatures.
+
+**Rollback:** Revert only the WN-045 timestamp compatibility follow-up; retain the existing unsigned path and all previous signing checks.
+
+### Signed-build command
+On the Windows build machine, after a publicly trusted Code Signing certificate and its private key have been provisioned to the current user's certificate store:
+```powershell
+.\windows\scripts\build-installer.ps1 -PublishDirectory .\artifacts\publish -OutputDirectory .\artifacts\signed-installer -CertificateThumbprint "REPLACE_WITH_CERTIFICATE_THUMBPRINT" -RequireSignature
+```
+The certificate thumbprint is an identifier, not a private key. Never put a PFX, private key, certificate password or secret into GitHub, the repository or chat. A signed file can still be blocked by an administrator-enforced App Control/WDAC/AppLocker policy; the policy owner must approve the publisher. SmartScreen reputation is separate and is not promised by Authenticode signing.
+
+### Exact paths
+- Modified: `windows/scripts/build-installer.ps1`, `windows/README.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, `docs/WINDOWS_AUTONOMOUS_COMPLETION_TREE.md`, `AI_TEAM_HUB.md`, `docs/AI_CHANGELOG.md`.
+- Added: `windows/scripts/diagnose-app-block.ps1`.
+
+### Acceptance, checks and rollback
+- Keep the existing Windows W0 Rust/.NET/test/package/installer workflow unchanged. CI is the normal verification gate for the modified installer script; no device/hardware test is requested in this batch.
+- Certificate-backed signing and post-signature trust verification are `NOT RUN` until an owner-controlled trusted Code Signing certificate is available on the Windows build machine.
+- Physical ASUS and phone verification remains `NOT RUN` by the owner's requested sequence.
+- No certificate, private key, password, signing secret, CI secret, workflow setting, SmartScreen setting, App Control policy or system security configuration is changed.
+- Rollback: revert the WN-045 branch/PR. The previous unsigned build path remains available when the certificate parameters are omitted.
+
+### Review follow-up — App Control event search confidence and audit timestamps — 2026-12-27
+
+**Findings:** Greptile identified two valid limitations in diagnose-app-block.ps1: the 150-event cap was not surfaced to the user, and a filename-only substring was reported as a confirmed match for the inspected path. It also noted that the two earlier WN-045 changelog records omitted the required Asia/Kolkata time-of-day.
+
+**Implemented correction:** Query up to 2,000 events per configured log and clearly warn whenever the cap is reached; report exact full-path/hash matches separately from possible filename-only hits; when no result is found at the cap, state that the search is incomplete rather than asserting there were no events. Keep the report local/read-only and continue redacting profile paths.
+
+**Audit timestamps:** WN-045 initial implementation commit d917a25 was recorded at 2026-12-26 12:36:12 IST (GitHub author time 2026-12-26T07:06:12Z). The timestamp-compatibility correction commit 8a558d9 was recorded at 2026-12-27 10:25:40 IST (GitHub author time 2026-12-27T04:55:40Z). An append-only changelog correction records both without rewriting earlier audit history.
+
+**Acceptance:** Updated Windows W0 must pass the unsigned candidate path; PowerShell parse/static checks and CI should validate the event-search cap and match classification. Certificate-backed signing remains NOT RUN pending an owner-controlled trusted certificate. Physical App Control validation remains NOT RUN.
+
+**Rollback:** Revert only the WN-045 event-diagnostic correction; preserve the previous read-only behavior and existing signing safeguards.
+
 
 ## PAIR-004 — Windows challenge-signing guard — 2026-12-27
 
