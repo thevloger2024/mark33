@@ -362,7 +362,7 @@ Android unit tests, Debug/Release lint and Debug/Release assembly must pass on t
 
 **Exact paths:** app/src/main/java/com/mark33/coconut/core/CapabilityRegistry.kt; app/src/test/java/com/mark33/coconut/CoconutPhase3PersistentSessionTest.kt; docs/PROJECT_PLAN.md; AI_TEAM_HUB.md; docs/AI_CHANGELOG.md.
 
-**Acceptance / verification:** Source and test changes committed on this branch; static scan and updated Phase 3 assertions are authored. Latest Android PR CI must pass JVM tests, Debug/Release lint and Debug/Release assembly on this exact head. CI is PENDING. No peer heartbeat, authenticated transport or physical-device test is claimed.
+**Acceptance / verification:** PASS on PR head `f338f92544460c79afe9f8ec9b26cad9eb316249`, Android CI run `52060743995` SUCCESS: `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:lintRelease`, `:app:assembleDebug` and `:app:assembleRelease` completed successfully; CI Release candidate was verified intentionally unsigned. The Phase 3 regression assertions are included in the passing unit-test task. No peer heartbeat, authenticated transport or physical-device test is claimed.
 
 **Rollback:** Revert only the review follow-up changes; retain the previously correct local-probe state model and restored historical Hub records.
 

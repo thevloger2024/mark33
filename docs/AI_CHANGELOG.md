@@ -2343,3 +2343,14 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Verification:** Source read-back PASS; static source scan still required. Android JVM/Debug/Release lint and assembly CI on this updated PR head PENDING. Local Gradle NOT RUN. Device testing NOT RUN.
 - **Boundaries:** No transport, LAN discovery, shared protocol, permission, dependency, signing, Firebase/Auth, Windows, release or deployment change. No peer heartbeat is claimed.
 - **Rollback:** Revert only this SESSION-001 review follow-up commit; retain the original local-probe naming and preserved Hub history.
+
+### SESSION-001 Android CI verification — 2026-12-27
+
+- **PR / branch:** #120, `agent/chatgpt/session-001-honest-probe-state-2026-12-27`.
+- **Tested commit:** `f338f92544460c79afe9f8ec9b26cad9eb316249`.
+- **GitHub Actions:** Android CI run `52060743995` completed SUCCESS on the exact PR head.
+- **Verified tasks:** `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:lintRelease`, `:app:assembleDebug`, `:app:assembleRelease`; unsigned Release verification passed.
+- **Regression:** Phase 3 capability test verifies local-probe copy, explicit absence of authenticated peer heartbeat and no fixed “15s” interval claim.
+- **NOT RUN:** Local Gradle commands, physical POCO M6 5G testing, Windows peer heartbeat, LAN discovery, authenticated transport and owner-device acceptance.
+- **Release:** The CI Release candidate is unsigned by design and is not distributable.
+- **PR:** #120 remains OPEN pending owner review; no merge or deployment performed.
