@@ -193,6 +193,19 @@ public class PairingPolicyTests
     }
 
     [Fact]
+    public void ValidatePairingChallenge_ExpiredChallenge_ReturnsRetryableFail()
+    {
+        var expired = CreateValidChallenge(
+            issuedAt: DateTimeOffset.UtcNow.AddSeconds(-PairingConstants.ChallengeTtlSeconds - 1).ToString("O"));
+
+        var result = PairingPolicy.ValidatePairingChallenge(expired);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("CHALLENGE_EXPIRED", result.ErrorCode);
+        Assert.True(result.Retryable);
+    }
+
+    [Fact]
     public void ValidatePairingChallenge_InvalidRequestId_ReturnsFail()
     {
         var challenge = CreateValidChallenge(requestId: "");
@@ -1294,6 +1307,117 @@ public class PairingServiceSecurityTests
             var challengeResult = await service.CreatePairingChallengeAsync(envelope.DeviceId);
             Assert.True(challengeResult.IsSuccess, challengeResult.Error?.UserMessage);
             Assert.NotNull(challengeResult.Value);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task SignChallengePayload_RejectsChallengeTargetingAnotherDevice()
+    {
+        var directory = CreateIsolatedDirectory();
+        try
+        {
+            var service = new PairingService(directory);
+            var identity = await service.GenerateOrLoadWindowsIdentityAsync();
+            Assert.True(identity.IsSuccess, identity.Error?.UserMessage);
+
+            var challenge = new PairingChallenge(
+                RequestId: Guid.NewGuid().ToString("N"),
+                DeviceId: "coconut-abcdef123456",
+                Nonce: Convert.ToBase64String(RandomNumberGenerator.GetBytes(16))
+                    .TrimEnd('=').Replace('+', '-').Replace('/', '_'),
+                IssuedAtUtc: DateTimeOffset.UtcNow.ToString("O"));
+
+            var result = await service.SignChallengePayloadAsync(challenge);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal("CHALLENGE_TARGET_MISMATCH", result.Error?.Code);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task SignChallengePayload_RejectsExpiredChallengeBeforeSigning()
+    {
+        var directory = CreateIsolatedDirectory();
+        try
+        {
+            var service = new PairingService(directory);
+            var identity = await service.GenerateOrLoadWindowsIdentityAsync();
+            Assert.True(identity.IsSuccess, identity.Error?.UserMessage);
+
+            var challenge = new PairingChallenge(
+                RequestId: Guid.NewGuid().ToString("N"),
+                DeviceId: identity.Value!.DeviceId,
+                Nonce: Convert.ToBase64String(RandomNumberGenerator.GetBytes(16))
+                    .TrimEnd('=').Replace('+', '-').Replace('/', '_'),
+                IssuedAtUtc: DateTimeOffset.UtcNow
+                    .AddSeconds(-PairingConstants.ChallengeTtlSeconds - 1).ToString("O"));
+
+            var result = await service.SignChallengePayloadAsync(challenge);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal("CHALLENGE_EXPIRED", result.Error?.Code);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task SignChallengePayload_SignsOnlyOneFreshChallengeForLocalWindowsIdentity()
+    {
+        var directory = CreateIsolatedDirectory();
+        try
+        {
+            var service = new PairingService(directory);
+            var identity = await service.GenerateOrLoadWindowsIdentityAsync();
+            Assert.True(identity.IsSuccess, identity.Error?.UserMessage);
+            Assert.NotNull(identity.Value!.PublicKeySpkiB64);
+
+            var challenge = new PairingChallenge(
+                RequestId: Guid.NewGuid().ToString("N"),
+                DeviceId: identity.Value.DeviceId,
+                Nonce: Convert.ToBase64String(RandomNumberGenerator.GetBytes(16))
+                    .TrimEnd('=').Replace('+', '-').Replace('/', '_'),
+                IssuedAtUtc: DateTimeOffset.UtcNow.ToString("O"));
+
+            var signed = await service.SignChallengePayloadAsync(challenge);
+            Assert.True(signed.IsSuccess, signed.Error?.UserMessage);
+            Assert.False(string.IsNullOrWhiteSpace(signed.Value));
+
+            var publicKeyBytes = Convert.FromBase64String(identity.Value.PublicKeySpkiB64!);
+            using var verifier = ECDsa.Create();
+            verifier.ImportSubjectPublicKeyInfo(publicKeyBytes, out var consumed);
+            Assert.Equal(publicKeyBytes.Length, consumed);
+
+            var canonicalPayload = Encoding.UTF8.GetBytes(
+                $"{challenge.RequestId}|{challenge.DeviceId}|{challenge.Nonce}|{challenge.IssuedAtUtc}");
+            Assert.True(verifier.VerifyData(
+                canonicalPayload,
+                Convert.FromBase64String(signed.Value!),
+                HashAlgorithmName.SHA256,
+                DSASignatureFormat.Rfc3279DerSequence));
+
+            var replay = await service.SignChallengePayloadAsync(challenge);
+            Assert.False(replay.IsSuccess);
+            Assert.Equal("CHALLENGE_ALREADY_SIGNED", replay.Error?.Code);
         }
         finally
         {

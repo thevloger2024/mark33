@@ -116,8 +116,12 @@ public static class PairingPolicy
                 out var issuedAt))
             return PairingPolicyResult.Fail("INVALID_ISSUED_AT", "Issued timestamp is not valid ISO-8601 UTC");
 
-        if (issuedAt > DateTimeOffset.UtcNow.AddSeconds(5))
+        var now = DateTimeOffset.UtcNow;
+        if (issuedAt > now.AddSeconds(5))
             return PairingPolicyResult.Fail("CHALLENGE_FUTURE", "Challenge timestamp is in the future");
+
+        if (now - issuedAt > TimeSpan.FromSeconds(PairingConstants.ChallengeTtlSeconds))
+            return PairingPolicyResult.Fail("CHALLENGE_EXPIRED", "Pairing challenge has expired", retryable: true);
 
         return PairingPolicyResult.Success();
     }

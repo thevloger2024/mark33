@@ -2405,3 +2405,21 @@ Exact paths are `windows/installer/Coconut.iss`, `windows/scripts/build-installe
 CI run 297 compiled both installers and passed fresh install, upgrade, installed launch and uninstall. Reinstall then failed when the test attempted to start a missing `unins000.exe`. Extend the disposable-runner test to wait for uninstall cleanup and locate the generated uninstaller in the test directory.
 
 Additional path `windows/scripts/verify-installer.ps1`. The follow-up retains every existing lifecycle assertion. Roll back the test-harness change if it fails to complete on the Windows runner.
+
+
+## PAIR-004 — Windows challenge-signing guard — 2026-12-27
+
+### Finding
+The existing Windows `SignChallengePayloadAsync` helper signed any structurally supplied challenge without confirming that the challenge targeted this Windows identity, was within the 30-second validity window, or had not already been signed in the same service lifetime.
+
+### Change
+- Apply the shared challenge policy before signing, including canonical request ID/nonce/timestamp and 30-second age validation.
+- Require the challenge `deviceId` to equal the locally loaded Windows Companion identity.
+- Add a bounded, process-local, one-time request-ID ledger with expiry; replays are rejected.
+- Preserve Windows CNG private-key protection and the existing canonical protocol-v1 payload; no schema or wire field changes.
+
+### Tests
+Added policy expiry coverage, target-ID mismatch rejection, stale-challenge rejection, successful signature verification against the advertised Windows SPKI, and same-request replay rejection.
+
+### Boundaries
+This hardens a signing helper for a future reciprocal proof handoff. It does not add a UI workflow, trust import, LAN listener, mTLS session, remote capability or release/deployment behavior. Current user-facing pairing flow remains identity validation on QR plus Android proof stored on Windows only.

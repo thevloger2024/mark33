@@ -197,6 +197,7 @@ Never overwrite old changelog records. A PR is not complete until its exact file
 | REL-002 | Fix Android QR pairing envelope serialization drift; add shared-contract regression tests | ChatGPT (GPT-6) | `PairingModels.kt`, `CoconutPairingEnvelopeContractTest.kt`, plan and changelog | COMPLETE — PR #117 merged; Android main CI #51 PASS. Legacy payload decode compatibility retained. |
 | REL-003 | Validate inbound QR pairing offers before peer trust UI; add bounded identity/expiry/fingerprint policy and JVM tests | ChatGPT (GPT-6) | `PairingOfferValidator.kt`, `PairingOfferValidatorTest.kt`, Hub, plan and changelog | COMPLETE — PR #117 merged; Android main CI #51 PASS. A valid QR remains identity-validated, not paired. |
 | AND-001 | Coconut Android implementation and cross-platform completion — owner unfreeze 2026-12-26 | ChatGPT (GPT-6; active coordinator/single writer) | `app/**`, root Android Gradle/wrapper files, Android tests and Android CI; Windows and shared paths only through separately coordinated tasks | ACTIVE on dedicated ChatGPT branches/PRs. No parallel Google AI Studio writes. Preserve package/debug update identity, existing workflows and data. Owner physical testing deferred; automated CI gates remain required. |
+| PAIR-004 | Harden Windows reverse-proof challenge signing before reciprocal Android trust integration | ChatGPT (GPT-6; AND-001 single writer) | `PairingPolicy.cs`, `PairingService.cs`, `PairingTests.cs`, Windows plan, Hub, changelog and task prompt | IN PROGRESS — branch `agent/chatgpt/pair-004-windows-challenge-signing-guard-2026-12-27` based on `14360eaeb0ab03946372f1c9d8683c4382e2a1e8`; validates target identity, 30-second freshness and one-time request IDs. Windows CI pending. No transport or trust-import claim. |
 | SESSION-001 | Correct persistent-session status: distinguish local probes from a real peer heartbeat | ChatGPT (GPT-6; AND-001 single writer) | `PersistentSessionCoordinator.kt`, `PersistentSessionCard.kt`, `DiagnosticsRecorder.kt`, `CapabilityRegistry.kt`, Phase 3/8 Android tests, project plan, prompt, Hub and changelog | IN PROGRESS — dedicated branch `agent/chatgpt/session-001-honest-probe-state-2026-12-27` from main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`; local probe terminology/unused interval cleanup; Android CI pending. No transport or connection claim. |
 
 ### MSG-20261215-47 — ChatGPT coordinator → project owner — WN-017 screenshot process-policy hardening
@@ -1371,3 +1372,15 @@ Draft PR #115 compiled the installers in CI run 297. Fresh installation, upgrade
 - **Files:** `PersistentSessionCoordinator.kt`, `CapabilityRegistry.kt`, `CoconutPhase3PersistentSessionTest.kt`, `docs/PROJECT_PLAN.md`, `AI_TEAM_HUB.md`, `docs/AI_CHANGELOG.md`.
 - **Verification:** Static source scan for the stale status phrases PASS. Android PR CI was re-triggered by this follow-up; final Android and Windows checks remain pending. No physical device testing or peer transport is claimed.
 - **Status:** Included in PR #120; no merge or release.
+
+
+### MSG-20261227-03 — ChatGPT coordinator — PAIR-004 Windows signing guard
+
+- **Date/time (Asia/Kolkata):** 2026-12-27.
+- **Authorization:** Owner's cross-platform completion instruction MSG-20261226-02 / AND-001; ChatGPT remains the single active source writer.
+- **Branch / base:** `agent/chatgpt/pair-004-windows-challenge-signing-guard-2026-12-27`, based on SESSION-001 branch head `14360eaeb0ab03946372f1c9d8683c4382e2a1e8` (stacked above PR #120 to avoid overwriting its task files).
+- **Finding:** Windows `SignChallengePayloadAsync` could sign a challenge addressed to another device, an expired challenge, or a previously signed request ID.
+- **Scope:** Enforce canonical challenge policy and 30-second freshness, bind signing to the local Windows identity, reject replay using a bounded process-local expiry ledger, and add regression tests. The canonical v1 payload and wire schema remain unchanged.
+- **Exact source/test paths:** `windows/src/Mark33.Windows.App/Services/Pairing/PairingPolicy.cs`, `PairingService.cs`, `windows/tests/Mark33.Windows.Tests/PairingTests.cs`. Documentation and task prompt records are also included.
+- **Verification:** Regression tests authored. Local .NET execution unavailable in this session; Windows W0 CI on the exact PR head is required. No mTLS, remote listener, mutual trust store or physical device behavior is claimed.
+- **Status:** IN PROGRESS — PR pending creation/CI; not merged or released.

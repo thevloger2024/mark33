@@ -141,3 +141,11 @@ Consult the latest AI_TEAM_HUB.md and docs/WINDOWS_IMPLEMENTATION_PLAN.md for th
 - Owner authorization: AND-001, MSG-20261226-02; ChatGPT is the sole active source writer.
 - Branch: `agent/chatgpt/session-001-honest-probe-state-2026-12-27`; base main: `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`.
 - Scope: rename local retry probes accurately, remove the unused heartbeat interval field, update dashboard/readiness copy and regression tests. No network transport or protocol changes.
+
+
+## PAIR-004 — Windows reverse-proof signing guard
+
+- Task prompt: [CHATGPT_PAIR-004_PROMPT.md](CHATGPT_PAIR-004_PROMPT.md)
+- Owner authorization: AND-001 / MSG-20261226-02; ChatGPT is the single active source writer.
+- Branch: `agent/chatgpt/pair-004-windows-challenge-signing-guard-2026-12-27`, stacked on SESSION-001 branch head `14360eaeb0ab03946372f1c9d8683c4382e2a1e8`.
+- Scope: Validate challenge target, freshness and one-time signing before Windows CNG signature creation. No wire protocol change or transport implementation.
