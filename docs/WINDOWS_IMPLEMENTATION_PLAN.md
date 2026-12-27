@@ -2405,3 +2405,12 @@ Exact paths are `windows/installer/Coconut.iss`, `windows/scripts/build-installe
 CI run 297 compiled both installers and passed fresh install, upgrade, installed launch and uninstall. Reinstall then failed when the test attempted to start a missing `unins000.exe`. Extend the disposable-runner test to wait for uninstall cleanup and locate the generated uninstaller in the test directory.
 
 Additional path `windows/scripts/verify-installer.ps1`. The follow-up retains every existing lifecycle assertion. Roll back the test-harness change if it fails to complete on the Windows runner.
+
+## WN-030 — Authenticated Android ↔ Windows session — proposal-first gate — 2026-12-27
+
+- **Dependency:** WN-029 secure pairing and PAIR-004 reverse-proof hardening. Pairing records and signed challenges are not yet a live transport.
+- **Current contract state:** `docs/SHARED_PROTOCOL.md` marks V1 a design contract with implementation not started and V2 NOT ACTIVE. Do not alter V1 names/fields or emit any V2 wire messages in production.
+- **Proposal:** Create `docs/proposals/WN-030-authenticated-session-v2-proposal.md` for owner review. It will recommend TLS 1.3 mutual authentication with device-public-key pinning to paired trust records, local-only mDNS discovery as a rendezvous hint, a versioned bounded V2 control envelope, replay/deadline controls and target-side capability consent.
+- **Implementation gate:** No listener, socket, transport adapter, firewall rule, shared schema or user-facing Connected state until the project owner approves the protocol version, certificate/pinning model, discovery transport and consent policy; both Android and Windows owners then add fixed compatibility vectors and schema tests before endpoint implementation.
+- **Acceptance planning:** Cross-platform tests must cover unknown/mismatched peer keys, target-ID mismatch, expired/replayed nonces, protocol downgrade, revoked trust, unknown capability, malformed/oversized frames, network loss/reconnect and explicit revoke cleanup. Physical POCO/ASUS validation remains a later owner-operated gate.
+- **Rollback:** Proposal and plan are documentation-only; revert the proposal branch if not approved. V1 source/schema remains untouched.
