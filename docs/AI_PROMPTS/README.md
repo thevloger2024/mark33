@@ -149,3 +149,14 @@ Consult the latest AI_TEAM_HUB.md and docs/WINDOWS_IMPLEMENTATION_PLAN.md for th
 - Owner authorization: AND-001 / MSG-20261226-02; ChatGPT is the single active source writer.
 - Branch: `agent/chatgpt/pair-004-windows-challenge-signing-guard-2026-12-27`, stacked on SESSION-001 branch head `14360eaeb0ab03946372f1c9d8683c4382e2a1e8`.
 - Scope: Validate challenge target, freshness and one-time signing before Windows CNG signature creation. No wire protocol change or transport implementation.
+
+
+## PAIR-005 — Reciprocal Windows identity proof and Android local trust
+
+- Task prompt: CHATGPT_PAIR-005_PROMPT.md
+- Owner authorization: AND-001 / MSG-20261226-02; ChatGPT is the sole active source writer.
+- Branch: agent/chatgpt/pair-005-reciprocal-windows-proof-2026-12-27, stacked on PAIR-004 head d7373a6ec69643c817b067b1c746d3e1c0f33435.
+- Scope: Verify Windows ECDSA proof against the validated QR SPKI; explicit Android local trust/forget of public identity; WPF reciprocal proof QR/copy. Zero remote capabilities; no LAN or mTLS implementation.
+
+
+**PAIR-005 boundary:** The reverse QR proof is key-possession evidence plus local user-approved public identity storage. Current protocol-v1 challenge proof is not requester-bound or an authenticated/relay-resistant channel; no live session, mTLS, or remote actions are implied.

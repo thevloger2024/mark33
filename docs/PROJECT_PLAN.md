@@ -353,3 +353,48 @@ The Android persistent-session coordinator does not yet perform LAN discovery or
 
 ### Acceptance
 Android unit tests, Debug/Release lint and Debug/Release assembly must pass on the PR head. This is a correctness/observability repair only; it does not implement discovery, transport, mTLS, trust import, remote actions or device acceptance.
+
+
+## PAIR-005 — Reciprocal Windows identity proof and explicit Android local trust — 2026-12-27
+
+### Objective
+Complete the missing proof direction after Windows has verified an Android Keystore signature. Android creates a fresh one-time challenge addressed to the Windows identity from a previously validated QR offer. Windows signs the canonical protocol-v1 challenge payload with its existing OS-protected identity key and returns a bounded JSON/QR response. Android verifies that response against the SPKI carried by the same validated QR offer.
+
+### Android verification rules
+- Bind the pending challenge to the same unexpired, previously validated Windows offer (device ID, model, fingerprint and SPKI).
+- Check request ID, challenge nonce, issue/verify timestamps, 30-second challenge TTL and canonical bounded ECDSA signature; verify SHA-256withECDSA against the offer's public key.
+- Recheck challenge freshness at the later user approval tap; reject stale challenges and reused proof request IDs.
+- Persist only the Windows public SPKI, fingerprint, model, device ID and timestamps in bounded DataStore preferences, and only after the user presses “Trust Windows on this device”. Capabilities remain empty.
+- Provide a local Forget control. Forgetting removes only this Android trust record; it does not notify or revoke the Windows-side record.
+
+### Windows UI
+After Windows verifies and stores the Android identity proof, show a reciprocal proof panel. The operator pastes the fresh Android-created challenge JSON; Windows verifies its target is the local Windows identity, signs it once using the PAIR-004 hardened helper, and displays a signed response QR/copy action. The response display/copy expires with the 30-second challenge. The panel explicitly states it grants no live connection or remote capabilities.
+
+### Security and compatibility boundaries
+- No protocol-v1 wire field/schema change; existing canonical payload remains requestId|deviceId|nonce|issuedAtUtc.
+- Private keys remain in AndroidKeyStore / Windows OS-protected key storage. Only the Windows SPKI is stored on Android.
+- No LAN discovery, listener, sockets, TLS/mTLS session, connection heartbeat, remote command, permission, Firebase/Auth, release signing, deployment or production release is implemented by this task.
+- This is reciprocal proof-of-key-possession plus a user-approved local public identity record. It is not an authenticated peer session and must not be represented as connected or fully paired for remote control.
+
+### Verification
+Android unit tests cover valid/invalid signature, request/nonce/target mismatch, expired offer/challenge, fingerprint/device-ID binding, and explicit local trust/forget/replay/expiry behavior. Windows W0 CI must verify XAML/WPF compilation and the reciprocal challenge UI against PAIR-004 signing guard. Physical camera, clipboard, two-device and real LAN acceptance remain NOT RUN until owner hardware testing.
+
+
+### Reciprocal-proof limitation for later transport work
+The current protocol-v1 PairingChallenge/PairingConfirm canonical signature does not include an Android requester identity, and this UI exchange is manually relayed by QR/copy. PAIR-005 therefore proves possession of the Windows key against the Windows offer and challenge and requires local user approval, but it does not create a transcript-bound authenticated channel or cryptographically prevent QR relay between Android requesters. Do not use this proof alone to authorize network sessions or remote commands. A versioned requester-bound handshake plus authenticated TLS/mTLS and target consent must be designed and verified before transport/remote-control implementation.
+
+### PAIR-005 trust-save boundary follow-up
+- `CoconutViewModel.trustWindowsPeer` accepts only `WindowsPairingProofValidationResult.Valid`, not a free-standing peer identity candidate.
+- Before DataStore write it serializes the signed confirm again and re-runs `WindowsPairingProofValidator` against the currently pending challenge and validated offer, requiring exact result/peer/confirm/time equality.
+- This ensures a forged `WindowsPeerIdentity` object from another caller cannot by itself authorize a trust record.
+
+
+### PAIR-005 trust API hardening follow-up
+- The ViewModel public trust-save entry point now accepts only `WindowsPairingProofValidationResult.Valid`; it does not accept a standalone `WindowsPeerIdentity` candidate.
+- Immediately before saving, the ViewModel serializes the signed confirm and independently revalidates its ECDSA signature against the active challenge and original validated offer. It requires exact peer, confirm and verified-time equality with the revalidated result.
+- The ViewModel test now creates a real P-256 ECDSA signature and exercises expiry-before-approval, fresh proof success, replay rejection, zero capabilities and local forget.
+
+
+### PAIR-005 proof forgery regression
+- Extended the ViewModel trust-save regression test to pass a `Valid` result with a forged ECDSA signature and matching peer metadata; the ViewModel must reject it and leave the local trust store unchanged.
+- The same test then checks approval after the 30-second TTL is rejected, before a fresh valid signature can be stored.

@@ -2427,3 +2427,30 @@ This hardens a signing helper for a future reciprocal proof handoff. It does not
 ### Concurrency follow-up
 - Serialize replay-ledger capacity checks and ECDSA signing with an async semaphore. This keeps the 32-entry cap strict under concurrent callers and avoids concurrent use of the shared ECDSA signer.
 - Add a concurrent replay regression test proving that only one of four identical requests receives a signature.
+
+
+## PAIR-005 — Reciprocal Windows identity proof UI and Android local trust — 2026-12-27
+
+### Workflow
+1. Windows continues to generate its public-key QR and verifies the Android Keystore signature. The Windows-side Android trust entry remains an identity proof with zero capabilities.
+2. Coconut scans that Windows offer, displays the six-digit verification code for manual comparison, and creates a new 30-second challenge addressed to that Windows device ID.
+3. The operator transfers the Android-created challenge JSON/QR to the Windows Companion. Windows requires a prior Android identity verification in the current pairing flow, checks the challenge target matches its local device identity, and signs it with its OS-protected ECDSA key through the PAIR-004 one-time helper.
+4. Windows shows a QR/copy response and expires the copy action with the 30-second challenge window.
+5. Coconut scans the signed Windows response, verifies the challenge fields and ECDSA signature against the SPKI from the same unexpired validated Windows offer, then asks for explicit local trust approval.
+6. Only after approval does Android store the public SPKI/fingerprint/model/device ID with zero capabilities. The user may forget that local record at any time.
+
+### Safety invariants
+- Android approval is bound to the currently pending challenge and the exact validated Windows offer; challenge freshness is rechecked at the approval tap and each proof request ID is consumed once per ViewModel lifetime.
+- No private key crosses devices. DataStore holds only bounded public identity data and no permission/capability grant.
+- Windows trust and Android trust are local records on their respective devices; Forget is local-only and no remote revocation protocol is implied.
+- QR proof is not transport authentication. LAN/mDNS discovery, listener lifecycle, mTLS, peer session, heartbeat and remote command execution remain unimplemented.
+
+### Files
+Android: WindowsPeerIdentity.kt, WindowsPairingProofValidator.kt, PairingScreen.kt, CoconutPreferencesRepository.kt, CoconutViewModel.kt, CoconutApp.kt, WindowsPairingProofValidatorTest.kt, CoconutViewModelPairingTest.kt. Windows: MainWindow.xaml, MainWindow.xaml.cs. Governance: project plan, Windows plan, Hub, changelog and prompt.
+
+### Acceptance
+Full Android verification and Windows W0 CI must pass on the final PAIR-005 PR head. Real camera scan, clipboard handoff and two-device trust/forget smoke remain owner-operated and NOT RUN in CI.
+
+
+### Reciprocal-proof limitation for later transport work
+The current protocol-v1 PairingChallenge/PairingConfirm canonical signature does not include an Android requester identity, and this UI exchange is manually relayed by QR/copy. PAIR-005 therefore proves possession of the Windows key against the Windows offer and challenge and requires local user approval, but it does not create a transcript-bound authenticated channel or cryptographically prevent QR relay between Android requesters. Do not use this proof alone to authorize network sessions or remote commands. A versioned requester-bound handshake plus authenticated TLS/mTLS and target consent must be designed and verified before transport/remote-control implementation.

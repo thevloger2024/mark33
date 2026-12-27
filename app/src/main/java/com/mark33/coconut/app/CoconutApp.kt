@@ -489,6 +489,10 @@ fun CoconutApp(viewModel: CoconutViewModel) {
                                     onRevokeIdentity = { viewModel.revokeIdentity() },
                                     onSignPairingChallenge = { viewModel.signPairingChallenge(it) },
                                     onClearSignedPairingResponse = { viewModel.clearSignedPairingResponse() },
+                                    onCreateWindowsProofChallenge = { viewModel.createWindowsProofChallenge(it) },
+                                    onClearWindowsProofChallenge = { viewModel.clearWindowsProofChallenge() },
+                                    onTrustWindowsPeer = { viewModel.trustWindowsPeer(it) },
+                                    onForgetWindowsPeer = { viewModel.forgetWindowsPeer(it) },
                                     onShowMessage = ::showMessage
                                 )
                             }
