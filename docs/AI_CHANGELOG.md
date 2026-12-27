@@ -2218,3 +2218,14 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Owner approval:** Owner requested the implementation batch. A public trusted Code Signing certificate and any organization App Control publisher approval remain owner/administrator prerequisites.
 - **Rollback:** Revert the WN-045 PR/commit. Omitting the new certificate parameters retains the former unsigned CI/test candidate path.
 - **Remaining risks:** A valid signature does not guarantee SmartScreen reputation or override WDAC/AppLocker policy. End-to-end phone pairing, Android-to-Android and Android-to-Windows functionality remain incomplete while Android is frozen and peer transport is absent.
+
+## MARK33-20261227-02 — WN-045 PowerShell timestamp compatibility — 2026-12-27
+
+- **Actor / task:** ChatGPT (GPT-6), WN-045 review remediation on the existing PR #116 branch.
+- **Branch / base:** `agent/chatgpt/wn-045-windows-signing-diagnostics-2026-12-26`; based on the prior WN-045 signing-readiness commit and owner's existing PR #116.
+- **Review finding:** The signing helper used an HTTPS DigiCert timestamp URL with PowerShell `Set-AuthenticodeSignature`. Microsoft's current documentation states the underlying API does not support HTTPS timestamping and can return an error while leaving the file signed without a timestamp.
+- **Implementation:** Changed the default to DigiCert's documented RFC 3161 endpoint `http://timestamp.digicert.com`; validate that the URL uses `http://`; require a returned `TimeStamperCertificate` for reused signatures, newly signed product executables/core and the final installer; re-check the final publisher thumbprint and report the TSA certificate subject. Updated Windows README and WN-045 plan accordingly.
+- **Source references:** Microsoft Learn `Set-AuthenticodeSignature` (HTTPS input can leave a signature without timestamp): https://learn.microsoft.com/powershell/module/microsoft.powershell.security/set-authenticodeSignature ; DigiCert RFC 3161 endpoint: https://knowledge.digicert.com/general-information/rfc3161-compliant-time-stamp-authority-server .
+- **Verification:** Updated unsigned CI candidate path is expected to run under Windows W0; new workflow result must be inspected after push. Certificate-backed signing and timestamp verification remain NOT RUN because no owner-controlled trusted signing certificate is provisioned in this environment.
+- **Boundaries:** No private key/certificate/password, CI secret, workflow configuration, App Control/SmartScreen settings, Android/shared protocol or production release was changed. Unsigned test candidate behavior is preserved.
+- **Rollback:** Revert this WN-045 timestamp follow-up commit only; the pre-existing unsigned candidate path remains available.

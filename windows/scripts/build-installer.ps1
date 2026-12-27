@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory)] [string] $OutputDirectory,
     [string] $Version,
     [string] $CertificateThumbprint,
-    [ValidateNotNullOrEmpty()] [string] $TimestampServer = "https://timestamp.digicert.com",
+    [ValidateNotNullOrEmpty()] [string] $TimestampServer = "http://timestamp.digicert.com",
     [switch] $RequireSignature
 )
 $ErrorActionPreference = "Stop"
@@ -19,7 +19,8 @@ if ($RequireSignature -and [string]::IsNullOrWhiteSpace($CertificateThumbprint))
 if (-not [string]::IsNullOrWhiteSpace($CertificateThumbprint) -and $CertificateThumbprint -notmatch '^[A-Fa-f0-9]{40}$') {
     throw "CertificateThumbprint must be the 40-character SHA-1 certificate thumbprint from CurrentUser\My."
 }
-if ($TimestampServer -notmatch '^https://') { throw "The timestamp server must use HTTPS." }
+# PowerShell Authenticode requires HTTP here; DigiCert returns a signed RFC 3161 timestamp response.
+if ($TimestampServer -notmatch '^http://') { throw "Set-AuthenticodeSignature requires an HTTP timestamp URL." }
 $publish = (Resolve-Path -LiteralPath $PublishDirectory).Path
 $productFiles = @("Mark33.Windows.Companion.exe", "core/mark33-core.exe")
 foreach ($file in $productFiles) {
@@ -61,7 +62,10 @@ function Set-And-VerifyAuthenticodeSignature {
         if (-not $before.SignerCertificate -or $before.SignerCertificate.Thumbprint.ToUpperInvariant() -ne $ExpectedThumbprint) {
             throw "Refusing to replace a valid signature from a different publisher: $FilePath"
         }
-        Write-Output "Already signed by the requested publisher: $FilePath"
+        if (-not $before.TimeStamperCertificate) {
+            throw "Refusing to reuse a valid publisher signature without a trusted timestamp: $FilePath"
+        }
+        Write-Output "Already signed by the requested publisher with a verified timestamp: $FilePath"
         return
     }
     if ($before.Status -ne [System.Management.Automation.SignatureStatus]::NotSigned) {
@@ -75,7 +79,10 @@ function Set-And-VerifyAuthenticodeSignature {
     if ($verified.Status -ne [System.Management.Automation.SignatureStatus]::Valid -or -not $verified.SignerCertificate -or $verified.SignerCertificate.Thumbprint.ToUpperInvariant() -ne $ExpectedThumbprint) {
         throw "Post-signature verification failed for $FilePath."
     }
-    Write-Output "PASS: SHA-256 Authenticode signature and publisher verification: $FilePath"
+    if (-not $verified.TimeStamperCertificate) {
+        throw "Authenticode signature is valid but has no trusted RFC 3161 timestamp: $FilePath"
+    }
+    Write-Output "PASS: SHA-256 Authenticode signature, publisher and timestamp verification: $FilePath"
 }
 $programFilesX86 = [Environment]::GetFolderPath("ProgramFilesX86")
 $compiler = Join-Path $programFilesX86 "Inno Setup 6/ISCC.exe"
@@ -117,10 +124,14 @@ try {
     Get-FileHash -LiteralPath $installer -Algorithm SHA256
     if ($certificate) {
         $finalSignature = Get-AuthenticodeSignature -LiteralPath $installer
-        if ($finalSignature.Status -ne [System.Management.Automation.SignatureStatus]::Valid) {
-            throw "Final installer signature verification failed: $($finalSignature.StatusMessage)"
+        if ($finalSignature.Status -ne [System.Management.Automation.SignatureStatus]::Valid -or
+            -not $finalSignature.SignerCertificate -or
+            $finalSignature.SignerCertificate.Thumbprint.ToUpperInvariant() -ne $thumbprint -or
+            -not $finalSignature.TimeStamperCertificate) {
+            throw "Final installer signature, publisher or RFC 3161 timestamp verification failed: $($finalSignature.StatusMessage)"
         }
         Write-Output ("Signer: {0} | Thumbprint: {1}" -f $finalSignature.SignerCertificate.Subject, $finalSignature.SignerCertificate.Thumbprint)
+        Write-Output ("Timestamp signer: {0}" -f $finalSignature.TimeStamperCertificate.Subject)
     } else {
         Write-Warning "UNSIGNED CANDIDATE ONLY — do not distribute as a release."
     }
