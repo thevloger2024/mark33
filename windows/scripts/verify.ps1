@@ -27,6 +27,24 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw ".NET 10 SDK is required. Install the official .NET 10 LTS SDK before building MARK 33."
 }
 
+# Parse the read-only App Control diagnostic script as part of every Windows W0 run.
+$DiagnosticScriptPath = Join-Path $PSScriptRoot "diagnose-app-block.ps1"
+if (-not (Test-Path -LiteralPath $DiagnosticScriptPath -PathType Leaf)) {
+    throw "The App Control diagnostic script is missing: $DiagnosticScriptPath"
+}
+$DiagnosticTokens = $null
+$DiagnosticParseErrors = $null
+[System.Management.Automation.Language.Parser]::ParseFile(
+    $DiagnosticScriptPath,
+    [ref] $DiagnosticTokens,
+    [ref] $DiagnosticParseErrors
+) | Out-Null
+if ($DiagnosticParseErrors.Count -gt 0) {
+    $ParseMessages = @($DiagnosticParseErrors | ForEach-Object { $_.Message }) -join "; "
+    throw "App Control diagnostic script has PowerShell parse errors: $ParseMessages"
+}
+Write-Host "PASS: App Control diagnostic PowerShell syntax" -ForegroundColor Green
+
 # Run Rust from the crate directory so rustup honours windows/core/rust-toolchain.toml.
 Push-Location $RustRoot
 try {
