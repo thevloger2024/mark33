@@ -60,3 +60,7 @@ The existing PairingChallenge/PairingConfirm signed payload does not include an 
 - Report local Gradle/.NET as NOT RUN unless actually run.
 - Physical camera/clipboard/two-device/ASUS/POCO tests remain NOT RUN until owner testing.
 - Use this dedicated branch and a stacked PR targeting PAIR-004 branch; no git pull, no force push, no direct push to main. Owner approval is required before merge.
+
+
+### Additional trust-boundary requirement
+The public ViewModel trust-save method must accept only `WindowsPairingProofValidationResult.Valid`, never a free-standing peer DTO. It must independently revalidate the signed confirm against the active challenge and original validated offer immediately before persisting, and compare the peer, confirm and verified timestamp to the fresh validation result. The ViewModel test must use a real P-256 ECDSA signature, not a manually fabricated peer DTO.

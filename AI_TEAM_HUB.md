@@ -1411,3 +1411,13 @@ Draft PR #115 compiled the installers in CI run 297. Fresh installation, upgrade
 - **Correction:** Trust-save now accepts `WindowsPairingProofValidationResult.Valid` only and independently serializes/revalidates the included signed confirm against the active challenge and original validated offer immediately before persistence. It requires the peer, confirm and verified timestamp to match the revalidated result.
 - **Tests:** The ViewModel test now creates an actual ECDSA signature using a generated P-256 test key, builds the validated proof object, tests approval-after-expiry rejection, fresh-proof persistence, replay rejection, and local forgetting.
 - **Status:** Follow-up included in PR #123; Android and Windows CI must pass on the latest resulting head. No transport or remote capability is enabled.
+
+
+### MSG-20261227-06 — PAIR-005 verified-result trust-save boundary
+
+- **Date/time:** 2026-12-27.
+- **Task / PR:** PAIR-005, PR #123; branch `agent/chatgpt/pair-005-reciprocal-windows-proof-2026-12-27`.
+- **Finding:** A stand-alone `WindowsPeerIdentity` object could be passed into the ViewModel save API by an internal caller; the normal UI validated it, but the repository boundary itself did not require a cryptographically verified result.
+- **Change:** `trustWindowsPeer` now takes only `WindowsPairingProofValidationResult.Valid`; it independently serializes and revalidates the signed `PairingConfirm` with `WindowsPairingProofValidator` against the active challenge and exact pending offer immediately before writing DataStore. Exact peer, confirm and verified timestamp must match the revalidated result.
+- **Tests:** Replaced the previous DTO-based ViewModel test with a real SHA256withECDSA signature generated from a P-256 test key. It tests approval after challenge expiry, valid fresh proof persistence, replay rejection, zero capabilities, no connection and local forget.
+- **Verification:** Fresh Android #60 / Windows W0 #372 is pending/running on the follow-up head. Prior PAIR-005 head Android #59 and W0 #369 passed. Not merged or released.

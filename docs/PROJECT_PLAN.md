@@ -387,3 +387,9 @@ The current protocol-v1 PairingChallenge/PairingConfirm canonical signature does
 - `CoconutViewModel.trustWindowsPeer` accepts only `WindowsPairingProofValidationResult.Valid`, not a free-standing peer identity candidate.
 - Before DataStore write it serializes the signed confirm again and re-runs `WindowsPairingProofValidator` against the currently pending challenge and validated offer, requiring exact result/peer/confirm/time equality.
 - This ensures a forged `WindowsPeerIdentity` object from another caller cannot by itself authorize a trust record.
+
+
+### PAIR-005 trust API hardening follow-up
+- The ViewModel public trust-save entry point now accepts only `WindowsPairingProofValidationResult.Valid`; it does not accept a standalone `WindowsPeerIdentity` candidate.
+- Immediately before saving, the ViewModel serializes the signed confirm and independently revalidates its ECDSA signature against the active challenge and original validated offer. It requires exact peer, confirm and verified-time equality with the revalidated result.
+- The ViewModel test now creates a real P-256 ECDSA signature and exercises expiry-before-approval, fresh proof success, replay rejection, zero capabilities and local forget.

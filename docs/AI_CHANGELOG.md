@@ -2375,3 +2375,12 @@ The PairingChallenge/PairingConfirm v1 signed payload is not bound to an Android
 - The ViewModel re-serializes and cryptographically revalidates the signed confirm with `WindowsPairingProofValidator` against the active challenge and same validated offer immediately before DataStore write. It compares the revalidated peer, confirm and verified timestamp to the supplied result.
 - Extended the ViewModel test to produce a real SHA256withECDSA signature using a generated P-256 test key, then exercise expired-proof rejection, successful fresh local trust, replay rejection and local Forget.
 - Android and Windows CI must pass on the final PR head; local toolchain and physical devices remain NOT RUN.
+
+
+### PAIR-005 — enforce cryptographic evidence at the Android trust-save boundary — 2026-12-27
+
+- Changed the ViewModel public trust API to accept only `WindowsPairingProofValidationResult.Valid`, not a standalone peer identity DTO.
+- Before DataStore persistence, it serializes the embedded signed confirm and independently re-runs `WindowsPairingProofValidator` against the currently active challenge and same pending validated Windows offer; the peer, confirm and verified timestamp must all match the revalidated result.
+- The ViewModel regression test now creates a real P-256 SHA256withECDSA signature, tests approval-after-expiry rejection, valid fresh proof persistence, request replay rejection, no remote capabilities/connection, and local Forget.
+- Removed the now-unused `WindowsPeerIdentity` import from the ViewModel.
+- Fresh Android #60 / Windows W0 #372 are pending/running on this commit; prior head `50d345904903a6a307d253962cdca3d7cf53c5ef` passed Android #59 and Windows W0 #369. Local Gradle/.NET and physical-device execution remain NOT RUN.

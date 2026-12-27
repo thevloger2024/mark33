@@ -65,7 +65,6 @@ import com.mark33.coconut.pairing.PairingOfferValidationResult
 import com.mark33.coconut.pairing.SignedPairingResponse
 import com.mark33.coconut.pairing.TrustedWindowsPeerRecord
 import com.mark33.coconut.pairing.TrustedWindowsPeerRecordValidator
-import com.mark33.coconut.pairing.WindowsPeerIdentity
 import com.mark33.coconut.pairing.WindowsPairingProofValidationResult
 import com.mark33.coconut.pairing.WindowsPairingProofValidator
 import java.io.File
