@@ -393,3 +393,8 @@ The current protocol-v1 PairingChallenge/PairingConfirm canonical signature does
 - The ViewModel public trust-save entry point now accepts only `WindowsPairingProofValidationResult.Valid`; it does not accept a standalone `WindowsPeerIdentity` candidate.
 - Immediately before saving, the ViewModel serializes the signed confirm and independently revalidates its ECDSA signature against the active challenge and original validated offer. It requires exact peer, confirm and verified-time equality with the revalidated result.
 - The ViewModel test now creates a real P-256 ECDSA signature and exercises expiry-before-approval, fresh proof success, replay rejection, zero capabilities and local forget.
+
+
+### PAIR-005 proof forgery regression
+- Extended the ViewModel trust-save regression test to pass a `Valid` result with a forged ECDSA signature and matching peer metadata; the ViewModel must reject it and leave the local trust store unchanged.
+- The same test then checks approval after the 30-second TTL is rejected, before a fresh valid signature can be stored.

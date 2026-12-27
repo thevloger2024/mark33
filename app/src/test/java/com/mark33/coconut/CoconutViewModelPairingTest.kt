@@ -268,11 +268,22 @@ class CoconutViewModelPairingTest {
             )
         }
 
+        val validCandidate = validProof(challenge)
+        val forgedCandidate = validCandidate.copy(
+            confirm = validCandidate.confirm.copy(
+                signature = Base64.getEncoder().encodeToString(ByteArray(64) { 0 })
+            )
+        )
+        vm.trustWindowsPeer(forgedCandidate)
+        advanceUntilIdle()
+        assertTrue(fakePrefs.state.value.trustedWindowsPeers.isEmpty())
+        assertNotNull(vm.uiState.value.windowsTrustError)
+
         currentNow = nowInstant.plusSeconds(31).toString()
         vm.trustWindowsPeer(validProof(challenge))
         advanceUntilIdle()
         assertTrue(fakePrefs.state.value.trustedWindowsPeers.isEmpty())
-        assertNotNull(vm.uiState.value.windowsTrustError)
+        assertTrue(vm.uiState.value.windowsTrustError?.contains("expired") == true)
 
         currentNow = nowInstant.toString()
         vm.createWindowsProofChallenge(validatedOffer)

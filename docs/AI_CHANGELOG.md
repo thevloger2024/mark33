@@ -2384,3 +2384,10 @@ The PairingChallenge/PairingConfirm v1 signed payload is not bound to an Android
 - The ViewModel regression test now creates a real P-256 SHA256withECDSA signature, tests approval-after-expiry rejection, valid fresh proof persistence, request replay rejection, no remote capabilities/connection, and local Forget.
 - Removed the now-unused `WindowsPeerIdentity` import from the ViewModel.
 - Fresh Android #60 / Windows W0 #372 are pending/running on this commit; prior head `50d345904903a6a307d253962cdca3d7cf53c5ef` passed Android #59 and Windows W0 #369. Local Gradle/.NET and physical-device execution remain NOT RUN.
+
+
+### PAIR-005 ViewModel forged-signature regression — 2026-12-27
+
+- Added a ViewModel test that deliberately constructs the `Valid` proof wrapper using a signature containing 64 zero bytes but otherwise matching the active challenge/offer. The trust-save boundary must re-run ECDSA verification and reject the object without writing DataStore.
+- The test then retries the same challenge with an expired proof, confirms rejection, obtains a fresh challenge, accepts a genuine P-256 signature, rejects replay, confirms zero capabilities/no connection, and forgets the local identity.
+- CI must pass on the resulting final PR head; no local Gradle test is claimed.
