@@ -2324,3 +2324,14 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Files changed in this plan-first commit:** `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md`, this changelog. Full proposal document follows in a separate documentation commit.
 - **Verification:** Documentation/source-state inspection only. No code, tests, transport listener or protocol schema changed. Physical device testing NOT RUN.
 - **Approval gate:** Owner approval required before any V2 schema/source changes, transport/listener, firewall or endpoint behavior is implemented.
+
+## MARK33-20261227-11 — WN-030 authenticated session V2 proposal recorded — 2026-12-27
+
+- **Date/time (Asia/Kolkata):** 2026-12-27 11:00:23 IST.
+- **Actor / task:** ChatGPT (GPT-6), WN-030 protocol/transport proposal for owner review.
+- **Branch / base:** `agent/chatgpt/wn-030-session-v2-proposal-2026-12-27`, based on current main `6ac5efa86a831f9599e5e8d4d6c148c420bc7a42`.
+- **Proposal:** `docs/proposals/WN-030-authenticated-session-v2-proposal.md` recommends TLS 1.3 mutual certificate authentication with SPKI pinning to non-revoked trust records, local-only mDNS discovery hints, a versioned bounded V2 session envelope, fresh nonce/sequence/deadline checks, target-side capability consent and cross-platform compatibility tests.
+- **Plan/coordination:** Updated `AI_TEAM_HUB.md`, `docs/WINDOWS_IMPLEMENTATION_PLAN.md` and `docs/MULTI_DEVICE_ARCHITECTURE_PLAN.md` with a proposal-first approval gate. `docs/SHARED_PROTOCOL.md` remains untouched.
+- **Verification:** Documentation-only. No listener, socket, transport adapter, V2 schema, Android/Windows connection code, test or firewall change. Physical POCO/ASUS validation NOT RUN.
+- **Approval gate:** Project owner must approve the protocol major, mutual TLS/certificate pinning model, local discovery/transport, liveness timeouts and consent policy before implementation. V1 remains unchanged; V2 remains NOT ACTIVE.
+- **Rollback:** Revert this proposal/documentation branch if not approved. No user data or production state is changed.
