@@ -27,7 +27,7 @@ enum class SessionNetworkState(val label: String) {
 enum class PersistentSessionPhase(val label: String, val readinessState: ReadinessState) {
     STOPPED("Stopped", ReadinessState.NOT_CONFIGURED),
     STARTING("Starting Service", ReadinessState.ACTION_REQUIRED),
-    PROBING("Probing Companion", ReadinessState.ACTION_REQUIRED),
+    LOCAL_PROBING("Checking Local Availability", ReadinessState.ACTION_REQUIRED),
     BACKOFF_WAITING("Backoff Retry", ReadinessState.ACTION_REQUIRED),
     PAUSED_OFFLINE("Paused · Offline", ReadinessState.ACTION_REQUIRED),
     BACKOFF_EXHAUSTED("Backoff Exhausted", ReadinessState.FAILED),
@@ -103,7 +103,7 @@ class PersistentSessionCoordinator(
                 nextRetryDelayMs = null,
                 secondsUntilNextRetry = 0,
                 lastStopReason = null,
-                statusMessage = "Foreground session active. Preparing companion probe…"
+                statusMessage = "Foreground session active. Preparing local network availability check…"
             )
         }
         launchProbeLoop()
@@ -318,14 +318,14 @@ class PersistentSessionCoordinator(
 
                 _state.update {
                     it.copy(
-                        phase = PersistentSessionPhase.PROBING,
+                        phase = PersistentSessionPhase.LOCAL_PROBING,
                         probeCount = it.probeCount + 1,
                         lastProbeUtc = sampledAt,
                         isCompanionConnected = false,
                         statusMessage = when {
                             !hasIdentity -> "Local probe #${it.probeCount + 1}: No Keystore identity generated yet."
                             net == SessionNetworkState.CELLULAR_ONLY -> "Local probe #${it.probeCount + 1}: Cellular active; local LAN companion requires Wi-Fi."
-                            else -> "Local probe #${it.probeCount + 1}: Checking for Windows MARK 33 Companion…"
+                            else -> "Local probe #${it.probeCount + 1}: Network availability checked; authenticated peer transport is not implemented yet."
                         }
                     )
                 }
@@ -336,8 +336,8 @@ class PersistentSessionCoordinator(
                     diagnostics.record(
                         severity = DiagnosticSeverity.WARNING,
                         component = "session.backoff",
-                        message = "Reached retry cap (${reconnectPolicy.maxAttempts}/${reconnectPolicy.maxAttempts}) with no Windows companion response; paused to prevent retry storm.",
-                        repairHint = "Verify Windows MARK 33 Companion is online on the same Wi-Fi, then tap Reconnect Now."
+                        message = "Local availability retry limit reached (${reconnectPolicy.maxAttempts}/${reconnectPolicy.maxAttempts}); no authenticated peer transport is configured, so retries are paused.",
+                        repairHint = "Complete the Windows listener and authenticated peer-session integration before expecting a remote peer response."
                     )
                     _state.update {
                         it.copy(
@@ -345,7 +345,7 @@ class PersistentSessionCoordinator(
                             isCompanionConnected = false,
                             nextRetryDelayMs = null,
                             secondsUntilNextRetry = 0,
-                            statusMessage = "Retry cap reached (${reconnectPolicy.maxAttempts}/${reconnectPolicy.maxAttempts}). Waiting for Wi-Fi change or manual Reconnect."
+                            statusMessage = "Local availability retry limit reached (${reconnectPolicy.maxAttempts}/${reconnectPolicy.maxAttempts}). Waiting for a network change or manual restart."
                         )
                     }
                     return@launch
@@ -361,7 +361,7 @@ class PersistentSessionCoordinator(
                             retryAttempt = nextAttemptNumber,
                             nextRetryDelayMs = nextDelay,
                             secondsUntilNextRetry = remainingSec,
-                            statusMessage = "Awaiting Windows Companion · Retry $nextAttemptNumber/${reconnectPolicy.maxAttempts} in ${remainingSec}s"
+                            statusMessage = "Next local availability check $nextAttemptNumber/${reconnectPolicy.maxAttempts} in ${remainingSec}s"
                         )
                     }
                     val step = minOf(tickStepMs, remainingMs)

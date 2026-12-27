@@ -346,5 +346,10 @@ The Android persistent-session coordinator does not yet perform LAN discovery or
 - Label the dashboard, capability summary and readiness audit as local probes only; explicitly state that peer heartbeat/connection is not active.
 - Preserve the existing bounded exponential-backoff policy and the fail-closed disconnected state.
 
+### Additional wording correction
+- Rename the UI phase from `PROBING` / “Probing Companion” to `LOCAL_PROBING` / “Checking Local Availability”.
+- Replace “Awaiting Windows Companion” and “no Windows companion response” copy with local availability-check/retry wording; the coordinator never attempts a peer connection in this task.
+- Keep all network/peer status disconnected until a reviewed authenticated transport is implemented.
+
 ### Acceptance
 Android unit tests, Debug/Release lint and Debug/Release assembly must pass on the PR head. This is a correctness/observability repair only; it does not implement discovery, transport, mTLS, trust import, remote actions or device acceptance.

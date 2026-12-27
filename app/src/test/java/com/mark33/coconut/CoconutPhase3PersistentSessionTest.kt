@@ -169,7 +169,7 @@ class CoconutPhase3PersistentSessionTest {
             probeCount = 3,
             retryAttempt = 2,
             maxRetries = 6,
-            statusMessage = "Awaiting Windows Companion · Retry 2/6 in 4s"
+            statusMessage = "Next local availability check 2/6 in 4s"
         )
         val unrestrictedBattery = BatteryOptimizationSnapshot(
             ignoringBatteryOptimizations = MetricReading.Available(true, "2026-12-13T14:15:00Z"),

@@ -73,7 +73,7 @@ object CapabilityRegistry {
                 "Foreground service stopped. Start manually on Home to enable background monitoring with notification."
             },
             state = when (sessionState.phase) {
-                PersistentSessionPhase.PROBING,
+                PersistentSessionPhase.LOCAL_PROBING,
                 PersistentSessionPhase.BACKOFF_WAITING,
                 PersistentSessionPhase.STARTING -> ReadinessState.READY
                 PersistentSessionPhase.BACKOFF_EXHAUSTED,

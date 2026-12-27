@@ -2325,3 +2325,11 @@ Do not claim tests passed unless they were actually executed. Add a correction e
 - **Tests:** Updated Phase 3/Phase 8 tests for the removed unused constructor parameter and renamed probe counter. Source-level reference scan performed. Android JVM tests, Debug/Release lint and Debug/Release assembly: PENDING PR CI. Local Gradle build: NOT RUN (no local repository/toolchain in this session). Device tests: NOT RUN.
 - **Boundary:** This is a truthful observability correction, not LAN discovery, mTLS, peer heartbeat, mutual pairing, remote capability execution, signed release or deployment.
 - **Rollback:** Revert SESSION-001 branch changes.
+
+
+### SESSION-001 follow-up — status-language consistency — 2026-12-27
+
+- Renamed `PersistentSessionPhase.PROBING` to `LOCAL_PROBING` and the display label to “Checking Local Availability”.
+- Changed start, local-check, retry and exhaustion copy so it no longer implies a Windows peer connection attempt or response.
+- Updated the capability readiness reference and Phase 3 test fixture. `isCompanionConnected` remains false and no network code was added.
+- Static scan for the stale phase/retry text passed. New Android/Windows PR checks are pending.

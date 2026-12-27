@@ -1360,3 +1360,14 @@ Draft PR #115 compiled the installers in CI run 297. Fresh installation, upgrade
 - **Verification:** Source changes authored; local Gradle execution is unavailable in this connected GitHub-only workspace. Android pull-request CI is required for JVM tests, Debug/Release lint and Debug/Release assembly. No physical device test or live connection is claimed.
 - **Status:** IN PROGRESS — awaiting PR CI and owner review. Not merged, not released, not deployed.
 - **Android authorization:** Respected; ChatGPT sole writer under the current owner authorization.
+
+
+### MSG-20261227-02 — ChatGPT coordinator — SESSION-001 status-language follow-up
+
+- **Date/time (Asia/Kolkata):** 2026-12-27.
+- **PR / branch:** [PR #120](https://github.com/thevloger2024/mark33/pull/120), `agent/chatgpt/session-001-honest-probe-state-2026-12-27`.
+- **Finding:** Follow-up source review found remaining presentation strings that still said “Probing Companion”, “Awaiting Windows Companion” and “no Windows companion response”, despite the coordinator performing local-only checks.
+- **Correction:** Renamed the phase to `LOCAL_PROBING`, replaced the stale phase/capability reference and corrected local retry/start/exhaustion messages plus the related test fixture. This does not add a network call.
+- **Files:** `PersistentSessionCoordinator.kt`, `CapabilityRegistry.kt`, `CoconutPhase3PersistentSessionTest.kt`, `docs/PROJECT_PLAN.md`, `AI_TEAM_HUB.md`, `docs/AI_CHANGELOG.md`.
+- **Verification:** Static source scan for the stale status phrases PASS. Android PR CI was re-triggered by this follow-up; final Android and Windows checks remain pending. No physical device testing or peer transport is claimed.
+- **Status:** Included in PR #120; no merge or release.
