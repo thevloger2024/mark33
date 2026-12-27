@@ -2419,6 +2419,19 @@ The owner asked to finish the remaining Coconut application work before owner-op
 - Keep CI/test artifacts unsigned when no certificate is supplied, clearly label them unsigned candidates, and require `-RequireSignature` for an owner-requested signed build.
 - Add `windows/scripts/diagnose-app-block.ps1` to inspect file signature/hash and matching Code Integrity/AppLocker events without changing security configuration.
 
+
+### Review correction plan — PowerShell timestamp compatibility — 2026-12-27
+
+**Finding:** PR #116 review identified that the build script defaults to an HTTPS timestamp URL and passes it to PowerShell `Set-AuthenticodeSignature`. Microsoft documents that the HTTPS input path is accepted by the parameter but its underlying API does not support HTTPS timestamping; the command can return an error and leave the file signed without a timestamp. This violates the WN-045 requirement to verify timestamped signatures.
+
+**Planned correction:** Use DigiCert's documented RFC 3161 endpoint `http://timestamp.digicert.com`, require the PowerShell-supported `http://` scheme, and fail closed unless `Get-AuthenticodeSignature` returns a trusted `TimeStamperCertificate` for each newly signed or pre-existing same-publisher product file and the final installer. Preserve publisher-thumbprint checks and the unsigned CI candidate path. Do not add a certificate, export a key, or weaken signature status validation.
+
+**Evidence:** [Microsoft Set-AuthenticodeSignature documentation](https://learn.microsoft.com/powershell/module/microsoft.powershell.security/set-authenticodeSignature) and [DigiCert RFC 3161 timestamp endpoint](https://knowledge.digicert.com/general-information/rfc3161-compliant-time-stamp-authority-server).
+
+**Acceptance:** Existing Windows W0 CI must still build and validate unsigned installer candidates. Certificate-backed signing remains NOT RUN until a publicly trusted owner-controlled signing certificate is installed on the Windows build machine; when available, the script must reject missing timestamps as well as wrong publisher/invalid signatures.
+
+**Rollback:** Revert only the WN-045 timestamp compatibility follow-up; retain the existing unsigned path and all previous signing checks.
+
 ### Signed-build command
 On the Windows build machine, after a publicly trusted Code Signing certificate and its private key have been provisioned to the current user's certificate store:
 ```powershell
